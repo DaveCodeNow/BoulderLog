@@ -3929,7 +3929,8 @@
     let partnerOps = { key: null, gymId: null, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: false };  // Hallenplan
     const PLAN_ENTRY_COLUMNS = 'id, day, sector_name, setters, wishes, targets, updated_at';
     let partnerWishEditMode = false;  // Wunschliste im Planungsdialog: Einträge entfernen
-    let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat
+    let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat … bis PLAN_MONTHS_AHEAD
+    const PLAN_MONTHS_AHEAD = 12;     // so viele Monate im Voraus lässt sich planen (Pfeil am Monatswähler)
     let partnerPlanSelectedDay = null;
     let partnerPlanHighlightDay = null;   // im Kalender angeklickter Tag: seine Termine werden in der Liste hervorgehoben
     let partnerPlanListOpen = false;      // Liste „Alle Schraubtermine“ unter dem Kalender aufgeklappt
@@ -13780,6 +13781,11 @@
     function planParseDay(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); }
     function planMonthStart(offset) { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset, 1); }
     function planMonthKeyOf(day) { return `${String(day).slice(0, 7)}-01`; }
+    // Wie viele Monate liegt der Monat von `day` nach dem laufenden (0 = laufender Monat)
+    function planMonthOffsetOf(day) {
+      const [y, m] = String(day).slice(0, 7).split('-').map(Number), n = new Date();
+      return (y * 12 + (m - 1)) - (n.getFullYear() * 12 + n.getMonth());
+    }
     function planFmtDate(value) { return new Date(value).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' }); }
 
     async function loadPartnerOps(force = false) {
@@ -13790,7 +13796,7 @@
       partnerOps = { key, gymId, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: !!key };
       if (!key) return;
       const from = planIsoDay(planMonthStart(0));
-      const to = planIsoDay(planMonthStart(2));
+      const to = planIsoDay(planMonthStart(PLAN_MONTHS_AHEAD + 1));
       // Wunschliste und Auftragsvorlagen gehören allein dem Hallenadmin
       const owner = scales[name].isOwner;
       const none = Promise.resolve({ data: [] });
@@ -13848,7 +13854,7 @@
     function partnerPlanIsMine(entry) { return (entry.setters || []).some(s => s.id === currentAuthUser?.id); }
 
     function setPartnerPlanMonth(offset) {
-      partnerPlanMonthOffset = offset;
+      partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, offset));
       partnerPlanSelectedDay = null;
       renderPartnerPlan();
     }
@@ -13878,10 +13884,15 @@
       if (!tabs || !bar || !cal || !dayBox) return;
       const admin = partnerOpsIsAdmin();
 
-      tabs.innerHTML = [0, 1].map(off => {
-        const active = off === partnerPlanMonthOffset;
-        return `<button type="button" onclick="setPartnerPlanMonth(${off})" aria-pressed="${active}" class="whitespace-nowrap rounded-lg px-2.5 py-1 text-[10px] ${active ? 'bg-emerald-600 text-white' : 'text-slate-400'}">${planMonthStart(off).toLocaleDateString(uiLocale(), { month: 'long' })}</button>`;
-      }).join('');
+      // Monatswähler: ‹ Monat › – zurück bis zum laufenden Monat, vor bis PLAN_MONTHS_AHEAD Monate
+      partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, partnerPlanMonthOffset));
+      const shown = planMonthStart(partnerPlanMonthOffset);
+      const shownName = shown.toLocaleDateString(uiLocale(), shown.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
+      const arrow = (dir, disabled, label) => `<button type="button" onclick="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
+          class="rounded-lg px-2 py-1 text-xs font-bold ${disabled ? 'text-slate-600' : 'text-slate-300 hover:bg-slate-700'}">${dir < 0 ? '‹' : '›'}</button>`;
+      tabs.innerHTML = `${arrow(-1, partnerPlanMonthOffset <= 0, 'Vorheriger Monat')}
+        <span class="min-w-[6.5rem] self-center rounded-lg bg-emerald-600 px-2.5 py-1 text-center text-[10px] font-semibold text-white" aria-live="polite">${escapeHtmlText(shownName)}</span>
+        ${arrow(1, partnerPlanMonthOffset >= PLAN_MONTHS_AHEAD, 'Nächster Monat')}`;
 
       if (partnerOps.loading) { bar.innerHTML = ''; cal.innerHTML = '<p class="text-[11px] text-slate-500">Lädt …</p>'; dayBox.innerHTML = ''; return; }
 
@@ -13898,7 +13909,7 @@
         bar.innerHTML = published
           ? `<span class="text-slate-400">Freigegeben am ${planFmtDate(published)}</span><span class="flex items-center gap-1 text-slate-500"><span class="inline-block h-2 w-2 rounded-sm bg-emerald-500/60"></span> deine Einsätze</span>`
           : `<span class="text-slate-500">Der Plan für ${escapeHtmlText(monthName)} ist noch nicht freigegeben.</span>`;
-        if (!published) { cal.innerHTML = ''; renderPartnerPlanDay(); return; }   // Liste zeigt die freigegebenen Termine der anderen Monate
+        if (!published) { cal.innerHTML = ''; dayBox.innerHTML = ''; return; }
       }
 
       const byDay = {};
@@ -13937,6 +13948,18 @@
 
     // Ein Schraubtermin als Karte: Team · Vorgaben · Wünsche
     function partnerPlanEntryCardHtml(e, admin, highlighted) {
+      if (!highlighted) {
+        const others = (e.setters || []).filter(s => s.id !== currentAuthUser?.id).map(s => s.name);
+        const who = partnerPlanIsMine(e) ? (others.length ? `Du mit ${others.join(', ')}` : 'Du') : (others.length ? others.join(', ') : 'noch niemand eingeteilt');
+        return `
+          <button type="button" onclick="selectPartnerPlanDay('${e.day}')" class="flex w-full items-center justify-between gap-3 rounded-lg border ${partnerPlanIsMine(e) ? 'border-emerald-500/40' : 'border-slate-700'} bg-slate-900/30 px-3 py-2 text-left hover:bg-slate-700/40">
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-slate-100">${escapeHtmlText(e.sector_name)}</span>
+              <span class="block truncate text-[11px] text-slate-400">${escapeHtmlText(who)}</span>
+            </span>
+            <span class="flex-shrink-0 text-[11px] text-slate-500">Details ›</span>
+          </button>`;
+      }
       const published = partnerOps.months[planMonthKeyOf(e.day)];
       const changed = !admin && published && new Date(e.updated_at) > new Date(published);
       const setters = (e.setters || []).map(s => `<span class="rounded-full px-2 py-0.5 text-[10px] ${s.id === currentAuthUser?.id ? 'bg-emerald-500/25 font-semibold text-emerald-400' : 'bg-slate-700 text-slate-200'}">${escapeHtmlText(s.name)}</span>`).join('');
@@ -13963,13 +13986,15 @@
       const box = document.getElementById('partner-plan-day');
       if (!box) return;
       const admin = partnerOpsIsAdmin();
-      const all = partnerPlanVisibleEntries().filter(e => admin || partnerPlanIsMine(e))
+      const monthKey = planIsoDay(planMonthStart(partnerPlanMonthOffset));
+      const all = partnerPlanVisibleEntries().filter(e => (admin || partnerPlanIsMine(e)) && planMonthKeyOf(e.day) === monthKey)
         .slice().sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.sector_name || '').localeCompare(String(b.sector_name || ''), 'de'));
       const today = planIsoDay(new Date());
       const hl = partnerPlanHighlightDay;
       const dayLabel = iso => planParseDay(iso).toLocaleDateString(uiLocale(), { weekday: 'long', day: '2-digit', month: '2-digit' });
       const open = partnerPlanListOpen;
-      const title = admin ? 'Alle Schraubtermine' : 'Alle deine Schraubtermine';
+      const monthName = planMonthStart(partnerPlanMonthOffset).toLocaleDateString(uiLocale(), { month: 'long' });
+      const title = `${admin ? 'Schraubtermine' : 'Deine Schraubtermine'} im ${monthName}`;
       const toggle = `
         <button type="button" onclick="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
           <span class="text-sm font-semibold text-slate-200">${title} <span class="font-normal text-slate-500">(${all.length})</span></span>
@@ -13988,7 +14013,7 @@
       box.innerHTML = `${toggle}
         <div class="space-y-4 pt-1">
           ${hlEmpty}
-          ${groups || `<p class="text-[11px] text-slate-500">Noch keine Schraubtermine angelegt.${admin ? ' Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.' : ''}</p>`}
+          ${groups || `<p class="text-[11px] text-slate-500">In diesem Monat sind noch keine Schraubtermine angelegt.${admin ? ' Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.' : ''}</p>`}
         </div>`;
     }
 
@@ -14036,15 +14061,14 @@
           <button type="button" onclick="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
             <span class="min-w-0">
               <span class="block text-xs text-slate-200"><b class="text-slate-100">${escapeHtmlText(planParseDay(e.day).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> · ${escapeHtmlText(e.sector_name)}</span>
-              ${planTargetsGrouped(e.targets).map(x => `<span class="block truncate text-[11px] text-slate-300">${x.label ? `<span class="text-slate-500">${escapeHtmlText(x.label)}:</span> ` : ''}${escapeHtmlText(x.text)}</span>`).join('')}
-              ${(e.wishes || []).length ? `<span class="block truncate text-[11px] text-slate-400">${escapeHtmlText(e.wishes.join(' · '))}</span>` : ''}
+
             </span>
             <span class="flex-shrink-0 text-[11px] text-emerald-400">›</span>
           </button>`).join('')}</div>` : `<p class="text-[11px] text-slate-500">${empty}</p>`}`;
     }
 
     function jumpToPartnerPlanDay(iso) {
-      partnerPlanMonthOffset = planMonthKeyOf(iso) === planIsoDay(planMonthStart(0)) ? 0 : 1;
+      partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, planMonthOffsetOf(iso)));
       partnerPlanSelectedDay = iso;
       partnerPlanHighlightDay = iso;
       partnerPlanListOpen = true;
@@ -14082,8 +14106,8 @@
 
       const dayInput = document.getElementById('partner-plan-day-input');
       dayInput.min = planIsoDay(planMonthStart(0));
-      const next = planMonthStart(1);
-      dayInput.max = planIsoDay(new Date(next.getFullYear(), next.getMonth() + 1, 0));
+      const last = planMonthStart(PLAN_MONTHS_AHEAD);
+      dayInput.max = planIsoDay(new Date(last.getFullYear(), last.getMonth() + 1, 0));
       dayInput.value = entry?.day || day || partnerPlanSelectedDay || dayInput.min;
 
       document.getElementById('partner-plan-sector-input').value = entry?.sector_name || '';
@@ -22315,6 +22339,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   I18N_PAT.push(["^(\\d+) Wochen in Folge erfüllt$", "$1 weeks in a row", false], ["^Ø (.+) pro Woche über (\\d+) Wochen?$", "Ø $1 per week over $2 weeks", false],
     ["^(\\d+) Wochen in Folge geschafft!$", "$1 weeks in a row!", false], ["^(\\d+) Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit!$", "Your weekly goal $1 weeks straight – that's how bouldering becomes a habit!", false]);
   I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^\\(abzüglich (\\d+) Min Pause\\)$", "(minus $1 min break)", false]);
+  /* Schraubplan: kompakte Termine */
+  Object.assign(I18N_EN, {"Details ›": "Details ›", "noch niemand eingeteilt": "nobody assigned yet"});
+  I18N_PAT.push(["^Du mit (.+)$", "You with $1", false], ["^Du$", "You", false]);
+  /* Schraubplan: Monatswähler, Liste je Monat */
+  Object.assign(I18N_EN, {"Vorheriger Monat": "Previous month", "Nächster Monat": "Next month", "In diesem Monat sind noch keine Schraubtermine angelegt.": "No setting dates in this month yet."});
+  I18N_PAT.push(["^Schraubtermine im (.+)$", "Setting dates in $1", false], ["^Deine Schraubtermine im (.+)$", "Your setting dates in $1", false]);
   /* Liste aller Schraubtermine */
   Object.assign(I18N_EN, {"Alle Schraubtermine": "All setting dates", "Alle deine Schraubtermine": "All your setting dates", "Noch keine Schraubtermine angelegt.": "No setting dates yet.",
     "Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.": "Tap a day in the calendar to schedule a wall.", "· heute": "· today"});
