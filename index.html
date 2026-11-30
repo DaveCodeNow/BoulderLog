@@ -19138,6 +19138,11 @@
       gsRenderSections();
       renderCommunityStats();
       gsRenderBasis();
+      // Hallenadmin-Ansicht: auch Kletter-Panel und Datenbasis der persönlichen Statistik ausblenden
+      // (Filter und Sektionen 1–3 blendet die Rollenumschaltung aus, die Community-Statistik prüft es selbst)
+      const adminView = partnerUiRole === 'hall_admin';
+      if (adminView) document.getElementById('gs-section-climb')?.classList.add('hidden');
+      document.getElementById('gs-section-basis')?.classList.toggle('hidden', adminView);
     }
 
     // ---------- Datenbasis: auf wie vielen Routen (je Halle) die Statistik gerade beruht ----------
@@ -19229,7 +19234,8 @@
     async function renderCommunityStats(force = false) {
       const box = document.getElementById('gs-section-community');
       if (!box) return;
-      if (!currentAuthUser || !acceptedCommunities().length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      // Nur in der Nutzer*innen-Ansicht – nicht in der Hallenadmin- oder Personal-Ansicht
+      if (!currentAuthUser || !acceptedCommunities().length || partnerUiRole !== 'user') { box.classList.add('hidden'); box.innerHTML = ''; return; }
       box.classList.remove('hidden');
       const fresh = communityStatsCache.data && Date.now() - communityStatsCache.at < COMMUNITY_STATS_TTL;
       if (!fresh || force) {
