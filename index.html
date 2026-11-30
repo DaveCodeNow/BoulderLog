@@ -125,6 +125,23 @@
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   </script>
   <style>
+    /* Flamme (Ziel „Regular“) in der Profilzeile: ohne Chip, wie die übrigen Einträge der Zeile; Flamme orange-rot */
+    .streak-pill { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; transition: opacity .15s; }
+    .streak-pill:hover { opacity: .85; }
+    .streak-pill .streak-flame { width: 1.05rem; height: 1.05rem; flex-shrink: 0; display: block; }
+    .streak-pill.streak-lit { color: #ff4a1c; }
+    .streak-pill.streak-lit b { font-size: .85rem; }
+    .streak-pill.streak-lit .streak-flame { animation: streak-flicker 2.4s ease-in-out infinite; transform-origin: 50% 90%; filter: drop-shadow(0 0 4px rgba(255, 74, 28, .45)); }
+    html[data-theme="light"] .streak-pill.streak-lit { color: #e0360b; }
+    .streak-pill .streak-sub { font-size: 10px; font-weight: 500; color: rgb(var(--s-400, 148 163 184)); }
+    .streak-pill.streak-cold { color: rgb(var(--s-300, 203 213 225)); }
+    .streak-pill.streak-cold .streak-flame { color: #ff4a1c; opacity: .55; }
+    .streak-pill.streak-cta { color: var(--accent, rgb(var(--ac-400))); }
+    .streak-pill.streak-cta .streak-flame { color: #ff4a1c; opacity: .7; }
+    .streak-pill.streak-paused { color: rgb(var(--s-400, 148 163 184)); }
+    .streak-pill.streak-paused .streak-flame { color: rgb(var(--s-400, 148 163 184)); }
+    @keyframes streak-flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(.96) rotate(3deg); } }
+    @media (prefers-reduced-motion: reduce) { .streak-pill.streak-lit .streak-flame { animation: none; } }
     /* Partnerhallen-Symbol (Handschlag) in der Akzentfarbe; SVG wird per JS in alle .partner-icon eingesetzt */
     .partner-icon { color: var(--accent, rgb(var(--ac-400))); line-height: 0; flex-shrink: 0; }
     .community-icon { color: var(--accent, rgb(var(--ac-400))); line-height: 0; flex-shrink: 0; display: inline-flex; }
@@ -764,6 +781,8 @@
           <button onclick="openCommunitiesModal()" class="text-slate-400 hover:text-emerald-400 transition flex items-center gap-1" title="Communities anzeigen">
             <span class="community-icon"></span> <b id="communities-count-display" class="text-emerald-400">0</b> <span>Communities</span> <span class="text-slate-600">›</span>
           </button>
+          <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
+          <button id="home-streak" type="button" onclick="homeStreakClick()" class="hidden"></button>
           <div class="ml-auto flex items-center gap-2">
             <button onclick="toggleAddFriendRow()" class="text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition">＋ Freund*in</button>
             <button onclick="openModal('friend-requests-modal')" class="relative text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition flex items-center gap-1.5" title="Offene Anfragen">
@@ -11882,7 +11901,10 @@
         .sort((a, b) => b.ts - a.ts);
 
       if (active.length === 0) {
-        container.innerHTML = `<p class="sm:col-span-2 text-xs text-slate-500 text-center py-5 bg-slate-800/30 border border-slate-700/40 rounded-2xl">Gerade keine offenen Projekte. Tippe auf der Hallenkarte eine Route an und setze sie auf „🎯 Projekt“.</p>`;
+        container.innerHTML = `<div class="sm:col-span-2 text-center py-5 px-4 bg-slate-800/30 border border-slate-700/40 rounded-2xl space-y-3">
+            <p class="text-xs text-slate-400 leading-snug">Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.</p>
+            <button type="button" onclick="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
+          </div>`;
         return;
       }
 
@@ -12864,6 +12886,7 @@
 
     function renderHome() {
       renderHomeGreeting();
+      renderHomeStreak();
       renderHomeOnboarding();
       renderHomeActivity();
       renderHomeActiveProjects();
@@ -20264,30 +20287,58 @@
       const monday = weekStartOf(Date.now()).getTime();
       const n = goalRegularWeek(g, monday), met = n >= g.target;
       const weeks = goalRegularWeeks(g, goalAddDays(monday, -7 * (GOAL_REGULAR_STREAK - 1)), monday);
-      return { n, met, streak: goalRegularStreak(g, met ? monday : goalAddDays(monday, -7)),
-        avg: weeks.length ? weeks.reduce((a, b) => a + b, 0) / weeks.length : null, weeks: weeks.length };
+      return { n, met, streak: goalRegularStreak(g, met ? monday : goalAddDays(monday, -7)), best: goalRegularBest(g),
+        paused: !!goalRegularPauseOpen(g),
+        avg: weeks.length ? weeks.reduce((a, b) => a + b.n, 0) / weeks.length : null, weeks: weeks.length };
     }
     // Regular: Sessions einer Kalenderwoche (Mo–So, `monday` = Wochenbeginn), erst ab dem Startdatum
     function goalRegularWeek(g, monday) {
       return goalSessionsBetween(Math.max(monday, goalStartMs(g)), goalAddDays(monday, 7) - 1).length;
     }
-    // Sessions je Woche von der Woche von `from` bis zur Woche von `to`; die laufende Woche erst, wenn sie erfüllt ist
-    // (sonst zöge eine halbe Woche den Schnitt herunter)
+    // Sessions je Woche ({ n, t } mit dem damals gültigen Zielwert t) von der Woche von `from` bis zur Woche von `to`;
+    // die laufende Woche erst, wenn sie erfüllt ist (sonst zöge eine halbe Woche den Schnitt herunter), pausierte nur, wenn erfüllt
     function goalRegularWeeks(g, from, to) {
       const thisWeek = weekStartOf(Date.now()).getTime(), out = [];
       for (let w = weekStartOf(Math.max(from, goalStartMs(g))).getTime(); w <= to; w = goalAddDays(w, 7)) {
-        const n = goalRegularWeek(g, w);
-        if (w === thisWeek && n < g.target) continue;
-        out.push(n);
+        const n = goalRegularWeek(g, w), t = goalRegularTargetAt(g, w);
+        if ((w === thisWeek || goalRegularPausedAt(g, w)) && n < t) continue;
+        out.push({ n, t });
       }
       return out;
     }
-    // Erfüllte Wochen in Folge bis einschließlich der Woche `monday`
+    // Zielwert einer Woche: nach einer Änderung gilt für frühere Wochen der damalige Wert (targets: [{ from: Montag, target }])
+    function goalRegularTargetAt(g, monday) {
+      const hist = Array.isArray(g.targets) ? g.targets : [];
+      let t = hist.length ? hist[0].target : g.target;
+      hist.forEach(h => { if (Date.parse(h.from + 'T00:00:00') <= monday) t = h.target; });
+      return t;
+    }
+    // Flamme pausiert (pauses: [{ from: Montag, to: Montag der Woche, in der die Pause endete | null }]):
+    // eine verpasste Woche lässt sie dann nicht erlöschen; erfüllte Wochen zählen trotzdem
+    function goalRegularPausedAt(g, monday) {
+      return (g.pauses || []).some(p => Date.parse(p.from + 'T00:00:00') <= monday && (!p.to || monday < Date.parse(p.to + 'T00:00:00')));
+    }
+    const goalRegularPauseOpen = g => (g.pauses || []).find(p => !p.to) || null;
+    const goalRegularWeekMet = (g, w) => goalRegularWeek(g, w) >= goalRegularTargetAt(g, w);
+    // Erfüllte Wochen in Folge bis einschließlich der Woche `monday` (pausierte, verpasste Wochen überspringen)
     function goalRegularStreak(g, monday) {
       const first = weekStartOf(goalStartMs(g) || Date.now()).getTime();
       let k = 0;
-      for (let w = monday; w >= first && goalRegularWeek(g, w) >= g.target; w = goalAddDays(w, -7)) k++;
+      for (let w = monday; w >= first; w = goalAddDays(w, -7)) {
+        if (goalRegularWeekMet(g, w)) k++;
+        else if (!goalRegularPausedAt(g, w)) break;
+      }
       return k;
+    }
+    // Längste Serie seit dem Start (die laufende Woche bricht sie nicht, solange sie läuft)
+    function goalRegularBest(g) {
+      const first = weekStartOf(goalStartMs(g) || Date.now()).getTime(), thisWeek = weekStartOf(Date.now()).getTime();
+      let best = 0, k = 0;
+      for (let w = first; w <= thisWeek; w = goalAddDays(w, 7)) {
+        if (goalRegularWeekMet(g, w)) best = Math.max(best, ++k);
+        else if (w !== thisWeek && !goalRegularPausedAt(g, w)) k = 0;
+      }
+      return best;
     }
 
     // Any Percent rückblickend: Anteil an Tag d = getoppt bis d ÷ an d hängend (Schraubdatum ≤ d < Abbaudatum)
@@ -20382,9 +20433,10 @@
         const weeks = goalRegularWeeks(g, len ? goalAddDays(monday, -7 * (Math.round(len / 7) - 1)) : start, monday);
         if (!weeks.length) lines.push('Noch keine abgeschlossene Woche');
         else {
-          lines.push(`Durchschnitt: ${goalNum(weeks.reduce((a, b) => a + b, 0) / weeks.length, 1)} pro Woche`);
-          lines.push(`Erfüllt in ${weeks.filter(c => c >= g.target).length} von ${weeks.length} Wochen`);
-          spark = goalSparkHtml(weeks, g.target, Math.max(g.target * 1.5, ...weeks));
+          const counts = weeks.map(x => x.n);
+          lines.push(`Durchschnitt: ${goalNum(counts.reduce((a, b) => a + b, 0) / weeks.length, 1)} pro Woche`);
+          lines.push(`Erfüllt in ${weeks.filter(x => x.n >= x.t).length} von ${weeks.length} Wochen`);
+          spark = goalSparkHtml(counts, g.target, Math.max(g.target * 1.5, ...counts));
         }
       }
       return `<div class="space-y-2">
@@ -20432,9 +20484,12 @@
         return row(sub, ev.pct == null ? '–' : `${goalNum(ev.pct)} %`, `${goalNum(g.target)} %`) + bar(ev.pct || 0, g.target, ev.met);
       }
       const extra = [ev.streak >= 2 ? `🔥 ${ev.streak} Wochen in Folge erfüllt` : '',
+        ev.best >= 2 && ev.best > ev.streak ? `Rekord: ${ev.best} Wochen` : '',
         ev.avg != null ? `Ø ${goalNum(ev.avg, 1)} pro Woche über ${ev.weeks} ${ev.weeks === 1 ? 'Woche' : 'Wochen'}` : ''].filter(Boolean);
+      const pause = goalRegularPauseOpen(g);
       return row('Diese Woche', goalNum(ev.n), goalNum(g.target, 1), 'Sessions') + bar(ev.n / g.target * 100, null, ev.met)
-        + (extra.length ? `<p class="text-[11px] text-slate-400">${escapeHtmlText(extra.join(' · '))}</p>` : '');
+        + (extra.length ? `<p class="text-[11px] text-slate-400">${escapeHtmlText(extra.join(' · '))}</p>` : '')
+        + (pause ? `<p class="text-[11px] text-sky-300">${escapeHtmlText(`⏸ Flamme pausiert seit ${goalDate(Date.parse(pause.from + 'T00:00:00'))}`)}</p>` : '');
     }
 
     function goalCardHtml(g) {
@@ -20454,6 +20509,7 @@
             ${g.type !== 'next_level' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
               ${g.endedAt ? '' : `<button type="button" onclick="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
+              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" onclick="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
               ${goalIsDone(g) ? '' : `<button type="button" onclick="endGoal('${id}')" class="${btn}">Beenden</button>`}
               <button type="button" onclick="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
             </div>
@@ -20477,6 +20533,7 @@
 
     function renderLogbookGoals() {
       renderStatsGoals();   // Kurzübersicht in der Statistik bleibt mit jeder Änderung aktuell
+      renderHomeStreak();   // ebenso die Flamme auf der Startseite
       const box = document.getElementById('logbook-goals-list');
       if (!box) return;
       const hint = currentAuthUser && goalsDbMissing
@@ -20566,6 +20623,8 @@
       const p = row.params || {};
       return { id: row.id, type: row.type, gym: row.gym || null, grade: p.grade || null, gradeTo: p.gradeTo || null, target: p.target != null ? Number(p.target) : null,
         weekDone: p.weekDone || null,   // Regular: Montag der zuletzt gefeierten Woche
+        targets: Array.isArray(p.targets) ? p.targets : null,   // Regular: Zielwert-Verlauf (frühere Wochen behalten ihren Wert)
+        pauses: Array.isArray(p.pauses) ? p.pauses : [],         // Regular: Pausen der Flamme
         startDate: row.start_date, achievedAt: row.achieved_at || null, endedAt: row.ended_at || null, createdAt: row.created_at || null };
     }
     // Angemeldet: in die Datenbank; als Gast nur auf diesem Gerät (saveGoalsLocal)
@@ -20577,7 +20636,9 @@
       const row = {
         user_id: currentAuthUser.id, type: g.type, gym: g.gym || null,
         params: { grade: g.grade || null, target: g.target ?? null, ...(g.type === 'repeat' ? { gradeTo: g.gradeTo || g.grade || null } : {}),
-          ...(g.type === 'regular' && g.weekDone ? { weekDone: g.weekDone } : {}) },
+          ...(g.type === 'regular' && g.weekDone ? { weekDone: g.weekDone } : {}),
+          ...(g.type === 'regular' && g.targets && g.targets.length ? { targets: g.targets } : {}),
+          ...(g.type === 'regular' && g.pauses && g.pauses.length ? { pauses: g.pauses } : {}) },
         start_date: g.startDate, achieved_at: g.achievedAt || null, ended_at: g.endedAt || null
       };
       if (g.id) row.id = g.id;
@@ -20674,7 +20735,7 @@
       document.getElementById('g-range-label').innerText = !levels.length ? '–'
         : a === b ? levels[a] : `${levels[a]} – ${levels[b]}`;
     }
-    function openGoalModal(editId) {
+    function openGoalModal(editId, presetType) {
       const g = editId ? goals.find(x => String(x.id) === String(editId)) : null;
       document.getElementById('goal-modal-title').innerText = g ? 'Ziel bearbeiten' : 'Ziel setzen';
       document.getElementById('g-edit-id').value = g ? g.id : '';
@@ -20694,7 +20755,7 @@
           if (lv.includes(g.grade)) goalRangeSet(lv.indexOf(g.grade), lv.indexOf(g.gradeTo || g.grade));
         }
       } else {
-        goalFormFill('next_level');
+        goalFormFill(presetType && GOAL_TYPES[presetType] ? presetType : 'next_level');
       }
       openModal('goal-modal');
     }
@@ -20725,6 +20786,12 @@
       const prev = id ? goals.find(x => String(x.id) === String(id)) : null;
       const g = prev ? { ...prev } : { createdAt: new Date().toISOString(), achievedAt: null, endedAt: null };
       Object.assign(g, { type, gym, grade, gradeTo, target: type === 'regular' ? Math.round(target * 2) / 2 : (target != null ? Math.round(target) : null), startDate });
+      // Regular: neuer Zielwert gilt ab dieser Woche, frühere Wochen behalten ihren Wert (sonst änderte sich die Flamme rückwirkend)
+      if (prev && type === 'regular' && prev.target != null && prev.target !== g.target) {
+        const wk = weekStartIso(Date.now());
+        const hist = prev.targets && prev.targets.length ? prev.targets : [{ from: weekStartIso(goalStartMs(prev) || Date.now()), target: prev.target }];
+        g.targets = [...hist.filter(h => h.from < wk), { from: wk, target: g.target }];
+      }
       const changed = !prev || prev.gym !== g.gym || prev.grade !== g.grade || (prev.gradeTo || null) !== (g.gradeTo || null) || prev.target !== g.target || prev.startDate !== g.startDate;
       if (changed) {
         g.achievedAt = null;
@@ -20740,6 +20807,72 @@
       renderLogbookGoals();
       renderHomeOnboarding();   // Nächste Schritte: „Ziel festlegen“
     }
+    // Flamme pausieren (Urlaub, Verletzung): verpasste Wochen lassen sie nicht erlöschen; Pause gilt ab der laufenden Woche
+    async function toggleRegularPause(id) {
+      const g = goals.find(x => String(x.id) === String(id));
+      if (!g || g.type !== 'regular') return;
+      const wk = weekStartIso(Date.now());
+      let pauses = (g.pauses || []).map(p => ({ ...p }));
+      if (goalRegularPauseOpen(g)) {
+        // in derselben Woche begonnen und beendet: keine Pause übrig lassen
+        pauses = pauses.map(p => p.to ? p : { ...p, to: wk }).filter(p => p.from < p.to);
+      } else {
+        if (!await uiConfirm('Bist du sicher, dass du deine Flamme pausieren willst? Solange die Pause läuft, erlischt sie nicht, wenn du dein Wochenziel verpasst – Wochen, in denen du es trotzdem schaffst, zählen weiter. Beende die Pause, sobald du wieder regelmäßig bouldern gehst.')) return;
+        pauses.push({ from: wk, to: null });
+      }
+      const upd = { ...g, pauses };
+      if (!await goalPersist(upd)) return;
+      goals[goals.indexOf(g)] = upd;
+      saveGoalsLocal();
+      renderLogbookGoals();
+    }
+
+    // ---------- Flamme auf der Startseite ----------
+    // Erfüllte Wochen des Ziels „Regular“ in Folge. Ohne aktives Regular-Ziel: Einladung, eines anzulegen.
+    function homeRegularGoal() {
+      const ts = v => (v ? Date.parse(v) : 0) || 0;
+      return goals.filter(g => g.type === 'regular' && !goalIsDone(g)).sort((a, b) => ts(b.createdAt) - ts(a.createdAt))[0] || null;
+    }
+    function renderHomeStreak() {
+      const el = document.getElementById('home-streak');
+      if (!el) return;
+      if (!currentAuthUser) { el.className = 'hidden'; el.innerHTML = ''; return; }
+      const g = homeRegularGoal();
+      // Lucide „flame“ (ISC-Lizenz): leuchtend mit Verlauf orange → rot, sonst einfarbig über currentColor
+      const flame = `<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="streak-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1c"/><stop offset="1" stop-color="#ff2d1c"/></linearGradient></defs><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="FILL" stroke="STROKE" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+      const flameLit = flame.replace('FILL', 'url(#streak-grad)').replace('STROKE', '#ff2d1c');
+      const flameOff = flame.replace('FILL', 'none').replace('STROKE', 'currentColor');
+      if (!g) {
+        el.className = 'streak-pill streak-cta';
+        el.title = 'Setze dir ein Wochenziel und sammle Flammen für jede Woche, in der du es schaffst';
+        el.innerHTML = `${flameOff}<span>Lege dein Wochenziel an</span><span class="text-slate-600" aria-hidden="true">›</span>`;
+        return;
+      }
+      const ev = goalEval(g);
+      const started = !goalNotStarted(g);
+      const streak = started ? ev.streak : 0;
+      const left = Math.max(0, Math.ceil(g.target) - ev.n);
+      const weekWord = streak === 1 ? 'Woche' : 'Wochen';
+      const thisWeek = !started ? `ab ${goalDate(goalStartMs(g))}` : ev.met ? 'diese Woche ✓' : `noch ${left} diese Woche`;
+      el.title = `Wochenziel ${goalNum(g.target, 1)}× pro Woche – diese Woche ${goalNum(ev.n)} / ${goalNum(g.target, 1)}${ev.best > streak ? ` · Rekord ${ev.best} Wochen` : ''}`;
+      if (ev.paused) {
+        el.className = 'streak-pill streak-paused';
+        el.innerHTML = `${flameOff}<b>${streak}</b><span>pausiert</span>`;
+      } else if (streak > 0) {
+        el.className = 'streak-pill streak-lit';
+        el.innerHTML = `${flameLit}<b>${streak}</b><span>${weekWord}</span><span class="streak-sub">· ${escapeHtmlText(thisWeek)}</span>`;
+      } else {
+        el.className = 'streak-pill streak-cold';
+        el.innerHTML = `${flameOff}<span>Entfache deine Flamme</span><span class="streak-sub">· ${escapeHtmlText(thisWeek)}</span>`;
+      }
+    }
+    function homeStreakClick() {
+      const g = homeRegularGoal();
+      if (!g) { openGoalModal(null, 'regular'); return; }
+      goalsOpenId = String(g.id);
+      openLogbook('goals');
+    }
+
     async function endGoal(id) {
       const g = goals.find(x => String(x.id) === String(id));
       if (!g || !await uiConfirm('Ziel beenden? Es wandert zu „Erreicht & beendet“.')) return;
@@ -21941,6 +22074,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   I18N_PAT.push(["^(\\d+) Wochen in Folge erfüllt$", "$1 weeks in a row", false], ["^Ø (.+) pro Woche über (\\d+) Wochen?$", "Ø $1 per week over $2 weeks", false],
     ["^(\\d+) Wochen in Folge geschafft!$", "$1 weeks in a row!", false], ["^(\\d+) Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit!$", "Your weekly goal $1 weeks straight – that's how bouldering becomes a habit!", false]);
   I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^\\(abzüglich (\\d+) Min Pause\\)$", "(minus $1 min break)", false]);
+  /* Flamme (Ziel „Regular“) */
+  Object.assign(I18N_EN, {"Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.": "No open projects right now. Pick a route on the gym map that tempts you and mark it as “🎯 Project” – you'll always have it in view here.", "🗺️ Zur Hallenkarte": "🗺️ To the gym map"});
+  Object.assign(I18N_EN, {"Lege dein Wochenziel an": "Set your weekly goal", "Wochen": "weeks", "Woche": "week", "Entfache deine Flamme": "Light your flame", "pausiert": "paused",
+    "Setze dir ein Wochenziel und sammle Flammen für jede Woche, in der du es schaffst": "Set a weekly goal and collect flames for every week you reach it",
+    "⏸ Flamme pausieren": "⏸ Pause flame", "▶ Pause beenden": "▶ End pause",
+    "Bist du sicher, dass du deine Flamme pausieren willst? Solange die Pause läuft, erlischt sie nicht, wenn du dein Wochenziel verpasst – Wochen, in denen du es trotzdem schaffst, zählen weiter. Beende die Pause, sobald du wieder regelmäßig bouldern gehst.": "Are you sure you want to pause your flame? While paused, it won't go out if you miss your weekly goal – weeks in which you still reach it keep counting. End the pause as soon as you're climbing regularly again."});
+  I18N_PAT.push(["^· noch (\\d+) diese Woche$", "· $1 more this week", false], ["^· diese Woche ✓$", "· this week ✓", false], ["^· ab (.+)$", "· from $1", false],
+    ["^Rekord: (\\d+) Wochen$", "Record: $1 weeks", false], ["^⏸ Flamme pausiert seit (.+)$", "⏸ Flame paused since $1", false],
+    ["^Wochenziel (.+)× pro Woche – diese Woche (.+) / (.+?)(?: · Rekord (\\d+) Wochen)?$", "Weekly goal $1× per week – this week $2 / $3", false]);
   window.I18N_EN = I18N_EN; window.I18N_X = I18N_X;
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
