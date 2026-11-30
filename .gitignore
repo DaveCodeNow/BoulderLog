@@ -18,3 +18,5 @@
 !vendor/
 !vendor/*.js
 !vendor/LICENSES.txt
+
+.claude/settings.local.json

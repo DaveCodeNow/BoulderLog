@@ -9705,8 +9705,10 @@
 
     // ---------- Startseite für nicht Angemeldete ----------
     // Die Anmeldekarte wird zwischen Startseite und Dialog verschoben, damit es alle Formulare nur einmal gibt
-    function setGuestMode(on) {
-      document.body.classList.remove('auth-pending');
+    // keepSplash: angemeldet, aber die eigenen Daten laden noch – Logo-Splash zeigen (beim Öffnen stehen lassen, nach dem
+    // Anmelden über das Formular wieder einblenden) statt kurz die Startseite mit Gast- bzw. leeren Daten
+    function setGuestMode(on, keepSplash) {
+      document.body.classList.toggle('auth-pending', !!keepSplash);
       document.body.classList.toggle('guest-mode', on);
       const card = document.getElementById('auth-card');
       const target = on ? document.getElementById('landing-auth-slot') : document.getElementById('auth-modal');
@@ -9807,7 +9809,13 @@
         slot.appendChild(clone);
       }
       // Falls Supabase nicht lädt oder antwortet: nach kurzer Zeit trotzdem die Startseite zeigen
-      setTimeout(() => { if (document.body.classList.contains('auth-pending')) setGuestMode(!currentAuthUser); }, 4000);
+      // Angemeldet und die Daten laden noch: etwas länger warten (langsames Netz), aber nie endlos
+      const splashFallback = (waited) => {
+        if (!document.body.classList.contains('auth-pending')) return;
+        if (authLoadingUserId && waited < 12000) return setTimeout(() => splashFallback(waited + 1000), 1000);
+        setGuestMode(!currentAuthUser);
+      };
+      setTimeout(() => splashFallback(4000), 4000);
     })();
 
     // ---------- Hinweise im Anmeldekasten (statt alert/confirm) ----------
@@ -10180,7 +10188,9 @@
     let authLoadingUserId = null;  // für wen gerade geladen wird
     supabaseClient.auth.onAuthStateChange(async (event, session) => {
       const mainBtn = document.getElementById('auth-main-btn');
-      setGuestMode(!(session && session.user));
+      // Beim Öffnen mit gespeicherter Anmeldung den Splash erst nach dem Laden der eigenen Daten entfernen
+      const needsLoad = !!(session && session.user) && authLoadedUserId !== session.user.id;
+      setGuestMode(!(session && session.user), needsLoad);
 
       // Link aus der Passwort-Mail: direkt den Dialog für das neue Passwort zeigen
       if (event === 'PASSWORD_RECOVERY' || (AUTH_RECOVERY_FROM_URL && session && event === 'INITIAL_SESSION')) {
@@ -10200,10 +10210,26 @@
         mainBtn.className = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-1.5 px-3 rounded-lg text-xs transition';
         if (alreadyLoaded) return;
         authLoadingUserId = session.user.id;
+        // Direkt nach dem Öffnen scheitert der erste Abruf gelegentlich (Sitzung wird noch erneuert): dann kurz warten und
+        // noch einmal laden, statt den Splash zu entfernen und die Startseite ohne eigene Daten zu zeigen
+        let loadOk = false;
         try {
-          await ensureProfileExists(currentAuthUser);
-          await fetchAllUserDataFromSupabase();
-        } finally { authLoadingUserId = null; }
+          for (let attempt = 0; attempt < 3 && !loadOk; attempt++) {
+            try {
+              if (attempt) await new Promise(r => setTimeout(r, 600 * attempt));
+              if (!currentAuthUser) break;
+              await ensureProfileExists(currentAuthUser);
+              await fetchAllUserDataFromSupabase();
+              loadOk = true;
+            } catch (err) {
+              console.warn(`Laden nach der Anmeldung fehlgeschlagen (Versuch ${attempt + 1}):`, err);
+            }
+          }
+        } finally {
+          authLoadingUserId = null;
+          document.body.classList.remove('auth-pending');
+        }
+        if (!loadOk || !currentAuthUser) { renderAllViews(); return; }   // nächstes Anmelde-Ereignis versucht es erneut
         authLoadedUserId = currentAuthUser.id;
         if (AUTH_SIGNUP_FROM_URL) {
           try { localStorage.removeItem('boulder_signup_email'); } catch (e) { /* egal */ }
