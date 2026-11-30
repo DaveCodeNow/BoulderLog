@@ -9198,7 +9198,8 @@
       const shareGoalsBox = document.getElementById('priv-share-goals');
       if (shareGoalsBox) shareGoalsBox.checked = privacySettings.shareGoals === true && !privacySettings.allOff;   // standardmäßig aus
 
-      document.querySelectorAll('.priv-sub-toggle').forEach(el => el.disabled = !!privacySettings.allOff);
+      // Einzelne Freigaben bleiben auch bei „Alles aus“ bedienbar: eine einschalten hebt „Alles aus“ auf (savePrivacySettings)
+      document.querySelectorAll('.priv-sub-toggle').forEach(el => el.disabled = false);
     }
 
     function toggleAllPrivacy(isAllOff) {
@@ -9222,6 +9223,9 @@
     }
 
     async function savePrivacySettings() {
+      // Bei „Alles aus“ eine einzelne Freigabe eingeschaltet: nur „Alles aus“ springt zurück, die übrigen bleiben aus
+      const subOn = [...document.querySelectorAll('.priv-sub-toggle')].some(el => el.checked);
+      if (subOn) document.getElementById('priv-all-off').checked = false;
       const allOff = document.getElementById('priv-all-off').checked;
       privacySettings = {
         allOff: allOff,
