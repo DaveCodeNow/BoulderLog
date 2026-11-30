@@ -793,23 +793,6 @@
       <!-- ERSTE SCHRITTE: „Los geht's“ (noch keine Halle) bzw. Einrichtungs-Checkliste der eigenen Halle -->
       <section id="home-onboarding" class="hidden"></section>   <!-- nur Nutzer*innen-Ansicht: prüft renderHomeOnboarding selbst -->
 
-      <!-- FEED: WAS DEINE FREUNDE MACHEN -->
-      <section data-user-home-only class="space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h3 id="feed-title" class="text-lg font-bold text-slate-100">Was deine Freunde gerade treiben 👀</h3>
-            <p id="feed-sub" class="text-xs text-slate-500">Neue Projekte, Durchstiege und Sessions deiner Freunde</p>
-          </div>
-          <!-- Umschalter nur mit mindestens einer Community -->
-          <div id="feed-mode-switch" class="hidden flex-shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900/70 p-0.5 text-[11px] font-semibold" role="tablist" aria-label="Feed">
-            <button type="button" data-feed-mode="friends" onclick="setFeedMode('friends')" role="tab" class="rounded-md px-2.5 py-1 transition">Freunde</button>
-            <button type="button" data-feed-mode="community" onclick="setFeedMode('community')" role="tab" class="rounded-md px-2.5 py-1 transition">Community</button>
-          </div>
-        </div>
-        <div id="social-feed-list" class="space-y-2"></div>
-        <button id="social-feed-toggle" onclick="toggleSocialFeedExpanded()" class="hidden w-full text-xs text-slate-400 hover:text-emerald-400 py-2 transition"></button>
-      </section>
-
       <!-- LETZTE AKTIVITÄT -->
       <section data-user-home-only class="space-y-3">
         <div>
@@ -827,6 +810,23 @@
         </div>
         <div id="home-active-projects" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </section>
+      <!-- FEED: WAS DEINE FREUNDE MACHEN -->
+      <section data-user-home-only class="space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="feed-title" class="text-lg font-bold text-slate-100">Was deine Freunde gerade treiben 👀</h3>
+            <p id="feed-sub" class="text-xs text-slate-500">Neue Projekte, Durchstiege und Sessions deiner Freunde</p>
+          </div>
+          <!-- Umschalter nur mit mindestens einer Community -->
+          <div id="feed-mode-switch" class="hidden flex-shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900/70 p-0.5 text-[11px] font-semibold" role="tablist" aria-label="Feed">
+            <button type="button" data-feed-mode="friends" onclick="setFeedMode('friends')" role="tab" class="rounded-md px-2.5 py-1 transition">Freunde</button>
+            <button type="button" data-feed-mode="community" onclick="setFeedMode('community')" role="tab" class="rounded-md px-2.5 py-1 transition">Community</button>
+          </div>
+        </div>
+        <div id="social-feed-list" class="space-y-2"></div>
+        <button id="social-feed-toggle" onclick="toggleSocialFeedExpanded()" class="hidden w-full text-xs text-slate-400 hover:text-emerald-400 py-2 transition"></button>
+      </section>
+
           <!-- FOOTER: IMPRESSUM -->
       <div class="text-center text-[11px] text-slate-500 pt-2 pb-2">
         <button type="button" onclick="openImpressum()" class="hover:text-slate-300 underline underline-offset-2 transition">Impressum</button>
@@ -11818,9 +11818,14 @@
       const isLight = holdColorIsLight(r.holdColor);
       const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
       const label = ownProjectName(r) || routeDisplayName(r);   // eigener Projektname (privat), sonst Routenname
-      return `<button onclick="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full" title="${escapeHtmlText(label)}">
+      const sector = r.sectorName ? String(r.sectorName) : '';   // Wandbereich: unterscheidet gleich benannte Routen („Level 7 Weiß“)
+      // Bei wenig Platz wird zuerst der Wandbereich gekürzt (flex-shrink 100), der Routenname bleibt möglichst ganz
+      return `<button onclick="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(sector ? `${label} · ${sector}` : label)}">
         <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
-        <span class="text-slate-200 truncate">${escapeHtmlText(label)}</span>
+        <span class="min-w-0 flex items-baseline gap-1">
+          <span class="text-slate-200 truncate min-w-0" style="flex: 0 1 auto">${escapeHtmlText(label)}</span>
+          ${sector ? `<span class="text-slate-400 truncate min-w-0" style="flex: 0 100 auto; max-width: 14rem"><span class="text-slate-600" aria-hidden="true">·</span> ${escapeHtmlText(sector)}</span>` : ''}
+        </span>
         ${ts ? `<span class="text-[10px] text-slate-500 flex-shrink-0">${formatRelativeTime(ts)}</span>` : ''}
       </button>`;
     }
