@@ -15378,6 +15378,9 @@
       const targetLine = target != null ? `<span class="absolute -inset-y-0.5 w-0.5 rounded-full" style="left:${pos(target)};background:rgb(var(--ac-300));"></span>` : '';
       const histLine = hist != null ? `<span class="absolute -inset-y-1 w-0.5 rounded-full bg-slate-300" style="left:${pos(hist)};"></span>` : '';
       const fill = value != null ? `<span class="absolute inset-y-0.5 left-0 rounded-r" style="width:${pos(value)};background:${warn ? 'rgb(var(--gold))' : 'rgb(var(--ac-500))'};"></span>` : '';
+      // Unter dem Zielbereich: Fehlbetrag bis zur Untergrenze gelb zeigen – sonst sähe man bei 0 % (Balken ohne Breite) keine Warnfarbe
+      const gap = warn && band && value != null && value < band[0]
+        ? `<span class="absolute inset-y-0.5 rounded-sm" style="left:${pos(value)};width:calc(${pos(band[0])} - ${pos(value)});background:rgb(var(--gold) / .3);border:1px solid rgb(var(--gold) / .75);"></span>` : '';
       const tip = [`${label}: ${valueText}`, count != null ? `${count} Routen` : '', histText ? `historischer Ø ${histText}` : '', targetText ? `Ziel ${targetText}` : ''].filter(Boolean).join(' · ');
       return `
         <div class="grid items-center gap-2 py-1" style="grid-template-columns: minmax(3.5rem, 6.5rem) 1fr minmax(4.5rem, 7.5rem);" title="${escapeHtmlText(tip)}">
@@ -15385,7 +15388,7 @@
             <span class="block truncate text-[11px] text-slate-300">${escapeHtmlText(label)}</span>
             ${sub ? `<span class="block truncate text-[10px] text-slate-500">${escapeHtmlText(sub)}</span>` : ''}
           </span>
-          <span class="relative h-3 rounded bg-slate-700/40">${bandHtml}${fill}${histLine}${targetLine}</span>
+          <span class="relative h-3 rounded bg-slate-700/40">${bandHtml}${fill}${gap}${histLine}${targetLine}</span>
           <span class="text-right leading-tight">
             <span class="block text-[11px] font-semibold text-slate-100">${escapeHtmlText(valueText)} ${warn ? '<span class="text-gold" aria-label="Abweichung">⚠️</span>' : ''}</span>
             <span class="block text-[10px] text-slate-500">${histText ? `Ø ${escapeHtmlText(histText)}` : ''}${histText && targetText ? ' · ' : ''}${targetText ? `Ziel ${escapeHtmlText(targetText)}` : ''}</span>
