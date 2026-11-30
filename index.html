@@ -144,12 +144,12 @@
     .pt-add { width: 100%; text-align: left; font-size: 11px; color: rgb(var(--s-500)); border: 1px dashed rgb(var(--s-700) / .8); border-radius: .6rem; padding: .4rem .75rem; transition: color .15s, border-color .15s; }
     .pt-add:hover { color: rgb(var(--s-300)); border-color: rgb(var(--s-600)); }
     /* Flamme (Ziel „Regular“) in der Profilzeile: ohne Chip, wie die übrigen Einträge der Zeile; Flamme orange-rot */
-    .streak-pill { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; transition: opacity .15s; }
+    .streak-pill { display: inline-flex; align-items: baseline; gap: .3rem; transition: opacity .15s; }   /* Text auf einer Schriftlinie wie „7 Freunde“ */
     .streak-pill:hover { opacity: .85; }
-    .streak-pill .streak-flame { width: 1.05rem; height: 1.05rem; flex-shrink: 0; display: block; }
+    .streak-pill .streak-flame { width: 1.05rem; height: 1.05rem; flex-shrink: 0; display: block; align-self: center; }
     .streak-pill.streak-lit { color: #ff4a1c; }
-    .streak-pill.streak-lit b { font-size: .85rem; }
-    .streak-pill.streak-lit .streak-flame { animation: streak-flicker 2.4s ease-in-out infinite; transform-origin: 50% 90%; filter: drop-shadow(0 0 4px rgba(255, 74, 28, .45)); }
+    .streak-pill.streak-lit b { font-weight: 700; }
+    .streak-pill.streak-lit .streak-flame { animation: streak-flicker 2.4s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 0 4px rgba(255, 74, 28, .45)); }
     html[data-theme="light"] .streak-pill.streak-lit { color: #e0360b; }
     .streak-pill .streak-sub { font-size: 10px; font-weight: 500; color: rgb(var(--s-400, 148 163 184)); }
     .streak-pill.streak-cold { color: rgb(var(--s-300, 203 213 225)); }
@@ -158,7 +158,7 @@
     .streak-pill.streak-cta .streak-flame { color: #ff4a1c; opacity: .7; }
     .streak-pill.streak-paused { color: rgb(var(--s-400, 148 163 184)); }
     .streak-pill.streak-paused .streak-flame { color: rgb(var(--s-400, 148 163 184)); }
-    @keyframes streak-flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(.96) rotate(3deg); } }
+    @keyframes streak-flicker { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.08, 1.12); } 60% { transform: scale(.97, .95); } }   /* nur pulsieren, kein Kippen: bleibt auf der Linie */
     @media (prefers-reduced-motion: reduce) { .streak-pill.streak-lit .streak-flame { animation: none; } }
     /* Partnerhallen-Symbol (Handschlag) in der Akzentfarbe; SVG wird per JS in alle .partner-icon eingesetzt */
     .partner-icon { color: var(--accent, rgb(var(--ac-400))); line-height: 0; flex-shrink: 0; }
