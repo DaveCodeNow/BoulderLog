@@ -125,6 +125,24 @@
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   </script>
   <style>
+    /* Zielvorgaben (Hallenadmin): Bereiche aufklappbar, mit „−“ entfernbar; entfernte als unauffälliger Platzhalter unten */
+    #pt-sections { display: flex; flex-direction: column; gap: .5rem; }
+    .pt-sec { border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900) / .4); border-radius: .75rem; }
+    .pt-sec > summary { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; cursor: pointer; list-style: none; border-radius: .75rem; }
+    .pt-sec > summary::-webkit-details-marker { display: none; }
+    .pt-sec > summary:hover { background: rgb(var(--s-700) / .3); }
+    .pt-sec .pt-chev { width: 1rem; height: 1rem; flex-shrink: 0; color: rgb(var(--s-500)); transition: transform .15s; }
+    .pt-sec[open] .pt-chev { transform: rotate(90deg); }
+    .pt-sec .pt-title { font-size: .875rem; font-weight: 700; line-height: 1.25; color: rgb(var(--s-100)); }
+    .pt-sec .pt-sum { font-size: 10px; line-height: 1.35; color: rgb(var(--s-500)); }
+    .pt-sec .pt-sum.has-targets { color: var(--accent, rgb(var(--ac-400))); }
+    .pt-del { width: 1.6rem; height: 1.6rem; flex-shrink: 0; border-radius: .45rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; line-height: 1; color: rgb(var(--s-500)); }
+    .pt-del:hover { color: rgb(252 165 165); background: rgb(var(--s-700) / .6); }
+    .pt-body { padding: .75rem; padding-top: .7rem; border-top: 1px solid rgb(var(--s-700) / .7); display: flex; flex-direction: column; gap: .65rem; }
+    .pt-tol { display: inline-flex; align-items: center; gap: .35rem; font-size: 11px; color: rgb(var(--s-400)); }
+    .pt-tol input { width: 3.5rem; padding: .3rem .4rem; border-radius: .45rem; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900)); color: rgb(var(--s-100)); font-weight: 700; text-align: right; }
+    .pt-add { width: 100%; text-align: left; font-size: 11px; color: rgb(var(--s-500)); border: 1px dashed rgb(var(--s-700) / .8); border-radius: .6rem; padding: .4rem .75rem; transition: color .15s, border-color .15s; }
+    .pt-add:hover { color: rgb(var(--s-300)); border-color: rgb(var(--s-600)); }
     /* Flamme (Ziel „Regular“) in der Profilzeile: ohne Chip, wie die übrigen Einträge der Zeile; Flamme orange-rot */
     .streak-pill { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; transition: opacity .15s; }
     .streak-pill:hover { opacity: .85; }
@@ -1806,43 +1824,78 @@
         <button type="button" onclick="closeModal('partner-targets-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug">Alle Felder sind optional. Leere Felder bedeuten „kein Ziel“ – die Statistik zeigt dann nur Live-Werte und den historischen Durchschnitt.</p>
+      <p class="text-[11px] text-slate-400 leading-snug">Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.</p>
 
-      <fieldset class="space-y-2 border-t border-slate-700 pt-3">
-        <legend class="text-sm font-bold text-slate-100">Toleranzbereich</legend>
-        <div class="grid grid-cols-3 gap-2">
-          <label class="space-y-1 text-slate-400">± Prozentpunkte<input type="number" id="pt-tol-pct" min="0" max="100" step="0.5" placeholder="5" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-          <label class="space-y-1 text-slate-400">± Stufen (Ø-Grad)<input type="number" id="pt-tol-grade" min="0" max="10" step="0.1" placeholder="0,5" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-          <label class="space-y-1 text-slate-400">± Tage (Rotation)<input type="number" id="pt-tol-days" min="0" max="365" step="1" placeholder="7" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-        </div>
-        <p class="text-[10px] text-slate-500">Ohne Angabe gelten ± 5 Prozentpunkte, ± 0,5 Stufen und ± 7 Tage.</p>
-      </fieldset>
-
-      <fieldset class="space-y-2 border-t border-slate-700 pt-3">
-        <legend class="text-sm font-bold text-slate-100">Schwierigkeitsgrad-Verteilung (gesamt)</legend>
-        <p class="text-[10px] text-slate-500">Ziel-Anteil je Grad am Gesamtbestand der Halle in %.</p>
-        <div id="pt-grade-dist" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-        <p id="pt-grade-sum" class="text-[11px] text-slate-400" role="status"></p>
-      </fieldset>
-
-      <fieldset class="space-y-2 border-t border-slate-700 pt-3">
-        <legend class="text-sm font-bold text-slate-100">Ø-Schwierigkeitsgrad pro Wand/Sektor</legend>
-        <p id="pt-sector-hint" class="text-[10px] text-slate-500"></p>
-        <div id="pt-sector-grade" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-      </fieldset>
-
-      <fieldset class="space-y-2 border-t border-slate-700 pt-3">
-        <legend class="text-sm font-bold text-slate-100">Stil-Verteilung</legend>
-        <p class="text-[10px] text-slate-500">Mindestanteil der Routen mit diesem Stil in % (eine Route kann mehrere Stile haben).</p>
-        <div id="pt-styles" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-      </fieldset>
-
-      <fieldset class="space-y-2 border-t border-slate-700 pt-3">
-        <legend class="text-sm font-bold text-slate-100">Altersstruktur / Rotationszyklus</legend>
-        <div class="grid grid-cols-2 gap-2">
-          <label class="space-y-1 text-slate-400">Ziel-Rotationszyklus (Tage)<input type="number" id="pt-age-cycle" min="1" max="730" step="1" placeholder="z. B. 30" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-          <label class="space-y-1 text-slate-400">Höchstalter einer Route (Tage)<input type="number" id="pt-age-max" min="1" max="730" step="1" placeholder="z. B. 60" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-        </div>
-      </fieldset>
+      <!-- Bereiche: aufklappbar, mit „−“ entfernbar (entfernte rutschen als Platzhalter mit „+“ nach unten); Toleranz im jeweiligen Bereich -->
+      <div id="pt-sections">
+        <details class="pt-sec" data-sec="grades">
+          <summary>
+            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="pt-title block">Schwierigkeitsgrad-Verteilung (gesamt)</span>
+              <span class="pt-sum block" data-sum="grades"></span>
+            </span>
+            <button type="button" class="pt-del" onclick="event.preventDefault(); event.stopPropagation(); ptSetSection('grades', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
+          </summary>
+          <div class="pt-body">
+            <p class="text-[10px] text-slate-500">Ziel-Anteil je Grad am Gesamtbestand der Halle in %.</p>
+            <label class="pt-tol" title="Ohne Angabe ± 5 Prozentpunkte">Toleranz ± <input type="number" id="pt-tol-pct" min="0" max="100" step="0.5" placeholder="5"> Prozentpunkte</label>
+            <div id="pt-grade-dist" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+            <p id="pt-grade-sum" class="text-[11px] text-slate-400" role="status"></p>
+          </div>
+        </details>
+        <button type="button" class="pt-add hidden" data-add="grades" onclick="ptSetSection('grades', true)">＋ Schwierigkeitsgrad-Verteilung (gesamt)</button>
+        <details class="pt-sec" data-sec="sectors">
+          <summary>
+            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="pt-title block">Ø-Schwierigkeitsgrad pro Wand/Sektor</span>
+              <span class="pt-sum block" data-sum="sectors"></span>
+            </span>
+            <button type="button" class="pt-del" onclick="event.preventDefault(); event.stopPropagation(); ptSetSection('sectors', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
+          </summary>
+          <div class="pt-body">
+            <p id="pt-sector-hint" class="text-[10px] text-slate-500"></p>
+            <label class="pt-tol" title="Ohne Angabe ± 0,5 Stufen">Toleranz ± <input type="number" id="pt-tol-grade" min="0" max="10" step="0.1" placeholder="0,5"> Stufen</label>
+            <div id="pt-sector-grade" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+          </div>
+        </details>
+        <button type="button" class="pt-add hidden" data-add="sectors" onclick="ptSetSection('sectors', true)">＋ Ø-Schwierigkeitsgrad pro Wand/Sektor</button>
+        <details class="pt-sec" data-sec="styles">
+          <summary>
+            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="pt-title block">Stil-Verteilung</span>
+              <span class="pt-sum block" data-sum="styles"></span>
+            </span>
+            <button type="button" class="pt-del" onclick="event.preventDefault(); event.stopPropagation(); ptSetSection('styles', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
+          </summary>
+          <div class="pt-body">
+            <p class="text-[10px] text-slate-500">Mindestanteil der Routen mit diesem Stil in % (eine Route kann mehrere Stile haben).</p>
+            <label class="pt-tol" id="pt-tol-style-wrap">Toleranz − <input type="number" id="pt-tol-style" min="0" max="100" step="0.5" placeholder="5"> Prozentpunkte</label>
+            <div id="pt-styles" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+          </div>
+        </details>
+        <button type="button" class="pt-add hidden" data-add="styles" onclick="ptSetSection('styles', true)">＋ Stil-Verteilung</button>
+        <details class="pt-sec" data-sec="age">
+          <summary>
+            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="pt-title block">Altersstruktur / Rotationszyklus</span>
+              <span class="pt-sum block" data-sum="age"></span>
+            </span>
+            <button type="button" class="pt-del" onclick="event.preventDefault(); event.stopPropagation(); ptSetSection('age', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
+          </summary>
+          <div class="pt-body">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="space-y-1 text-slate-400">Ziel-Rotationszyklus (Tage)<input type="number" id="pt-age-cycle" min="1" max="730" step="1" placeholder="z. B. 30" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
+              <label class="space-y-1 text-slate-400">Höchstalter einer Route (Tage)<input type="number" id="pt-age-max" min="1" max="730" step="1" placeholder="z. B. 60" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
+            </div>
+            <label class="pt-tol" title="Ohne Angabe ± 7 Tage">Toleranz Rotationszyklus ± <input type="number" id="pt-tol-days" min="0" max="365" step="1" placeholder="7"> Tage</label>
+          </div>
+        </details>
+        <button type="button" class="pt-add hidden" data-add="age" onclick="ptSetSection('age', true)">＋ Altersstruktur / Rotationszyklus</button>
+      </div>
 
       <p id="pt-msg" class="hidden text-xs text-red-300" role="status"></p>
       <div class="flex justify-end gap-2 border-t border-slate-700 pt-3">
@@ -15178,7 +15231,9 @@
       return {
         pct: pasNum(t.pct) ?? PARTNER_DEFAULT_TOL.pct,
         grade: pasNum(t.grade) ?? PARTNER_DEFAULT_TOL.grade,
-        days: pasNum(t.days) ?? PARTNER_DEFAULT_TOL.days
+        days: pasNum(t.days) ?? PARTNER_DEFAULT_TOL.days,
+        // Stil-Verteilung: eigene Toleranz; ohne Angabe wie die Grad-Verteilung (ältere Vorgaben hatten nur einen Prozentwert)
+        stylePct: pasNum(t.stylePct) ?? pasNum(t.pct) ?? PARTNER_DEFAULT_TOL.pct
       };
     }
 
@@ -15263,7 +15318,7 @@
       PARTNER_STAT_STYLES.forEach(st => {
         const value = shareOf(S.active, r => (r.styles || []).includes(st));
         const target = pasNum(styleTargets[st]);
-        add('styles', targetCheck(value, target, tol.pct, 'min'), styleLabel(st), value != null ? pasPct(value) : '–', `mind. ${pasPct(target)} − ${pasFmt(tol.pct, 1)}`, 'zu wenige', 'zu viele');
+        add('styles', targetCheck(value, target, tol.stylePct, 'min'), styleLabel(st), value != null ? pasPct(value) : '–', `mind. ${pasPct(target)} − ${pasFmt(tol.stylePct, 1)}`, 'zu wenige', 'zu viele');
       });
 
       const now = Date.now();
@@ -15446,7 +15501,7 @@
         const value = shareOf(S.active, r => (r.styles || []).includes(st));
         const hist = shareOf(S.all, r => (r.styles || []).includes(st));
         const target = pasNum(styleTargets[st]);
-        const check = targetCheck(value, target, tol.pct, 'min');
+        const check = targetCheck(value, target, tol.stylePct, 'min');
         return { label: styleLabel(st), value, hist, target, check, count: S.active.filter(r => (r.styles || []).includes(st)).length };
       });
       const noStyle = shareOf(S.active, r => !(r.styles || []).length);
@@ -15457,7 +15512,7 @@
           label: r.label, value: r.value ?? 0, valueText: r.value != null ? pasPct(r.value) : '–', count: r.count,
           hist: r.hist, histText: r.hist != null ? pasPct(r.hist) : null,
           target: r.target, targetText: r.target != null ? `mind. ${pasPct(r.target)}` : null,
-          band: r.target != null ? [Math.max(0, r.target - tol.pct), styleMax] : null,
+          band: r.target != null ? [Math.max(0, r.target - tol.stylePct), styleMax] : null,
           max: styleMax, check: r.check
         })).join('')}</div>`);
 
@@ -15546,7 +15601,15 @@
       const tolT = T.tolerances || {};
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
       document.getElementById('pt-gym-name').textContent = key;
-      setVal('pt-tol-pct', tolT.pct); setVal('pt-tol-grade', tolT.grade); setVal('pt-tol-days', tolT.days);
+      setVal('pt-tol-pct', tolT.pct); setVal('pt-tol-grade', tolT.grade); setVal('pt-tol-days', tolT.days); setVal('pt-tol-style', tolT.stylePct);
+      // Stil-Toleranz ohne eigene Angabe = Toleranz der Grad-Verteilung: als Platzhalter zeigen und beim Tippen mitführen
+      const syncStylePh = () => {
+        const v = pasNum(document.getElementById('pt-tol-pct').value) ?? PARTNER_DEFAULT_TOL.pct;
+        document.getElementById('pt-tol-style').placeholder = String(v).replace('.', ',');
+        document.getElementById('pt-tol-style-wrap').title = `Ohne Angabe wie die Grad-Verteilung (${pasFmt(v, 1)})`;
+      };
+      document.getElementById('pt-tol-pct').oninput = syncStylePh;
+      syncStylePh();
       setVal('pt-age-cycle', T.age?.cycleDays); setVal('pt-age-max', T.age?.maxDays);
 
       const field = (group, k, label, v, attrs) => `<label class="space-y-1 text-slate-400"><span class="block truncate">${escapeHtmlText(label)}</span>
@@ -15567,7 +15630,52 @@
       document.getElementById('pt-msg').classList.add('hidden');
       updateTargetGradeSum();
       document.getElementById('pt-grade-dist').oninput = updateTargetGradeSum;
+      // Entfernte Bereiche (targets.off); alle zugeklappt, Kurzfassung im Kopf
+      ptOff = new Set(Array.isArray(T.off) ? T.off.filter(k => PT_SECTIONS.includes(k)) : []);
+      document.querySelectorAll('#pt-sections details.pt-sec').forEach(d => { d.open = false; });
+      document.getElementById('pt-sections').oninput = ptUpdateSummaries;
+      ptLayoutSections();
       openModal('partner-targets-modal');
+    }
+
+    // ---------- Zielvorgaben-Bereiche: aufklappbar, entfernbar ----------
+    const PT_SECTIONS = ['grades', 'sectors', 'styles', 'age'];
+    let ptOff = new Set();
+    // Aktive Bereiche in fester Reihenfolge oben, entfernte als Platzhalter mit „+“ darunter
+    function ptLayoutSections() {
+      const on = PT_SECTIONS.filter(k => !ptOff.has(k)), off = PT_SECTIONS.filter(k => ptOff.has(k));
+      PT_SECTIONS.forEach(k => {
+        const sec = document.querySelector(`#pt-sections details[data-sec="${k}"]`);
+        const add = document.querySelector(`#pt-sections [data-add="${k}"]`);
+        if (!sec || !add) return;
+        sec.classList.toggle('hidden', ptOff.has(k));
+        add.classList.toggle('hidden', !ptOff.has(k));
+        sec.style.order = String(on.indexOf(k));
+        add.style.order = String(10 + off.indexOf(k));
+      });
+      ptUpdateSummaries();
+    }
+    function ptSetSection(key, enabled) {
+      if (!PT_SECTIONS.includes(key)) return;
+      if (enabled) ptOff.delete(key); else ptOff.add(key);
+      ptLayoutSections();
+      // Wieder hinzugefügt: gleich aufklappen (eingetragene Werte bleiben bis zum Speichern erhalten)
+      if (enabled) { const d = document.querySelector(`#pt-sections details[data-sec="${key}"]`); if (d) d.open = true; }
+    }
+    // Kurzfassung im Kopf: wie viele Ziele eingetragen sind
+    function ptUpdateSummaries() {
+      const filled = sel => [...document.querySelectorAll(sel)].filter(i => pasNum(i.value) != null).length;
+      const counts = {
+        grades: filled('#pt-grade-dist input'), sectors: filled('#pt-sector-grade input'),
+        styles: filled('#pt-styles input'), age: filled('#pt-age-cycle, #pt-age-max')
+      };
+      PT_SECTIONS.forEach(k => {
+        const el = document.querySelector(`#pt-sections [data-sum="${k}"]`);
+        if (!el) return;
+        const n = counts[k];
+        el.textContent = n ? (n === 1 ? '1 Ziel festgelegt' : `${n} Ziele festgelegt`) : 'Noch keine Ziele';
+        el.classList.toggle('has-targets', n > 0);
+      });
     }
 
     function updateTargetGradeSum() {
@@ -15596,12 +15704,18 @@
         return out;
       };
       const targets = {};
-      const tolerances = Object.fromEntries([['pct', read('pt-tol-pct')], ['grade', read('pt-tol-grade')], ['days', read('pt-tol-days')]].filter(([, v]) => v != null));
+      // Entfernte Bereiche: weder Ziele noch Toleranz speichern, nur merken, dass sie entfernt sind
+      const on = k => !ptOff.has(k);
+      const tolerances = Object.fromEntries([
+        ['pct', on('grades') ? read('pt-tol-pct') : null], ['grade', on('sectors') ? read('pt-tol-grade') : null],
+        ['days', on('age') ? read('pt-tol-days') : null], ['stylePct', on('styles') ? read('pt-tol-style') : null]
+      ].filter(([, v]) => v != null));
       if (Object.keys(tolerances).length) targets.tolerances = tolerances;
-      [['gradeDist', group('gradeDist')], ['sectorGrade', group('sectorGrade')], ['styles', group('styles')]]
-        .forEach(([k, v]) => { if (Object.keys(v).length) targets[k] = v; });
-      const age = Object.fromEntries([['cycleDays', read('pt-age-cycle')], ['maxDays', read('pt-age-max')]].filter(([, v]) => v != null));
+      [['gradeDist', 'grades'], ['sectorGrade', 'sectors'], ['styles', 'styles']]
+        .forEach(([k, sec]) => { const v = on(sec) ? group(k) : {}; if (Object.keys(v).length) targets[k] = v; });
+      const age = on('age') ? Object.fromEntries([['cycleDays', read('pt-age-cycle')], ['maxDays', read('pt-age-max')]].filter(([, v]) => v != null)) : {};
       if (Object.keys(age).length) targets.age = age;
+      if (ptOff.size) targets.off = PT_SECTIONS.filter(k => ptOff.has(k));
 
       const { error } = await supabaseClient.from('partner_gyms').update({ stat_targets: targets }).eq('gym_id', scale.db_id);
       if (error) {
@@ -22120,6 +22234,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   I18N_PAT.push(["^(\\d+) Wochen in Folge erfüllt$", "$1 weeks in a row", false], ["^Ø (.+) pro Woche über (\\d+) Wochen?$", "Ø $1 per week over $2 weeks", false],
     ["^(\\d+) Wochen in Folge geschafft!$", "$1 weeks in a row!", false], ["^(\\d+) Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit!$", "Your weekly goal $1 weeks straight – that's how bouldering becomes a habit!", false]);
   I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^\\(abzüglich (\\d+) Min Pause\\)$", "(minus $1 min break)", false]);
+  /* Zielvorgaben: Bereiche aufklappbar/entfernbar, Toleranz je Bereich */
+  Object.assign(I18N_EN, {"Toleranz ±": "Tolerance ±", "Toleranz −": "Tolerance −", "Toleranz Rotationszyklus ±": "Rotation cycle tolerance ±", "Prozentpunkte": "percentage points", "Stufen": "levels",
+    "Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.": "The tolerance of each section sets how far a value may deviate and still count as on target.",
+    "Ohne Angabe ± 5 Prozentpunkte": "Default ± 5 percentage points", "Ohne Angabe ± 0,5 Stufen": "Default ± 0.5 levels", "Ohne Angabe ± 7 Tage": "Default ± 7 days",
+    "Zielvorgabe entfernen": "Remove target", "Noch keine Ziele": "No targets yet", "1 Ziel festgelegt": "1 target set"});
+  I18N_PAT.push(["^(\\d+) Ziele festgelegt$", "$1 targets set", false], ["^Ohne Angabe wie die Grad-Verteilung \\((.+)\\)$", "Default as for the grade distribution ($1)", false]);
   /* Eigene Routennamen */
   Object.assign(I18N_EN, {"Eigenen Namen vergeben": "Give it your own name", "Eigenen Namen ändern": "Change your own name", "Offizieller Name:": "Official name:",
     "Eigenen Namen vergeben (nur für dich sichtbar)": "Give it your own name (only visible to you)", "Eigenen Namen ändern (nur für dich sichtbar)": "Change your own name (only visible to you)",
