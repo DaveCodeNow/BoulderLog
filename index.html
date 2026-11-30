@@ -9705,11 +9705,21 @@
 
     // ---------- Startseite für nicht Angemeldete ----------
     // Die Anmeldekarte wird zwischen Startseite und Dialog verschoben, damit es alle Formulare nur einmal gibt
+    // Logo-Splash entfernen. Die Hallenkarte wurde im verborgenen Zustand ohne Breite eingepasst (Ersatzbreite) –
+    // sofort, noch vor dem nächsten Bild, neu einpassen, sonst flackert sie beim Einblenden kurz
+    function endSplash() {
+      if (!document.body.classList.contains('auth-pending')) return;
+      document.body.classList.remove('auth-pending');
+      if (currentTab === 'map' && !document.body.classList.contains('guest-mode')) {
+        try { renderMapView(); } catch (e) { console.warn('Hallenkarte nach dem Start:', e); }
+      }
+    }
+
     // keepSplash: angemeldet, aber die eigenen Daten laden noch – Logo-Splash zeigen (beim Öffnen stehen lassen, nach dem
     // Anmelden über das Formular wieder einblenden) statt kurz die Startseite mit Gast- bzw. leeren Daten
     function setGuestMode(on, keepSplash) {
-      document.body.classList.toggle('auth-pending', !!keepSplash);
       document.body.classList.toggle('guest-mode', on);
+      if (keepSplash) document.body.classList.add('auth-pending'); else endSplash();
       const card = document.getElementById('auth-card');
       const target = on ? document.getElementById('landing-auth-slot') : document.getElementById('auth-modal');
       if (card && target && card.parentElement !== target) target.appendChild(card);
@@ -10227,7 +10237,7 @@
           }
         } finally {
           authLoadingUserId = null;
-          document.body.classList.remove('auth-pending');
+          endSplash();
         }
         if (!loadOk || !currentAuthUser) { renderAllViews(); return; }   // nächstes Anmelde-Ereignis versucht es erneut
         authLoadedUserId = currentAuthUser.id;
