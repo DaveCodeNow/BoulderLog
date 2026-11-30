@@ -3931,6 +3931,8 @@
     let partnerWishEditMode = false;  // Wunschliste im Planungsdialog: Einträge entfernen
     let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat
     let partnerPlanSelectedDay = null;
+    let partnerPlanHighlightDay = null;   // im Kalender angeklickter Tag: seine Termine werden in der Liste hervorgehoben
+    let partnerPlanListOpen = false;      // Liste „Alle Schraubtermine“ unter dem Kalender aufgeklappt
     let partnerPlanEditingId = null;
     let adminStatsGym = null;         // in der Hallenadmin-Statistik gewählte Partnerhalle
     let pendingPartnerCreate = false; // "Neue Partnerhalle" läuft gerade über den Hallen-Dialog
@@ -13853,7 +13855,19 @@
 
     function selectPartnerPlanDay(iso) {
       partnerPlanSelectedDay = iso;
+      partnerPlanHighlightDay = iso;
+      partnerPlanListOpen = true;   // Klick im Kalender klappt die Liste auf und hebt die Termine des Tages hervor
       renderPartnerPlan();
+      // Setter: zum hervorgehobenen Termin scrollen (Hallenadmin bekommt ohnehin den Auftrag im Dialog)
+      if (!partnerOpsIsAdmin()) partnerPlanScrollToHighlight();
+    }
+    function partnerPlanScrollToHighlight() {
+      const el = document.querySelector('#partner-plan-day [data-plan-hl="1"]') || document.getElementById('partner-plan-day');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function togglePartnerPlanList() {
+      partnerPlanListOpen = !partnerPlanListOpen;
+      renderPartnerPlanDay();
     }
 
     function renderPartnerPlan() {
@@ -13884,7 +13898,7 @@
         bar.innerHTML = published
           ? `<span class="text-slate-400">Freigegeben am ${planFmtDate(published)}</span><span class="flex items-center gap-1 text-slate-500"><span class="inline-block h-2 w-2 rounded-sm bg-emerald-500/60"></span> deine Einsätze</span>`
           : `<span class="text-slate-500">Der Plan für ${escapeHtmlText(monthName)} ist noch nicht freigegeben.</span>`;
-        if (!published) { cal.innerHTML = ''; dayBox.innerHTML = ''; return; }
+        if (!published) { cal.innerHTML = ''; renderPartnerPlanDay(); return; }   // Liste zeigt die freigegebenen Termine der anderen Monate
       }
 
       const byDay = {};
@@ -13921,35 +13935,61 @@
       renderPartnerPlanDay();
     }
 
+    // Ein Schraubtermin als Karte: Team · Vorgaben · Wünsche
+    function partnerPlanEntryCardHtml(e, admin, highlighted) {
+      const published = partnerOps.months[planMonthKeyOf(e.day)];
+      const changed = !admin && published && new Date(e.updated_at) > new Date(published);
+      const setters = (e.setters || []).map(s => `<span class="rounded-full px-2 py-0.5 text-[10px] ${s.id === currentAuthUser?.id ? 'bg-emerald-500/25 font-semibold text-emerald-400' : 'bg-slate-700 text-slate-200'}">${escapeHtmlText(s.name)}</span>`).join('');
+      const wishes = (e.wishes || []).map(w => `<li>${escapeHtmlText(w)}</li>`).join('');
+      const targets = planTargetsBlockHtml(e.targets);
+      const head = t => `<p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${t}</p>`;
+      const border = highlighted ? 'border-emerald-400 ring-2 ring-emerald-500/40' : partnerPlanIsMine(e) ? 'border-emerald-500/60' : 'border-slate-700';
+      return `
+          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry('${escapeHtmlText(e.id)}')" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry('${escapeHtmlText(e.id)}')}"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-base font-bold text-slate-100 [overflow-wrap:anywhere]">${escapeHtmlText(e.sector_name)}${changed ? ' <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">geändert</span>' : ''}</p>
+              ${admin ? '<span class="flex-shrink-0 text-[11px] text-emerald-400">Bearbeiten ›</span>' : ''}
+            </div>
+            <div class="space-y-1">${head('Team')}<div class="flex flex-wrap gap-1">${setters || '<span class="text-[10px] text-slate-500">Noch kein Setter eingeteilt</span>'}</div></div>
+            ${targets ? `<div class="space-y-1">${head('Vorgaben')}${targets}</div>` : ''}
+            ${wishes ? `<div class="space-y-1">${head('Wünsche')}<ul class="list-disc space-y-0.5 pl-4 text-xs text-slate-300">${wishes}</ul></div>` : ''}
+          </div>`;
+    }
+
+    // Unter dem Kalender: ausklappbare Liste aller Schraubtermine, nach Tag gruppiert.
+    // Ein Klick auf einen Tag im Kalender klappt sie auf und hebt dessen Termine hervor.
+    // Hallenadmin sieht alle Termine, Setter ihre eigenen (die Einsätze der anderen stehen nur im Kalender).
     function renderPartnerPlanDay() {
       const box = document.getElementById('partner-plan-day');
-      const iso = partnerPlanSelectedDay;
-      if (!box || !iso) return;
+      if (!box) return;
       const admin = partnerOpsIsAdmin();
-      const published = partnerOps.months[planMonthKeyOf(iso)];
-      // Setter sehen im Tagesdetail nur ihre eigenen Aufträge; die Einsätze der anderen stehen nur im Kalender
-      const list = partnerPlanVisibleEntries().filter(e => e.day === iso && (admin || partnerPlanIsMine(e)));
-      if (!admin && !list.length) { box.innerHTML = ''; return; }
-      const label = planParseDay(iso).toLocaleDateString(uiLocale(), { weekday: 'long', day: '2-digit', month: '2-digit' });
-      const cards = list.map(e => {
-        const changed = !admin && published && new Date(e.updated_at) > new Date(published);
-        const setters = (e.setters || []).map(s => `<span class="rounded-full px-2 py-0.5 text-[10px] ${s.id === currentAuthUser?.id ? 'bg-emerald-500/25 font-semibold text-emerald-400' : 'bg-slate-700 text-slate-200'}">${escapeHtmlText(s.name)}</span>`).join('');
-        const wishes = (e.wishes || []).map(w => `<li>${escapeHtmlText(w)}</li>`).join('');
-        const targets = planTargetsSummary(e.targets).map(t => `<span class="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] text-sky-400">${escapeHtmlText(t)}</span>`).join('');
-        return `
-          <div ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry('${escapeHtmlText(e.id)}')" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry('${escapeHtmlText(e.id)}')}"` : ''} class="space-y-1.5 rounded-lg border bg-slate-900/40 ${partnerPlanIsMine(e) ? 'border-emerald-500/60' : 'border-slate-700'} p-3 ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-sm font-semibold text-slate-100">${escapeHtmlText(e.sector_name)}${changed ? ' <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">geändert</span>' : ''}</p>
-              ${admin ? '<span class="text-[11px] text-emerald-400">Bearbeiten ›</span>' : ''}
-            </div>
-            <div class="flex flex-wrap gap-1">${setters || '<span class="text-[10px] text-slate-500">Noch kein Setter eingeteilt</span>'}</div>
-            ${targets ? `<div class="flex flex-wrap gap-1">${targets}</div>` : ''}
-            ${wishes ? `<ul class="list-disc space-y-0.5 pl-4 text-xs text-slate-300">${wishes}</ul>` : ''}
-          </div>`;
-      }).join('');
-      box.innerHTML = `
-        <p class="text-xs font-semibold text-slate-300">${escapeHtmlText(label)}</p>
-        ${cards || `<p class="text-[11px] text-slate-500">Für diesen Tag ist nichts geplant.${admin ? ' Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.' : ''}</p>`}`;
+      const all = partnerPlanVisibleEntries().filter(e => admin || partnerPlanIsMine(e))
+        .slice().sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.sector_name || '').localeCompare(String(b.sector_name || ''), 'de'));
+      const today = planIsoDay(new Date());
+      const hl = partnerPlanHighlightDay;
+      const dayLabel = iso => planParseDay(iso).toLocaleDateString(uiLocale(), { weekday: 'long', day: '2-digit', month: '2-digit' });
+      const open = partnerPlanListOpen;
+      const title = admin ? 'Alle Schraubtermine' : 'Alle deine Schraubtermine';
+      const toggle = `
+        <button type="button" onclick="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
+          <span class="text-sm font-semibold text-slate-200">${title} <span class="font-normal text-slate-500">(${all.length})</span></span>
+          <svg class="h-4 w-4 flex-shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>`;
+      if (!open) { box.innerHTML = toggle; return; }
+      const byDay = new Map();
+      all.forEach(e => { if (!byDay.has(e.day)) byDay.set(e.day, []); byDay.get(e.day).push(e); });
+      const hlEmpty = hl && !byDay.has(hl)
+        ? `<p class="rounded-lg border border-dashed border-slate-700 px-3 py-2 text-[11px] text-slate-400">${escapeHtmlText(dayLabel(hl))}: ${admin ? 'nichts geplant.' : 'kein Einsatz für dich.'}</p>` : '';
+      const groups = [...byDay.entries()].map(([iso, list]) => `
+          <div class="space-y-2 ${iso < today && iso !== hl ? 'opacity-60' : ''}">
+            <p class="text-xs font-semibold ${iso === hl ? 'text-emerald-400' : 'text-slate-300'}">${escapeHtmlText(dayLabel(iso))}${iso === today ? ' <span class="font-normal text-slate-500">· heute</span>' : ''}</p>
+            ${list.map(e => partnerPlanEntryCardHtml(e, admin, iso === hl)).join('')}
+          </div>`).join('');
+      box.innerHTML = `${toggle}
+        <div class="space-y-4 pt-1">
+          ${hlEmpty}
+          ${groups || `<p class="text-[11px] text-slate-500">Noch keine Schraubtermine angelegt.${admin ? ' Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.' : ''}</p>`}
+        </div>`;
     }
 
     // Hallenadmin: nur die Werte der Live-Halle, die gerade außerhalb der Zielvorgaben liegen – als Planungshilfe unter dem Plan
@@ -13996,7 +14036,7 @@
           <button type="button" onclick="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
             <span class="min-w-0">
               <span class="block text-xs text-slate-200"><b class="text-slate-100">${escapeHtmlText(planParseDay(e.day).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> · ${escapeHtmlText(e.sector_name)}</span>
-              ${planTargetsSummary(e.targets).length ? `<span class="block truncate text-[11px] text-sky-400">${escapeHtmlText(planTargetsSummary(e.targets).join(' · '))}</span>` : ''}
+              ${planTargetsGrouped(e.targets).map(x => `<span class="block truncate text-[11px] text-slate-300">${x.label ? `<span class="text-slate-500">${escapeHtmlText(x.label)}:</span> ` : ''}${escapeHtmlText(x.text)}</span>`).join('')}
               ${(e.wishes || []).length ? `<span class="block truncate text-[11px] text-slate-400">${escapeHtmlText(e.wishes.join(' · '))}</span>` : ''}
             </span>
             <span class="flex-shrink-0 text-[11px] text-emerald-400">›</span>
@@ -14006,8 +14046,11 @@
     function jumpToPartnerPlanDay(iso) {
       partnerPlanMonthOffset = planMonthKeyOf(iso) === planIsoDay(planMonthStart(0)) ? 0 : 1;
       partnerPlanSelectedDay = iso;
+      partnerPlanHighlightDay = iso;
+      partnerPlanListOpen = true;
       renderPartnerPlan();
-      document.getElementById('partner-plan-day')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const el = document.querySelector('#partner-plan-day [data-plan-hl="1"]') || document.getElementById('partner-plan-day');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function partnerPlanSetterChoices() {
@@ -14168,7 +14211,42 @@
       hint.classList.toggle('hidden', !over);
     }
 
-    // Kurzfassung der Vorgaben für Kalender und „Deine Aufträge“
+    // Vorgaben nach Thema: Gesamtzahl, dann Level, Stil, Grifftyp – je eine Zeile mit Kurztext
+    const PLAN_TARGET_TITLES = { grades: 'Level', styles: 'Stil', holds: 'Grifftyp' };
+    function planTargetsGrouped(targets) {
+      const t = targets || {};
+      const out = [];
+      if (t.total) out.push({ label: '', text: `${t.total} Routen gesamt` });
+      Object.keys(PLAN_TARGET_GROUPS).forEach(g => {
+        const items = Object.entries(t[g] || {});
+        if (items.length) out.push({ label: PLAN_TARGET_TITLES[g], text: items.map(([k, n]) => `${n}× ${planTargetLabel(g, k)}`).join(', ') });
+      });
+      return out;
+    }
+    // Tagesdetail: große Gesamtzahl links, rechts je Thema eine Zeile mit Mengen-Pillen
+    function planTargetsBlockHtml(targets) {
+      const t = targets || {};
+      const groups = Object.keys(PLAN_TARGET_GROUPS).map(g => [g, Object.entries(t[g] || {})]).filter(([, items]) => items.length);
+      if (!t.total && !groups.length) return '';
+      const gradeSum = Object.values(t.grades || {}).reduce((a, b) => a + b, 0);
+      const free = t.total && t.grades && gradeSum < t.total ? t.total - gradeSum : 0;
+      const pill = (n, label) => `<span class="inline-flex items-baseline gap-1 rounded-md border border-slate-600/70 bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200"><b class="text-slate-50">${n}×</b>${escapeHtmlText(label)}</span>`;
+      const rows = groups.map(([g, items]) => `
+          <div class="flex items-start gap-2">
+            <span class="w-16 flex-shrink-0 pt-0.5 text-[11px] text-slate-400">${PLAN_TARGET_TITLES[g]}</span>
+            <span class="flex min-w-0 flex-1 flex-wrap gap-1">${items.map(([k, n]) => pill(n, planTargetLabel(g, k))).join('')}${g === 'grades' && free ? `<span class="px-1 py-0.5 text-[11px] text-slate-500">+ ${free} frei wählbar</span>` : ''}</span>
+          </div>`).join('');
+      return `
+        <div class="flex items-stretch gap-3 rounded-lg border border-slate-700/70 bg-slate-800/50 p-2.5">
+          ${t.total ? `<div class="flex w-16 flex-shrink-0 flex-col items-center justify-center rounded-md bg-emerald-500/10 py-1.5 text-center">
+            <span class="text-2xl font-bold leading-none text-emerald-400">${t.total}</span>
+            <span class="mt-1 text-[10px] leading-tight text-slate-400">Routen gesamt</span>
+          </div>` : ''}
+          <div class="min-w-0 flex-1 space-y-1.5 self-center">${rows || '<span class="text-[11px] text-slate-500">Keine weiteren Vorgaben – Level und Stil frei wählbar.</span>'}</div>
+        </div>`;
+    }
+
+    // Kurzfassung der Vorgaben (eine Zeile)
     function planTargetsSummary(targets) {
       const t = targets || {};
       const parts = [];
@@ -22237,6 +22315,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   I18N_PAT.push(["^(\\d+) Wochen in Folge erfüllt$", "$1 weeks in a row", false], ["^Ø (.+) pro Woche über (\\d+) Wochen?$", "Ø $1 per week over $2 weeks", false],
     ["^(\\d+) Wochen in Folge geschafft!$", "$1 weeks in a row!", false], ["^(\\d+) Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit!$", "Your weekly goal $1 weeks straight – that's how bouldering becomes a habit!", false]);
   I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^\\(abzüglich (\\d+) Min Pause\\)$", "(minus $1 min break)", false]);
+  /* Liste aller Schraubtermine */
+  Object.assign(I18N_EN, {"Alle Schraubtermine": "All setting dates", "Alle deine Schraubtermine": "All your setting dates", "Noch keine Schraubtermine angelegt.": "No setting dates yet.",
+    "Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.": "Tap a day in the calendar to schedule a wall.", "· heute": "· today"});
+  I18N_PAT.push(["^(.+): nichts geplant\\.$", "$1: nothing scheduled.", false], ["^(.+): kein Einsatz für dich\\.$", "$1: no assignment for you.", false]);
+  /* Schraubauftrag gegliedert */
+  Object.assign(I18N_EN, {"Vorgaben": "Requirements",
+    "Keine weiteren Vorgaben – Level und Stil frei wählbar.": "No further requirements – level and style are up to you."});
+  I18N_PAT.push(["^\\+ (\\d+) frei wählbar$", "+ $1 free choice", false], ["^(\\d+) Routen gesamt$", "$1 routes in total", false]);
   /* Zielvorgaben: Bereiche aufklappbar/entfernbar, Toleranz je Bereich */
   Object.assign(I18N_EN, {"Toleranz ±": "Tolerance ±", "Toleranz −": "Tolerance −", "Toleranz Rotationszyklus ±": "Rotation cycle tolerance ±", "Prozentpunkte": "percentage points", "Stufen": "levels",
     "Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.": "The tolerance of each section sets how far a value may deviate and still count as on target.",
