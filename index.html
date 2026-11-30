@@ -3006,7 +3006,7 @@
           <span><span class="block font-semibold text-slate-100">1 Monat</span></span>
         </label>
       </div>
-      <p id="pcv-old" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">Der bisherige Code wird sofort ungültig – ein ausgehängter QR-Code muss dann ersetzt werden.</p>
+      <p id="pcv-old" class="hidden text-[11px] text-gold bg-gold/10 border border-gold/30 rounded-lg px-3 py-2">Der bisherige Code wird sofort ungültig – ein ausgehängter QR-Code muss dann ersetzt werden.</p>
       <div class="flex gap-2">
         <button type="button" onclick="closeModal('partner-code-modal')" class="flex-1 rounded-xl bg-slate-700 hover:bg-slate-600 py-2.5 text-sm font-semibold text-slate-200 transition">Abbrechen</button>
         <button type="button" onclick="confirmPartnerCode()" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-2.5 text-sm font-bold text-white transition">Code erzeugen</button>
@@ -15214,7 +15214,7 @@
       if (!check) return '';
       return check.ok
         ? '<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-px text-[10px] font-semibold text-emerald-300">✓ im Ziel</span>'
-        : '<span class="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-300">⚠️ Abweichung</span>';
+        : '<span class="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-gold">⚠️ Abweichung</span>';
     }
 
     function computePartnerStats(gym) {
@@ -15308,8 +15308,8 @@
             </p>
             <div class="divide-y divide-slate-700/40">${items.map(d => `
               <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5 text-[11px]">
-                <span class="flex items-center gap-1.5 text-slate-200">${escapeHtmlText(d.label)}<span class="rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-300">${escapeHtmlText(d.hint)}</span></span>
-                <span class="text-slate-400"><b class="text-amber-300">${escapeHtmlText(d.valueText)}</b> · Ziel ${escapeHtmlText(d.targetText)}</span>
+                <span class="flex items-center gap-1.5 text-slate-200">${escapeHtmlText(d.label)}<span class="rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-gold">${escapeHtmlText(d.hint)}</span></span>
+                <span class="text-slate-400"><b class="text-gold">${escapeHtmlText(d.valueText)}</b> · Ziel ${escapeHtmlText(d.targetText)}</span>
               </div>`).join('')}</div>
           </div>`;
       }).join('');
@@ -15322,7 +15322,7 @@
       const bandHtml = band ? `<span class="absolute inset-y-0 rounded-sm" style="left:${pos(band[0])};width:calc(${pos(band[1])} - ${pos(band[0])});background:rgb(var(--ac-500) / .16);border:1px dashed rgb(var(--ac-400) / .55);"></span>` : '';
       const targetLine = target != null ? `<span class="absolute -inset-y-0.5 w-0.5 rounded-full" style="left:${pos(target)};background:rgb(var(--ac-300));"></span>` : '';
       const histLine = hist != null ? `<span class="absolute -inset-y-1 w-0.5 rounded-full bg-slate-300" style="left:${pos(hist)};"></span>` : '';
-      const fill = value != null ? `<span class="absolute inset-y-0.5 left-0 rounded-r" style="width:${pos(value)};background:${warn ? 'rgb(251 191 36)' : 'rgb(var(--ac-500))'};"></span>` : '';
+      const fill = value != null ? `<span class="absolute inset-y-0.5 left-0 rounded-r" style="width:${pos(value)};background:${warn ? 'rgb(var(--gold))' : 'rgb(var(--ac-500))'};"></span>` : '';
       const tip = [`${label}: ${valueText}`, count != null ? `${count} Routen` : '', histText ? `historischer Ø ${histText}` : '', targetText ? `Ziel ${targetText}` : ''].filter(Boolean).join(' · ');
       return `
         <div class="grid items-center gap-2 py-1" style="grid-template-columns: minmax(3.5rem, 6.5rem) 1fr minmax(4.5rem, 7.5rem);" title="${escapeHtmlText(tip)}">
@@ -15332,7 +15332,7 @@
           </span>
           <span class="relative h-3 rounded bg-slate-700/40">${bandHtml}${fill}${histLine}${targetLine}</span>
           <span class="text-right leading-tight">
-            <span class="block text-[11px] font-semibold text-slate-100">${escapeHtmlText(valueText)} ${warn ? '<span class="text-amber-300" aria-label="Abweichung">⚠️</span>' : ''}</span>
+            <span class="block text-[11px] font-semibold text-slate-100">${escapeHtmlText(valueText)} ${warn ? '<span class="text-gold" aria-label="Abweichung">⚠️</span>' : ''}</span>
             <span class="block text-[10px] text-slate-500">${histText ? `Ø ${escapeHtmlText(histText)}` : ''}${histText && targetText ? ' · ' : ''}${targetText ? `Ziel ${escapeHtmlText(targetText)}` : ''}</span>
           </span>
         </div>`;
@@ -15513,7 +15513,7 @@
             const late = ageThreshold != null && days > ageThreshold;
             return `<div class="flex items-center justify-between gap-2 py-1.5 text-[11px]">
               <span class="min-w-0 truncate text-slate-200">${escapeHtmlText(routeDisplayName(r))} <span class="text-slate-500">· ${escapeHtmlText(routeSectorName(gym, r) || 'ohne Sektor')}</span></span>
-              <span class="flex-shrink-0 ${late ? 'font-semibold text-amber-300' : 'text-slate-400'}">${days} Tage${late ? ' ⚠️' : ''}</span>
+              <span class="flex-shrink-0 ${late ? 'font-semibold text-gold' : 'text-slate-400'}">${days} Tage${late ? ' ⚠️' : ''}</span>
             </div>`;
           }).join('')}</div>
         </div>` : ''}`);
