@@ -1999,22 +1999,9 @@
           <datalist id="partner-plan-sector-options"></datalist>
         </label>
       </div>
-      <div id="partner-plan-avg" class="hidden space-y-1.5 rounded-lg border border-sky-500/30 bg-sky-500/5 p-2 text-[11px]"></div>
       <div class="space-y-1">
         <p class="text-[11px] text-slate-400">Setter</p>
         <div id="partner-plan-setter-options" class="flex flex-wrap gap-1.5"></div>
-      </div>
-      <div class="space-y-1">
-        <p class="text-[11px] text-slate-400">Vorgaben <span class="text-slate-500">(optional – leere Felder werden ignoriert)</span></p>
-        <div id="partner-plan-targets" class="space-y-2.5 rounded-lg border border-slate-700/60 bg-slate-900/40 p-2" oninput="onPartnerPlanTargetsChanged()" onchange="onPartnerPlanTargetsChanged()">
-          <label class="flex items-center justify-between gap-2 text-[11px] text-slate-300">Routen gesamt
-            <input type="number" id="partner-plan-total" min="0" max="200" step="1" inputmode="numeric" placeholder="–" class="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
-          </label>
-          <div data-target-group="grades" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
-          <div data-target-group="styles" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
-          <div data-target-group="holds" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
-          <p id="partner-plan-target-hint" class="hidden text-[10px] text-red-300"></p>
-        </div>
       </div>
       <div class="space-y-1">
         <p class="text-[11px] text-slate-400">Wünsche</p>
@@ -2031,6 +2018,19 @@
         </div>
         <p class="pt-1 text-[11px] text-slate-500">Auftragsbeschreibung für die Setter (ein Wunsch pro Zeile, frei ergänzbar)</p>
         <textarea id="partner-plan-wishes-input" rows="4" placeholder="Blue Axis Holds verwenden&#10;Beta-Video von einer 5 machen&#10;Mindestens ein Kids-Boulder" class="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"></textarea>
+      </div>
+      <div id="partner-plan-avg" class="hidden space-y-1.5 rounded-lg border border-sky-500/30 bg-sky-500/5 p-2 text-[11px]"></div>
+      <div class="space-y-1">
+        <p class="text-[11px] text-slate-400">Vorgaben <span class="text-slate-500">(optional – leere Felder werden ignoriert)</span></p>
+        <div id="partner-plan-targets" class="space-y-2.5 rounded-lg border border-slate-700/60 bg-slate-900/40 p-2" oninput="onPartnerPlanTargetsChanged()" onchange="onPartnerPlanTargetsChanged()">
+          <label class="flex items-center justify-between gap-2 text-[11px] text-slate-300">Routen gesamt
+            <input type="number" id="partner-plan-total" min="0" max="200" step="1" inputmode="numeric" placeholder="–" class="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
+          </label>
+          <div data-target-group="grades" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
+          <div data-target-group="styles" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
+          <div data-target-group="holds" class="space-y-1.5 border-t border-slate-700/50 pt-2"></div>
+          <p id="partner-plan-target-hint" class="hidden text-[10px] text-red-300"></p>
+        </div>
       </div>
       <p id="partner-plan-modal-msg" class="hidden text-xs text-red-300" role="status"></p>
       <div class="flex flex-wrap items-center justify-between gap-2">
