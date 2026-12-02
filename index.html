@@ -2032,21 +2032,21 @@
               <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
               <span class="min-w-0 flex-1"><span class="pt-title block">Level</span><span class="pt-sum block" data-plan-sum="grades"></span></span>
             </summary>
-            <div class="pt-body"><div data-target-group="grades" class="space-y-1.5"></div></div>
+            <div class="pt-body"><div data-target-group="grades" class="grid grid-cols-3 gap-2"></div></div>
           </details>
           <details class="pt-sec" data-plan-sec="styles">
             <summary>
               <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
               <span class="min-w-0 flex-1"><span class="pt-title block">Stil</span><span class="pt-sum block" data-plan-sum="styles"></span></span>
             </summary>
-            <div class="pt-body"><div data-target-group="styles" class="space-y-1.5"></div></div>
+            <div class="pt-body"><div data-target-group="styles" class="grid grid-cols-3 gap-2"></div></div>
           </details>
           <details class="pt-sec" data-plan-sec="holds">
             <summary>
               <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
               <span class="min-w-0 flex-1"><span class="pt-title block">Grifftyp</span><span class="pt-sum block" data-plan-sum="holds"></span></span>
             </summary>
-            <div class="pt-body"><div data-target-group="holds" class="space-y-1.5"></div></div>
+            <div class="pt-body"><div data-target-group="holds" class="grid grid-cols-3 gap-2"></div></div>
           </details>
           <p id="partner-plan-target-hint" class="hidden text-[10px] text-red-300"></p>
         </div>
@@ -14169,9 +14169,9 @@
     // ----- Vorgaben eines Auftrags: Routen gesamt + Anzahl je Level, Stil und Grifftyp (alles optional) -----
     // Gespeichert als targets = { total: 10, grades: { "Level 3": 2 }, styles: { "Dyno": 1 }, holds: { "Sloper": 2 } }
     const PLAN_TARGET_GROUPS = {
-      grades: { prefix: 'Routen in Level', add: '+ weiteres Level', options: () => gymGradeLevels(partnerOpsGymName()).map(l => [l, l]) },
-      styles: { prefix: 'Routen mit Stil', add: '+ weiterer Stil', options: () => PARTNER_STAT_STYLES.map(s => [s, styleLabel(s)]) },
-      holds: { prefix: 'Routen mit Grifftyp', add: '+ weiterer Grifftyp', options: () => PARTNER_STAT_HOLDS.map(h => [h, TAG_HOLD_LABELS[h] || h]) }
+      grades: { options: () => gymGradeLevels(partnerOpsGymName()).map(l => [l, l]) },
+      styles: { options: () => PARTNER_STAT_STYLES.map(s => [s, styleLabel(s)]) },
+      holds: { options: () => PARTNER_STAT_HOLDS.map(h => [h, TAG_HOLD_LABELS[h] || h]) }
     };
 
     function planTargetLabel(group, key) {
@@ -14180,46 +14180,27 @@
       return key;
     }
 
-    function planTargetRowHtml(group, key = '', count = '') {
-      const cfg = PLAN_TARGET_GROUPS[group];
-      const opts = cfg.options();
-      // Vorgabe mit einem Level, das es im Hallenprofil nicht mehr gibt, trotzdem anzeigen
-      if (key && !opts.some(([k]) => k === key)) opts.push([key, planTargetLabel(group, key)]);
-      const field = 'rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none';
+    // Jedes Level, jeder Stil und jeder Grifftyp hat ein eigenes Zahlenfeld (wie bei den Zielvorgaben der Statistik)
+    function planTargetRowHtml(group, key, count = '') {
+      const field = 'w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs text-slate-100 focus:border-emerald-500 focus:outline-none';
+      const label = planTargetLabel(group, key);
       return `
-        <div class="flex items-center gap-1.5 text-[11px] text-slate-300" data-target-row>
-          <span class="flex-shrink-0">${cfg.prefix}</span>
-          <select data-target-key aria-label="${cfg.prefix}" class="min-w-0 flex-1 ${field}">
-            <option value="">wählen …</option>
-            ${opts.map(([k, label]) => `<option value="${escapeHtmlText(k)}" ${k === key ? 'selected' : ''}>${escapeHtmlText(label)}</option>`).join('')}
-          </select>
-          <span>:</span>
-          <input type="number" data-target-count min="0" max="200" step="1" inputmode="numeric" placeholder="–" value="${count === '' ? '' : Number(count)}" aria-label="Anzahl" class="w-14 text-right ${field}">
-          <button type="button" onclick="removePartnerPlanTargetRow(this)" aria-label="Zeile entfernen" class="flex-shrink-0 px-1 text-slate-500 hover:text-red-300">✕</button>
-        </div>`;
+        <label class="space-y-1 text-[11px] text-slate-400" data-target-row>
+          <span class="block truncate" title="${escapeHtmlText(label)}">${escapeHtmlText(label)}</span>
+          <input type="hidden" data-target-key value="${escapeHtmlText(key)}">
+          <input type="number" data-target-count min="0" max="200" step="1" inputmode="numeric" placeholder="–" value="${count === '' || count == null ? '' : Number(count)}" aria-label="Anzahl ${escapeHtmlText(label)}" class="${field}">
+        </label>`;
     }
 
     function renderPartnerPlanTargetGroup(group, values) {
       const box = document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`);
       if (!box) return;
-      const rows = Object.entries(values || {});
-      box.innerHTML = (rows.length ? rows.map(([k, n]) => planTargetRowHtml(group, k, n)).join('') : planTargetRowHtml(group))
-        + `<button type="button" onclick="addPartnerPlanTargetRow('${group}')" class="text-[11px] text-emerald-400 hover:text-emerald-300">${PLAN_TARGET_GROUPS[group].add}</button>`;
-    }
-
-    function addPartnerPlanTargetRow(group) {
-      const box = document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`);
-      box?.lastElementChild?.insertAdjacentHTML('beforebegin', planTargetRowHtml(group));
-    }
-
-    // Die letzte Zeile einer Gruppe wird nur geleert, damit "Routen in Level …" immer sichtbar bleibt
-    function removePartnerPlanTargetRow(btn) {
-      const row = btn.closest('[data-target-row]');
-      const box = row?.parentElement;
-      if (!row || !box) return;
-      if (box.querySelectorAll('[data-target-row]').length > 1) row.remove();
-      else { row.querySelector('[data-target-key]').value = ''; row.querySelector('[data-target-count]').value = ''; }
-      onPartnerPlanTargetsChanged();
+      const opts = PLAN_TARGET_GROUPS[group].options();
+      // Vorgabe mit einem Level, das es im Hallenprofil nicht mehr gibt, trotzdem anzeigen
+      Object.keys(values || {}).forEach(k => { if (!opts.some(([o]) => o === k)) opts.push([k, planTargetLabel(group, k)]); });
+      box.innerHTML = opts.length
+        ? opts.map(([k]) => planTargetRowHtml(group, k, values?.[k] ?? '')).join('')
+        : '<p class="col-span-full text-[11px] text-slate-500">Im Hallenprofil sind noch keine Level angelegt.</p>';
     }
 
     function fillPartnerPlanTargets(targets) {
@@ -14482,22 +14463,16 @@
       return [...document.querySelectorAll(`#partner-plan-targets [data-target-group="${group}"] [data-target-row]`)];
     }
 
-    // Wert in eine bestehende Zeile schreiben, sonst eine leere Zeile füllen, sonst eine neue Zeile anlegen
+    // Wert ins Feld des Levels/Stils/Grifftyps schreiben; fehlt es (z. B. Level nicht mehr im Hallenprofil), wird es ergänzt
     function setPartnerPlanTargetValue(group, key, count) {
-      const rows = partnerPlanTargetRows(group);
-      const same = rows.find(r => r.querySelector('[data-target-key]').value === key);
+      const same = partnerPlanTargetRows(group).find(r => r.querySelector('[data-target-key]').value === key);
       if (same) { same.querySelector('[data-target-count]').value = count; return; }
-      const empty = rows.find(r => !r.querySelector('[data-target-key]').value && !r.querySelector('[data-target-count]').value);
-      if (empty) { empty.outerHTML = planTargetRowHtml(group, key, count); return; }
-      const box = document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`);
-      box?.lastElementChild?.insertAdjacentHTML('beforebegin', planTargetRowHtml(group, key, count));
+      document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`)?.insertAdjacentHTML('beforeend', planTargetRowHtml(group, key, count));
     }
 
     function removePartnerPlanTargetValue(group, key) {
-      partnerPlanTargetRows(group).filter(r => r.querySelector('[data-target-key]').value === key).forEach(row => {
-        if (partnerPlanTargetRows(group).length > 1) row.remove();
-        else { row.querySelector('[data-target-key]').value = ''; row.querySelector('[data-target-count]').value = ''; }
-      });
+      partnerPlanTargetRows(group).filter(r => r.querySelector('[data-target-key]').value === key)
+        .forEach(row => { row.querySelector('[data-target-count]').value = ''; });
     }
 
     // Jede Änderung an den Vorgaben aktualisiert Hinweis und Markierungen im Ø-Profil
