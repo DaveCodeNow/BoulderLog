@@ -6160,9 +6160,14 @@
       const pinApparent = Math.max(0.75, s / Math.max(1, s * 0.65));
       stage.style.setProperty('--pin-s', (pinApparent / total).toFixed(4));
       stage.style.setProperty('--lab-s', (1 / total).toFixed(4));
+      // Die Bühne liegt in der Zuschnittmaske und beginnt innerhalb von deren Rahmen (1px). Pins und Wandnamen liegen
+      // außerhalb – um die Rahmenbreite mitverschieben, sonst sitzen sie (mit dem Zoom wachsend) neben ihren Wänden.
+      const clipEl = mapEl('map-clip');
+      const bl = clipEl ? clipEl.clientLeft : 0, bt = clipEl ? clipEl.clientTop : 0;
+      const outerT = `translate(${x + bl}px, ${y + bt}px) scale(${k})`;
       const pst = mapEl('map-pins-stage');
       if (pst) {
-        pst.style.transform = stage.style.transform;
+        pst.style.transform = outerT;
         pst.style.setProperty('--pin-s', (pinApparent / total).toFixed(4));
         pst.style.setProperty('--lab-s', (1 / total).toFixed(4));
       }
@@ -6171,7 +6176,7 @@
       if (viewZoom) viewZoom.innerText = Math.round(s * 100) + ' %';
       const lst = mapEl('map-labels-stage');
       if (lst) {
-        lst.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+        lst.style.transform = outerT;
         lst.style.setProperty('--lab-s', (1 / total).toFixed(4));
         // Wandnamen erst ab der eingestellten Zoomstufe einblenden (weicher Übergang kurz davor)
         const lth = getLabelZoomThreshold();
