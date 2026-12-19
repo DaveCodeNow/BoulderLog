@@ -182,6 +182,8 @@
   <style>
     /* Hallenkarte: kleine Routenpunkte (unter der Detail-Zoomstufe) nehmen keine Tipps an – der Tipp zoomt auf den Sektor (updateMapPinTapMode) */
     #map-pins-layer.pins-passive [data-route-id] { pointer-events: none !important; }
+    /* Session-Ansicht: Wandnamen zurücknehmen, damit Pins und Plaketten lesbar bleiben */
+    #map-container.map-session-view #map-labels-layer { opacity: .3; transition: opacity .2s; }
     /* ===== THEME-SYSTEM =====
        Dark Grey (Standard) + Light (gebrochenes Weiß). Akzent: Smaragd (Standard) / Lila / Blau / Orange.
        Dark = Neonfarben, Light = abgedunkelte Pastellvarianten derselben Farben. */
@@ -1065,6 +1067,10 @@
         <div id="map-route-list-body" class="hidden border-t border-slate-700 max-h-[60vh] overflow-y-auto p-3 space-y-4"></div>
       </div>
 
+      <!-- Vergangene Session auf der Karte: Leiste oben, Details zur angetippten Route unten -->
+      <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
+
       <!-- FLOATING ACTION BUTTONS (FABs) FÜR FILTER & BEARBEITEN -->
       <div id="map-fab-group" style="bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed right-6 z-40 items-center gap-2">
         <!-- Filter Zurücksetzen Button (erscheint nur wenn Filter aktiv) -->
@@ -1756,6 +1762,16 @@
         </summary>
         <div id="flt-goal-list" class="mt-1.5 flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
         <p class="mt-1 text-[10px] text-slate-500">Zeigt die Routen, mit denen du dem Ziel näherkommst. Mehrere Ziele: Routen, die zu mindestens einem passen.</p>
+      </details>
+
+      <!-- 9. Meine Sessions: eine vergangene Session auf der Karte ansehen (Plaketten an den Routen, übrige Routen ausgegraut) -->
+      <details id="flt-session-fold" class="group/flts">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-semibold text-slate-300">📅 Meine Sessions</span>
+          <span class="flex items-center gap-2 text-[11px]"><span id="flt-session-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flts:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-session-list" class="mt-1.5 flex flex-col gap-1.5 bg-slate-900 p-2 rounded border border-slate-700 max-h-72 overflow-y-auto"></div>
+        <p class="mt-1 text-[10px] text-slate-500">Zeigt, woran du in einer Session gearbeitet hast. Die übrigen Routen werden ausgegraut.</p>
       </details>
 
       <div class="pt-2 border-t border-slate-700 flex justify-between items-center">
@@ -4143,6 +4159,8 @@
 
     // --- Hallenkarte: Ansicht & Zoom ---
     let mapZoomScale = 1.0;                      // relativer Zoom (1.0 = Karte passt komplett ins Bild)
+    let mapSessionView = null;                   // vergangene Session auf der Karte: { id, gym, end }
+    let mapSessionDetailId = null;               // angetippte Route in der Session-Ansicht
     let mapHighlightRouteId = null;              // aus der Routenliste angesprungene Route (Akzent-Ring am Pin)
     const MAP_ZOOM_THRESHOLD = 1.6;              // Zoom >= 1.6 schaltet auf Detailansicht der Routen um
     const MAP_WIN_MIN = 0.6, MAP_WIN_MAX = 14;    // Mindest- und Maximalgröße des Kartenfensters (1.0 = Originalgröße)
@@ -5128,6 +5146,7 @@
         fabGroup.classList.toggle('flex', showFab);
       }
       setMapTopFabsVisible(tab === 'map' && !builderActive);
+      updateMapSessionViewUI(tab);
       renderPartnerRoleUi();
       updateMapSelectionUI();
       if (tab !== 'map') closeMapPopovers();
@@ -5263,6 +5282,7 @@
         refreshColorPickers();   // eigene Farben der gewählten Halle
         loadMapChallengeFilter(true);  // Beitritte können sich seit dem letzten Öffnen geändert haben
         renderMapGoalFilter();          // Ziele samt Routenzahl aktuell halten
+        renderMapSessionFilter();
       } else {
         drawer.classList.add('translate-x-full');
         backdrop.classList.add('hidden');
@@ -5360,6 +5380,7 @@
     }
 
     function resetMapFilters() {
+      endMapSessionView(true);
       mapFilters = {
         minLevel: '',
         maxLevel: '',
@@ -5576,12 +5597,14 @@
     }
 
     function onMapGymChange() {
+      if (mapSessionView && mapSessionView.gym !== getMapGymName()) endMapSessionView(true);
       mapSelectedRoutes.clear();
       updateMapSelectionUI();
       resetMapZoom();
       populateFilterLevelDropdowns();
       loadMapChallengeFilter();  // Challenges gelten je Halle – vor dem Zeichnen, damit die alte Auswahl verworfen ist
       renderMapGoalFilter();     // Ziele ebenfalls je Halle
+      renderMapSessionFilter();  // Sessions ebenfalls je Halle
       // Eigene Grifffarben gelten je Halle: eine Filterfarbe, die es hier nicht gibt, verwerfen
       const fc = document.getElementById('flt-hold-color');
       if (fc.value && !HOLD_COLOR_MAP[fc.value] && !gymHoldColors(getMapGymName()).some(c => c.v === fc.value)) { fc.value = ''; mapFilters.color = ''; updateFilterResetFabUI(); }
@@ -5593,6 +5616,7 @@
     // "Bearbeiten": öffnet ein Auswahlmenü (Routen setzen / Hallenkarte bauen); aktiver Modus wird per Klick beendet
     function toggleMapEditModeFAB() {
       if (builderActive) return;
+      if (mapSessionView) endMapSessionView();
       if (mapEditMode) {
         mapEditMode = false;
         updateMapEditModeUI();
@@ -5774,7 +5798,7 @@
       // Kleine Zahl: so viele gefilterte Routen gibt es zusätzlich in den anderen Ebenen
       const others = Object.entries(mapLevelCounts).filter(([id]) => id !== cur).reduce((sum, [, n]) => sum + n, 0);
       const badge = mapEl('map-level-fab-badge');
-      const showBadge = !builderActive && hasActiveMapFilters() && others > 0;
+      const showBadge = !builderActive && (hasActiveMapFilters() || !!mapSessionView) && others > 0;
       badge.textContent = others;
       badge.classList.toggle('hidden', !showBadge);
       badge.classList.toggle('flex', showBadge);
@@ -5786,7 +5810,7 @@
       if (!list) return;
       const gym = getMapGymName();
       const cur = activeMapLevel(gym);
-      const filtered = hasActiveMapFilters();
+      const filtered = hasActiveMapFilters() || !!mapSessionView;
       list.innerHTML = gymLevels(gym).map(l => {
         const active = l.id === cur;
         const n = mapLevelCounts[l.id] || 0;
@@ -5816,6 +5840,7 @@
       resetMapZoom();
       renderMapView();
       if (builderActive) { fitMapView(); renderBuilderUI(); }
+      if (mapSessionView) setTimeout(fitMapSessionRoutes, 60);
     }
 
     function toggleBuilderPanel() {
@@ -7731,6 +7756,10 @@
       layer.innerHTML = '';
       applySectorInclines();
 
+      if (mapSessionView && mapSessionView.gym !== gymName) endMapSessionView(true);
+      if (mapSessionView && !builderActive && !mapEditMode) { renderMapSessionPins(gymName, layer); return; }
+      updateMapSessionViewUI();
+
       // Partnerhallen: Routen an Wänden "wird umgeschraubt" sind für Nutzer*innen ausgeblendet
       let filteredRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));
 
@@ -7847,7 +7876,7 @@
     function updateMapPinTapMode() {
       const layer = mapEl('map-pins-layer');
       if (!layer) return;
-      let passive = !builderActive && !mapEditMode && mapZoomScale < getPinZoomThreshold() && mapFocusedSectorId == null;
+      let passive = !mapSessionView && !builderActive && !mapEditMode && mapZoomScale < getPinZoomThreshold() && mapFocusedSectorId == null;
       if (passive) {
         const L = getMapLayout(getMapGymName());
         passive = !!(L && L.sectors && L.sectors.length);
@@ -8170,6 +8199,7 @@
     function mapRouteTap(id) {
       if (mapListLP.fired) { mapListLP.fired = false; return; }
       if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(id); return; }
+      if (mapSessionView) { closeMapPopovers(); showMapSessionDetail(id); const sr = routeByIdAny(id); if (sr) focusMapRoute(sr); return; }
       const r = mapRoutes.find(x => String(x.id) === String(id));
       if (inRouteBuildMode()) {
         if (r) { openMapRouteModal(r); return; }
@@ -8203,6 +8233,7 @@
     function handleMapClick(e) {
       if (builderActive) return;
       if (mapGestureMoved) { mapGestureMoved = false; return; }
+      if (mapSessionDetailId) showMapSessionDetail(null);
 
       const gym = getMapGymName();
       const layout = getMapLayout(gym);
@@ -13045,14 +13076,14 @@
       const box = document.getElementById('map-onboarding');
       if (!box) return;
       const gym = getMapGymName();
-      const paused = currentTab === 'map' && !builderActive && !mapEditMode ? tutPaused() : null;
+      const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView ? tutPaused() : null;
       if (paused) {
         box.classList.remove('hidden');
         box.innerHTML = `<div class="flex justify-center"><button type="button" onclick="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">${onbIcon('map', 14)}</span><span>Tutorial fortsetzen</span></button></div>`;
         return;
       }
-      const show = currentTab === 'map' && !builderActive && !mapEditMode && !bTut && onbNeedsSetup(gym);
+      const show = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView && !bTut && onbNeedsSetup(gym);
       box.classList.toggle('hidden', !show);
       if (!show) { box.innerHTML = ''; return; }
       const steps = onbSteps(gym), done = steps.filter(s => s.done).length;
@@ -17395,6 +17426,7 @@
             ${groups.length > shown.length ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
               : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
           </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
+          ${groups.length && scales[s.gym] ? `<button type="button" onclick="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
           ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
         </div>
       `;
@@ -17403,6 +17435,242 @@
       const k = String(id);
       if (sessionCardOpen.has(k)) sessionCardOpen.delete(k); else sessionCardOpen.add(k);
       renderEntries();
+    }
+
+    // ---- Vergangene Session auf der Hallenkarte ----
+    // Session-Routen bekommen eine kleine Plakette (Flash, Top + Versuche, Projekt, Wiederholt, Versuche), alle übrigen
+    // Routen bleiben als Orientierung sichtbar, aber ausgegraut. Abgebaute Routen (Statistik-Archiv) erscheinen leicht
+    // transparent an ihrer alten Stelle. Reine Ansicht: Eintragen und Bauen sind solange aus.
+    function mapSessionGroups() {
+      if (!mapSessionView) return [];
+      return routeActGroups(routeActivities.filter(a => a.sessionId === mapSessionView.id))
+        .filter(g => g.route.gymName === mapSessionView.gym && Number.isFinite(Number(g.route.posX)) && Number.isFinite(Number(g.route.posY)));
+    }
+    function sessionDateLabel(s, withTime = true) {
+      const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      const txt = Number.isFinite(d.getTime())
+        ? d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', ...(sameYear ? {} : { year: 'numeric' }) }) : String(s.date || '');
+      return txt + (withTime && s.time ? ` · ${String(s.time).slice(0, 5)} Uhr` : '');
+    }
+    function openSessionOnMap(id) {
+      closeLogbook();
+      startMapSessionView(id);
+    }
+    function startMapSessionView(id) {
+      const s = (sessions || []).find(x => String(x.id) === String(id));
+      if (!s) return;
+      if (!scales[s.gym]) { alert('Die Halle dieser Session gibt es in deinen Hallenprofilen nicht mehr.'); return; }
+      const day = String(s.date).slice(0, 10);
+      const end = Date.parse(`${day}T23:59:59`);
+      mapSessionView = { id: String(s.id), gym: s.gym, end: Number.isFinite(end) ? end : Date.now() };
+      const groups = mapSessionGroups();
+      if (!groups.length) { mapSessionView = null; alert('Dieser Session sind keine Routen aus der Hallenkarte zugeordnet.'); return; }
+      mapSessionDetailId = null;
+      mapSelectedRoutes.clear();
+      mapHighlightRouteId = null;
+      mapEditMode = false;
+      // Ebene mit Session-Routen zeigen, falls die aktive keine hat
+      const cur = activeMapLevel(s.gym);
+      if (!groups.some(g => routeLevel(g.route) === cur)) {
+        mapActiveLevels[s.gym] = routeLevel(groups[0].route);
+        saveStorage('boulder_map_levels', mapActiveLevels);
+      }
+      if (currentTab !== 'map' || getMapGymName() !== s.gym) onbGoToGym(s.gym);
+      else { closeMapPopovers(); resetMapZoom(); renderMapView(); }
+      updateMapOnboarding();
+      renderMapSessionFilter();
+      setTimeout(fitMapSessionRoutes, 320);
+    }
+    function endMapSessionView(skipRender) {
+      if (!mapSessionView) return;
+      mapSessionView = null;
+      mapSessionDetailId = null;
+      updateMapSessionViewUI();
+      updateMapOnboarding();
+      renderMapSessionFilter();
+      if (!skipRender) { const g = getMapGymName(); if (g) renderMapPins(g); }
+    }
+    function toggleMapSessionFromFilter(id) {
+      if (mapSessionView && mapSessionView.id === String(id)) { endMapSessionView(); return; }
+      toggleMapFilterDrawer();
+      startMapSessionView(id);
+    }
+
+    // Plakette: das Wichtigste der Session an dieser Route
+    function sessionPinBadgeHtml(acts) {
+      const has = k => acts.find(a => a.kind === k);
+      const tries = acts.reduce((sum, a) => sum + (a.attempts || 0), 0);
+      const t = has('top');
+      let txt, cls;
+      if (has('flash')) { txt = '⚡'; cls = 'text-amber-300'; }
+      else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
+      else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'text-sky-400'; }
+      else if (has('repeat')) { txt = '🔁'; cls = 'text-emerald-400'; }
+      else { txt = `${tries}×`; cls = 'text-slate-200'; }
+      return `<span class="sess-pin-badge ${cls} bg-slate-900" style="position:absolute;top:-9px;right:-15px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px;border-radius:9999px;border:1px solid currentColor;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)">${txt}</span>`;
+    }
+    function mapSessionPinEl(route, detailed, opt) {
+      const pin = document.createElement('div');
+      const colorHex = holdColorBg(route.holdColor), isLight = holdColorIsLight(route.holdColor);
+      pin.style.left = `${route.posX}%`;
+      pin.style.top = `${route.posY}%`;
+      pin.style.background = colorHex;
+      pin.dataset.routeId = route.id;
+      pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
+      if (detailed) {
+        pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px]';
+        if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');
+        pin.style.color = isLight ? '#1c1c1e' : '#ffffff';
+        const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
+        pin.textContent = g;
+        if (g.length > 3) pin.style.fontSize = '8px';
+      } else {
+        pin.className = 'absolute rounded-full';
+        Object.assign(pin.style, { width: '5px', height: '5px', marginLeft: '-2.5px', marginTop: '-2.5px' });
+      }
+      if (!opt.acts) {   // übrige Route: ausgegraut, nicht antippbar; nach der Session gesetzte noch blasser
+        pin.style.filter = 'grayscale(1)';
+        pin.style.opacity = opt.later ? '0.12' : '0.28';
+        pin.style.pointerEvents = 'none';
+        pin.style.boxShadow = 'none';
+        return pin;
+      }
+      pin.classList.add('cursor-pointer', 'pointer-events-auto');
+      const sel = mapSessionDetailId === String(route.id);
+      pin.style.boxShadow = sel ? '0 0 0 2px #fff, 0 0 0 5px rgb(var(--ac-500)), 0 3px 10px rgba(0,0,0,0.55)' : '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)';
+      pin.style.zIndex = sel ? '6' : '4';
+      if (opt.gone) pin.style.opacity = '0.55';   // abgebaut: leicht transparent an der alten Stelle
+      pin.insertAdjacentHTML('beforeend', sessionPinBadgeHtml(opt.acts));
+      pin.title = `${climbGradeWithScale(route)} (${holdColorLabel(route.holdColor)})`;
+      pin.onclick = e => {
+        e.stopPropagation();
+        if (mapGestureMoved) { mapGestureMoved = false; return; }
+        showMapSessionDetail(String(route.id));
+      };
+      return pin;
+    }
+    function renderMapSessionPins(gymName, layer) {
+      const groups = mapSessionGroups();
+      const ids = new Set(groups.map(g => String(g.route.id)));
+      updateMapLevelCounts(groups.map(g => g.route));
+      const cur = activeMapLevel(gymName);
+      const isDetailed = mapZoomScale >= getPinZoomThreshold();
+      applyPinSizeVar(isDetailed);
+      const end = mapSessionView.end;
+      mapRoutes.filter(r => r.gymName === gymName && !ids.has(String(r.id)) && !routeHiddenBySectorStatus(r, gymName) && routeLevel(r) === cur)
+        .forEach(r => layer.appendChild(mapSessionPinEl(r, isDetailed, { later: routeHangStartTs(r) > end })));
+      const here = groups.filter(g => routeLevel(g.route) === cur);
+      here.forEach(g => layer.appendChild(mapSessionPinEl(g.route, true, { acts: g.acts, gone: !mapRoutes.some(m => String(m.id) === String(g.route.id)) })));
+      updateMapRouteList(here.map(g => g.route).filter(r => mapRoutes.some(m => String(m.id) === String(r.id))));
+      updateMapSelectionUI();
+      updateMapPinTapMode();
+      updateMapSessionViewUI();
+    }
+    // Ausschnitt so wählen, dass alle Session-Routen der Ebene zwischen Leiste und Knöpfen zu sehen sind
+    function fitMapSessionRoutes() {
+      if (!mapSessionView || currentTab !== 'map') return;
+      const cur = activeMapLevel(mapSessionView.gym);
+      const pts = mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]);
+      const c = mapEl('map-container');
+      const { w: Sw, h: Sh } = mapStageSize;
+      if (!pts.length || !c || !c.offsetWidth || !Sw || !Sh) return;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const toL = (x, y) => [mapView.x + x / 100 * Sw * mapView.k + c.clientLeft, mapView.y + y / 100 * Sh * mapView.k + c.clientTop];
+      const [x0, y0] = toL(Math.min(...xs), Math.min(...ys));
+      const [x1, y1] = toL(Math.max(...xs), Math.max(...ys));
+      const A = getVisibleArea();
+      const topPad = 84, botPad = 150, leftPad = 68, rightPad = 44;   // Leiste oben, Knöpfe unten/links, Plaketten rechts
+      const availW = Math.max(120, A.w - leftPad - rightPad), availH = Math.max(120, A.h - topPad - botPad);
+      const fit = Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0));
+      const s2 = Math.min(MAP_WIN_MAX, 3.5, Math.max(1, fit));
+      const base = getWinBase();
+      mapFocusedSectorId = null;
+      animateWin(s2, leftPad + availW / 2 - base.x - s2 * (x0 + x1) / 2, topPad + availH / 2 - base.y - s2 * (y0 + y1) / 2);
+    }
+
+    // Leiste oben (welche Session, ✕) – der Stift zum Bearbeiten ist solange ausgeblendet
+    function updateMapSessionViewUI(tab) {
+      const bar = document.getElementById('map-session-bar');
+      if (!bar) return;
+      const v = mapSessionView;
+      const show = !!v && (tab || currentTab) === 'map' && !builderActive;
+      bar.classList.toggle('hidden', !show);
+      bar.classList.toggle('flex', show);
+      const edit = document.getElementById('map-fab-edit-btn');
+      if (edit) edit.style.display = v ? 'none' : '';
+      mapEl('map-container')?.classList.toggle('map-session-view', !!v);
+      if (!show) { bar.innerHTML = ''; renderMapSessionDetail(tab); return; }
+      const s = (sessions || []).find(x => String(x.id) === v.id);
+      if (!s) { endMapSessionView(); return; }
+      const groups = mapSessionGroups();
+      const cur = activeMapLevel(v.gym);
+      const other = groups.filter(g => routeLevel(g.route) !== cur).length;
+      const info = [`${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}`, other ? `${other} ${other === 1 ? 'auf anderer Ebene' : 'auf anderen Ebenen'}` : ''].filter(Boolean).join(' · ');
+      bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+          <span class="text-emerald-400 flex-shrink-0">📅</span>
+          <span class="min-w-0 flex flex-col leading-tight">
+            <span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(sessionDateLabel(s, false))}</span>
+            <span class="text-[10px] text-slate-400 truncate">${escapeHtmlText(info)}</span>
+          </span>
+          <button type="button" onclick="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
+        </div>`;
+      renderMapSessionDetail(tab);
+    }
+
+    // Details zur angetippten Route: Ergebnis und was wann eingetragen wurde
+    function showMapSessionDetail(id) {
+      mapSessionDetailId = id ? String(id) : null;
+      const g = getMapGymName();
+      if (g) renderMapPins(g); else renderMapSessionDetail();
+    }
+    function routeActLabel(a) {
+      if (a.kind === 'flash') return '⚡ Flash';
+      if (a.kind === 'top') return '🏆 Top';
+      if (a.kind === 'project') return '🎯 Neues Projekt';
+      if (a.kind === 'repeat') return '🔁 Wiederholt';
+      const n = a.attempts || 0;
+      return `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
+    }
+    function renderMapSessionDetail(tab) {
+      const box = document.getElementById('map-session-detail');
+      if (!box) return;
+      const g = mapSessionView && mapSessionDetailId ? mapSessionGroups().find(x => String(x.route.id) === mapSessionDetailId) : null;
+      const show = !!g && (tab || currentTab) === 'map' && !builderActive;
+      box.classList.toggle('hidden', !show);
+      if (!show) { box.innerHTML = ''; return; }
+      const gone = !mapRoutes.some(m => String(m.id) === mapSessionDetailId);
+      const lines = g.acts.map(a => `<li class="flex items-center justify-between gap-2"><span>${routeActLabel(a)}</span><span class="text-slate-500 tabular-nums">${fmtClock(Date.parse(a.at))} Uhr</span></li>`).join('');
+      box.innerHTML = `<div class="rounded-2xl border border-slate-600 bg-slate-800 p-2.5 shadow-2xl space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</div>
+            <button type="button" onclick="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
+          </div>
+          <ul class="space-y-0.5 text-[11px] text-slate-300 px-1.5">${lines}</ul>
+          ${gone ? '<p class="text-[10px] text-slate-500 px-1.5">Diese Route hängt nicht mehr.</p>' : ''}
+        </div>`;
+    }
+
+    // Filter „Meine Sessions“: Sessions dieser Halle mit Routen aus der Hallenkarte, neueste zuerst
+    function renderMapSessionFilter() {
+      const box = document.getElementById('flt-session-list');
+      const cnt = document.getElementById('flt-session-count');
+      if (cnt) cnt.textContent = mapSessionView ? '1 aktiv' : '';
+      if (!box) return;
+      const gym = getMapGymName();
+      const list = (sessions || []).filter(s => s.gym === gym)
+        .map(s => ({ s, n: routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id))).length }))
+        .filter(x => x.n)
+        .sort((a, b) => String(b.s.date).localeCompare(String(a.s.date)) || String(b.s.time || '').localeCompare(String(a.s.time || '')));
+      if (!list.length) { box.innerHTML = '<p class="px-0.5 text-[11px] text-slate-500">In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.</p>'; return; }
+      box.innerHTML = list.map(({ s, n }) => {
+        const on = !!mapSessionView && mapSessionView.id === String(s.id);
+        return `<button type="button" onclick="toggleMapSessionFromFilter('${escapeHtmlText(String(s.id))}')" aria-pressed="${on}"
+            class="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${on ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}">
+            <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(sessionDateLabel(s))}</span>
+            <span class="text-[10px] text-slate-500 flex-shrink-0">${n} ${n === 1 ? 'Route' : 'Routen'}</span>
+          </button>`;
+      }).join('');
     }
 
     // ---- Session in der Hallenkarte (im Popover des Timer-Knopfs) ----
@@ -23463,6 +23731,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
     ["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false],
     ["^Sie läuft seit (\\d+) Stunden\\. Tippe hier, um sie weiterlaufen zu lassen oder zu beenden\\.$", "It has been running for $1 hours. Tap here to keep it running or end it.", false],
     ["^Sie läuft seit (\\d+) Stunden(?: \\((.+)\\))?\\. Nach 6 Stunden endet sie automatisch\\.$", "It has been running for $1 hours. It ends automatically after 6 hours.", false]);
+  /* Sessions auf der Hallenkarte */
+  Object.assign(I18N_EN, {"Meine Sessions": "My sessions", "In der Hallenkarte anschauen": "View on the gym map",
+    "Zeigt, woran du in einer Session gearbeitet hast. Die übrigen Routen werden ausgegraut.": "Shows what you worked on in a session. All other routes are greyed out.",
+    "In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.": "There is no session with routes from the gym map in this gym yet.",
+    "Diese Route hängt nicht mehr.": "This route is no longer on the wall.",
+    "Dieser Session sind keine Routen aus der Hallenkarte zugeordnet.": "No routes from the gym map are assigned to this session.",
+    "Die Halle dieser Session gibt es in deinen Hallenprofilen nicht mehr.": "The gym of this session is no longer in your gym profiles.",
+    "Session-Ansicht schließen": "Close session view"});
+  I18N_PAT.unshift(["^(\\d+) auf anderer Ebene$", "$1 on another level", false], ["^(\\d+) auf anderen Ebenen$", "$1 on other levels", false],
+    ["^1 Route$", "1 route", false], ["^(\\d+) Routen$", "$1 routes", false]);
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};
