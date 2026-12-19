@@ -2,16 +2,17 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
+import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { archivedRoutes, assignCurrentUploadedPlan, assignExpOpen, assignMapOnbOpen, assignOnbCongratsCrew,
   assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
   builderDraft, builderLayout, builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan,
-  expOpen, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode,
-  mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
-  privacySettings, projects, renderProjectCountdownChip, routeDisplayName, routeExtras, saveRouteExtras, saveStorage,
-  scales, sessions, todayLocalIso } from './kern.js';
-import { currentTab, initMapGymDropdown, onMapGymChange, partnerUiRole, populateFilterLevelDropdowns,
-  startRouteEditMode, switchView } from './navigation.js';
+  expOpen, freshAuthUser, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage,
+  mapEditMode, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen,
+  onboardingState, privacySettings, projects, renderProjectCountdownChip, replaceOnboardingState, routeDisplayName,
+  routeExtras, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso } from './kern.js';
+import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, partnerUiRole,
+  populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
   setBuilderTool } from './karte-bau.js';
@@ -232,7 +233,54 @@ export function renderHomeActiveProjects() {
 // Nachbauen der Halle steht im Vordergrund, „Halle von der Crew bekommen“ ist der zweite Weg.
 // Der Fortschritt wird aus den vorhandenen Daten abgelesen; lokal gemerkt werden nur „ausgeblendet“ und „geteilt“.
 // Die Checkliste erscheint, solange „Nachbauen“ oder „Erste Route“ fehlt – fertige Hallen bestehender Nutzer*innen bleiben ruhig.
-export function saveOnboarding() { saveStorage('boulder_onboarding', onboardingState); }
+export function saveOnboarding() {
+  if (currentAuthUser && seenAccount) { seenAccount.onb = onboardingState; saveSeenToAccount(); }
+  else saveStorage('boulder_onboarding', onboardingState);
+}
+
+// ---------- „Schon gesehen“-Status im Konto (seit 20.12.2026) ----------
+// Erste Schritte (onboardingState), Partner-Tipps und Hilfehinweis der Karte: angemeldet in user_metadata.seen, damit
+// Hinweise nicht auf jedem Gerät bzw. unter jeder Adresse neu erscheinen; als Gast wie bisher im Browser.
+// Der pausierte Tutorial-Stand (boulder_tutorial, mit Planbild) bleibt bewusst auf dem Gerät.
+export let seenAccount = null;      // Stand im Konto: { onb, partnerTips, mapHelpOff }; null = Gast bzw. noch nicht geladen
+export let seenSaveTimer = null;
+export function saveSeenToAccount() {
+  if (!currentAuthUser || !seenAccount) return;
+  clearTimeout(seenSaveTimer);
+  seenSaveTimer = setTimeout(async () => {
+    seenSaveTimer = null;
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ data: { seen: seenAccount } });
+      if (error) throw error;
+    } catch (e) { console.warn('„Schon gesehen“ nicht im Konto gespeichert:', e); }
+  }, 800);
+}
+export function seenFlag(name, localKey) {
+  return (currentAuthUser && seenAccount) ? !!seenAccount[name] : !!loadStorage(localKey, false);
+}
+export function setSeenFlag(name, localKey, value) {
+  if (currentAuthUser && seenAccount) { seenAccount[name] = !!value; saveSeenToAccount(); }
+  else saveStorage(localKey, !!value);
+}
+// Einmal je Anmeldung nach dem Laden der Konto-Daten. Steht im Konto noch nichts, wird der Stand dieses Browsers
+// übernommen (frühere Versionen speicherten nur hier).
+export async function applySeenFromAccount() {
+  if (seenAccount) return;
+  const meta = (await freshAuthUser())?.user_metadata || {};
+  if (meta.seen && typeof meta.seen === 'object') seenAccount = { ...meta.seen };
+  else {
+    seenAccount = { onb: loadStorage('boulder_onboarding', null) || {}, partnerTips: !!loadStorage(PT_TIPS_KEY, false),
+      mapHelpOff: !!loadStorage(MAP_HELP_OFF_KEY, false) };
+    saveSeenToAccount();
+  }
+  replaceOnboardingState(seenAccount.onb);
+  seenAccount.onb = onboardingState;
+}
+export function resetSeenToGuest() {
+  clearTimeout(seenSaveTimer); seenSaveTimer = null;
+  seenAccount = null;
+  replaceOnboardingState(loadStorage('boulder_onboarding', null));
+}
 export const ONB_CHECK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
 export function onbSteps(gym) {
@@ -412,16 +460,14 @@ export const PT_TIPS_KEY = 'boulder_partner_tips_seen';
 export let ptTip = 0;              // 0 = aus, 1/2 = angezeigter Hinweis
 export let ptTipsForce = false;    // über Weg 3 gestartet: auch zeigen, wenn schon einmal gesehen
 export function ptTipsStart() {
-  let seen = false;
-  try { seen = localStorage.getItem(PT_TIPS_KEY) === '1'; } catch (e) { /* egal */ }
-  if (seen && !ptTipsForce) return;
+  if (seenFlag('partnerTips', PT_TIPS_KEY) && !ptTipsForce) return;
   ptTipsForce = false;
   ptTip = 1;
   ptTipRender();
 }
 export function ptTipNext() {
   ptTip = ptTip === 1 ? 2 : 0;
-  if (!ptTip) { try { localStorage.setItem(PT_TIPS_KEY, '1'); } catch (e) { /* egal */ } }
+  if (!ptTip) setSeenFlag('partnerTips', PT_TIPS_KEY, true);
   ptTipRender();
 }
 export function ptTipRender() {

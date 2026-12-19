@@ -4,10 +4,10 @@
 import './kern.js'; // Ladereihenfolge: dieses Modul läuft direkt nach kern.js
 import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
-import { applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount, assignGoals,
-  assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities, assignMyProfileName,
-  assignPartnerGymMeta, assignPendingRequests, assignPrivacySettings, assignPrivateRouteNames, assignProjectEnds,
-  assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
+import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount,
+  assignGoals, assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities,
+  assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivacySettings, assignPrivateRouteNames,
+  assignProjectEnds, assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
   assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, communityGymMeta, currentAuthUser,
   goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps,
   privacySettings, routeNamesDbMissing, saveStorage, scales } from './kern.js';
@@ -18,7 +18,7 @@ import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
 import { renderSocial } from './freunde.js';
 import { loadCommunityCopyNotices, loadCommunityFeed, loadCommunityMergeOffers } from './community.js';
-import { maybeShowNextStepsPrompt, maybeShowWelcome, renderHome } from './startseite.js';
+import { applySeenFromAccount, maybeShowNextStepsPrompt, maybeShowWelcome, renderHome } from './startseite.js';
 import { assignPartnerAccessKnown, loadPartnerAdminData, loadPartnerProfiles } from './partnerhallen.js';
 import { handlePendingCommunityLink, handlePendingFriendInvite, handlePendingPartnerCode } from './einladungen.js';
 import { actFromRow, loadSessionExtras, projEndFromRow, projectEndsTableMissing, renderActiveSession,
@@ -133,6 +133,8 @@ export async function fetchAllUserDataFromSupabase() {
       };
       if (g.map_layout) ingestDbMapLayout(key, g.map_layout);
     });
+    await applyHomeGymFromAccount();   // Stammhalle steht im Konto (braucht die Hallen-IDs)
+    await applySeenFromAccount();      // „schon gesehen“ (Erste Schritte, Hinweise) – einmal je Anmeldung
 
     const { data: mapData } = await supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)');
     if (mapData) {

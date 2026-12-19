@@ -18,7 +18,8 @@ import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, re
 import { AD, renderAccountSettings, renderActivityData } from './konto.js';
 import { closeModal, openModal } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
-import { bTutRender, expTipRender, ptTipRender, renderHome, updateMapOnboarding } from './startseite.js';
+import { bTutRender, expTipRender, ptTipRender, renderHome, seenFlag, setSeenFlag,
+  updateMapOnboarding } from './startseite.js';
 import { canCreatePartnerRoute, canEditPartnerGym, canSetSectorStatus, partnerProfileFor,
   renderPartnerRoleUi } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
@@ -668,7 +669,7 @@ export function updateMapPartnerLogo() {
 // Nur auf der Karte (nicht im Baumodus), nicht über offenen Dialogen/Popovers; abschaltbar im Popup, wieder an in der Anleitung.
 export const MAP_HELP_OFF_KEY = 'boulder_map_help_hint_off', MAP_HELP_IDLE_MS = 10000;
 export let mapHelpTimer = null;
-export const mapHelpHintOff = () => !!loadStorage(MAP_HELP_OFF_KEY, false);
+export const mapHelpHintOff = () => seenFlag('mapHelpOff', MAP_HELP_OFF_KEY);   // angemeldet im Konto (startseite.js)
 export function mapHelpHintAllowed() {
   if (mapHelpHintOff() || currentTab !== 'map' || builderActive) return false;
   if (document.getElementById('map-fab-top')?.classList.contains('hidden')) return false;
@@ -706,7 +707,7 @@ export function openMapHelpModal() {
   openModal('map-help-modal');
 }
 export function setMapHelpHintOff(off) {
-  saveStorage(MAP_HELP_OFF_KEY, !!off);
+  setSeenFlag('mapHelpOff', MAP_HELP_OFF_KEY, off);
   if (off) { clearTimeout(mapHelpTimer); mapHelpHintShow(false); }
   renderGuideMapHelpRow();
 }

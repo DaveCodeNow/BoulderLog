@@ -7,6 +7,7 @@ import { applySectorInclines, hitSector, pointInPolygon, polygonBBox, polygonCen
 import { getMapGymName } from './karte-ansicht.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
+import { resetSeenToGuest } from './startseite.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 // ---------- Ende Importe ----------
 
@@ -72,8 +73,12 @@ export function convertVToFb(str) {
   return lo === hi ? fbToDisplay(lo) : `${fbToDisplay(lo)} - ${fbToDisplay(hi)}`;
 }
 
-// --- Stammhalle (lokal gespeichert) & Zusatzdaten pro Halle (V-Skala, Auto-Umrechnung) ---
+// --- Stammhalle & Zusatzdaten pro Halle (V-Skala, Auto-Umrechnung) ---
+// Stammhalle: angemeldet im Konto (Supabase user_metadata.home_gym_id = ID der Halle – gilt auf allen Geräten und
+// übersteht Umbenennen), als Gast nur in diesem Browser (boulder_home_gym). Seit 20.12.2026; vorher nur im Browser.
 export let homeGym = loadStorage('boulder_home_gym', '') || '';
+export let homeGymSave = null;      // laufendes Speichern im Konto (das Laden der Hallen wartet darauf)
+export let homeGymPending = '';     // als Stammhalle gewählte neue Halle, die noch keine Datenbank-ID hat
 export let gymExtras = loadStorage('boulder_gym_extras', {});   // { hallenName: { mappingV: {...}, autoConvert: true } }
 export let pendingMapGym = null;                                // z. B. nach Umbenennen einer Halle
 // Hat die Person die Halle in der Karte selbst gewählt? Solange nicht, gewinnt die Stammhalle –
@@ -98,7 +103,40 @@ export function resetMapGymChoice() {
 export function setHomeGym(name) {
   if (name && name !== homeGym) rememberMapGym('');   // neue Stammhalle: beim nächsten Zeichnen anzeigen
   homeGym = name || '';
-  saveStorage('boulder_home_gym', homeGym);
+  if (!currentAuthUser) { saveStorage('boulder_home_gym', homeGym); return; }
+  const id = homeGym ? scales[homeGym]?.db_id : null;
+  if (homeGym && id == null) { homeGymPending = homeGym; return; }   // neue Halle: nach dem Laden der Hallen nachholen
+  homeGymPending = '';
+  homeGymSave = saveHomeGymId(id ?? null).finally(() => { homeGymSave = null; });
+}
+export async function saveHomeGymId(id) {
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ data: { home_gym_id: id } });
+    if (error) throw error;
+  } catch (e) {
+    console.warn('Stammhalle nicht im Konto gespeichert:', e);
+    showAppToast('Die Stammhalle konnte nicht im Konto gespeichert werden – bitte später noch einmal setzen.', 'error');
+  }
+}
+// Aktueller Stand der Konto-Daten (user_metadata) vom Server – die Sitzung kann bis zu einer Stunde alt sein
+export async function freshAuthUser() {
+  try { const { data: { user } } = await supabaseClient.auth.getUser(); return user || currentAuthUser; }
+  catch (e) { return currentAuthUser; }   // offline: Stand der Sitzung
+}
+// Nach dem Laden der Hallen (fetchAllUserDataFromSupabase): Stammhalle aus dem Konto übernehmen.
+// Steht dort noch keine, aber in diesem Browser (frühere Versionen), wird sie einmalig ins Konto übernommen.
+export async function applyHomeGymFromAccount() {
+  if (homeGymSave) await homeGymSave;
+  if (homeGymPending && scales[homeGymPending]?.db_id != null) { setHomeGym(homeGymPending); return; }
+  const meta = (await freshAuthUser())?.user_metadata || {};
+  if ('home_gym_id' in meta) {
+    const id = meta.home_gym_id;
+    homeGym = id == null ? '' : (Object.keys(scales).find(n => String(scales[n].db_id) === String(id)) || '');
+    return;
+  }
+  const local = loadStorage('boulder_home_gym', '') || '';
+  if (local && scales[local]?.db_id != null) setHomeGym(local);
+  else homeGym = '';
 }
 export function toggleHomeGym(name) {
   setHomeGym(homeGym === name ? '' : name);
@@ -416,10 +454,15 @@ export let projectEnds = loadStorage('boulder_project_ends', []);
 export let projectEndsDbMissing = false;
 export let projectNameEditId = null;
 // Erste Schritte (Startseite & Hallenkarte): lokal gemerkt, welche Checklisten ausgeblendet und welche Hallen geteilt wurden
-export let onboardingState = loadStorage('boulder_onboarding', { dismissed: {}, shared: {} });
-if (!onboardingState || typeof onboardingState !== 'object') onboardingState = { dismissed: {}, shared: {} };
-onboardingState.dismissed = onboardingState.dismissed || {}; onboardingState.shared = onboardingState.shared || {};
-onboardingState.setupSeen = onboardingState.setupSeen || {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
+// (angemeldet aus dem Konto: applySeenFromAccount in startseite.js)
+export function normOnboarding(o) {
+  o = (o && typeof o === 'object') ? o : {};
+  o.dismissed = o.dismissed || {}; o.shared = o.shared || {};
+  o.setupSeen = o.setupSeen || {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
+  return o;
+}
+export let onboardingState = normOnboarding(loadStorage('boulder_onboarding', null));
+export function replaceOnboardingState(o) { onboardingState = normOnboarding(o); }
 export let onbCrewOpen = false;
 export let mapOnbOpen = false;
 export let expOpen = false;                // Karte „Nächste Schritte“ aufgeklappt
@@ -865,6 +908,9 @@ export function saveStorage(key, val) {
 
 export function resetToGuestData() {
   scales = loadStorage('boulder_scales', defaultScales);
+  homeGym = loadStorage('boulder_home_gym', '') || '';   // Gast-Stammhalle dieses Browsers
+  homeGymPending = '';
+  resetSeenToGuest();                                     // „schon gesehen“ wieder aus dem Browser
   projects = loadStorage('boulder_projects', []);
   sessions = loadStorage('boulder_sessions', []);
   entries = loadStorage('boulder_entries', []);
