@@ -7,6 +7,8 @@
 !app.css
 # App-Code: Quelltexte in js/, ausgeliefert wird das daraus zusammengesetzte app.js (intern/tools/build.ps1)
 !app.js
+# Kopf-Skript (Design vor dem ersten Bild), gebaut aus js/kopf.js
+!kopf.js
 !js/
 !js/*.js
 # Web-App (Homescreen): Manifest und App-Icons

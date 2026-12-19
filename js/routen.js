@@ -1149,12 +1149,13 @@ async function mriProjectAction(action) {
 const CONFETTI_SRC = 'vendor/canvas-confetti-1.9.3.min.js';
 let confettiLoading = null;
 function loadConfetti() {
-  if (window.confetti) return Promise.resolve(window.confetti);
   if (!confettiLoading) {
     confettiLoading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = CONFETTI_SRC; s.async = true;
-      s.onload = () => window.confetti ? resolve(window.confetti) : reject();
+      // Eigene Instanz OHNE Web Worker: die Bibliothek baut ihren Worker sonst aus einer blob:-Adresse, und die
+      // Content-Security-Policy (worker-src 'self') blockiert das – dann erscheint kein Konfetti.
+      s.onload = () => window.confetti ? resolve(window.confetti.create(null, { resize: true, useWorker: false })) : reject();
       s.onerror = () => { confettiLoading = null; s.remove(); reject(); };   // offline: später erneut versuchen
       document.head.appendChild(s);
     });
