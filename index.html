@@ -4716,13 +4716,15 @@
       if (existing) { profileEnsuredFor = user.id; return; }
 
       const username = user.user_metadata?.username || user.email?.split('@')[0] || 'User';
-      const { error } = await supabaseClient.from('profiles').upsert({
+      // insert statt upsert: Ein Upsert liest beim Konflikt die Spalten zurück, email ist für Nutzer*innen aber
+      // nicht lesbar (supabase_profiles_email_private.sql). Gibt es das Profil schon, scheitert insert harmlos.
+      const { error } = await supabaseClient.from('profiles').insert({
         id: user.id,
         username: username,
         email: user.email,
         is_adult: user.user_metadata?.is_adult ?? true,
         privacy_settings: privacySettings
-      }, { onConflict: 'id' });
+      });
 
       if (error) {
         console.error("Fehler beim Prüfen/Anlegen des Profils:", error);
@@ -9532,7 +9534,8 @@
           const uid = currentAuthUser.id;
           out.account = { id: uid, email: currentAuthUser.email || null, createdAt: currentAuthUser.created_at || null, username: getActiveUserName() };
           const q = {
-            profile: supabaseClient.from('profiles').select('*').eq('id', uid),
+            // ohne email: die Spalte ist per Spaltenrecht gesperrt (steht oben unter account.email)
+            profile: supabaseClient.from('profiles').select('id, username, is_adult, privacy_settings, avatar_url').eq('id', uid),
             gyms: supabaseClient.from('gyms').select('*').eq('user_id', uid),
             sessions: supabaseClient.from('sessions').select('*').eq('user_id', uid),
             projects: supabaseClient.from('projects').select('*').eq('user_id', uid),
