@@ -2219,6 +2219,11 @@
           <label class="block text-xs text-slate-400 mb-1">Routenname (optional)</label>
           <input type="text" id="mr-name" placeholder="z. B. Überhang-Sprung" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
         </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Beta-Video (optional)</label>
+          <input type="url" id="mr-beta" inputmode="url" autocomplete="off" placeholder="Link zu Instagram, YouTube oder TikTok" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+          <p class="text-[10px] text-slate-500 mt-1">Nur der Link wird gespeichert, das Video wird nicht eingebettet. Am besten der Originalbeitrag der Person im Video.</p>
+        </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -4832,6 +4837,9 @@
               styles: tagArr(r.styles),
               holdTypes: tagArr(r.hold_types),
               crux: tagArr(r.crux),
+              betaUrl: r.beta_url || null,
+              betaBy: r.beta_by || null,
+              betaAt: r.beta_at || null,
               incline: r.incline || null,
               archivedAt: r.archived_at || null,
               keepInStats: !!r.keep_in_stats,
@@ -8313,6 +8321,7 @@
         }
         document.getElementById('mr-hold-color').value = r.holdColor || 'Gelb';
         document.getElementById('mr-name').value = r.name || '';
+        document.getElementById('mr-beta').value = r.betaUrl || '';
         document.getElementById('mr-set-date').value = r.setDate ? String(r.setDate).slice(0, 10) : '';
         if (r.sectorName && !zones.includes(r.sectorName)) sectorSelect.insertAdjacentHTML('beforeend', `<option value="${r.sectorName}">${r.sectorName}</option>`);
         sectorSelect.value = r.sectorName || '';
@@ -8418,6 +8427,10 @@
         climbData = { ...readClimbFields('mr'), uiaa: opt.row.uiaa || null, french: opt.row.french || null, hall: (climbUses(gymScale).hall && opt.row.hall) || null };
       }
 
+      const betaRaw = document.getElementById('mr-beta').value.trim();
+      const betaUrl = betaRaw ? normalizeBetaUrl(betaRaw) : null;
+      if (betaRaw && !betaUrl) { alert('Der Beta-Link wird nicht erkannt. Erlaubt sind Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok.'); return; }
+
       const routeData = {
         gymName: selectedGym,
         gymId: gymScale?.db_id || null,
@@ -8434,7 +8447,8 @@
         holdTypes: selectedHolds,
         incline: document.getElementById('mr-incline').value || null,
         setDate: document.getElementById('mr-set-date').value || null,
-        crux
+        crux,
+        betaUrl
       };
       if (!editRoute && activeMapLevel(selectedGym) !== BASE_LEVEL) routeData.levelId = activeMapLevel(selectedGym);   // neue Route: Ebene, die gerade gezeigt wird
       // Bewusst von der Sektor-Neigung abweichend (auch „keine Neigung“) -> nie automatisch überschreiben
@@ -8469,7 +8483,13 @@
         if (isClimb) fullRow.climb_data = routeData.climb;
         if (routeData.levelId) fullRow.level_id = routeData.levelId;
         fullRow.crux = routeData.crux;
+        if (routeData.betaUrl) fullRow.beta_url = routeData.betaUrl;
         let { data: insertedRoute, error } = await supabaseClient.from('gym_map_routes').insert(fullRow).select().single();
+        if (error && /beta_url/.test(error.message || '')) {
+          delete fullRow.beta_url;   // Spalte fehlt (supabase_route_beta_url.sql)
+          alert('Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die Route wird ohne Link angelegt.');
+          ({ data: insertedRoute, error } = await supabaseClient.from('gym_map_routes').insert(fullRow).select().single());
+        }
         if (error && /crux/.test(error.message || '')) {
           delete fullRow.crux;   // Spalte fehlt (supabase_route_crux.sql): Crux bleibt lokal
           ({ data: insertedRoute, error } = await supabaseClient.from('gym_map_routes').insert(fullRow).select().single());
@@ -8574,8 +8594,14 @@
         const fullRow = { ...baseRow, incline: d.incline, set_date: d.setDate };
         if (isClimb) fullRow.climb_data = d.climb;
         fullRow.crux = d.crux || [];
+        if (d.betaUrl || route.betaUrl) fullRow.beta_url = d.betaUrl || null;
         const upd = row => supabaseClient.from('gym_map_routes').update(row).eq('id', route.id);
         let { error } = await upd(fullRow);
+        if (error && /beta_url/.test(error.message || '')) {
+          delete fullRow.beta_url;
+          alert('Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die übrigen Änderungen werden gespeichert.');
+          ({ error } = await upd(fullRow));
+        }
         if (error && /crux/.test(error.message || '')) { delete fullRow.crux; ({ error } = await upd(fullRow)); }   // Spalte fehlt: Crux bleibt lokal
         if (error && isClimb && /climb_data/.test(error.message || '')) { delete fullRow.climb_data; ({ error } = await upd(fullRow)); }
         if (error && /column|schema cache/i.test(error.message || '')) ({ error } = await upd(baseRow));
@@ -8583,7 +8609,7 @@
       }
       Object.assign(route, {
         grade: d.grade, holdColor: d.holdColor, name: d.name, sectorName: d.sectorName, gradeOpinion: d.gradeOpinion,
-        styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || []
+        styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || [], betaUrl: d.betaUrl || null
       });
       if (isClimb) { route.climb = d.climb; route.discipline = 'climb'; }
       routeExtras[id] = { ...(routeExtras[id] || {}), incline: d.incline, setDate: d.setDate, styles: d.styles, holdTypes: d.holdTypes, crux: d.crux || [], tagsEdited: true, ...(isClimb ? { climb: d.climb, discipline: 'climb' } : {}) };
@@ -8756,6 +8782,78 @@
       animateWin(s2, A.w / 2 - base.x - s2 * lcx, targetY - base.y - s2 * lcy);
     }
 
+    // ---- Beta-Videos: nur Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok ----
+    // Nichts wird eingebettet (kein Code von Meta/Google/TikTok); Tracking-Parameter fallen weg.
+    function normalizeBetaUrl(raw) {
+      let str = String(raw || '').trim();
+      if (!str) return null;
+      if (!/^https?:\/\//i.test(str)) str = 'https://' + str;
+      let u;
+      try { u = new URL(str); } catch (e) { return null; }
+      const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+      const path = u.pathname.replace(/\/+$/, '');
+      const t = u.searchParams.get('t');
+      const time = t && /^\d+s?$/.test(t) ? t : '';
+      let out = null;
+      if (host === 'instagram.com') {
+        if (/^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/[A-Za-z0-9_-]+$/.test(path)) out = 'https://www.instagram.com' + path + '/';
+      } else if (host === 'youtube.com') {
+        const v = u.searchParams.get('v');
+        if (path === '/watch' && v && /^[A-Za-z0-9_-]{6,}$/.test(v)) out = 'https://www.youtube.com/watch?v=' + v + (time ? '&t=' + time : '');
+        else if (/^\/shorts\/[A-Za-z0-9_-]{6,}$/.test(path)) out = 'https://www.youtube.com' + path;
+      } else if (host === 'youtu.be') {
+        if (/^\/[A-Za-z0-9_-]{6,}$/.test(path)) out = 'https://youtu.be' + path + (time ? '?t=' + time : '');
+      } else if (host === 'tiktok.com') {
+        if (/^\/@[A-Za-z0-9._]+\/(?:video|photo)\/\d+$/.test(path)) out = 'https://www.tiktok.com' + path;
+      } else if (host === 'vm.tiktok.com' || host === 'vt.tiktok.com') {
+        if (/^\/[A-Za-z0-9]+$/.test(path)) out = 'https://' + host + path + '/';
+      }
+      return out && out.length <= 300 ? out : null;
+    }
+    // Plattform und – wo die Adresse ihn enthält – der Account, von dem das Video stammt
+    function betaLinkInfo(url) {
+      let u;
+      try { u = new URL(url); } catch (e) { return null; }
+      const h = u.hostname.replace(/^(www|m)\./, '');
+      const platform = h === 'instagram.com' ? 'Instagram' : (h === 'youtu.be' || h === 'youtube.com') ? 'YouTube' : /(^|\.)tiktok\.com$/.test(h) ? 'TikTok' : null;
+      if (!platform) return null;
+      let handle = null, m;
+      if (platform === 'Instagram' && (m = u.pathname.match(/^\/([A-Za-z0-9._]+)\/(?:p|reel|reels|tv)\//))) handle = '@' + m[1];
+      if (platform === 'TikTok' && (m = u.pathname.match(/^\/(@[A-Za-z0-9._]+)\//))) handle = m[1];
+      return { platform, handle };
+    }
+    function betaLinkHtml(route) {
+      const url = route && route.betaUrl ? normalizeBetaUrl(route.betaUrl) : null;
+      const info = url ? betaLinkInfo(url) : null;
+      if (!info) return '';
+      return `<a href="${escapeHtmlText(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-800 hover:border-emerald-500/60 px-3 py-2 transition">
+          <span class="font-semibold text-slate-100">🎬 Beta ansehen</span>
+          <span class="min-w-0 truncate text-[11px] text-slate-400">${escapeHtmlText(info.handle ? info.handle + ' · ' + info.platform : info.platform)} ↗</span>
+        </a>${betaByShown(route) ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
+    }
+    // Wer den Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
+    // bearbeiten dürfen – so lässt sich ein unpassender Link zuordnen und entfernen.
+    const betaByNames = {};
+    function betaByShown(route) {
+      const role = partnerRoleFor(route.gymName);
+      return !!(route.betaBy && (role === 'admin' || role === 'setter'));
+    }
+    async function mriFillBetaBy(route) {
+      const el = document.getElementById('mri-beta-by');
+      if (!el || !betaByShown(route)) return;
+      const id = String(route.betaBy);
+      const when = route.betaAt ? new Date(route.betaAt).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+      const put = name => { if (String(activeInteractionRouteId) === String(route.id)) el.textContent = `Eingetragen von ${name}${when ? ` am ${when}` : ''}`; };
+      if (currentAuthUser && id === String(currentAuthUser.id)) { put('dir'); return; }
+      if (betaByNames[id] === undefined) {
+        try {
+          const { data } = await supabaseClient.from('profiles').select('username').eq('id', id).maybeSingle();
+          betaByNames[id] = data?.username || null;
+        } catch (e) { betaByNames[id] = null; }
+      }
+      put(betaByNames[id] || 'einem gelöschten Konto');
+    }
+
     function openMapInteractionModal(routeId) {
       const route = mapRoutes.find(r => r.id === routeId || r.id === String(routeId) || r.id === Number(routeId));
       if (!route) return;
@@ -8784,12 +8882,14 @@
         ? [gScale.mapping?.[route.grade] ? `FB ${gScale.mapping[route.grade]}` : '', gScale.mappingV?.[route.grade] || ''].filter(Boolean)
         : [];
       detailsBox.innerHTML = `
+        ${betaLinkHtml(route)}
         ${otherScales.length ? `<p class="text-slate-400">Entspricht: <span class="text-slate-200 font-medium">${otherScales.map(escapeHtmlText).join(' · ')}</span></p>` : ''}
         <div id="mri-own-name"></div>
         ${renderClimbDetailsHtml(route)}
         ${renderRouteHangHtml(route)}
       `;
       mriRenderOwnName(route);
+      mriFillBetaBy(route);
       detailsBox.classList.toggle('hidden', !detailsBox.textContent.trim());   // nichts anzuzeigen: Karte ausblenden
       document.getElementById('mri-opinion').innerHTML = `Einschätzung: <span class="text-slate-200 font-medium">${({ fair: 'passend', soft: 'eher leicht', hard: 'eher schwer' })[route.gradeOpinion || 'fair'] || escapeHtmlText(route.gradeOpinion)}</span>`;
 
@@ -23120,7 +23220,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePartner
   <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-5 text-xs text-slate-300 leading-relaxed relative">
     <button type="button" onclick="closeTerms()" class="sticky top-0 float-right text-slate-400 hover:text-slate-100 font-bold text-lg" aria-label="Schließen">✕</button>
     <div data-imp="de"><h2 class="text-xl font-bold text-slate-100 mb-3">Nutzungsregeln</h2>
-<p class="mb-3 text-slate-400">Stand: Oktober 2026</p>
+<p class="mb-3 text-slate-400">Stand: Dezember 2026</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">1. Worum es geht</h3>
 <p class="mb-3">Boulderlytics ist ein kostenloses, privates Projekt von David Leander Terhalle (Angaben im Impressum). Diese Regeln gelten für alle, die ein Konto anlegen. Mit der Registrierung stimmst du ihnen zu. Die Nutzung ist ab 18 Jahren erlaubt.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">2. Dein Konto</h3>
@@ -23144,6 +23244,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePartner
 <p class="mb-3">Je nach Schwere können wir einen Inhalt entfernen oder ausblenden, einzelne Funktionen einschränken oder ein Konto vorübergehend oder dauerhaft sperren. Wir handeln verhältnismäßig und berücksichtigen die Interessen aller Beteiligten. Betrifft eine Maßnahme dich, teilen wir dir per E-Mail mit, was wir getan haben und warum. Bist du nicht einverstanden, kannst du per E-Mail widersprechen; wir prüfen die Entscheidung dann erneut. Admins von Communities und Partnerhallen können in ihrem Bereich zusätzlich selbst Inhalte verwalten und Mitglieder entfernen.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">8. Routenangaben und Sicherheit</h3>
 <p class="mb-3">Grade, Sektorstatus, Routenkarten und andere Angaben stammen von Nutzer*innen und Hallenteams und können veraltet oder falsch sein. Bouldern und Klettern geschieht auf eigene Verantwortung; es gelten immer die Regeln und Hinweise der jeweiligen Halle.</p>
+<p class="mb-3">Beta-Videos sind Links auf Beiträge bei Instagram, YouTube oder TikTok, die Nutzer*innen mit Routenrecht hinterlegen. Die Videos werden nicht in Boulderlytics eingebettet; für ihren Inhalt sind die jeweiligen Urheber*innen verantwortlich. Verlinke nur öffentlich zugängliche Videos, am besten den Originalbeitrag der Person im Video. Wer in einem verlinkten Video zu sehen ist oder es erstellt hat und die Verlinkung nicht möchte, kann sich wie unter 6. beschrieben melden – wir entfernen den Link umgehend.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">9. Verfügbarkeit und Haftung</h3>
 <p class="mb-3">Boulderlytics ist kostenlos. Wir bemühen uns um einen zuverlässigen Betrieb, können aber keine ständige Verfügbarkeit und keinen dauerhaften Erhalt deiner Daten garantieren. Lade dir wichtige Daten deshalb ab und zu über „Daten exportieren“ herunter. Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit; im Übrigen ist die Haftung ausgeschlossen, soweit das gesetzlich zulässig ist.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">10. Ende der Nutzung</h3>
@@ -23154,7 +23255,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePartner
 <p class="mb-3">Wenn wir diese Regeln ändern, weisen wir in der App darauf hin. Es gilt deutsches Recht; zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt. Wie wir mit deinen Daten umgehen, steht in der <button type="button" onclick="closeTerms();openPrivacy()" class="underline underline-offset-2 hover:text-slate-100">Datenschutzerklärung</button>.</p>
 </div>
     <div data-imp="en" class="hidden"><h2 class="text-xl font-bold text-slate-100 mb-3">Terms of Use</h2>
-<p class="mb-3 text-slate-400">Last updated: October 2026. The German version is legally binding.</p>
+<p class="mb-3 text-slate-400">Last updated: December 2026. The German version is legally binding.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">1. What this is about</h3>
 <p class="mb-3">Boulderlytics is a free, private project by David Leander Terhalle (details in the legal notice). These terms apply to everyone who creates an account. By signing up you agree to them. You must be at least 18 years old to use the app.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">2. Your account</h3>
@@ -23178,6 +23279,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePartner
 <p class="mb-3">Depending on how serious it is, we may remove or hide content, restrict individual features or suspend an account temporarily or permanently. We act proportionately and take the interests of everyone involved into account. If a measure affects you, we will tell you by email what we did and why. If you disagree, you can object by email and we will review the decision again. Admins of communities and partner gyms can also manage content and remove members within their own area.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">8. Route information and safety</h3>
 <p class="mb-3">Grades, sector status, gym maps and other information come from users and gym teams and may be outdated or wrong. You boulder and climb at your own risk; the rules and instructions of the respective gym always apply.</p>
+<p class="mb-3">Beta videos are links to posts on Instagram, YouTube or TikTok added by users with route rights. The videos are not embedded in Boulderlytics; their creators are responsible for their content. Only link publicly accessible videos, ideally the original post of the person in the video. If you appear in a linked video or created it and do not want it linked, contact us as described in section 6 – we will remove the link promptly.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">9. Availability and liability</h3>
 <p class="mb-3">Boulderlytics is free of charge. We try to run it reliably but cannot guarantee constant availability or that your data will be kept permanently. Please download important data from time to time via “Export data”. We are liable without limitation for intent and gross negligence and for injury to life, body or health; otherwise liability is excluded to the extent permitted by law.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">10. Ending use</h3>
@@ -23200,7 +23302,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
   <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-5 text-xs text-slate-300 leading-relaxed relative">
     <button type="button" onclick="closePrivacy()" class="sticky top-0 float-right text-slate-400 hover:text-slate-100 font-bold text-lg" aria-label="Schließen">✕</button>
     <div data-imp="de"><h2 class="text-xl font-bold text-slate-100 mb-3">Datenschutzerklärung</h2>
-<p class="mb-3 text-slate-400">Stand: Oktober 2026</p>
+<p class="mb-3 text-slate-400">Stand: Dezember 2026</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">1. Verantwortlicher</h3>
 <p class="mb-3">David Leander Terhalle<br>Milchgasse 3<br>44135 Dortmund, Deutschland<br>E-Mail: <a href="mailto:davidterhallebusiness@gmail.com" class="underline underline-offset-2 hover:text-slate-100">davidterhallebusiness@gmail.com</a></p>
 <p class="mb-3">Weitere Angaben findest du im Impressum. Ein*e Datenschutzbeauftragte*r ist nicht bestellt, da keine gesetzliche Pflicht besteht.</p>
@@ -23214,6 +23316,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <li>Datenschutzhinweise von GitHub: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-slate-100">docs.github.com</a></li></ul>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">4. Programmbibliotheken und Schrift</h3>
 <p class="mb-3">Alle Programmbibliotheken der App (für die Darstellung der Oberfläche, Diagramme, die Verbindung zur Datenbank und die Konfetti-Animation) und die Schrift „Share Tech Mono“ werden von unserem eigenen Server geladen. Dabei werden keine Daten an weitere Anbieter übermittelt; insbesondere findet keine Verbindung zu Google oder zu Content Delivery Networks statt.</p>
+<p class="mb-3">Beta-Videos zu Routen sind reine Links zu Instagram, YouTube oder TikTok. Boulderlytics lädt nichts von diesen Plattformen. Erst wenn du „Beta ansehen“ antippst, öffnet sich die Seite der Plattform in einem neuen Tab; ab dann gelten die Datenschutzbestimmungen des jeweiligen Anbieters (Meta, Google, TikTok).</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">5. Benutzerkonto und Speicherung deiner Daten (Supabase)</h3>
 <p class="mb-3">Für Konten und gespeicherte Daten nutzen wir <b>Supabase</b> (Supabase Inc., 970 Toa Payoh North #07-04, Singapore 318992). Die Daten werden in der EU gespeichert (Region eu-west-1, Rechenzentrum von Amazon Web Services in Irland). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO (Bestandteil der Supabase-Nutzungsbedingungen).</p>
 <p class="mb-3"><b>Bei der Registrierung</b> verarbeiten wir: E-Mail-Adresse, Benutzername, Passwort (nur verschlüsselt als Hash gespeichert) und deine Bestätigung, mindestens 18 Jahre alt zu sein.</p>
@@ -23238,7 +23341,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <li><b>Communities:</b> Mitglieder sehen die gemeinsamen Hallen, Routen und den Community-Feed. Statistiken werden dort nur zusammengerechnet angezeigt, ohne Werte einzelner Personen.</li>
 <li><b>Sternebewertungen</b> in Community- und Partnerhallen werden anonym als Durchschnitt angezeigt, und zwar erst ab drei Bewertungen je Route. Niemand sieht, wer wie bewertet hat.</li>
 <li><b>Partnerhallen:</b> Betreiber*innen einer Partnerhalle sehen Statistiken über den Routenbestand ihrer Halle (z. B. Grade, Sektoren, Alter der Routen) und die anonymen Durchschnittsbewertungen. Deine einzelnen Begehungen, Sessions und Versuche sehen sie nicht.</li>
-<li><b>Challenges:</b> Teilnehmende sehen die Rangliste der jeweiligen Challenge mit Benutzernamen und Fortschritt.</li></ul>
+<li><b>Challenges:</b> Teilnehmende sehen die Rangliste der jeweiligen Challenge mit Benutzernamen und Fortschritt.</li>
+<li><b>Beta-Videos:</b> Trägst du in einer Community- oder Partnerhalle einen Beta-Link ein, speichern wir, wer ihn eingetragen hat und wann. Das sehen alle, die in dieser Halle Routen bearbeiten dürfen, damit sich unpassende Links zuordnen und entfernen lassen. Den Link selbst sehen alle, die die Route sehen.</li></ul>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">9. Speicherung im Browser</h3>
 <p class="mb-3">Die App speichert Daten im Speicher deines Browsers (localStorage und sessionStorage):</p>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Einstellungen wie Farbschema, Sprache, Filter, die gewählte Halle und Ebene und die zuletzt geöffnete Ansicht</li>
@@ -23263,7 +23367,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <p class="mb-3">Wir passen diese Datenschutzerklärung an, wenn sich die App oder die Rechtslage ändert. Es gilt die jeweils in der App abrufbare Fassung.</p>
 </div>
     <div data-imp="en" class="hidden"><h2 class="text-xl font-bold text-slate-100 mb-3">Privacy Policy</h2>
-<p class="mb-3 text-slate-400">Last updated: October 2026. The German version is legally binding.</p>
+<p class="mb-3 text-slate-400">Last updated: December 2026. The German version is legally binding.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">1. Controller</h3>
 <p class="mb-3">David Leander Terhalle<br>Milchgasse 3<br>44135 Dortmund, Germany<br>Email: <a href="mailto:davidterhallebusiness@gmail.com" class="underline underline-offset-2 hover:text-slate-100">davidterhallebusiness@gmail.com</a></p>
 <p class="mb-3">Further details can be found in the legal notice. No data protection officer has been appointed, as there is no legal obligation to do so.</p>
@@ -23277,6 +23381,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <li>GitHub privacy statement: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-slate-100">docs.github.com</a></li></ul>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">4. Program libraries and font</h3>
 <p class="mb-3">All of the app’s program libraries (for rendering the interface, charts, the database connection and the confetti animation) and the font “Share Tech Mono” are loaded from our own server. No data is transferred to other providers in the process; in particular, no connection is made to Google or to content delivery networks.</p>
+<p class="mb-3">Beta videos for routes are plain links to Instagram, YouTube or TikTok. Boulderlytics loads nothing from these platforms. Only when you tap “Beta ansehen” (“View beta”) does the platform's page open in a new tab; from then on the privacy policy of the respective provider (Meta, Google, TikTok) applies.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">5. User account and storage of your data (Supabase)</h3>
 <p class="mb-3">We use <b>Supabase</b> (Supabase Inc., 970 Toa Payoh North #07-04, Singapore 318992) for accounts and stored data. The data is stored in the EU (region eu-west-1, an Amazon Web Services data centre in Ireland). A data processing agreement pursuant to Art. 28 GDPR is in place with Supabase (part of the Supabase terms of service).</p>
 <p class="mb-3"><b>When you register</b>, we process: email address, username, password (stored only as an encrypted hash) and your confirmation that you are at least 18 years old.</p>
@@ -23301,7 +23406,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <li><b>Communities:</b> Members see the shared gyms, routes and the community feed. Statistics there are only shown as totals, without values for individual people.</li>
 <li><b>Star ratings</b> in community and partner gyms are shown anonymously as an average, and only once a route has at least three ratings. Nobody can see who rated what.</li>
 <li><b>Partner gyms:</b> Operators of a partner gym see statistics about their gym’s route stock (e.g. grades, sectors, age of routes) and the anonymous average ratings. They do not see your individual ascents, sessions or attempts.</li>
-<li><b>Challenges:</b> Participants see the leaderboard of the respective challenge with usernames and progress.</li></ul>
+<li><b>Challenges:</b> Participants see the leaderboard of the respective challenge with usernames and progress.</li>
+<li><b>Beta videos:</b> If you add a beta link in a community or partner gym, we store who added it and when. Everyone allowed to edit routes in that gym can see this, so that inappropriate links can be traced and removed. The link itself is visible to everyone who can see the route.</li></ul>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">9. Storage in your browser</h3>
 <p class="mb-3">The app stores data in your browser’s storage (localStorage and sessionStorage):</p>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Settings such as colour scheme, language, filters, the selected gym and level and the last view you opened</li>
@@ -23727,6 +23833,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   Object.assign(I18N_EN, {"Vergangene Session nachtragen": "Log a past session", "Sessions, Projekte und Ziele": "Sessions, projects and goals", "Weiter": "Continue",
     "Noch keine Session – starte eine, wenn du in die Halle gehst, oder trage eine vergangene nach.": "No session yet – start one when you head to the gym, or log a past one.",
     "Du hast den nächsten Grad geschafft – starke Leistung! 💪": "You've reached the next grade – great work! 💪"});
+  /* Beta-Videos */
+  Object.assign(I18N_EN, {"Beta-Video (optional)": "Beta video (optional)", "Link zu Instagram, YouTube oder TikTok": "Link to Instagram, YouTube or TikTok",
+    "Nur der Link wird gespeichert, das Video wird nicht eingebettet. Am besten der Originalbeitrag der Person im Video.": "Only the link is saved; the video is not embedded. Ideally the original post of the person in the video.",
+    "Beta ansehen": "View beta",
+    "Der Beta-Link wird nicht erkannt. Erlaubt sind Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok.": "The beta link isn't recognised. Links to single posts on Instagram, YouTube or TikTok are allowed.",
+    "Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die Route wird ohne Link angelegt.": "The beta link can't be saved yet (database update missing). The route is created without the link.",
+    "Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die übrigen Änderungen werden gespeichert.": "The beta link can't be saved yet (database update missing). Your other changes are saved."});
+  I18N_PAT.unshift(["^Eingetragen von dir am (.+)$", "Added by you on $1", false], ["^Eingetragen von dir$", "Added by you", false], ["^Eingetragen von (.+?) am (.+)$", "Added by $1 on $2", false], ["^Eingetragen von (.+)$", "Added by $1", false]);
+  Object.assign(I18N_EN, {"einem gelöschten Konto": "a deleted account"});
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};
