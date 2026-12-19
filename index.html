@@ -3026,7 +3026,7 @@
           <button type="button" onclick="shareFriendInvite()" id="fi-share" class="hidden flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-2.5 text-sm font-bold text-white transition">Teilen</button>
         </div>
         <p class="text-[11px] text-slate-500">Der Link gilt für beliebig viele Personen, auch in Gruppen. <button type="button" onclick="renewFriendInvite()" class="underline underline-offset-2 hover:text-slate-300">Neuen Link erzeugen</button> – der bisherige funktioniert dann nicht mehr.</p>
-        <p class="fi-community hidden text-[11px] text-slate-500">Neue Mitglieder kommen ohne Admin-Rechte dazu. Der Link gilt, solange du Admin der Community bist.</p>
+        <p class="fi-community hidden text-[11px] text-slate-500">Neue Mitglieder kommen ohne Zusatzrechte dazu. Der Link gilt, solange du Mitglied bist und einladen darfst.</p>
       </div>
       <p id="fi-error" class="hidden text-xs text-red-300"></p>
       <button type="button" onclick="closeModal('friend-invite-modal')" class="w-full rounded-xl border border-slate-600 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-700/50 transition">Schließen</button>
@@ -4723,7 +4723,7 @@
         myCommunities.filter(c => c.my_status === 'accepted').forEach(c => {
           const joinedAt = (c.members || []).find(m => m.user_id === currentAuthUser.id)?.joined_at || null;   // Basis der Statistik in fremden Hallen
           (c.gyms || []).forEach(g => {
-            communityGymMeta[String(g.id)] = { communityId: c.id, communityName: c.name, role: c.my_role === 'admin' ? 'admin' : 'member', joinedAt };
+            communityGymMeta[String(g.id)] = { communityId: c.id, communityName: c.name, role: c.my_role === 'admin' || c.my_role === 'routes' ? c.my_role : 'member', joinedAt };
           });
         });
         const ownGymIds = new Set((gymsData || []).map(g => String(g.id)));
@@ -11297,7 +11297,7 @@
     // Alle Änderungen laufen über RPCs; danach wird neu geladen (Hallen & Rollen hängen an der Mitgliedschaft).
     // =====================================================================
     let cmView = { mode: 'list', cid: null };   // list | create | invite | addgym
-    let cmDraft = null;                          // { name, gymMode: 'existing' | 'new', gymId, invites: Map(userId -> admin?) }
+    let cmDraft = null;                          // { name, gymMode: 'existing' | 'new', gymId, invites: Map(userId -> 'member' | 'routes' | 'admin') }
     let cmBusy = false;
     const cmOpen = new Set();                    // aufgeklappte Communities in der Übersicht
     let pendingCommunityGym = null;              // neue Halle über den Hallen-Dialog: { kind: 'create', name, invites } | { kind: 'attach', cid }
@@ -11324,10 +11324,27 @@
       if (error) {
         const m = error.message || '';
         throw new Error(/could not find the function|schema cache|does not exist/i.test(m)
-          ? 'Communities sind noch nicht eingerichtet – bitte supabase_community.sql im SQL-Editor ausführen.' : m);
+          ? 'Communities sind noch nicht eingerichtet – bitte supabase_community.sql im SQL-Editor ausführen.' : cmNeutralError(m));
       }
       return data;
     }
+    // Ältere Community-Funktionen melden noch „Admin“/„Ersteller*in“ – in der App heißt das Hallenrecht bzw. Gründung
+    const CM_ERROR_TEXT = {
+      'Bitte mache zuerst eine andere Person zum Admin': 'Bitte gib zuerst einer anderen Person das Hallenrecht',
+      'Die Ersteller*in der Community bleibt immer Admin – übertrage die Rolle zuerst an eine andere Person': 'Wer die Community gegründet hat, behält das Hallenrecht – übertrage die Gründung zuerst an eine andere Person',
+      'Mindestens eine Person muss Admin bleiben': 'Mindestens eine Person muss das Hallenrecht behalten',
+      'Nur Admins können Einladungslinks erstellen': 'In dieser Community laden nur Personen mit Hallenrecht ein',
+      'Nur Community-Admins': 'Dafür brauchst du das Hallenrecht',
+      'Nur Community-Admins können das ändern': 'Das ändern nur Personen mit Hallenrecht',
+      'Nur die Ersteller*in der Community kann Admins entfernen': 'Personen mit Hallenrecht kann nur entfernen, wer die Community gegründet hat',
+      'Nur die Ersteller*in der Community kann anderen Admins die Rechte entziehen': 'Das Hallenrecht anderer kann nur die Person entziehen, die die Community gegründet hat'
+    };
+    function cmNeutralError(m) { return CM_ERROR_TEXT[m] || m; }
+
+    // Community-Rechte als Häkchen (supabase_community_rights.sql): alle sind Mitglied; role 'routes' = Routenrecht,
+    // role 'admin' = Hallenrecht (schließt Routen ein). Keine Rollennamen wie Admin/Setter in der Oberfläche.
+    function communityRightsLabel(role) { return role === 'admin' ? 'Halle & Routen' : role === 'routes' ? 'Routen' : ''; }
+    function communityRightsText(role) { const r = communityRightsLabel(role); return r ? `deine Rechte: ${r}` : 'du bist Mitglied'; }
 
     // Nach einer Änderung neu laden: full = Hallen/Rollen betroffen (kompletter Abgleich), sonst nur die Community-Liste
     async function refreshCommunities(full) {
@@ -11378,34 +11395,81 @@
       renderCommunitiesModal();
     }
 
-    const cmPill = (on, label, onclick, title = '') => `<button type="button" onclick="${onclick}" title="${title}" aria-pressed="${on}"
-      class="flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${on ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}">${label}</button>`;
+    const cmPill = (on, label, onclick, title = '', disabled = false) => `<button type="button" ${disabled ? 'disabled' : `onclick="${onclick}"`} title="${title}" aria-pressed="${on}"
+      class="flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${on ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}${disabled ? ' opacity-60 cursor-default' : ''}">${label}</button>`;
+    // Zwei Häkchen je Person: Routen (Routen setzen/ändern, Umbau-Status) und Halle (zusätzlich Hallenprofil, Baumodus).
+    // Halle schließt Routen ein – dann ist Routen an und gesperrt. onSet(role) liefert den onclick-Code für die neue Rolle.
+    const CM_TIP_ROUTES = 'Routen: Routen setzen und ändern, Umbau-Status pflegen';
+    const CM_TIP_HALL = 'Halle: zusätzlich Hallenprofil und Baumodus';
+    function cmRightsPills(role, onSet) {
+      const hall = role === 'admin', routes = hall || role === 'routes';
+      return cmPill(routes, '✏️ Routen', onSet(routes ? 'member' : 'routes'), hall ? 'Mit dem Hallenrecht immer dabei' : CM_TIP_ROUTES, hall)
+        + cmPill(hall, '⚙️ Halle', onSet(hall ? 'routes' : 'admin'), CM_TIP_HALL);
+    }
+    // Ansicht „Zuständigkeiten“: wer darf was, mit Hallenrecht hier auch ändern; Gründung übertragen; Einladen-Schalter
+    function cmRightsViewHtml(c) {
+      const me = String(currentAuthUser?.id || ''), isAdmin = c.my_role === 'admin';
+      const ownerId = String(c.owner_id || c.created_by || ''), iAmOwner = !!me && ownerId === me;
+      const rows = (c.members || []).map(m => {
+        const id = String(m.user_id), self = id === me, pending = m.status === 'pending';
+        const isOwnerRow = !pending && id === ownerId, activeAdmin = !pending && m.role === 'admin';
+        // Das Hallenrecht anderer entzieht nur die Gründer*in; das eigene abgeben geht immer
+        const protectedRow = isOwnerRow || (activeAdmin && !self && !iAmOwner);
+        const ctl = isAdmin && !protectedRow ? cmRightsPills(m.role, r => `cmSetRole('${c.id}', '${id}', '${r}')`)
+          : (cmRightsBadges(m.role) || '<span class="flex-shrink-0 text-[10px] text-slate-500">–</span>');
+        const transferCtl = iAmOwner && !self && !pending
+          ? `<button type="button" onclick="cmTransferOwner('${c.id}', '${id}')" class="flex-shrink-0 text-[11px] text-slate-500 hover:text-emerald-400 px-1" title="Gründung an diese Person übertragen">⇄</button>` : '';
+        return `<div class="flex items-center gap-2.5 py-1.5">
+            ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
+            <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${isOwnerRow ? ' <span class="text-[10px] text-slate-500">· gegründet</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
+            ${ctl}${transferCtl}
+          </div>`;
+      }).join('');
+      const invite = c.members_can_invite !== false;
+      return `<ul class="space-y-1 rounded-xl border border-slate-700 bg-slate-900/50 p-3 text-[11px] text-slate-400 leading-snug">
+          <li><b class="text-slate-200">✏️ Routen</b> – Routen setzen und ändern, Umbau-Status pflegen</li>
+          <li><b class="text-slate-200">⚙️ Halle</b> – zusätzlich Hallenprofil und Baumodus</li>
+          <li>Ohne Häkchen nutzt man die Halle wie gewohnt: abhaken, bewerten, Statistik.</li>
+        </ul>
+        <div class="divide-y divide-slate-700/50">${rows}</div>
+        ${iAmOwner && (c.members || []).length > 1 ? '<p class="text-[10px] text-slate-500">⇄ überträgt die Gründung an diese Person.</p>' : ''}
+        ${isAdmin ? `<label class="flex items-start gap-2 cursor-pointer text-[11px] text-slate-300 border-t border-slate-700/50 pt-3">
+            <input type="checkbox" ${invite ? 'checked' : ''} onchange="cmSetMembersCanInvite('${c.id}', this.checked)" class="mt-0.5" style="accent-color: var(--accent)">
+            <span>Alle Mitglieder dürfen einladen <span class="block text-[10px] text-slate-500">Freund*innen und per Link – neue Leute kommen immer ohne Zusatzrechte dazu.</span></span>
+          </label>`
+          : `<p class="text-[11px] text-slate-500 border-t border-slate-700/50 pt-3">${invite ? 'Einladen dürfen alle Mitglieder.' : 'Einladen dürfen nur Personen mit Hallenrecht.'}</p>`}`;
+    }
+    function cmRightsBadges(role) {
+      const b = (label, tip) => `<span class="flex-shrink-0 rounded-full border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300/90" title="${tip}">${label}</span>`;
+      return (role === 'admin' || role === 'routes' ? b('✏️ Routen', CM_TIP_ROUTES) : '') + (role === 'admin' ? b('⚙️ Halle', CM_TIP_HALL) : '');
+    }
 
-    // Freund*innen-Auswahl mit Admin-Schalter (Gründen & Einladen); exclude = bereits Mitglied/eingeladen
-    function cmFriendPickerHtml(exclude = new Set()) {
+    // Freund*innen-Auswahl (Gründen & Einladen); exclude = bereits Mitglied/eingeladen.
+    // canGrant = Hallenrecht: dann je Person die Häkchen Routen/Halle, sonst kommen alle ohne Zusatzrechte dazu.
+    function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
       const friends = localFriendsList.filter(f => !exclude.has(String(f.id)))
         .sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
       if (!friends.length) {
         return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden über „＋ Freund*in“ hinzu.'}</p>`;
       }
       return friends.map(f => {
-        const id = String(f.id), picked = cmDraft.invites.has(id), admin = !!cmDraft.invites.get(id);
+        const id = String(f.id), picked = cmDraft.invites.has(id), role = cmDraft.invites.get(id) || 'member';
         return `<div class="flex items-center gap-2.5 rounded-lg border ${picked ? 'border-emerald-500/50' : 'border-slate-700'} bg-slate-900/50 px-3 py-2">
           <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
             <input type="checkbox" ${picked ? 'checked' : ''} onchange="cmToggleInvite('${id}', this.checked)" style="accent-color: var(--accent)">
             ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]')}
             <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
           </label>
-          ${picked ? cmPill(admin, '👑 Admin', `cmToggleInviteAdmin('${id}')`, 'Als Admin einladen: darf Hallenprofil, Baumodus und Routen ändern') : ''}
+          ${picked && canGrant ? cmRightsPills(role, r => `cmSetInviteRole('${id}', '${r}')`) : ''}
         </div>`;
       }).join('');
     }
     function cmToggleInvite(id, on) {
-      if (on) cmDraft.invites.set(id, cmDraft.invites.get(id) || false); else cmDraft.invites.delete(id);
+      if (on) cmDraft.invites.set(id, cmDraft.invites.get(id) || 'member'); else cmDraft.invites.delete(id);
       renderCommunitiesModal();
     }
-    function cmToggleInviteAdmin(id) {
-      if (cmDraft.invites.has(id)) cmDraft.invites.set(id, !cmDraft.invites.get(id));
+    function cmSetInviteRole(id, role) {
+      if (cmDraft.invites.has(id)) cmDraft.invites.set(id, role);
       renderCommunitiesModal();
     }
 
@@ -11452,10 +11516,18 @@
       if (cmView.mode === 'invite' && comm) {
         title.innerHTML = `${communityIconHtml()} Einladen · ${escapeHtmlText(comm.name)}`;
         const exclude = new Set((comm.members || []).map(m => String(m.user_id)));
+        const canGrant = comm.my_role === 'admin';
         body.innerHTML = `
-          <p class="text-[11px] text-slate-400 leading-snug">Admins dürfen Hallenprofil, Baumodus, Routen und Umbau-Status ändern. Mitglieder nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik).</p>
-          <div class="space-y-1.5">${cmFriendPickerHtml(exclude)}</div>
+          <p class="text-[11px] text-slate-400 leading-snug">${canGrant
+            ? 'Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit ✏️ Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit ⚙️ Halle auch Hallenprofil und Baumodus ändern.'
+            : 'Neue Mitglieder kommen ohne Zusatzrechte dazu und nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik).'}</p>
+          <div class="space-y-1.5">${cmFriendPickerHtml(exclude, canGrant)}</div>
           <div class="flex justify-end gap-2 pt-1">${back}${primary('Einladungen senden', `cmInvite('${comm.id}')`)}</div>`;
+        return;
+      }
+      if (cmView.mode === 'rights' && comm) {
+        title.innerHTML = `${communityIconHtml()} Zuständigkeiten · ${escapeHtmlText(comm.name)}`;
+        body.innerHTML = `${cmRightsViewHtml(comm)}<div class="flex justify-end gap-2 pt-1">${back}</div>`;
         return;
       }
       if (cmView.mode === 'addgym' && comm) {
@@ -11472,9 +11544,11 @@
       const invites = pendingCommunityInvites();
       const me = String(currentAuthUser?.id || '');
       const cards = list.map(c => {
-        const isAdmin = c.my_role === 'admin';
-        // Ersteller*in: geschützt, verwaltet als Einzige andere Admins und darf die Community auflösen
+        const isAdmin = c.my_role === 'admin';   // Hallenrecht
+        const canInvite = isAdmin || c.members_can_invite !== false;
+        // Gründer*in: geschützt, entzieht als Einzige anderen das Hallenrecht und darf die Community auflösen
         const ownerId = String(c.owner_id || c.created_by || ''), iAmOwner = !!me && ownerId === me;
+        const ownerName = iAmOwner ? 'dir' : (c.owner_name || (c.members || []).find(m => String(m.user_id) === ownerId)?.username || '');
         const members = c.members || [];
         const accepted = members.filter(m => m.status === 'accepted');
         const gyms = (c.gyms || []).map(g => {
@@ -11488,21 +11562,14 @@
         const memberRows = members.map(m => {
           const id = String(m.user_id), self = id === me, pending = m.status === 'pending';
           const isOwnerRow = !pending && id === ownerId, activeAdmin = !pending && m.role === 'admin';
-          // Andere aktive Admins verwaltet nur die Ersteller*in; sich selbst zurückstufen geht immer
+          // Personen mit Hallenrecht entfernt nur die Gründer*in (Rechte selbst: Ansicht „Zuständigkeiten“)
           const protectedRow = isOwnerRow || (activeAdmin && !self && !iAmOwner);
-          const badge = label => `<span class="flex-shrink-0 text-[10px] font-bold text-emerald-300">${label}</span>`;
-          const roleCtl = isOwnerRow ? `<span class="flex-shrink-0 text-[10px] text-slate-500">Ersteller*in</span>${badge('👑 Admin')}`
-            : isAdmin && !protectedRow
-            ? cmPill(m.role === 'admin', '👑 Admin', `cmSetRole('${c.id}', '${id}', ${m.role !== 'admin'})`, m.role === 'admin' ? 'Admin-Rechte entziehen' : 'Zum Admin machen')
-            : (m.role === 'admin' ? badge('👑 Admin') : '');
-          const transferCtl = iAmOwner && !self && !pending
-            ? `<button type="button" onclick="cmTransferOwner('${c.id}', '${id}')" class="flex-shrink-0 text-[10px] text-slate-500 hover:text-emerald-400 px-1" title="Ersteller*in-Rolle an diese Person übertragen">⇄</button>` : '';
           const removeCtl = isAdmin && !self && !protectedRow
             ? `<button type="button" onclick="cmRemoveMember('${c.id}', '${id}')" class="flex-shrink-0 text-slate-500 hover:text-red-400 text-xs px-1" title="${pending ? 'Einladung zurückziehen' : 'Aus der Community entfernen'}">✕</button>` : '';
           return `<div class="flex items-center gap-2.5 py-1.5">
             ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
             <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
-            ${roleCtl}${transferCtl}${removeCtl}
+            ${removeCtl}
           </div>`;
         }).join('');
         return `
@@ -11510,17 +11577,19 @@
             <summary class="gc-summary">
               <div class="gc-tile">${communityIconHtml()}</div>
               <span class="min-w-0 flex-1 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(c.name)}
-                <span class="block text-[11px] font-normal text-slate-400">${accepted.length} ${accepted.length === 1 ? 'Mitglied' : 'Mitglieder'} · ${iAmOwner ? 'du bist Ersteller*in' : isAdmin ? 'du bist Admin' : 'du bist Mitglied'}</span></span>
+                <span class="block text-[11px] font-normal text-slate-400">${accepted.length} ${accepted.length === 1 ? 'Mitglied' : 'Mitglieder'}${ownerName ? ` · gegründet von ${escapeHtmlText(ownerName)}` : ''}</span></span>
               <span class="gc-chevron" aria-hidden="true">›</span>
             </summary>
             <div class="px-4 pb-4 space-y-3">
               <div class="space-y-1.5">${head('Hallen')}${gyms}
                 ${isAdmin ? `<button type="button" onclick="cmShow('addgym', '${c.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">＋ Halle hinzufügen</button>` : ''}</div>
-              <div>${head('Mitglieder')}<div class="divide-y divide-slate-700/50">${memberRows}</div></div>
+              <div><div class="flex items-center justify-between gap-2">${head('Mitglieder')}
+                  <button type="button" onclick="cmShow('rights', '${c.id}')" class="text-[11px] text-slate-400 hover:text-emerald-400">Zuständigkeiten ›</button></div>
+                <div class="divide-y divide-slate-700/50">${memberRows}</div></div>
               <div class="gc-actions">
-                ${isAdmin ? `<button type="button" onclick="cmShow('invite', '${c.id}')" class="gc-btn primary">＋ Einladen</button>
-                  <button type="button" onclick="openCommunityLinkModal('${c.id}')" class="gc-btn">🔗 Per Link einladen</button>
-                  <button type="button" onclick="cmRename('${c.id}')" class="gc-btn">✏️ Umbenennen</button>` : ''}
+                ${canInvite ? `<button type="button" onclick="cmShow('invite', '${c.id}')" class="gc-btn primary">＋ Einladen</button>
+                  <button type="button" onclick="openCommunityLinkModal('${c.id}')" class="gc-btn">🔗 Per Link einladen</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="cmRename('${c.id}')" class="gc-btn">✏️ Umbenennen</button>` : ''}
                 <button type="button" onclick="cmLeave('${c.id}')" class="gc-btn danger">Verlassen</button>
                 ${iAmOwner ? `<button type="button" onclick="cmDelete('${c.id}')" class="gc-btn danger">🗑️ Löschen</button>` : ''}
               </div>
@@ -11536,8 +11605,9 @@
 
     async function cmSendInvites(cid, invites) {
       const failed = [];
-      for (const [userId, admin] of invites) {
-        try { await cmRpc('community_invite', { p_cid: cid, p_user_id: userId, p_admin: !!admin }); }
+      for (const [userId, value] of invites) {
+        const role = value === 'admin' || value === 'routes' ? value : value === true ? 'admin' : 'member';
+        try { await cmRpc('community_invite', { p_cid: cid, p_user_id: userId, p_admin: role === 'admin', p_role: role }); }
         catch (err) { failed.push(`${localFriendsList.find(f => String(f.id) === userId)?.username || 'Unbekannt'}: ${err.message}`); }
       }
       return failed;
@@ -11615,17 +11685,24 @@
       }, { full: true, ok: 'Halle hinzugefügt.' });
     }
 
-    async function cmSetRole(cid, userId, makeAdmin) {
+    // role: 'member' (keine Zusatzrechte) | 'routes' | 'admin' (Hallenrecht inkl. Routen)
+    async function cmSetRole(cid, userId, role) {
       const self = userId === String(currentAuthUser?.id);
-      if (self && !makeAdmin && !await uiConfirm('Deine Admin-Rechte abgeben? Danach kannst du Halle und Routen nicht mehr ändern.')) return;
-      cmRun(() => cmRpc('community_set_role', { p_cid: cid, p_user_id: userId, p_role: makeAdmin ? 'admin' : 'member' }), { full: self });
+      if (self && role !== 'admin' && !await uiConfirm('Dein Hallenrecht abgeben? Danach kannst du Hallenprofil und Baumodus nicht mehr ändern, Routen weiterhin.')) return;
+      cmRun(() => cmRpc('community_set_role', { p_cid: cid, p_user_id: userId, p_role: role }), { full: self });
+    }
+
+    async function cmSetMembersCanInvite(cid, on) {
+      if (!on && !await uiConfirm('Nur noch Personen mit Hallenrecht dürfen einladen? Links, die andere Mitglieder geteilt haben, gelten dann nicht mehr.')) { renderCommunitiesModal(); return; }
+      cmRun(() => cmRpc('community_set_members_can_invite', { p_cid: cid, p_on: !!on }),
+        { ok: on ? 'Alle Mitglieder dürfen jetzt einladen.' : 'Nur noch Personen mit Hallenrecht laden ein.' });
     }
 
     async function cmRemoveMember(cid, userId) {
       const c = myCommunities.find(x => x.id === cid);
       const m = (c?.members || []).find(x => String(x.user_id) === userId);
       const pending = m?.status === 'pending';
-      if (!await uiConfirm(pending ? `Einladung an ${m?.username || 'diese Person'} zurückziehen?` : `${m?.username || 'Diese Person'} aus „${c?.name || 'der Community'}“ entfernen?\n\n${m?.username || 'Die Person'} bekommt von jeder gemeinsamen Halle eine eigene Kopie mit ihrem Fortschritt. Hallen, die sie eingebracht hat, bleiben in der Community und gehen an die Ersteller*in über.`)) return;
+      if (!await uiConfirm(pending ? `Einladung an ${m?.username || 'diese Person'} zurückziehen?` : `${m?.username || 'Diese Person'} aus „${c?.name || 'der Community'}“ entfernen?\n\n${m?.username || 'Die Person'} bekommt von jeder gemeinsamen Halle eine eigene Kopie mit ihrem Fortschritt. Hallen, die sie eingebracht hat, bleiben in der Community und gehen an die Person über, die sie gegründet hat.`)) return;
       cmRun(() => cmRpc('community_remove_member', { p_cid: cid, p_user_id: userId }));
     }
 
@@ -11638,8 +11715,8 @@
       const q = alone
         ? `Du bist das letzte Mitglied von „${c?.name}“. Beim Verlassen wird die Community aufgelöst; die Hallen fallen an die Personen zurück, die sie eingebracht haben. Von Hallen anderer bekommst du eine eigene Kopie mit deinem Fortschritt.\n\nVerlassen?`
         : `„${c?.name}“ verlassen? Von jeder gemeinsamen Halle bekommst du eine eigene Kopie mit deinem Fortschritt.`
-          + (myGyms.length ? `\n\nVon dir eingebracht: ${myGyms.join(', ')}. ${myGyms.length === 1 ? 'Sie bleibt' : 'Sie bleiben'} in der Community, damit die anderen weitermachen können, und ${myGyms.length === 1 ? 'geht' : 'gehen'} an die Ersteller*in über. Willst du sie stattdessen mitnehmen, löse sie vorher über „Lösen“.` : '')
-          + (owner ? '\n\nDu bist Ersteller*in – die Rolle geht an die Admin-Person, die am längsten dabei ist. Mit ⇄ neben einem Mitglied kannst du sie vorher gezielt übertragen.' : '');
+          + (myGyms.length ? `\n\nVon dir eingebracht: ${myGyms.join(', ')}. ${myGyms.length === 1 ? 'Sie bleibt' : 'Sie bleiben'} in der Community, damit die anderen weitermachen können, und ${myGyms.length === 1 ? 'geht' : 'gehen'} an die Person über, die sie gegründet hat. Willst du sie stattdessen mitnehmen, löse sie vorher über „Lösen“.` : '')
+          + (owner ? '\n\nDu hast die Community gegründet – das geht an die Person mit Hallenrecht über, die am längsten dabei ist. Mit ⇄ neben einem Mitglied kannst du die Gründung vorher gezielt übertragen.' : '');
       if (!await uiConfirm(q)) return;
       cmRun(() => cmRpc('community_leave', { p_cid: cid }), { full: true, ok: 'Community verlassen.' });
     }
@@ -11647,8 +11724,8 @@
     async function cmTransferOwner(cid, userId) {
       const c = myCommunities.find(x => x.id === cid);
       const m = (c?.members || []).find(x => String(x.user_id) === userId);
-      if (!await uiConfirm(`${m?.username || 'Diese Person'} zur Ersteller*in von „${c?.name || 'der Community'}“ machen?\n\nSie wird Admin, ist geschützt und verwaltet ab dann die anderen Admins. Du bleibst Admin, kannst ihr die Rolle aber nicht mehr zurücknehmen.`)) return;
-      cmRun(() => cmRpc('community_transfer_owner', { p_cid: cid, p_user_id: userId }), { full: true, ok: 'Ersteller*in-Rolle übertragen.' });
+      if (!await uiConfirm(`Die Gründung von „${c?.name || 'der Community'}“ an ${m?.username || 'diese Person'} übertragen?\n\nSie bekommt das Hallenrecht, ist geschützt und entscheidet ab dann über das Hallenrecht der anderen. Du behältst dein Hallenrecht, kannst die Gründung aber nicht zurücknehmen.`)) return;
+      cmRun(() => cmRpc('community_transfer_owner', { p_cid: cid, p_user_id: userId }), { full: true, ok: 'Gründung übertragen.' });
     }
 
     async function cmDelete(cid) {
@@ -11688,7 +11765,7 @@
       const list = pendingCommunityInvites();
       box.innerHTML = list.length ? list.map(c => `
         <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200"><b>${escapeHtmlText(c.invited_by_name || 'Jemand')}</b> lädt dich in die Community <b>„${escapeHtmlText(c.name)}“</b> ein${c.my_role === 'admin' ? ' – als <span class="text-emerald-300">Admin</span>' : ''}.</p>
+          <p class="text-xs text-slate-200"><b>${escapeHtmlText(c.invited_by_name || 'Jemand')}</b> lädt dich in die Community <b>„${escapeHtmlText(c.name)}“</b> ein${communityRightsLabel(c.my_role) ? ` – mit den Rechten <span class="text-emerald-300">${communityRightsLabel(c.my_role)}</span>` : ''}.</p>
           ${(c.gyms || []).length ? `<p class="text-[11px] text-slate-400">Gemeinsame Halle${c.gyms.length > 1 ? 'n' : ''}: ${c.gyms.map(g => escapeHtmlText(g.name)).join(', ')}</p>` : ''}
           <div class="flex gap-1.5">
             <button onclick="respondCommunityInvite('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
@@ -11967,7 +12044,7 @@
 
       if (feedItems.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center bg-slate-800/30 border border-slate-700/40 rounded-xl">${community
-          ? 'Noch keine Aktivität in deinen Communities – sobald Admins Routen setzen oder umbauen, siehst du es hier. 🌱'
+          ? 'Noch keine Aktivität in deinen Communities – sobald jemand Routen setzt oder umbaut, siehst du es hier. 🌱'
           : 'Noch ruhig hier – sobald du oder deine Freunde etwas erleben, siehst du es hier. 🌱'}</p>`;
         if (toggleBtn) toggleBtn.classList.add('hidden');
         return;
@@ -13077,7 +13154,7 @@
           <ul class="${inPopup ? '' : 'mx-4 '}divide-y divide-slate-700/50 border-t border-slate-700/50">
             ${row('userPlus', 'Freund*innen einladen', 'Noch nicht bei Boulderlytics? Schick deinen persönlichen Link – wer sich anmeldet, ist direkt mit dir vernetzt.', 'openFriendInviteModal()', 'Link teilen')}
             ${row('users', 'Mit Freund*innen vernetzen', 'Schon ein Profil? Such sie über ihren Benutzernamen.', 'onbAddFriend()', 'Freund*in suchen')}
-            ${row('map', 'Community für diese Halle gründen', 'Lade deine Freund*innen direkt in die Halle ein – Admins bauen und schrauben mit, alle haken ab. Weitere Leute kommen später auch per Link dazu.', 'onbCreateCommunity(this.dataset.gym)', 'Community gründen')}
+            ${row('map', 'Community für diese Halle gründen', 'Lade deine Freund*innen direkt in die Halle ein – wer mag, bekommt Rechte zum Mitbauen und Routensetzen, alle haken ab. Weitere Leute kommen später auch per Link dazu.', 'onbCreateCommunity(this.dataset.gym)', 'Community gründen')}
           </ul>`;
     }
     function onbCrewInfoHtml(gym) {
@@ -13385,7 +13462,7 @@
         const selectedComm = scales[selectedGym]?.isCommunity ? scales[selectedGym] : null;
         roleNote.classList.toggle('hidden', !selectedPartner && !selectedComm);
         roleNote.textContent = selectedComm
-          ? `Community „${selectedComm.communityName || ''}“ · ${selectedComm.communityRole === 'admin' ? 'du bist Admin' : 'du bist Mitglied'}`
+          ? `Community „${selectedComm.communityName || ''}“ · ${communityRightsText(selectedComm.communityRole)}`
           : { admin: 'Partnerhalle · du bist Hallenadmin', setter: 'Partnerhalle · du bist Routesetter', guest: 'Partnerhalle · nur ansehen' }[partnerRoleFor(selectedGym)] || '';
       }
 
@@ -13419,12 +13496,15 @@
     // Die gewählte Ansicht (Nutzer*in / Routesetter / Hallenadmin) begrenzt diese Rolle nach oben:
     // als Hallenadmin in der Nutzer*innen-Ansicht ist die eigene Partnerhalle also wirklich nur lesbar.
     // Mehr Rechte als die echte Rolle gibt die Ansicht nie – serverseitig erzwingt RLS dasselbe.
-    // Rolle in geteilten Hallen: Partnerhalle (admin | setter | guest) oder Community-Halle (admin | guest = Mitglied).
+    // Rolle in geteilten Hallen: Partnerhalle (admin | setter | guest) oder Community-Halle. Community-Rechte als
+    // Häkchen (supabase_community_rights.sql): „Halle“ (role admin) → admin, „Routen“ (role routes) → setter
+    // (Routen + Sektorstatus, kein Hallenprofil/Baumodus), ohne Häkchen → guest. Intern heißt die Stufe „setter“,
+    // in Community-Texten taucht das Wort nie auf.
     // null = eigene Halle ohne Einschränkung. Für Communities gilt die echte Rolle – die Vorschau-Ansicht
     // für Partner-Personal (partnerUiRole) deckelt nur Partnerhallen.
     function partnerRoleFor(gymName) {
       const gym = scales[gymName];
-      if (gym?.isCommunity) return gym.communityRole === 'admin' ? 'admin' : 'guest';
+      if (gym?.isCommunity) return gym.communityRole === 'admin' ? 'admin' : gym.communityRole === 'routes' ? 'setter' : 'guest';
       if (!gym?.isPartner) return null;
       const actual = gym.isOwner ? 'admin' : gym.memberRole === 'routesetter' ? 'setter' : 'guest';
       const cap = PARTNER_VIEW_CAP[partnerUiRole] || 'guest';
@@ -14091,7 +14171,7 @@
     // Geplant wird wie im Schichtplan: laufender und nächster Monat. Ein Monat wird erst nach Freigabe für das Team sichtbar.
     function partnerOpsGymName() {
       if (partnerUiRole === 'hall_admin') return Object.keys(scales).find(n => scales[n].isPartner && scales[n].isOwner && scales[n].db_id) || null;
-      if (partnerUiRole === 'routesetter') return Object.keys(scales).find(n => isPartnerSetter(n) && scales[n].db_id) || null;
+      if (partnerUiRole === 'routesetter') return Object.keys(scales).find(n => scales[n].isPartner && isPartnerSetter(n) && scales[n].db_id) || null;
       return null;
     }
     function partnerOpsIsAdmin() { return partnerUiRole === 'hall_admin'; }
@@ -15179,7 +15259,7 @@
     function openSectorStatusModal() {
       closeMapEditMenu();
       const gym = getMapGymName();
-      if (!canSetSectorStatus(gym)) { alert('Den Sektorstatus können nur Hallenadmin und Routesetter ändern.'); return; }
+      if (!canSetSectorStatus(gym)) { alert(scales[gym]?.isCommunity ? 'Den Sektorstatus ändern nur Mitglieder mit Routenrecht.' : 'Den Sektorstatus können nur Hallenadmin und Routesetter ändern.'); return; }
       document.getElementById('sector-status-gym').textContent = gym;
       document.getElementById('sector-status-msg').classList.add('hidden');
       renderSectorStatusList();
@@ -15484,7 +15564,7 @@
     }
 
     // ---------- Community per Link ----------
-    // Link …/?join=TOKEN – jede Admin-Person hat pro Community einen festen, erneuerbaren Link (my_community_link).
+    // Link …/?join=TOKEN – jedes Mitglied, das einladen darf (Hallenrecht oder members_can_invite), hat pro Community einen festen, erneuerbaren Link (my_community_link).
     // Nach dem Anmelden (bzw. Registrieren) eine Rückfrage, dann: Mitglied der Community und mit der einladenden Person
     // vernetzt (accept_community_link). Schon befreundet: einfache Einladung in die Community. Schon Mitglied, aber nicht
     // befreundet: nur vernetzen. Token liegt bei der Registrierung zusätzlich in user_metadata.community_link_token.
@@ -17467,7 +17547,7 @@
             </summary>
             <div class="px-4 pb-4 sm:px-5 sm:pb-5 space-y-4">
             ${pause ? `<p class="flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/50 border border-slate-700/60 rounded-lg px-2.5 py-1.5">${PAUSE_ICON_SVG}<span>Statistik pausiert seit ${new Date(pause.from).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })} – neu geschraubte Routen zählen nicht. Endet automatisch mit deiner nächsten Session oder Route hier.</span></p>` : ''}
-            <p class="text-[11px] text-slate-400">${isHome ? '<span class="text-emerald-400 font-semibold">⭐ Stammhalle</span> · ' : ''}${scale.isCommunity ? `Community „${escapeHtmlText(scale.communityName || '')}“ · ${isReadOnly ? 'du bist Mitglied (nur ansehen)' : `du bist Admin · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
+            <p class="text-[11px] text-slate-400">${isHome ? '<span class="text-emerald-400 font-semibold">⭐ Stammhalle</span> · ' : ''}${scale.isCommunity ? `Community „${escapeHtmlText(scale.communityName || '')}“ · ${isReadOnly ? (scale.communityRole === 'routes' ? 'deine Rechte: Routen' : 'du bist Mitglied (nur ansehen)') : `deine Rechte: Halle & Routen · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
 
             ${partnerProfileHtml(gymName)}
 
@@ -17886,7 +17966,7 @@
     async function deleteCustomScale(gymName) {
       const sc = scales[gymName];
       if (sc?.isCommunity && (!sc.isOwner || sc.communityRole !== 'admin')) {
-        alert('Community-Hallen kann nur die Person löschen, die sie angelegt hat – und nur als Admin.');
+        alert('Community-Hallen kann nur die Person löschen, die sie angelegt hat – und nur mit Hallenrecht.');
         return;
       }
       const question = sc?.isCommunity
@@ -22486,7 +22566,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTerms()
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Einzelne Einträge, Sessions und Logbucheinträge kannst du jederzeit in der App löschen.</li>
 <li>Unter <b>Einstellungen › Privatsphäre › Meine Aktivitätsdaten</b> kannst du Einträge aus deiner Statistik ausblenden, Zeiträume löschen oder mit dem Aktivitätsreset komplett neu anfangen.</li>
 <li><b>Konto löschen:</b> Unter <b>Einstellungen › Privatsphäre › Mein Konto</b> kannst du dein Konto jederzeit selbst endgültig löschen. Dabei werden sofort gelöscht: dein Konto und Profil, Sessions, Projekte, Logbuch, dein Routenstatus, Bewertungen, Kommentare, Feed-Beiträge, Freundschaften, Einladungen und Nachrichten sowie deine eigenen Hallenprofile mit Karten und Routen. Damit andere Nutzer*innen ihre Daten nicht verlieren, gilt:
-<ul class="list-[circle] pl-5 mt-1 space-y-1"><li>Hallen, die du in eine Community eingebracht hast, gehen an die Community über (an die Ersteller*in bzw. eine Admin-Person der Community).</li>
+<ul class="list-[circle] pl-5 mt-1 space-y-1"><li>Hallen, die du in eine Community eingebracht hast, gehen an die Community über (an die Person, die sie gegründet hat, bzw. eine Person mit Hallenrecht).</li>
 <li>Routen, die du in Hallen anderer gesetzt hast, und Challenges mit anderen Teilnehmenden bleiben bestehen, ohne Bezug zu deiner Person.</li>
 <li>Bist du Admin einer Partnerhalle, kannst du dein Konto erst löschen, wenn die Partnerhalle übergeben oder aufgelöst ist. Melde dich dafür bei uns.</li></ul></li>
 <li>Du kannst die Löschung auch per E-Mail an <a href="mailto:davidterhallebusiness@gmail.com" class="underline underline-offset-2 hover:text-slate-100">davidterhallebusiness@gmail.com</a> verlangen, von der Adresse, mit der du registriert bist.</li></ul>
@@ -22847,7 +22927,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   Object.assign(I18N_EN, {"Deine Hallenkarte steht. Mit diesen drei Funktionen holst du noch mehr aus deinen Sessions heraus.": "Your gym map is ready. These three features help you get even more out of your sessions."});
   Object.assign(I18N_EN, {"Nächster Grad, Flash-Quote oder regelmäßig bouldern – im Logbuch siehst du, wie nah du dran bist.": "Next grade, flash rate or climbing regularly – the logbook shows how close you are.", "Starte die Session beim Hallenbesuch – Startzeit und Dauer laufen automatisch mit.": "Start the session when you're at the gym – start time and duration are tracked automatically.", "Vergangene Session nachtragen ›": "Log a past session ›", "Eine Route, an der du dranbleiben willst? Setz sie auf der Hallenkarte auf „🎯 Projekt“ – Versuche und Tage zählen mit.": "A route you want to keep working on? Set it to “🎯 Project” on the gym map – attempts and days are counted.", "Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach im Logbuch.": "Tap a route you want to keep working on and choose “🎯 Project” as its status. You'll then find your projects in the logbook.", "In einer Community pflegt ihr eure Halle gemeinsam: neue Routen setzen, abgeschraubte entfernen, die Karte aktuell halten. Lade deine Freund*innen zu Boulderlytics ein und teilt euch die Arbeit.": "In a community you look after your gym together: set new routes, remove old ones, keep the map up to date. Invite your friends to Boulderlytics and share the work.", "Noch nicht bei Boulderlytics? Schick deinen persönlichen Link – wer sich anmeldet, ist direkt mit dir vernetzt.": "Not on Boulderlytics yet? Send your personal link – whoever signs up is connected with you right away.", "Schon ein Profil? Such sie über ihren Benutzernamen.": "Already have a profile? Find them by their username.", "Lade deine Freund*innen direkt in die Halle ein – Admins bauen und schrauben mit, alle haken ab. Weitere Leute kommen später auch per Link dazu.": "Invite your friends straight into the gym – admins help build and set, everyone ticks off routes. More people can join later via link.", "Karte gebaut, erste Route gesetzt – ab jetzt hakst du Routen ab, verfolgst Projekte und siehst deine Statistik pro Wand.": "Map built, first route set – from now on you tick off routes, track projects and see your stats per wall.", "Ziel gesetzt, Session angelegt, Projekt gestartet – du kennst jetzt die wichtigsten Werkzeuge. Alles davon findest du jederzeit im Logbuch.": "Goal set, session logged, project started – you now know the most important tools. You'll find all of them in the logbook any time."});
   /* Community-Link */
-  Object.assign(I18N_EN, {"Per Link in die Community einladen": "Invite to the community via link", "Wer den Link öffnet und sich anmeldet, ist nach einer kurzen Bestätigung Mitglied der Community und mit dir vernetzt. Ohne Konto wird man zuerst zur Registrierung geführt.": "Whoever opens the link and signs in joins the community after a quick confirmation and is connected with you. People without an account are taken to sign-up first.", "Neue Mitglieder kommen ohne Admin-Rechte dazu. Der Link gilt, solange du Admin der Community bist.": "New members join without admin rights. The link works as long as you're an admin of the community.", "Tritt der Community bei – ihr seid dann auch miteinander vernetzt und könnt euch z. B. zu Challenges einladen.": "Join the community – you'll also be connected and can, for example, invite each other to challenges.", "Tritt der Community bei, um die gemeinsamen Hallen zu nutzen.": "Join the community to use its shared gyms.", "Du bist schon Mitglied der Community. Wollt ihr euch auch vernetzen?": "You're already a member of the community. Do you also want to connect?", "Beitreten": "Join", "📩 Du wurdest eingeladen!": "📩 You've been invited!", "Erstelle ein Konto – danach bist du direkt in der Community und mit der Person vernetzt, die dich eingeladen hat. Schon ein Konto? Dann melde dich einfach an.": "Create an account – you'll then be in the community right away and connected with the person who invited you. Already have an account? Just sign in.", "Erstelle ein Konto – danach bist du direkt mit der Person vernetzt, die dich eingeladen hat. Schon ein Konto? Dann melde dich einfach an.": "Create an account – you'll then be connected right away with the person who invited you. Already have an account? Just sign in.", "Community-Links sind noch nicht eingerichtet (supabase_community_links.sql fehlt).": "Community links aren't set up yet (supabase_community_links.sql is missing).", "Komm in unsere Boulderlytics-Community": "Join our Boulderlytics community", "Über diesen Link bist du direkt dabei und mit mir vernetzt:": "With this link you're in right away and connected with me:", "Du bist bereits Mitglied von": "You're already a member of", "Dieser Community-Link ist nicht mehr gültig. Bitte lass dir einen neuen schicken.": "This community link is no longer valid. Please ask for a new one.", "Die Community ist voll (höchstens 300 Mitglieder).": "The community is full (300 members at most).", "✓ Willkommen in der Community!": "✓ Welcome to the community!"});
+  Object.assign(I18N_EN, {"Per Link in die Community einladen": "Invite to the community via link", "Wer den Link öffnet und sich anmeldet, ist nach einer kurzen Bestätigung Mitglied der Community und mit dir vernetzt. Ohne Konto wird man zuerst zur Registrierung geführt.": "Whoever opens the link and signs in joins the community after a quick confirmation and is connected with you. People without an account are taken to sign-up first.", "Neue Mitglieder kommen ohne Zusatzrechte dazu. Der Link gilt, solange du Mitglied bist und einladen darfst.": "New members join without extra rights. The link works as long as you're a member and allowed to invite.", "Tritt der Community bei – ihr seid dann auch miteinander vernetzt und könnt euch z. B. zu Challenges einladen.": "Join the community – you'll also be connected and can, for example, invite each other to challenges.", "Tritt der Community bei, um die gemeinsamen Hallen zu nutzen.": "Join the community to use its shared gyms.", "Du bist schon Mitglied der Community. Wollt ihr euch auch vernetzen?": "You're already a member of the community. Do you also want to connect?", "Beitreten": "Join", "📩 Du wurdest eingeladen!": "📩 You've been invited!", "Erstelle ein Konto – danach bist du direkt in der Community und mit der Person vernetzt, die dich eingeladen hat. Schon ein Konto? Dann melde dich einfach an.": "Create an account – you'll then be in the community right away and connected with the person who invited you. Already have an account? Just sign in.", "Erstelle ein Konto – danach bist du direkt mit der Person vernetzt, die dich eingeladen hat. Schon ein Konto? Dann melde dich einfach an.": "Create an account – you'll then be connected right away with the person who invited you. Already have an account? Just sign in.", "Community-Links sind noch nicht eingerichtet (supabase_community_links.sql fehlt).": "Community links aren't set up yet (supabase_community_links.sql is missing).", "Komm in unsere Boulderlytics-Community": "Join our Boulderlytics community", "Über diesen Link bist du direkt dabei und mit mir vernetzt:": "With this link you're in right away and connected with me:", "Du bist bereits Mitglied von": "You're already a member of", "Dieser Community-Link ist nicht mehr gültig. Bitte lass dir einen neuen schicken.": "This community link is no longer valid. Please ask for a new one.", "Die Community ist voll (höchstens 300 Mitglieder).": "The community is full (300 members at most).", "✓ Willkommen in der Community!": "✓ Welcome to the community!"});
   Object.assign(I18N_EN, {"vor deinem Community-Beitritt abgebaut": "removed before you joined the community"});
   Object.assign(I18N_EN, {"Noch keine aktiven Ziele": "No active goals yet", "Lege jetzt Ziele für deinen Kletterfortschritt an – die App verfolgt sie automatisch mit deinen Routen und Sessions. Zum Beispiel:": "Set goals for your climbing progress now – the app tracks them automatically from your routes and sessions. For example:", "deinen ersten Boulder im nächsten Grad toppen": "top your first boulder in the next grade", "70 % der hängenden Boulder eines Grades getoppt haben": "have topped 70% of the current boulders in a grade", "im Schnitt 2-mal pro Woche bouldern gehen": "go bouldering twice a week on average", "+ Ziel setzen": "+ Set goal", "Im Logbuch verwalten": "Manage in logbook"});
   I18N_PAT.push(["^(\\d+) aktiv$", "$1 active", false], ["^(\\d+) erfüllt$", "$1 met", false]);
@@ -22923,6 +23003,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
     ["^Bestätigungsmail verschickt\\. Bitte klicke auf den Link in der Mail an (.+?) – kommt auch eine Mail an deine bisherige Adresse, dort ebenfalls\\. Bis dahin bleibt deine bisherige Adresse gültig\\.$", "Confirmation email sent. Please click the link in the email to $1 – if your current address gets one too, click there as well. Until then your current address stays valid.", false],
     ["^Deine neue E-Mail-Adresse (.+) ist bestätigt\\.$", "Your new email address $1 is confirmed.", false]);
   window.I18N_EN = I18N_EN; window.I18N_X = I18N_X;
+  /* Phase 3: Community-Rechte als Häkchen (Routen / Halle), Mitglieder laden ein */
+  Object.assign(I18N_X, {"gegründet":"founder"});
+  I18N_PAT.unshift(["^gegründet von (.+)$", "founded by $1", true]);
+  Object.assign(I18N_EN, {"Aus der Community entfernen": "Remove from the community", "Einladung zurückziehen": "Withdraw invitation"});
+  Object.assign(I18N_EN, {"Zuständigkeiten": "Responsibilities", "– Routen setzen und ändern, Umbau-Status pflegen": "– set and edit routes, keep the reset status up to date", "– zusätzlich Hallenprofil und Baumodus": "– also gym profile and build mode", "Ohne Häkchen nutzt man die Halle wie gewohnt: abhaken, bewerten, Statistik.": "Without a tick you use the gym as usual: log, rate, stats.", "⇄ überträgt die Gründung an diese Person.": "⇄ transfers the founder role to that person.", "Einladen dürfen alle Mitglieder.": "All members may invite.", "Einladen dürfen nur Personen mit Hallenrecht.": "Only people with the gym right may invite.", "· gegründet": "· founder"});
+  Object.assign(I18N_EN, {"gegründet von dir":"founded by you","gegründet von":"founded by","deine Rechte: Halle & Routen":"your rights: gym & routes","deine Rechte: Routen":"your rights: routes","deine Rechte:":"your rights:","Halle & Routen":"gym & routes","– mit den Rechten":"– with the rights","✏️ Routen: Routen setzen und ändern, Umbau-Status pflegen · ⚙️ Halle: zusätzlich Hallenprofil und Baumodus. Ohne Häkchen: abhaken, bewerten, Statistik.":"✏️ Routes: set and edit routes, keep the reset status up to date · ⚙️ Gym: also gym profile and build mode. Without a tick: log, rate, stats.","Routen: Routen setzen und ändern, Umbau-Status pflegen · Halle: zusätzlich Hallenprofil und Baumodus. Ohne Häkchen: abhaken, bewerten, Statistik.":"Routes: set and edit routes, keep the reset status up to date · Gym: also gym profile and build mode. Without a tick: log, rate, stats.","Alle Mitglieder dürfen einladen":"All members may invite","Freund*innen und per Link – neue Leute kommen immer ohne Zusatzrechte dazu.":"Friends and via link – new people always join without extra rights.","Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit ✏️ Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit ⚙️ Halle auch Hallenprofil und Baumodus ändern.":"Everyone uses the gym as usual (log routes, rate, stats). With ✏️ Routes someone may also set routes and keep the reset status up to date, with ⚙️ Gym also change the gym profile and build mode.","Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit Halle auch Hallenprofil und Baumodus ändern.":"Everyone uses the gym as usual (log routes, rate, stats). With Routes someone may also set routes and keep the reset status up to date, with Gym also change the gym profile and build mode.","Neue Mitglieder kommen ohne Zusatzrechte dazu und nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik).":"New members join without extra rights and use the gym as usual (log routes, rate, stats).","Routen: Routen setzen und ändern, Umbau-Status pflegen":"Routes: set and edit routes, keep the reset status up to date","Halle: zusätzlich Hallenprofil und Baumodus":"Gym: also gym profile and build mode","Mit dem Hallenrecht immer dabei":"Always included with the gym right","Gründung an diese Person übertragen":"Transfer the founder role to this person","Dein Hallenrecht abgeben? Danach kannst du Hallenprofil und Baumodus nicht mehr ändern, Routen weiterhin.":"Give up your gym right? You won't be able to change the gym profile or build mode any more, but you can still edit routes.","Nur noch Personen mit Hallenrecht dürfen einladen? Links, die andere Mitglieder geteilt haben, gelten dann nicht mehr.":"Only people with the gym right may invite from now on? Links that other members have shared will stop working.","Alle Mitglieder dürfen jetzt einladen.":"All members may invite now.","Nur noch Personen mit Hallenrecht laden ein.":"Only people with the gym right invite now.","Gründung übertragen.":"Founder role transferred.","Bitte gib zuerst einer anderen Person das Hallenrecht":"Please give the gym right to someone else first","Wer die Community gegründet hat, behält das Hallenrecht – übertrage die Gründung zuerst an eine andere Person":"Whoever founded the community keeps the gym right – transfer the founder role to someone else first","Mindestens eine Person muss das Hallenrecht behalten":"At least one person must keep the gym right","In dieser Community laden nur Personen mit Hallenrecht ein":"In this community only people with the gym right can invite","Dafür brauchst du das Hallenrecht":"You need the gym right for this","Das ändern nur Personen mit Hallenrecht":"Only people with the gym right can change this","Personen mit Hallenrecht kann nur entfernen, wer die Community gegründet hat":"Only the founder can remove people with the gym right","Das Hallenrecht anderer kann nur die Person entziehen, die die Community gegründet hat":"Only the founder can take the gym right away from others","Rechte vergeben können nur Personen mit Hallenrecht":"Only people with the gym right can grant rights","Nur mit Hallenrecht":"Only with the gym right","Nur mit Routenrecht":"Only with the routes right","Unbekanntes Recht":"Unknown right","Den Sektorstatus ändern nur Mitglieder mit Routenrecht.":"Only members with the routes right can change the sector status.","Community-Hallen kann nur die Person löschen, die sie angelegt hat – und nur mit Hallenrecht.":"Community gyms can only be deleted by the person who created them – and only with the gym right.","Noch keine Aktivität in deinen Communities – sobald jemand Routen setzt oder umbaut, siehst du es hier. 🌱":"No activity in your communities yet – as soon as someone sets routes or resets walls, you'll see it here. 🌱","Lade deine Freund*innen direkt in die Halle ein – wer mag, bekommt Rechte zum Mitbauen und Routensetzen, alle haken ab. Weitere Leute kommen später auch per Link dazu.":"Invite your friends straight into the gym – whoever wants to gets rights to help build and set routes, everyone logs. More people can join via link later.","Hallen, die du in eine Community eingebracht hast, gehen an die Community über (an die Person, die sie gegründet hat, bzw. eine Person mit Hallenrecht).":"Gyms you added to a community are handed over to the community (to the person who founded it, or someone with the gym right)."});
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};
