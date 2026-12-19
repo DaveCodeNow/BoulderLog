@@ -275,13 +275,13 @@
     .rt-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: .35rem; }
 
     /* Filter: per Doppeltippen ausgeschlossene Merkmale (rot, durchgestrichen) */
-    label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check)) { touch-action: manipulation; }
-    label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check)[data-ex="1"]) {
+    label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check)) { touch-action: manipulation; }
+    label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check)[data-ex="1"]) {
       border-color: #f87171; color: #f87171; text-decoration: line-through;
       background: color-mix(in srgb, #ef4444 12%, rgb(var(--s-900)));
       box-shadow: 0 0 0 1px #f87171, 0 0 12px rgb(239 68 68 / .35);
     }
-    html[data-theme="light"] label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check)[data-ex="1"]) { color: #b91c1c; border-color: #dc2626; }
+    html[data-theme="light"] label:has(> :is(input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check)[data-ex="1"]) { color: #b91c1c; border-color: #dc2626; }
 
     /* Neigungs-Auswahl: alle Symbole sichtbar, Mehrfachauswahl */
     .inc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
@@ -1680,8 +1680,9 @@
           <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="checkbox" class="flt-status-check" value="flashed" onchange="applyMapFilters()"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
         </div>
         <!-- Wiederholt: einzelner Chip unter den Statuskarten – Tippen = nur wiederholte, Doppeltippen = wiederholte ausblenden -->
-        <div class="mt-1.5 flex">
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
           <label class="flt-repeat-chip" title="Tippen: nur wiederholte · Doppeltippen: wiederholte ausblenden"><input type="checkbox" class="flt-repeat-check" value="repeated"><span>🔁 Wiederholt</span></label>
+          <label class="flt-repeat-chip" title="Tippen: nur mit Beta-Video · Doppeltippen: ohne Beta-Video"><input type="checkbox" class="flt-beta-check" value="beta"><span>🎬 Beta-Video</span></label>
         </div>
       </div>
 
@@ -2220,8 +2221,12 @@
           <input type="text" id="mr-name" placeholder="z. B. Überhang-Sprung" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Beta-Video (optional)</label>
-          <input type="url" id="mr-beta" inputmode="url" autocomplete="off" placeholder="Link zu Instagram, YouTube oder TikTok" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+          <label class="block text-xs text-slate-400 mb-1">Beta-Videos (optional, bis zu 3)</label>
+          <div class="space-y-1.5">
+            <input type="text" id="mr-beta-1" inputmode="url" autocomplete="off" placeholder="Link zu Instagram, YouTube oder TikTok" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            <input type="text" id="mr-beta-2" inputmode="url" autocomplete="off" placeholder="Weiteres Video (optional)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            <input type="text" id="mr-beta-3" inputmode="url" autocomplete="off" placeholder="Weiteres Video (optional)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+          </div>
           <p class="text-[10px] text-slate-500 mt-1">Nur der Link wird gespeichert, das Video wird nicht eingebettet. Am besten der Originalbeitrag der Person im Video.</p>
         </div>
 
@@ -2885,7 +2890,19 @@
     </div>
   </div>
 
-  <!-- MODAL: ZIEL ERREICHT (Gratulation; Logbuch-Eintrag nur bei Next Level) -->
+  <!-- Beta-Videos: Auswahl, wenn eine Route mehrere hat -->
+  <div id="beta-pick-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" onclick="if (event.target === this) closeModal('beta-pick-modal')">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-100">🎬 Beta-Videos</h3>
+        <button type="button" onclick="closeModal('beta-pick-modal')" class="text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-400">Wähle ein Video – es öffnet sich in einem neuen Tab.</p>
+      <div id="beta-pick-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ZIEL ERREICHT (Gratulation) -->
   <div id="goal-reached-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center">
       <div class="text-5xl leading-none">🏁</div>
@@ -4837,9 +4854,9 @@
               styles: tagArr(r.styles),
               holdTypes: tagArr(r.hold_types),
               crux: tagArr(r.crux),
-              betaUrl: r.beta_url || null,
-              betaBy: r.beta_by || null,
-              betaAt: r.beta_at || null,
+              betaUrls: Array.isArray(r.beta_urls) ? r.beta_urls.filter(Boolean) : (r.beta_url ? [r.beta_url] : []),
+              betaBys: Array.isArray(r.beta_bys) ? r.beta_bys : (r.beta_by ? [r.beta_by] : []),
+              betaAts: Array.isArray(r.beta_ats) ? r.beta_ats : (r.beta_at ? [r.beta_at] : []),
               incline: r.incline || null,
               archivedAt: r.archived_at || null,
               keepInStats: !!r.keep_in_stats,
@@ -5300,6 +5317,7 @@
       // Per Doppeltippen ausgeschlossene Merkmale
       const excluded = cls => Array.from(document.querySelectorAll(`.${cls}[data-ex="1"]`)).map(el => el.value);
       const repeatChip = document.querySelector('input.flt-repeat-check');
+      const betaChip = document.querySelector('input.flt-beta-check');
 
       mapFilters = {
         challenges: selectedChallenges,
@@ -5314,7 +5332,8 @@
         excludeStyles: excluded('flt-style-check'),
         excludeHolds: excluded('flt-hold-check'),
         excludeInclines: excluded('flt-incline-check'),
-        repeat: repeatChip ? (repeatChip.dataset.ex === '1' ? 'out' : repeatChip.checked ? 'in' : '') : '',   // 'in' = nur wiederholte, 'out' = wiederholte ausblenden
+        repeat: repeatChip ? (repeatChip.dataset.ex === '1' ? 'out' : repeatChip.checked ? 'in' : '') : '',
+        beta: betaChip ? (betaChip.dataset.ex === '1' ? 'out' : betaChip.checked ? 'in' : '') : '',   // 'in' = nur mit Beta-Video, 'out' = nur ohne   // 'in' = nur wiederholte, 'out' = wiederholte ausblenden
         minRating: minRating
       };
 
@@ -5328,7 +5347,7 @@
 
     // Filter-Chips für Stil, Grifftyp und Neigung: Tippen = nur diese zeigen, Doppeltippen = diese ausblenden.
     // Der erste Tipp wirkt sofort; folgt schnell ein zweiter, wird daraus „ausblenden“ (bzw. ein Ausschluss wieder aufgehoben).
-    const FLT_TRI_SEL = 'input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check';
+    const FLT_TRI_SEL = 'input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check';
     const FLT_DOUBLE_TAP_MS = 350;
     let fltLastTap = { input: null, t: 0, before: '' };
     const fltChipState = el => el.dataset.ex === '1' ? 'out' : el.checked ? 'in' : '';
@@ -5389,6 +5408,7 @@
         excludeHolds: [],
         excludeInclines: [],
         repeat: '',
+        beta: '',
         minRating: 0,
         challenges: [],
         goals: []
@@ -5405,8 +5425,8 @@
       document.querySelectorAll('.flt-style-check').forEach(el => el.checked = false);
       document.querySelectorAll('.flt-hold-check').forEach(el => el.checked = false);
       document.querySelectorAll('.flt-incline-check').forEach(el => el.checked = false);
-      document.querySelectorAll('.flt-repeat-check').forEach(el => el.checked = false);
-      document.querySelectorAll('.flt-style-check, .flt-hold-check, .flt-incline-check, .flt-repeat-check').forEach(el => delete el.dataset.ex);
+      document.querySelectorAll('.flt-repeat-check, .flt-beta-check').forEach(el => el.checked = false);
+      document.querySelectorAll('.flt-style-check, .flt-hold-check, .flt-incline-check, .flt-repeat-check, .flt-beta-check').forEach(el => delete el.dataset.ex);
       document.querySelectorAll('.flt-challenge-check').forEach(el => el.checked = false);
       document.querySelectorAll('.flt-goal-check').forEach(el => el.checked = false);
 
@@ -5432,6 +5452,7 @@
         mapFilters.excludeHolds?.length > 0 ||
         mapFilters.excludeInclines?.length > 0 ||
         !!mapFilters.repeat ||
+        !!mapFilters.beta ||
         (mapFilters.goals && mapFilters.goals.length > 0) ||
         (mapFilters.challenges && mapFilters.challenges.length > 0)
       );
@@ -7725,6 +7746,13 @@
       if (mapFilters.repeat === 'in' && !routeRepeated) return false;
       if (mapFilters.repeat === 'out' && routeRepeated) return false;
 
+      // 5e². Beta-Video hinterlegt
+      if (mapFilters.beta) {
+        const hasBeta = routeBetaList(route).length > 0;
+        if (mapFilters.beta === 'in' && !hasBeta) return false;
+        if (mapFilters.beta === 'out' && hasBeta) return false;
+      }
+
       // 5f. Eigene Ziele (Route muss auf mindestens eines der gewählten Ziele einzahlen)
       if (mapFilters.goals && mapFilters.goals.length > 0) {
         const chosen = (goals || []).filter(g => mapFilters.goals.includes(String(g.id)));
@@ -8321,7 +8349,7 @@
         }
         document.getElementById('mr-hold-color').value = r.holdColor || 'Gelb';
         document.getElementById('mr-name').value = r.name || '';
-        document.getElementById('mr-beta').value = r.betaUrl || '';
+        [1, 2, 3].forEach(i => { document.getElementById('mr-beta-' + i).value = (r.betaUrls || [])[i - 1] || ''; });
         document.getElementById('mr-set-date').value = r.setDate ? String(r.setDate).slice(0, 10) : '';
         if (r.sectorName && !zones.includes(r.sectorName)) sectorSelect.insertAdjacentHTML('beforeend', `<option value="${r.sectorName}">${r.sectorName}</option>`);
         sectorSelect.value = r.sectorName || '';
@@ -8427,9 +8455,12 @@
         climbData = { ...readClimbFields('mr'), uiaa: opt.row.uiaa || null, french: opt.row.french || null, hall: (climbUses(gymScale).hall && opt.row.hall) || null };
       }
 
-      const betaRaw = document.getElementById('mr-beta').value.trim();
-      const betaUrl = betaRaw ? normalizeBetaUrl(betaRaw) : null;
-      if (betaRaw && !betaUrl) { alert('Der Beta-Link wird nicht erkannt. Erlaubt sind Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok.'); return; }
+      const betaUrls = [];
+      for (const raw of [1, 2, 3].map(i => document.getElementById('mr-beta-' + i).value.trim()).filter(Boolean)) {
+        const u = normalizeBetaUrl(raw);
+        if (!u) { alert('Der Beta-Link wird nicht erkannt. Erlaubt sind Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok.'); return; }
+        if (!betaUrls.includes(u)) betaUrls.push(u);
+      }
 
       const routeData = {
         gymName: selectedGym,
@@ -8448,7 +8479,7 @@
         incline: document.getElementById('mr-incline').value || null,
         setDate: document.getElementById('mr-set-date').value || null,
         crux,
-        betaUrl
+        betaUrls
       };
       if (!editRoute && activeMapLevel(selectedGym) !== BASE_LEVEL) routeData.levelId = activeMapLevel(selectedGym);   // neue Route: Ebene, die gerade gezeigt wird
       // Bewusst von der Sektor-Neigung abweichend (auch „keine Neigung“) -> nie automatisch überschreiben
@@ -8483,10 +8514,10 @@
         if (isClimb) fullRow.climb_data = routeData.climb;
         if (routeData.levelId) fullRow.level_id = routeData.levelId;
         fullRow.crux = routeData.crux;
-        if (routeData.betaUrl) fullRow.beta_url = routeData.betaUrl;
+        if (routeData.betaUrls.length) fullRow.beta_urls = routeData.betaUrls;
         let { data: insertedRoute, error } = await supabaseClient.from('gym_map_routes').insert(fullRow).select().single();
-        if (error && /beta_url/.test(error.message || '')) {
-          delete fullRow.beta_url;   // Spalte fehlt (supabase_route_beta_url.sql)
+        if (error && /beta_urls/.test(error.message || '')) {
+          delete fullRow.beta_urls;   // Spalte fehlt (supabase_route_beta_links.sql)
           alert('Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die Route wird ohne Link angelegt.');
           ({ data: insertedRoute, error } = await supabaseClient.from('gym_map_routes').insert(fullRow).select().single());
         }
@@ -8594,11 +8625,11 @@
         const fullRow = { ...baseRow, incline: d.incline, set_date: d.setDate };
         if (isClimb) fullRow.climb_data = d.climb;
         fullRow.crux = d.crux || [];
-        if (d.betaUrl || route.betaUrl) fullRow.beta_url = d.betaUrl || null;
+        if (d.betaUrls.length || (route.betaUrls || []).length) fullRow.beta_urls = d.betaUrls;
         const upd = row => supabaseClient.from('gym_map_routes').update(row).eq('id', route.id);
         let { error } = await upd(fullRow);
-        if (error && /beta_url/.test(error.message || '')) {
-          delete fullRow.beta_url;
+        if (error && /beta_urls/.test(error.message || '')) {
+          delete fullRow.beta_urls;
           alert('Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die übrigen Änderungen werden gespeichert.');
           ({ error } = await upd(fullRow));
         }
@@ -8609,7 +8640,7 @@
       }
       Object.assign(route, {
         grade: d.grade, holdColor: d.holdColor, name: d.name, sectorName: d.sectorName, gradeOpinion: d.gradeOpinion,
-        styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || [], betaUrl: d.betaUrl || null
+        styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || [], betaUrls: d.betaUrls || []
       });
       if (isClimb) { route.climb = d.climb; route.discipline = 'climb'; }
       routeExtras[id] = { ...(routeExtras[id] || {}), incline: d.incline, setDate: d.setDate, styles: d.styles, holdTypes: d.holdTypes, crux: d.crux || [], tagsEdited: true, ...(isClimb ? { climb: d.climb, discipline: 'climb' } : {}) };
@@ -8822,36 +8853,77 @@
       if (platform === 'TikTok' && (m = u.pathname.match(/^\/(@[A-Za-z0-9._]+)\//))) handle = m[1];
       return { platform, handle };
     }
-    function betaLinkHtml(route) {
-      const url = route && route.betaUrl ? normalizeBetaUrl(route.betaUrl) : null;
-      const info = url ? betaLinkInfo(url) : null;
-      if (!info) return '';
-      return `<a href="${escapeHtmlText(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-800 hover:border-emerald-500/60 px-3 py-2 transition">
-          <span class="font-semibold text-slate-100">🎬 Beta ansehen</span>
-          <span class="min-w-0 truncate text-[11px] text-slate-400">${escapeHtmlText(info.handle ? info.handle + ' · ' + info.platform : info.platform)} ↗</span>
-        </a>${betaByShown(route) ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
+    // Gültige Beta-Videos der Route samt eintragender Person (die Datenbank führt drei gleich lange Listen)
+    function routeBetaList(route) {
+      const urls = (route && route.betaUrls) || [];
+      return urls.map((u, i) => ({ url: normalizeBetaUrl(u), by: route.betaBys?.[i] || null, at: route.betaAts?.[i] || null })).filter(x => x.url);
     }
-    // Wer den Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
+    const BETA_BTN_STYLE = 'border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);';
+    const betaLabel = url => { const i = betaLinkInfo(url); return i ? (i.handle ? i.handle + ' · ' + i.platform : i.platform) : ''; };
+    function betaLinkHtml(route) {
+      const list = routeBetaList(route);
+      if (!list.length) return '';
+      if (list.length === 1) {
+        return `<a href="${escapeHtmlText(list[0].url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+            <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
+            <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
+          </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
+      }
+      return `<button type="button" onclick="openBetaPicker('${escapeHtmlText(String(route.id))}')" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+          <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
+          <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
+        </button>`;
+    }
+    // Wer einen Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
     // bearbeiten dürfen – so lässt sich ein unpassender Link zuordnen und entfernen.
     const betaByNames = {};
     function betaByShown(route) {
       const role = partnerRoleFor(route.gymName);
-      return !!(route.betaBy && (role === 'admin' || role === 'setter'));
+      return role === 'admin' || role === 'setter';
+    }
+    async function betaByText(by, at) {
+      const id = String(by);
+      const when = at ? new Date(at).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+      let name;
+      if (currentAuthUser && id === String(currentAuthUser.id)) name = 'dir';
+      else {
+        if (betaByNames[id] === undefined) {
+          try {
+            const { data } = await supabaseClient.from('profiles').select('username').eq('id', id).maybeSingle();
+            betaByNames[id] = data?.username || null;
+          } catch (e) { betaByNames[id] = null; }
+        }
+        name = betaByNames[id] || 'einem gelöschten Konto';
+      }
+      return `Eingetragen von ${name}${when ? ` am ${when}` : ''}`;
     }
     async function mriFillBetaBy(route) {
       const el = document.getElementById('mri-beta-by');
-      if (!el || !betaByShown(route)) return;
-      const id = String(route.betaBy);
-      const when = route.betaAt ? new Date(route.betaAt).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-      const put = name => { if (String(activeInteractionRouteId) === String(route.id)) el.textContent = `Eingetragen von ${name}${when ? ` am ${when}` : ''}`; };
-      if (currentAuthUser && id === String(currentAuthUser.id)) { put('dir'); return; }
-      if (betaByNames[id] === undefined) {
-        try {
-          const { data } = await supabaseClient.from('profiles').select('username').eq('id', id).maybeSingle();
-          betaByNames[id] = data?.username || null;
-        } catch (e) { betaByNames[id] = null; }
-      }
-      put(betaByNames[id] || 'einem gelöschten Konto');
+      const list = routeBetaList(route);
+      if (!el || list.length !== 1 || !list[0].by || !betaByShown(route)) return;
+      const txt = await betaByText(list[0].by, list[0].at);
+      if (String(activeInteractionRouteId) === String(route.id)) el.textContent = txt;
+    }
+    // Mehrere Videos: Auswahlfenster statt drei Knöpfen in der Routenansicht
+    function openBetaPicker(id) {
+      const route = routeByIdAny(id);
+      if (!route) return;
+      const list = routeBetaList(route), shown = betaByShown(route);
+      document.getElementById('beta-pick-list').innerHTML = list.map((b, i) => `
+        <a href="${escapeHtmlText(b.url)}" target="_blank" rel="noopener noreferrer" class="block rounded-xl border px-3 py-2.5 transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+          <span class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm" style="color: var(--accent)">🎬 Video ${i + 1}</span>
+            <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(b.url))} ↗</span>
+          </span>
+          ${shown && b.by ? `<span class="block mt-0.5 text-[10px] text-slate-400" data-beta-by="${i}"></span>` : ''}
+        </a>`).join('');
+      openModal('beta-pick-modal');
+      if (shown) list.forEach(async (b, i) => {
+        if (!b.by) return;
+        const txt = await betaByText(b.by, b.at);
+        const el = document.querySelector(`#beta-pick-list [data-beta-by="${i}"]`);
+        if (el) el.textContent = txt;
+      });
     }
 
     function openMapInteractionModal(routeId) {
@@ -23842,6 +23914,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
     "Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die übrigen Änderungen werden gespeichert.": "The beta link can't be saved yet (database update missing). Your other changes are saved."});
   I18N_PAT.unshift(["^Eingetragen von dir am (.+)$", "Added by you on $1", false], ["^Eingetragen von dir$", "Added by you", false], ["^Eingetragen von (.+?) am (.+)$", "Added by $1 on $2", false], ["^Eingetragen von (.+)$", "Added by $1", false]);
   Object.assign(I18N_EN, {"einem gelöschten Konto": "a deleted account"});
+  Object.assign(I18N_EN, {"Beta-Video": "Beta video", "Tippen: nur mit Beta-Video · Doppeltippen: ohne Beta-Video": "Tap: only with beta video · Double-tap: without beta video"});
+  Object.assign(I18N_EN, {"Beta-Videos (optional, bis zu 3)": "Beta videos (optional, up to 3)", "Weiteres Video (optional)": "Another video (optional)", "Beta-Videos": "Beta videos",
+    "Wähle ein Video – es öffnet sich in einem neuen Tab.": "Pick a video – it opens in a new tab."});
+  I18N_PAT.unshift(["^(\\d+) Videos ›$", "$1 videos ›", false]);
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};
