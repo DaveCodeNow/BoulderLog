@@ -7982,6 +7982,24 @@
     // &#39; im Attribut vor dem Ausführen wieder zu ' macht – '${escapeHtmlText(x)}' schützt dort NICHT.
     // Aufruf ohne eigene Anführungszeichen: onclick="fn(${jsAttrArg(name)})"
     function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
+    // Sicheres HTML für neuen Code: safeHtml`<b>${name}</b>` escapt JEDEN eingesetzten Wert automatisch –
+    // man kann das Escaping nicht vergessen. Arrays werden verbunden, null/undefined/false ergeben ''.
+    // Eigene, vertrauenswürdige HTML-Bausteine: verschachteltes safeHtml`…` oder trustedHtml(text).
+    // Ergebnis direkt zuweisen: el.innerHTML = safeHtml`…`  (wird automatisch zu Text).
+    // In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button onclick="f(${trustedHtml(jsAttrArg(x))})">`.
+    class SafeHtmlString { constructor(s) { this.s = s; } toString() { return this.s; } }
+    function trustedHtml(s) { return new SafeHtmlString(String(s ?? '')); }
+    function safeHtmlValue(v) {
+      if (v == null || v === false) return '';
+      if (v instanceof SafeHtmlString) return v.s;
+      if (Array.isArray(v)) return v.map(safeHtmlValue).join('');
+      return escapeHtmlText(v);
+    }
+    function safeHtml(strings, ...vals) {
+      let out = strings[0];
+      for (let i = 0; i < vals.length; i++) out += safeHtmlValue(vals[i]) + strings[i + 1];
+      return new SafeHtmlString(out);
+    }
     // Nur echte Bild-Adressen zulassen (https oder eingebettetes Bild), sonst null
     function safeImageUrl(u) {
       const str = String(u || '').trim();
