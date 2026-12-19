@@ -914,12 +914,15 @@
         </button>
         <button id="map-fab-timer-btn" onclick="toggleMapPopover('map-timer-popover')" class="relative w-10 h-10 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg backdrop-blur flex items-center justify-center transition active:scale-95" title="Ruhetimer" aria-label="Ruhetimer">
           <span class="text-base">⏱</span>
+          <span id="map-fab-session-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900" style="background:var(--accent)" title="Session läuft"></span>
           <span id="map-fab-timer-badge" data-i18n-skip class="hidden absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-bold items-center justify-center whitespace-nowrap">02:00</span>
         </button>
       </div>
 
       <!-- Popover: Ruhetimer -->
       <div id="map-timer-popover" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-72 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-4 space-y-3">
+        <!-- Session (Phase 4): starten, anhalten, beenden – die laufende Zeit ist nur hier im geöffneten Popover sichtbar -->
+        <div id="map-session-box" class="space-y-2 pb-3 border-b border-slate-700/70"></div>
         <div class="flex items-center justify-between">
           <label class="block text-[10px] text-slate-400 uppercase font-semibold">⏱ Ruhetimer</label>
           <span class="text-[10px] text-slate-500">Pause zwischen Versuchen</span>
@@ -2681,7 +2684,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Datum</label>
-          <input type="date" id="s-date" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+          <input type="date" id="s-date" required onchange="renderSessionRouteList(true)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -2725,9 +2728,12 @@
             </label>
           </div>
         </div>
-        <div id="s-boulder-block" class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <label class="block text-xs font-semibold text-slate-300">Gekletterte Boulder</label>
-          <div id="s-boulder-counts-container" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1"></div>
+        <div id="s-route-block" class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-slate-300">Routen aus der Hallenkarte</label>
+            <span id="s-route-count" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div id="s-route-list" class="space-y-1.5 max-h-80 overflow-y-auto pr-1"></div>
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Kommentar</label>
@@ -2771,11 +2777,16 @@
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full space-y-4">
       <div>
         <h3 class="text-lg font-bold text-slate-100">Session starten</h3>
-        <p class="text-xs text-slate-400">Startzeit und Dauer werden automatisch erfasst.</p>
+        <p class="text-xs text-slate-400">Routen, die du währenddessen in der Hallenkarte einträgst, gehören automatisch zur Session.</p>
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">In welcher Halle bist du?</label>
         <select id="ss-gym" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-100"></select>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Startzeit</label>
+        <input type="time" id="ss-time" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-100">
+        <p class="text-[10px] text-slate-500 mt-1">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('session-start-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-sm text-slate-300">Abbrechen</button>
@@ -4002,6 +4013,10 @@
     // Eigene Projektnamen { routeId: Name } – privat; angemeldet aus route_private_names, als Gast nur auf diesem Gerät
     let privateRouteNames = loadStorage('boulder_route_names', {});
     let routeNamesDbMissing = false;
+    // Routen-Aktivitäten (Sessions ↔ Hallenkarte): { id, routeId, kind, attempts, total, at, sessionId, origin } –
+    // angemeldet aus route_activities (privat), als Gast nur auf diesem Gerät
+    let routeActivities = loadStorage('boulder_route_activities', []);
+    let routeActsDbMissing = false;
     let projectNameEditId = null;
     // Erste Schritte (Startseite & Hallenkarte): lokal gemerkt, welche Checklisten ausgeblendet und welche Hallen geteilt wurden
     let onboardingState = loadStorage('boulder_onboarding', { dismissed: {}, shared: {} });
@@ -4458,6 +4473,8 @@
       goalsDbMissing = false;
       privateRouteNames = loadStorage('boulder_route_names', {});
       routeNamesDbMissing = false;
+      routeActivities = loadStorage('boulder_route_activities', []);
+      routeActsDbMissing = false;
       mapRoutes = loadStorage('boulder_map_routes', []);
       archivedRoutes = loadStorage('boulder_archived_routes', []);
       applyRouteExtras();
@@ -4878,6 +4895,12 @@
             hiddenInStats: !!s.hidden_in_stats || !!(loadSessionExtras()[String(s.id)] || {}).hiddenInStats
           }));
         }
+
+        // Routen-Aktivitäten (konto/supabase_route_activities.sql; fehlt die Tabelle, bleibt die Liste leer)
+        const { data: actsData, error: actsErr } = await supabaseClient.from('route_activities').select('*').eq('user_id', currentAuthUser.id);
+        routeActsDbMissing = !!actsErr && routeActsTableMissing(actsErr);
+        routeActivities = actsData ? actsData.map(actFromRow) : [];
+        await routeActsLinkImported();
 
         // Ziele (Tabelle aus supabase_goals.sql; fehlt sie noch, zeigt das Logbuch einen Hinweis)
         const { data: goalsData, error: goalsErr } = await supabaseClient.from('goals').select('*').eq('user_id', currentAuthUser.id);
@@ -5715,6 +5738,7 @@
       closeMapPopovers(id);
       el.classList.toggle('hidden', !open);
       if (open && id === 'map-route-list-panel') { mapRouteListOpen = true; mapRouteListSignature = ''; renderMapRouteList(); }
+      if (open && id === 'map-timer-popover') renderMapSessionBox();
     }
 
     // Klick außerhalb schließt die Popover (composedPath, weil Listeninhalte beim Klick neu gerendert werden)
@@ -8503,10 +8527,12 @@
         let error = await upsertRouteInteraction({ ...base, attempts: progress.attempts ?? null, project_started_at: progress.projectAt || null, topped_at: progress.toppedAt || null, repeated_at: repeatedAt });
         if (error && /column|schema cache/i.test(error.message || '')) ({ error } = await up(base));   // neue Spalten fehlen: Rest bleibt lokal
         if (error) { alert('Dein Status für die Route konnte nicht gespeichert werden: ' + error.message); return; }
+        await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
         await postRouteFeedEvents(route, prev, status);
         await challengesOnRouteSaved();
         if (refresh) await fetchAllUserDataFromSupabase();
       } else {
+        await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
         route.interaction = { ...i, status, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
         saveStorage('boulder_map_routes', mapRoutes);
         renderMapView();
@@ -8973,6 +8999,7 @@
 
       const route = mapRoutes.find(r => String(r.id) === String(routeId));
       if (!route) return false;
+      const actBefore = { ...(route.interaction || {}) };
       const prevStatus = route?.interaction?.status || 'open';
       const progress = recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate);
       const prevRepeat = route.interaction?.repeatedAt || null;
@@ -9075,11 +9102,13 @@
           alert("Fehler beim Speichern der Interaktion: " + error.message);
           return false;
         }
+        await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
         await postRouteFeedEvents(route, prevStatus, status);
         await challengesOnRouteSaved();
         await fetchAllUserDataFromSupabase();
       } else {
         if (route) {
+          await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
           route.interaction = { ...route.interaction, status, rating, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
           if (unhide) route.interaction.hiddenInStats = false;
           applyRouteExtras();
@@ -9260,6 +9289,7 @@
             logbook: supabaseClient.from('log_entries').select('*').eq('user_id', uid),
             goals: supabaseClient.from('goals').select('*').eq('user_id', uid),
             projectNames: supabaseClient.from('route_private_names').select('*').eq('user_id', uid),
+            routeActivities: supabaseClient.from('route_activities').select('*').eq('user_id', uid),
             routeActivity: supabaseClient.from('map_route_interactions').select('*').eq('user_id', uid),
             feedPosts: supabaseClient.from('social_feed').select('*').eq('user_id', uid),
             challengeParticipation: supabaseClient.from('challenge_participants').select('*').eq('user_id', uid),
@@ -9714,8 +9744,8 @@
     }
     function adSessionRowHtml(x) {
       const s = x.s, id = escapeHtmlText(String(s.id));
-      const tops = Object.values(s.boulderCounts || {}).reduce((sum, v) => sum + (parseInt(v, 10) || 0), 0);
-      const info = [adDate(x.ts), s.durationMinutes ? `${s.durationMinutes} min` : '', tops ? `${tops} Boulder` : ''].filter(Boolean).join(' · ');
+      const nRoutes = new Set(routeActivities.filter(a => a.sessionId === String(s.id)).map(a => a.routeId)).size;
+      const info = [adDate(x.ts), s.durationMinutes ? `${s.durationMinutes} min` : '', nRoutes ? `${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
       return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 ${x.hidden ? 'opacity-50' : ''}">
         <span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-sm flex-shrink-0">📅</span>
         <span class="flex-1 min-w-0">
@@ -9941,6 +9971,7 @@
       }
       delIds.forEach(id => { delete routeExtras[id]; });
       adClearLocalActivity(delIds.concat(keepIds));
+      await routeActsDeleteForRoutes(delIds.concat(keepIds));
       await adSetRoutesHidden(keep, true);
     }
     async function adDeleteSessions(list) {
@@ -9948,6 +9979,9 @@
       if (!ids.length) return;
       if (currentAuthUser) for (const part of adChunks(ids)) await adDb(supabaseClient.from('sessions').delete().in('id', part));
       else { const set = new Set(ids.map(String)); sessions = sessions.filter(s => !set.has(String(s.id))); saveStorage('boulder_sessions', sessions); }
+      const freed = new Set(ids.map(String));
+      routeActivities.forEach(a => { if (freed.has(a.sessionId)) a.sessionId = null; });
+      routeActsSaveLocal();
       adLocalSessionHidden(ids, false);
     }
     async function adDeleteLogs(list) {
@@ -9983,6 +10017,7 @@
       }
       delIds.forEach(id => { delete routeExtras[id]; });
       adClearLocalActivity(allIds);
+      await routeActsDeleteForRoutes(allIds);
       adLocalSessionHidden(plan.sessions.map(s => s.id), false);
 
       // Startdatum merken: ältere Routen zählen nur noch, wenn sie danach geklettert werden
@@ -16771,8 +16806,6 @@
         chip.classList.toggle('border-slate-700', !el.checked);
         chip.classList.toggle('text-slate-400', !el.checked);
       });
-      const blk = document.getElementById('s-boulder-block');
-      if (blk) blk.classList.toggle('hidden', !b.checked);
     }
     function loadSessionExtras() { try { return JSON.parse(localStorage.getItem(SESSION_DISC_STORE) || '{}') || {}; } catch (e) { return {}; } }
     function saveSessionDisciplineExtra(id, disc) {
@@ -16806,6 +16839,7 @@
     }
 
     function openSessionModal(editId = null) {
+      sessionActCtx = { editId: editId ? String(editId) : null, timer: null };
       document.getElementById('s-from-timer').value = '';   // setzt endActiveSession danach wieder
       document.getElementById('s-timer-discard').classList.add('hidden');
       const gymSelect = document.getElementById('s-gym');
@@ -16841,33 +16875,14 @@
       openModal('session-modal');
     }
 
-    function onSessionGymChange(existingCounts = {}) {
-      const gym = document.getElementById('s-gym').value;
-      const container = document.getElementById('s-boulder-counts-container');
-      const scale = scales[gym];
-
-      if (!scale) return;
-
-      container.innerHTML = Object.keys(scale.mapping || {}).map(lvl => {
-        const val = existingCounts[lvl] || 0;
-        return `
-          <div class="flex items-center justify-between bg-slate-800 p-1.5 rounded border border-slate-700/60 text-xs">
-            <span class="text-slate-300 font-medium">${lvl}</span>
-            <input type="number" min="0" value="${val}" data-level="${lvl}" class="s-boulder-input w-14 bg-slate-900 border border-slate-700 rounded text-center text-slate-100 p-1">
-          </div>
-        `;
-      }).join('');
-    }
+    // Halle gewechselt: Routenliste neu (die Zählung je Grad gibt es seit Phase 4 nicht mehr)
+    function onSessionGymChange() { renderSessionRouteList(true); }
 
     async function saveSession(e) {
       e.preventDefault();
       const editId = document.getElementById('s-edit-id').value;
-      const counts = {};
-      document.querySelectorAll('.s-boulder-input').forEach(inp => {
-        const lvl = inp.getAttribute('data-level');
-        const num = parseInt(inp.value) || 0;
-        if (num > 0) counts[lvl] = num;
-      });
+      // Alte, von Hand gezählte Grade bleiben gespeichert (werden nicht mehr angezeigt); neue Sessions haben keine
+      const counts = (editId && sessions.find(x => String(x.id) === String(editId))?.boulderCounts) || {};
 
       const disciplines = readSessionDisciplines();
       if (!disciplines.length) { alert('Bitte mindestens „Bouldern“ oder „Klettern“ auswählen.'); return; }
@@ -16878,7 +16893,7 @@
         time: document.getElementById('s-time').value,
         duration_minutes: parseInt(document.getElementById('s-duration').value) || 60,
         rating: document.getElementById('s-rating').value,
-        boulder_counts: disciplines.includes('boulder') ? counts : {},
+        boulder_counts: counts,
         comment: document.getElementById('s-comment').value,
         disciplines
       };
@@ -16901,19 +16916,23 @@
           alert("Fehler beim Speichern der Session in Supabase: " + error.message);
           return;
         }
+        await assignSessionActivities(editId || (savedRows && savedRows[0] && savedRows[0].id));
         if (!editId) {
           const where = sessionData.gym ? ` in ${sessionData.gym}` : '';
           await postFeedEvent('session', 'Neue Session', `${getActiveUserName()} hat eine Session${where} angelegt!`, sessionData.date);
         }
         await fetchAllUserDataFromSupabase();
       } else {
+        let localId = editId;
         if (editId) {
           const idx = sessions.findIndex(s => s.id === editId || s.id === Number(editId));
-          if (idx !== -1) sessions[idx] = { id: editId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts };
+          if (idx !== -1) { localId = sessions[idx].id; sessions[idx] = { id: localId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts }; }
         } else {
-          sessions.push({ id: Date.now(), ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts });
+          localId = Date.now();
+          sessions.push({ id: localId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts });
         }
         saveStorage('boulder_sessions', sessions);
+        await assignSessionActivities(localId);
         renderAllViews();
       }
 
@@ -16956,12 +16975,29 @@
         : '<option value="">Keine Halle</option>';
       const preset = [homeGym, getMapGymName()].find(g => g && scales[g]) || gyms[0] || '';
       sel.value = preset;
+      document.getElementById('ss-time').value = fmtClock(Date.now());
       openModal('session-start-modal');
     }
-    function startActiveSession() {
+    // Startzeit „HH:MM“ → Zeitpunkt: heute, liegt sie in der Zukunft, dann gestern. Höchstens 6 Std. zurück.
+    function sessionStartFromClock(hhmm) {
+      const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || '');
+      const now = Date.now();
+      if (!m) return now;
+      const d = new Date(); d.setHours(+m[1], +m[2], 0, 0);
+      let t = d.getTime();
+      if (t > now + 60000) t -= 86400000;
+      return Math.min(t, now);
+    }
+    async function beginActiveSession(gym, hhmm) {
+      const startedAt = sessionStartFromClock(hhmm);
+      if (Date.now() - startedAt >= SESSION_MAX_MS) { alert('Die Startzeit darf höchstens 6 Stunden zurückliegen.'); return false; }
+      saveActiveSession({ uid: currentAuthUser ? currentAuthUser.id : null, gym, startedAt, pausedAt: null, pausedMs: 0 });
+      askSessionNotifications();
+      return true;
+    }
+    async function startActiveSession() {
       const gym = document.getElementById('ss-gym').value || '';
-      closeModal('session-start-modal');
-      saveActiveSession({ uid: currentAuthUser ? currentAuthUser.id : null, gym, startedAt: Date.now(), pausedAt: null, pausedMs: 0 });
+      if (await beginActiveSession(gym, document.getElementById('ss-time').value)) closeModal('session-start-modal');
     }
     function toggleActiveSessionPause() {
       const a = loadActiveSession();
@@ -16973,17 +17009,21 @@
     function endActiveSession() {
       const a = loadActiveSession();
       if (!a) return;
+      closeMapPopovers();
       openSessionModal();
       const d = new Date(a.startedAt);
-      document.getElementById('session-modal-title').innerText = 'Session beenden';
+      document.getElementById('session-modal-title').innerText = a.endedAt ? 'Session nach 6 Std. beendet' : 'Session beenden';
       if (a.gym && scales[a.gym]) { document.getElementById('s-gym').value = a.gym; onSessionGymChange(); }
       document.getElementById('s-date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      // Ende = jetzt; Pausen werden von der Dauer abgezogen
-      const now = Date.now(), active = Math.max(1, Math.round(activeSessionMs(a) / 60000));
+      // Ende = jetzt (bzw. nach 6 Std. automatisch); Pausen werden von der Dauer abgezogen
+      const now = a.endedAt || Date.now(), active = Math.max(1, Math.round(activeSessionMs(a) / 60000));
       const wall = Math.round((now - a.startedAt) / 60000);
       sessionTimesSet(fmtClock(a.startedAt), active, Math.max(0, wall - active));
       document.getElementById('s-from-timer').value = '1';
       document.getElementById('s-timer-discard').classList.remove('hidden');
+      // Routen aus der Zeit der Session sind vorausgewählt (nur gleiche Halle)
+      sessionActCtx.timer = { start: a.startedAt, end: now };
+      renderSessionRouteList(true);
     }
     async function discardActiveSession() {
       if (!await uiConfirm('Laufende Session verwerfen?\n\nDie erfasste Zeit wird nicht gespeichert.')) return;
@@ -17017,6 +17057,9 @@
               <button type="button" onclick="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
             </div>
           </div>`;
+      renderMapSessionBox();
+      const dot = document.getElementById('map-fab-session-dot');
+      if (dot) dot.classList.toggle('hidden', !a);
       clearInterval(activeSessionTick);
       activeSessionTick = null;
       if (a && !paused) activeSessionTick = setInterval(() => {
@@ -17041,35 +17084,421 @@
       } else {
         sessions = sessions.filter(s => s.id !== id);
         saveStorage('boulder_sessions', sessions);
+        routeActivities.forEach(a => { if (a.sessionId === String(id)) a.sessionId = null; });   // Routen wieder frei
+        routeActsSaveLocal();
         renderAllViews();
       }
     }
 
-    // Session-Karte im Logbuch (Liste: renderEntries, gemischt mit den Einträgen)
-    function sessionCardHtml(s) {
-      const countsStr = Object.entries(s.boulderCounts || {})
-        .map(([lvl, cnt]) => `<span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-[11px] text-emerald-400 font-mono">${cnt}x ${lvl}</span>`)
-        .join(' ') || (sessionDisciplines(s).includes('boulder') ? '<span class="text-slate-500 text-xs">Keine Boulder erfasst</span>' : '');
+    // =====================================================================
+    // Routen-Aktivitäten: Sessions ↔ Hallenkarte (Phase 4, konto/supabase_route_activities.sql)
+    // Jede Änderung in der Hallenkarte wird mit Zeitpunkt vermerkt (Versuche, Top, Flash, neues Projekt,
+    // Wiederholung). Eine Session bekommt ihre Routen beim Speichern: frei (noch keiner Session zugeordnet),
+    // gleiche Halle; vom Session-Tag bzw. aus der Zeit einer laufenden Session vorausgewählt. Es wird nie
+    // automatisch der letzten Session zugeordnet. Die Zählung je Grad gibt es nicht mehr.
+    // =====================================================================
+    const actFromRow = a => ({ id: String(a.id), routeId: String(a.route_id), kind: a.kind, attempts: +a.attempts || 0,
+      total: a.total_attempts ?? null, at: a.happened_at, sessionId: a.session_id != null ? String(a.session_id) : null, origin: a.origin || 'app' });
+    function routeActsTableMissing(err) { return /route_activities|relation|schema cache|does not exist/i.test(err?.message || ''); }
+    const routeActsUseDb = () => !!currentAuthUser && !routeActsDbMissing;
+    const routeActsSaveLocal = () => { if (!currentAuthUser) saveStorage('boulder_route_activities', routeActivities); };
+    const actIsTop = st => st === 'topped' || st === 'flashed';
+    const actDay = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? isoLocalDate(new Date(t).toISOString()) : ''; };
+    function routeByIdAny(id) {
+      const k = String(id);
+      return mapRoutes.find(r => String(r.id) === k) || archivedRoutes.find(r => String(r.id) === k) || null;
+    }
 
+    // Unterschied vorher → nachher: neue Einträge, wegfallende Arten, weniger Versuche
+    function routeActivityDiff(before, after) {
+      const b = before || {}, a = after || {};
+      const a0 = parseInt(b.attempts, 10) || 0, a1 = parseInt(a.attempts, 10) || 0;
+      const add = [], remove = new Set();
+      let reduce = 0;
+      const nowIso = new Date().toISOString();
+      const topNow = actIsTop(a.status), topBefore = actIsTop(b.status);
+      if (topNow && (!topBefore || a.status !== b.status)) {
+        if (topBefore) { remove.add('top'); remove.add('flash'); }
+        const flash = a.status === 'flashed';
+        const total = flash ? 1 : Math.max(1, a1 || 1);
+        add.push({ kind: flash ? 'flash' : 'top', attempts: flash ? 1 : Math.max(1, total - (topBefore ? total : a0)), total, at: a.toppedAt || nowIso });
+      } else if (!topNow && topBefore) { remove.add('top'); remove.add('flash'); }
+      if (!b.projectAt && a.projectAt) add.push({ kind: 'project', attempts: 0, total: null, at: a.projectAt });
+      else if (b.projectAt && !a.projectAt) remove.add('project');
+      if (!b.repeatedAt && a.repeatedAt) add.push({ kind: 'repeat', attempts: 0, total: null, at: nowIso });
+      else if (b.repeatedAt && !a.repeatedAt) remove.add('repeat');
+      if (!topNow && !topBefore) {
+        if (a1 > a0) add.push({ kind: 'attempt', attempts: a1 - a0, total: a1, at: nowIso });
+        else if (a1 < a0) reduce = a0 - a1;
+      }
+      return { add, remove, reduce };
+    }
+
+    async function logRouteActivity(route, before, after) {
+      if (!route) return;
+      const d = routeActivityDiff(before, after);
+      if (!d.add.length && !d.remove.size && !d.reduce) return;
+      const rid = String(route.id);
+      const mine = routeActivities.filter(a => a.routeId === rid);
+      const gone = mine.filter(a => d.remove.has(a.kind));
+      const changed = [];
+      if (d.reduce) {   // weniger Versuche: zuerst bei den jüngsten Versuchs-Einträgen abziehen
+        let left = d.reduce;
+        for (const a of mine.filter(x => x.kind === 'attempt').sort((x, y) => Date.parse(y.at) - Date.parse(x.at))) {
+          if (left <= 0) break;
+          const take = Math.min(left, a.attempts);
+          a.attempts -= take; left -= take;
+          if (a.total != null) a.total = Math.max(a.attempts, a.total - take);
+          (a.attempts <= 0 ? gone : changed).push(a);
+        }
+      }
+      const goneIds = new Set(gone.map(a => a.id));
+      const fresh = d.add.map(e => ({ id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), routeId: rid,
+        kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null, origin: 'app' }));
+      routeActivities = routeActivities.filter(a => !goneIds.has(a.id)).concat(fresh);
+      if (routeActsUseDb()) {
+        try {
+          const dbIds = [...goneIds].filter(id => !id.startsWith('loc-'));
+          if (dbIds.length) await supabaseClient.from('route_activities').delete().in('id', dbIds);
+          for (const a of changed) if (!a.id.startsWith('loc-')) await supabaseClient.from('route_activities').update({ attempts: a.attempts, total_attempts: a.total }).eq('id', a.id);
+          if (fresh.length) {
+            const { data, error } = await supabaseClient.from('route_activities')
+              .insert(fresh.map(a => ({ user_id: currentAuthUser.id, route_id: route.id, kind: a.kind, attempts: a.attempts, total_attempts: a.total, happened_at: a.at })))
+              .select();
+            if (error) { if (routeActsTableMissing(error)) routeActsDbMissing = true; else console.warn('route_activities:', error.message); }
+            else (data || []).forEach((row, i) => { if (fresh[i]) Object.assign(fresh[i], actFromRow(row)); });
+          }
+        } catch (err) { console.warn('route_activities:', err?.message || err); }
+      }
+      routeActsSaveLocal();
+      if (fresh.length && activeSessionCovers(route)) showAppToast('✓ Gespeichert · zur laufenden Session');
+    }
+
+    // Routen weg (Aktivitätsdaten löschen / zurücksetzen): zugehörige Einträge ebenfalls löschen
+    async function routeActsDeleteForRoutes(ids) {
+      const set = new Set((ids || []).map(String));
+      if (!set.size) return;
+      const gone = routeActivities.filter(a => set.has(a.routeId));
+      routeActivities = routeActivities.filter(a => !set.has(a.routeId));
+      if (routeActsUseDb()) {
+        const dbIds = gone.map(a => a.id).filter(id => !id.startsWith('loc-'));
+        for (let i = 0; i < dbIds.length; i += 200) {
+          try { await supabaseClient.from('route_activities').delete().in('id', dbIds.slice(i, i + 200)); } catch (e) { /* nicht kritisch */ }
+        }
+      }
+      routeActsSaveLocal();
+    }
+
+    // Einmaliger Abgleich der aus dem bisherigen Stand übernommenen Einträge (origin 'import'): sie gehören zur
+    // Session vom selben Tag in derselben Halle (wie die Statistik bisher zuordnete), sonst bleiben sie frei.
+    // Danach 'import_done' – so läuft der Abgleich auf jedem Gerät nur einmal und überschreibt nichts.
+    async function routeActsLinkImported() {
+      const pending = routeActivities.filter(a => a.origin === 'import');
+      if (!pending.length || !routeActsUseDb()) return;
+      const byKey = new Map();
+      sessions.slice().sort((x, y) => String(x.time || '').localeCompare(String(y.time || ''))).forEach(s => {
+        const k = `${String(s.date).slice(0, 10)}|${s.gym || ''}`;
+        if (!byKey.has(k)) byKey.set(k, String(s.id));
+      });
+      const groups = new Map();   // sessionId → ids
+      pending.forEach(a => {
+        const r = routeByIdAny(a.routeId);
+        const sid = !a.sessionId && r ? byKey.get(`${actDay(a.at)}|${r.gymName || ''}`) : null;
+        if (sid) a.sessionId = sid;
+        const k = a.sessionId || '';
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(a.id);
+        a.origin = 'import_done';
+      });
+      try {
+        for (const [sid, ids] of groups) {
+          for (let i = 0; i < ids.length; i += 200) {
+            const patch = sid ? { origin: 'import_done', session_id: sid } : { origin: 'import_done' };
+            await supabaseClient.from('route_activities').update(patch).in('id', ids.slice(i, i + 200)).eq('origin', 'import');
+          }
+        }
+      } catch (e) { /* beim nächsten Laden erneut */ }
+    }
+    // Gastmodus: einmal aus dem bisherigen Stand der eigenen Routen übernehmen
+    function routeActsImportGuest() {
+      if (currentAuthUser || document.body.classList.contains('auth-pending') || loadStorage('boulder_route_activities_imported', false)) return;
+      const list = [];
+      const mk = (r, kind, at, attempts = 0, total = null) => list.push({ id: 'loc-' + kind + '-' + r.id, routeId: String(r.id), kind, attempts, total, at, sessionId: null, origin: 'app' });
+      mapRoutes.concat(archivedRoutes).forEach(r => {
+        const i = r.interaction || {};
+        if (actIsTop(i.status) && i.toppedAt) { const n = Math.max(1, parseInt(i.attempts, 10) || 1); mk(r, i.status === 'flashed' ? 'flash' : 'top', i.toppedAt, n, n); }
+        if (i.projectAt) mk(r, 'project', i.projectAt);
+        if (i.repeatedAt) mk(r, 'repeat', i.repeatedAt);
+      });
+      const byKey = new Map();
+      sessions.forEach(s => { const k = `${String(s.date).slice(0, 10)}|${s.gym || ''}`; if (!byKey.has(k)) byKey.set(k, String(s.id)); });
+      list.forEach(a => { const r = routeByIdAny(a.routeId); a.sessionId = (r && byKey.get(`${actDay(a.at)}|${r.gymName || ''}`)) || null; });
+      routeActivities = list.concat(routeActivities);
+      saveStorage('boulder_route_activities', routeActivities);
+      saveStorage('boulder_route_activities_imported', true);
+    }
+
+    // Ergebnis einer Route aus ihren Einträgen (Session-Karte und Zuordnungsliste)
+    function routeActResultHtml(list) {
+      const has = k => list.find(a => a.kind === k);
+      const tries = list.reduce((sum, a) => sum + (a.attempts || 0), 0);
+      const nV = n => `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
+      const f = has('flash'), t = has('top');
+      if (f) return '<span class="text-amber-300">⚡ Flash</span>';
+      if (t) { const n = t.total || tries; return `<span class="text-emerald-400">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
+      if (has('project')) return `<span class="text-sky-400">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
+      if (has('repeat')) return '<span class="text-emerald-400">🔁 Wiederholt</span>';
+      return `<span class="text-slate-300">${nV(tries)}</span>`;
+    }
+    // Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
+    function sessionRouteRowHtml(r, resultHtml, clickable) {
+      const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
+      const grade = routeIsClimb(r) ? climbGradeShort(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+      const own = ownProjectName(r);
+      const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
+      const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
+      const tag = canOpen ? 'button' : 'div';
+      return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal('${escapeHtmlText(String(r.id))}')"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+          <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
+            ${where ? `<span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>` : ''}
+          </span>
+          <span class="flex-shrink-0 text-[11px] font-semibold text-right leading-tight">${resultHtml}</span>
+        </${tag}>`;
+    }
+    // Einträge einer Liste je Route bündeln (Reihenfolge: erste Aktivität zuerst)
+    function routeActGroups(list) {
+      const m = new Map();
+      list.slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).forEach(a => {
+        if (!m.has(a.routeId)) m.set(a.routeId, []);
+        m.get(a.routeId).push(a);
+      });
+      return [...m.entries()].map(([routeId, acts]) => ({ route: routeByIdAny(routeId), acts })).filter(g => g.route);
+    }
+
+    // Statistik je Session: Tops (Top/Flash) und Fehlversuche aus den zugeordneten Routen; null = keine Zuordnung
+    function sessionActStats(s, routeOk) {
+      const acts = routeActivities.filter(a => a.sessionId === String(s.id));
+      if (!acts.length) return null;
+      let tops = 0, attempts = 0;
+      routeActGroups(acts).forEach(g => {
+        if (!routeCountsInStats(g.route) || (routeOk && !routeOk(g.route))) return;
+        g.acts.forEach(a => { attempts += a.attempts || 0; if (a.kind === 'top' || a.kind === 'flash') tops++; });
+      });
+      return { tops, attempts, fails: Math.max(0, attempts - tops) };
+    }
+
+    // ---- Session-Dialog: Routen zuordnen ----
+    let sessionActCtx = { editId: null, timer: null };
+    let sessionActSel = new Set();
+    // Frei oder schon dieser Session zugeordnet, gleiche Halle, 7 Tage vor bis 1 Tag nach dem Session-Tag
+    function sessionActCandidates(gym, dateIso, editId) {
+      const t = Date.parse(`${dateIso}T12:00:00`);
+      if (!gym || !Number.isFinite(t)) return [];
+      const from = t - 8 * 86400000, to = t + 1.5 * 86400000;
+      return routeActivities.filter(a => {
+        if (a.sessionId && a.sessionId !== editId) return false;
+        const at = Date.parse(a.at);
+        if (!Number.isFinite(at) || at < from || at > to) return false;
+        return routeByIdAny(a.routeId)?.gymName === gym;
+      });
+    }
+    function renderSessionRouteList(resetSelection = false) {
+      const box = document.getElementById('s-route-list');
+      if (!box) return;
+      const gym = document.getElementById('s-gym').value, dateIso = document.getElementById('s-date').value;
+      const editId = sessionActCtx.editId;
+      const cands = sessionActCandidates(gym, dateIso, editId);
+      if (resetSelection) {
+        const tm = sessionActCtx.timer;
+        sessionActSel = new Set(cands.filter(a => editId ? a.sessionId === editId
+          : (actDay(a.at) === dateIso || (tm && Date.parse(a.at) >= tm.start && Date.parse(a.at) <= tm.end))).map(a => a.id));
+      }
+      // je Route und Tag eine Zeile; das Häkchen gilt für alle Einträge der Zeile
+      const days = new Map();
+      cands.forEach(a => { const d = actDay(a.at); if (!days.has(d)) days.set(d, []); days.get(d).push(a); });
+      const dayKeys = [...days.keys()].sort((a, b) => (a === dateIso ? -1 : b === dateIso ? 1 : b.localeCompare(a)));
+      let total = 0, picked = 0;
+      const html = dayKeys.map(d => {
+        const groups = routeActGroups(days.get(d));
+        if (!groups.length) return '';
+        const label = new Date(`${d}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
+        return `<p class="text-[10px] uppercase tracking-wide text-slate-500 pt-1">${d === todayLocalIso() ? 'Heute · ' : ''}${escapeHtmlText(label)}</p>` + groups.map(g => {
+          const ids = g.acts.map(a => a.id), on = ids.every(id => sessionActSel.has(id));
+          total++; if (on) picked++;
+          return `<label class="flex items-center gap-2.5 cursor-pointer ${on ? '' : 'opacity-60'}">
+              <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
+              <span class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</span>
+            </label>`;
+        }).join('');
+      }).join('');
+      box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine freien Routen aus der Hallenkarte für diese Halle in den Tagen um die Session. Was du während einer laufenden Session in der Hallenkarte einträgst, erscheint hier.' : 'Wähle zuerst eine Halle.'}</p>`;
+      if (html) box.insertAdjacentHTML('beforeend', '<p class="text-[10px] text-slate-500 leading-snug pt-1">Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.</p>');
+      const cnt = document.getElementById('s-route-count');
+      if (cnt) cnt.textContent = total ? `${picked} von ${total}` : '';
+    }
+    function toggleSessionActs(idList, on) {
+      String(idList).split(',').forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
+      renderSessionRouteList(false);
+    }
+    // Nach dem Speichern: Auswahl übernehmen (neu zugeordnet bzw. bei Bearbeitung abgewählte wieder frei)
+    async function assignSessionActivities(sessionId) {
+      if (sessionId == null) return;
+      const sid = String(sessionId);
+      const toSet = routeActivities.filter(a => sessionActSel.has(a.id) && a.sessionId !== sid);
+      const toClear = routeActivities.filter(a => a.sessionId === sid && !sessionActSel.has(a.id));
+      toSet.forEach(a => { a.sessionId = sid; });
+      toClear.forEach(a => { a.sessionId = null; });
+      if (routeActsUseDb()) {
+        const db = list => list.map(a => a.id).filter(id => !id.startsWith('loc-'));
+        try {
+          const setIds = db(toSet), clearIds = db(toClear);
+          for (let i = 0; i < setIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: sessionId }).in('id', setIds.slice(i, i + 200));
+          for (let i = 0; i < clearIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: null }).in('id', clearIds.slice(i, i + 200));
+        } catch (err) { console.warn('route_activities:', err?.message || err); }
+      }
+      routeActsSaveLocal();
+    }
+
+    // Session-Karte im Logbuch (Liste: renderEntries, gemischt mit den Einträgen):
+    // schlicht – Datum, Halle, Dauer und die bearbeiteten Routen mit Ergebnis
+    const sessionCardOpen = new Set();
+    const SESSION_CARD_ROUTES = 5;
+    function sessionCardHtml(s) {
+      const id = escapeHtmlText(String(s.id));
+      const groups = routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id)));
+      const open = sessionCardOpen.has(String(s.id));
+      const shown = open || groups.length <= SESSION_CARD_ROUTES + 1 ? groups : groups.slice(0, SESSION_CARD_ROUTES);
+      const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      const dateTxt = Number.isFinite(d.getTime())
+        ? d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', ...(sameYear ? {} : { year: 'numeric' }) }) : (s.date || '');
+      const climb = sessionDisciplines(s).includes('climb');
+      const dur = parseInt(s.durationMinutes, 10) || 0;
+      const meta = [dur ? fmtSessionDur(dur) : '', groups.length ? `${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
       return `
-        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col justify-between space-y-3">
-          <div class="flex justify-between items-start">
-            <div>
-              <span class="text-xs text-slate-400 block">${s.date}${s.gym ? ' • ' + s.gym : ''}${s.time ? ' · ' + s.time + ' Uhr' : ''}</span>
-              <h4 class="font-bold text-slate-100 text-base">Session · ${s.durationMinutes} Min</h4>
-              <span class="flex flex-wrap gap-1 mt-1">${sessionDiscBadgesHtml(s)}</span>
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-xs text-slate-400 block">${escapeHtmlText(dateTxt)}${s.time ? ` · ${escapeHtmlText(String(s.time).slice(0, 5))} Uhr` : ''}</span>
+              <h4 class="font-bold text-slate-100 text-base truncate">${escapeHtmlText(s.gym || 'Session')}</h4>
+              <span class="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">${meta ? `⏱ ${escapeHtmlText(meta)}` : ''}${climb ? ' <span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>' : ''}</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-shrink-0">
               ${gravityBadgeHtml(s.rating)}
-              <button onclick="openSessionModal('${s.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
-              <button onclick="deleteSession('${s.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑️</button>
+              <button onclick="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
+              <button onclick="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5 items-center pt-1">${countsStr}</div>
-          ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${s.comment}"</p>` : ''}
+          ${groups.length ? `<div class="space-y-1.5">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
+            ${groups.length > shown.length ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
+              : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
+          </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
+          ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
         </div>
       `;
     }
+    function toggleSessionCardRoutes(id) {
+      const k = String(id);
+      if (sessionCardOpen.has(k)) sessionCardOpen.delete(k); else sessionCardOpen.add(k);
+      renderEntries();
+    }
+
+    // ---- Session in der Hallenkarte (im Popover des Timer-Knopfs) ----
+    // Die laufende Zeit steht nur im geöffneten Popover – auf der Karte selbst zeigt ein Punkt am Knopf die Session an.
+    function activeSessionCovers(route) {
+      const a = loadActiveSession();
+      return !!(a && !a.endedAt && a.gym && route && route.gymName === a.gym);
+    }
+    function renderMapSessionBox() {
+      const box = document.getElementById('map-session-box');
+      if (!box) return;
+      const a = loadActiveSession();
+      const btn = 'flex-1 font-semibold px-3 py-2 rounded-lg text-xs transition';
+      if (!a) {
+        const gym = getMapGymName();
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[10px] text-slate-400 uppercase font-semibold">Session starten</label>
+            <span class="text-[10px] text-slate-500 truncate">${escapeHtmlText(gym || '')}</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <button type="button" onclick="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
+        return;
+      }
+      const paused = !!a.pausedAt;
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-[10px] text-slate-400 uppercase font-semibold">${a.endedAt ? 'Session beendet' : paused ? 'Session pausiert' : 'Session läuft'}</label>
+          <span class="text-[10px] text-slate-500 truncate">${escapeHtmlText(a.gym || '')} · seit ${fmtClock(a.startedAt)} Uhr</span>
+        </div>
+        <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
+        ${a.endedAt ? '<p class="text-[10px] text-slate-500 leading-snug">Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.</p>' : ''}
+        <div class="flex gap-2">
+          ${a.endedAt ? '' : `<button type="button" onclick="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
+          <button type="button" onclick="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
+        </div>`;
+    }
+    async function startMapSession() {
+      const gym = getMapGymName();
+      if (!gym) return;
+      await beginActiveSession(gym, document.getElementById('map-session-time')?.value);
+    }
+
+    // ---- Lange Sessions: nach 3 Std. nachfragen, dann alle 2 Std.; nach 6 Std. endet die Session immer ----
+    // Im Browser gibt es keine zuverlässigen Erinnerungen bei geschlossener App: Die Rückfrage kommt, sobald die App
+    // offen ist; mit erlaubten Benachrichtigungen zusätzlich als Systemmeldung, solange die App im Hintergrund läuft.
+    const SESSION_ASK_FIRST_MS = 3 * 3600000, SESSION_ASK_EVERY_MS = 2 * 3600000, SESSION_MAX_MS = 6 * 3600000;
+    let sessionWatchBusy = false;
+    function askSessionNotifications() {
+      try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) { /* nicht unterstützt */ }
+    }
+    function notifySession(title, body) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        title = window.t ? window.t(title) : title; body = window.t ? window.t(body) : body;
+        const o = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'boulderlytics-session' };
+        if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+        else new Notification(title, o);
+      } catch (e) { /* nicht kritisch */ }
+    }
+    async function sessionWatchdog() {
+      const a = loadActiveSession();
+      if (!a || a.endedAt || sessionWatchBusy) return;
+      const now = Date.now(), wall = now - a.startedAt;
+      if (wall >= SESSION_MAX_MS) {
+        const end = a.startedAt + SESSION_MAX_MS;
+        if (!a.pausedAt || a.pausedAt > end) a.pausedAt = end;
+        a.endedAt = end;
+        saveActiveSession(a);
+        notifySession('Session beendet', 'Deine Session lief 6 Stunden und wurde beendet. Öffne die App, um sie zu speichern.');
+        if (document.visibilityState === 'visible') endActiveSession();
+        return;
+      }
+      const due = a.nextAskAt || (a.startedAt + SESSION_ASK_FIRST_MS);
+      if (now < due) return;
+      const hours = Math.floor(wall / 3600000);
+      if (document.visibilityState !== 'visible') {
+        if (a.notifiedFor !== due) { a.notifiedFor = due; saveActiveSession(a); notifySession('Läuft deine Session noch?', `Sie läuft seit ${hours} Stunden. Tippe hier, um sie weiterlaufen zu lassen oder zu beenden.`); }
+        return;
+      }
+      sessionWatchBusy = true;
+      try {
+        const keep = await uiConfirm(`Läuft deine Session noch?\n\nSie läuft seit ${hours} Stunden${a.gym ? ` (${a.gym})` : ''}. Nach 6 Stunden endet sie automatisch.`,
+          { ok: 'Weiterlaufen lassen', cancel: 'Beenden', sticky: true });
+        const cur = loadActiveSession();
+        if (!cur || cur.startedAt !== a.startedAt || cur.endedAt) return;
+        if (keep) { cur.nextAskAt = due + SESSION_ASK_EVERY_MS; saveActiveSession(cur); }
+        else endActiveSession();
+      } finally { sessionWatchBusy = false; }
+    }
+    setInterval(sessionWatchdog, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessionWatchdog(); });
+    setTimeout(() => { routeActsImportGuest(); sessionWatchdog(); }, 4000);
 
     // --- LOGBUCH ---
     function setEntryFilter(filter) {
@@ -19545,11 +19974,12 @@
         .filter(x => Number.isFinite(x.ts) && tsInRange(Date.parse(`${x.s.date}T12:00:00`), range))
         .sort((a, b) => a.ts - b.ts)
         .map(({ s, ts }) => {
-          const counts = gStats.disc === 'climb' ? [] : Object.entries(s.boulderCounts || {}).filter(([k]) => gsLevelInWindow(k, sc));   // Klettern: Tops kommen aus den Routen
-          let tops = counts.reduce((sum, [, v]) => sum + (parseInt(v, 10) || 0), 0);
+          // Phase 4: zugeordnete Routen der Session; ohne Zuordnung wie bisher Tops vom selben Tag in derselben Halle
+          let tops = 0, extra = 0;
           const key = `${s.date}|${s.gym || ''}`;
-          let extra = 0;
-          if (topMap.has(key) && !used.has(key)) {
+          const own = sessionActStats(s, r => { const n = gsNum(r); return n > 0 && n >= sc.window.lo && n <= sc.window.hi && (gStats.disc === 'climb') === routeIsClimb(r); });
+          if (own) { tops = own.tops; extra = own.fails; used.add(key); }
+          else if (topMap.has(key) && !used.has(key)) {
             used.add(key);
             const m = topMap.get(key);
             tops = Math.max(tops, m.tops);
@@ -20758,7 +21188,9 @@
       if (local && status !== 'open') endGymPauseOnActivity(local.gymName);
       if (local) {   // eigene Hallenkarte synchron halten
         const x = recordRouteProgress(rid, prev, status, status === 'flashed' ? 1 : null);
+        const before = { ...(local.interaction || {}) };
         local.interaction = { ...(local.interaction || {}), status, toppedAt: x.toppedAt, attempts: x.attempts ?? null };
+        await logRouteActivity(local, before, { ...local.interaction, projectAt: x.projectAt ?? before.projectAt });
         try { renderMapView(); renderHome(); } catch (e) { /* nicht kritisch */ }
       }
       const wasDone = !!CH.lbRows.find(r => r.user_id === me)?.completed_at;
@@ -22760,11 +23192,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
       input.value = kind === 'prompt' ? (opts.value == null ? '' : String(opts.value)) : '';
       var danger = kind === 'confirm' && /löschen|auflösen/i.test(raw.split(/\n\s*\n/)[0]);
       var ok = $('app-dialog-ok'), cancel = $('app-dialog-cancel');
-      ok.textContent = tx(kind === 'confirm' ? okLabel(raw) : 'OK');
+      ok.textContent = tx(opts.ok || (kind === 'confirm' ? okLabel(raw) : 'OK'));
       ok.className = OK_BASE + (danger ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500');
-      cancel.textContent = tx('Abbrechen');
+      cancel.textContent = tx(opts.cancel || 'Abbrechen');
       cancel.classList.toggle('hidden', kind === 'alert');
-      current = { kind: kind, resolve: resolve, focus: document.activeElement };
+      current = { kind: kind, resolve: resolve, focus: document.activeElement, sticky: !!opts.sticky };
       root.classList.remove('hidden'); root.classList.add('flex');
       setTimeout(function(){ if (kind === 'prompt') { input.focus(); input.select(); } else ok.focus(); }, 0);
     });
@@ -22780,18 +23212,18 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
     return p;
   }
   window.uiAlert = function(message){ return enqueue('alert', message); };
-  window.uiConfirm = function(message){ return enqueue('confirm', message); };
+  window.uiConfirm = function(message, o){ return enqueue('confirm', message, o); };   // o: { ok, cancel, sticky }
   window.uiPrompt = function(message, value){ return enqueue('prompt', message, { value: value }); };
   window.alert = function(message){ return enqueue('alert', message, { translated: true }); };
   document.addEventListener('click', function(e){
     if (!current) return;
     if (e.target && e.target.id === 'app-dialog-ok') result(true);
-    else if (e.target && (e.target.id === 'app-dialog-cancel' || e.target.id === 'app-dialog')) result(false);
+    else if (e.target && (e.target.id === 'app-dialog-cancel' || (e.target.id === 'app-dialog' && !current.sticky))) result(false);
   });
   // Erfasst Tasten vor allen anderen Kürzeln der App (z. B. Esc im Baumodus), solange ein Dialog offen ist
   document.addEventListener('keydown', function(e){
     if (!current) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); result(false); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!current.sticky) result(false); }
     else if (e.key === 'Enter' && document.activeElement !== $('app-dialog-cancel')) { e.preventDefault(); e.stopImmediatePropagation(); result(true); }
     else if (e.key === 'Tab') {   // Fokus im Dialog halten
       var items = [$('app-dialog-input'), $('app-dialog-cancel'), $('app-dialog-ok')].filter(function(x){ return !x.classList.contains('hidden'); });
@@ -23009,6 +23441,28 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   Object.assign(I18N_EN, {"Aus der Community entfernen": "Remove from the community", "Einladung zurückziehen": "Withdraw invitation"});
   Object.assign(I18N_EN, {"Zuständigkeiten": "Responsibilities", "– Routen setzen und ändern, Umbau-Status pflegen": "– set and edit routes, keep the reset status up to date", "– zusätzlich Hallenprofil und Baumodus": "– also gym profile and build mode", "Ohne Häkchen nutzt man die Halle wie gewohnt: abhaken, bewerten, Statistik.": "Without a tick you use the gym as usual: log, rate, stats.", "⇄ überträgt die Gründung an diese Person.": "⇄ transfers the founder role to that person.", "Einladen dürfen alle Mitglieder.": "All members may invite.", "Einladen dürfen nur Personen mit Hallenrecht.": "Only people with the gym right may invite.", "· gegründet": "· founder"});
   Object.assign(I18N_EN, {"gegründet von dir":"founded by you","gegründet von":"founded by","deine Rechte: Halle & Routen":"your rights: gym & routes","deine Rechte: Routen":"your rights: routes","deine Rechte:":"your rights:","Halle & Routen":"gym & routes","– mit den Rechten":"– with the rights","✏️ Routen: Routen setzen und ändern, Umbau-Status pflegen · ⚙️ Halle: zusätzlich Hallenprofil und Baumodus. Ohne Häkchen: abhaken, bewerten, Statistik.":"✏️ Routes: set and edit routes, keep the reset status up to date · ⚙️ Gym: also gym profile and build mode. Without a tick: log, rate, stats.","Routen: Routen setzen und ändern, Umbau-Status pflegen · Halle: zusätzlich Hallenprofil und Baumodus. Ohne Häkchen: abhaken, bewerten, Statistik.":"Routes: set and edit routes, keep the reset status up to date · Gym: also gym profile and build mode. Without a tick: log, rate, stats.","Alle Mitglieder dürfen einladen":"All members may invite","Freund*innen und per Link – neue Leute kommen immer ohne Zusatzrechte dazu.":"Friends and via link – new people always join without extra rights.","Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit ✏️ Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit ⚙️ Halle auch Hallenprofil und Baumodus ändern.":"Everyone uses the gym as usual (log routes, rate, stats). With ✏️ Routes someone may also set routes and keep the reset status up to date, with ⚙️ Gym also change the gym profile and build mode.","Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit Halle auch Hallenprofil und Baumodus ändern.":"Everyone uses the gym as usual (log routes, rate, stats). With Routes someone may also set routes and keep the reset status up to date, with Gym also change the gym profile and build mode.","Neue Mitglieder kommen ohne Zusatzrechte dazu und nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik).":"New members join without extra rights and use the gym as usual (log routes, rate, stats).","Routen: Routen setzen und ändern, Umbau-Status pflegen":"Routes: set and edit routes, keep the reset status up to date","Halle: zusätzlich Hallenprofil und Baumodus":"Gym: also gym profile and build mode","Mit dem Hallenrecht immer dabei":"Always included with the gym right","Gründung an diese Person übertragen":"Transfer the founder role to this person","Dein Hallenrecht abgeben? Danach kannst du Hallenprofil und Baumodus nicht mehr ändern, Routen weiterhin.":"Give up your gym right? You won't be able to change the gym profile or build mode any more, but you can still edit routes.","Nur noch Personen mit Hallenrecht dürfen einladen? Links, die andere Mitglieder geteilt haben, gelten dann nicht mehr.":"Only people with the gym right may invite from now on? Links that other members have shared will stop working.","Alle Mitglieder dürfen jetzt einladen.":"All members may invite now.","Nur noch Personen mit Hallenrecht laden ein.":"Only people with the gym right invite now.","Gründung übertragen.":"Founder role transferred.","Bitte gib zuerst einer anderen Person das Hallenrecht":"Please give the gym right to someone else first","Wer die Community gegründet hat, behält das Hallenrecht – übertrage die Gründung zuerst an eine andere Person":"Whoever founded the community keeps the gym right – transfer the founder role to someone else first","Mindestens eine Person muss das Hallenrecht behalten":"At least one person must keep the gym right","In dieser Community laden nur Personen mit Hallenrecht ein":"In this community only people with the gym right can invite","Dafür brauchst du das Hallenrecht":"You need the gym right for this","Das ändern nur Personen mit Hallenrecht":"Only people with the gym right can change this","Personen mit Hallenrecht kann nur entfernen, wer die Community gegründet hat":"Only the founder can remove people with the gym right","Das Hallenrecht anderer kann nur die Person entziehen, die die Community gegründet hat":"Only the founder can take the gym right away from others","Rechte vergeben können nur Personen mit Hallenrecht":"Only people with the gym right can grant rights","Nur mit Hallenrecht":"Only with the gym right","Nur mit Routenrecht":"Only with the routes right","Unbekanntes Recht":"Unknown right","Den Sektorstatus ändern nur Mitglieder mit Routenrecht.":"Only members with the routes right can change the sector status.","Community-Hallen kann nur die Person löschen, die sie angelegt hat – und nur mit Hallenrecht.":"Community gyms can only be deleted by the person who created them – and only with the gym right.","Noch keine Aktivität in deinen Communities – sobald jemand Routen setzt oder umbaut, siehst du es hier. 🌱":"No activity in your communities yet – as soon as someone sets routes or resets walls, you'll see it here. 🌱","Lade deine Freund*innen direkt in die Halle ein – wer mag, bekommt Rechte zum Mitbauen und Routensetzen, alle haken ab. Weitere Leute kommen später auch per Link dazu.":"Invite your friends straight into the gym – whoever wants to gets rights to help build and set routes, everyone logs. More people can join via link later.","Hallen, die du in eine Community eingebracht hast, gehen an die Community über (an die Person, die sie gegründet hat, bzw. eine Person mit Hallenrecht).":"Gyms you added to a community are handed over to the community (to the person who founded it, or someone with the gym right)."});
+  /* Phase 4: Sessions ↔ Hallenkarte */
+  Object.assign(I18N_EN, {"Routen aus der Hallenkarte": "Routes from the gym map",
+    "Routen, die du währenddessen in der Hallenkarte einträgst, gehören automatisch zur Session.": "Routes you log on the gym map during the session are added to it automatically.",
+    "Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.": "Default is now. Started earlier? Just adjust the time.",
+    "Keine freien Routen aus der Hallenkarte für diese Halle in den Tagen um die Session. Was du während einer laufenden Session in der Hallenkarte einträgst, erscheint hier.": "No unassigned routes from the gym map for this gym in the days around the session. Whatever you log on the gym map during a running session shows up here.",
+    "Wähle zuerst eine Halle.": "Choose a gym first.",
+    "Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.": "Anything you don't assign stays unassigned and shows up again for your next session.",
+    "Keine Routen aus der Hallenkarte zugeordnet.": "No routes from the gym map assigned.",
+    "Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.": "A session ends automatically after 6 hours. Save it now.",
+    "Session starten": "Start session", "Session läuft": "Session running", "Session pausiert": "Session paused", "Session beendet": "Session ended",
+    "Session nach 6 Std. beendet": "Session ended after 6 hrs", "Startzeit": "Start time",
+    "Neues Projekt": "New project", "Heute": "Today", "Weiterlaufen lassen": "Keep running",
+    "✓ Gespeichert · zur laufenden Session": "✓ Saved · added to the running session",
+    "Läuft deine Session noch?": "Is your session still running?",
+    "Die Startzeit darf höchstens 6 Stunden zurückliegen.": "The start time can be at most 6 hours ago.",
+    "Deine Session lief 6 Stunden und wurde beendet. Öffne die App, um sie zu speichern.": "Your session ran for 6 hours and was ended. Open the app to save it."});
+  I18N_PAT.unshift(["^1 Versuch$", "1 attempt", false], ["^(\\d+) Versuche$", "$1 attempts", false],
+    ["^\\+ (\\d+) weitere Routen$", "+ $1 more routes", false],
+    ["^(\\d+) von (\\d+)$", "$1 of $2", false],
+    ["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false],
+    ["^Sie läuft seit (\\d+) Stunden\\. Tippe hier, um sie weiterlaufen zu lassen oder zu beenden\\.$", "It has been running for $1 hours. Tap here to keep it running or end it.", false],
+    ["^Sie läuft seit (\\d+) Stunden(?: \\((.+)\\))?\\. Nach 6 Stunden endet sie automatisch\\.$", "It has been running for $1 hours. It ends automatically after 6 hours.", false]);
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};

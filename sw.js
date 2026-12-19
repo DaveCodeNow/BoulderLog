@@ -32,3 +32,14 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request).catch(() => caches.match(OFFLINE_URL))
   );
 });
+
+// Benachrichtigung einer laufenden Session (nach 3 / 5 Std.): Antippen öffnet bzw. holt die App nach vorn
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => 'focus' in c);
+      return open ? open.focus() : self.clients.openWindow('./');
+    })
+  );
+});
