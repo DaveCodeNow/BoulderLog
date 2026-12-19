@@ -108,7 +108,7 @@ function homeRouteChip(r, ts) {
   const sector = r.sectorName ? String(r.sectorName) : '';   // Wandbereich: unterscheidet gleich benannte Routen („Level 7 Weiß“)
   // Bei wenig Platz wird zuerst der Wandbereich gekürzt (flex-shrink 100), der Routenname bleibt möglichst ganz
   const tip = [label, ownProjectName(r) ? routeDisplayName(r) : '', sector].filter(Boolean).join(' · ');
-  return `<button onclick="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(tip)}">
+  return `<button data-on-click="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(tip)}">
         <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
         <span class="min-w-0 flex items-baseline gap-1">
           <span class="text-slate-200 truncate min-w-0" style="flex: 0 1 auto">${escapeHtmlText(label)}</span>
@@ -172,7 +172,7 @@ function renderHomeActiveProjects() {
   if (active.length === 0) {
     container.innerHTML = `<div class="sm:col-span-2 text-center py-5 px-4 bg-slate-800/30 border border-slate-700/40 rounded-2xl space-y-3">
             <p class="text-xs text-slate-400 leading-snug">Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.</p>
-            <button type="button" onclick="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
+            <button type="button" data-on-click="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
           </div>`;
     return;
   }
@@ -186,7 +186,7 @@ function renderHomeActiveProjects() {
     const tags = [...tagArr(r.styles).map(styleLabel), ...tagArr(r.holdTypes).map(h => TAG_HOLD_LABELS[h] || h)].slice(0, 3);
     const rating = r.interaction?.rating || 0;
     return `
-          <button onclick="openMapInteractionModal('${r.id}')" class="text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 hover:border-emerald-500/40 rounded-2xl p-3.5 transition">
+          <button data-on-click="openMapInteractionModal('${r.id}')" class="text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 hover:border-emerald-500/40 rounded-2xl p-3.5 transition">
             <span class="w-11 h-11 rounded-full border-2 flex items-center justify-center font-bold text-sm flex-shrink-0 shadow" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
             <span class="flex-1 min-w-0 space-y-0.5">
               <span class="block text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeDisplayName(r))}</span>
@@ -247,7 +247,7 @@ function onbChecklistHtml(gym) {
   const rows = steps.map(s => `<li class="flex items-center gap-2.5 py-1.5">
           <span class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${s.done ? 'bg-emerald-600 text-white' : 'border-2 border-slate-600'}">${s.done ? ONB_CHECK_SVG : ''}</span>
           <span class="flex-1 min-w-0 text-xs leading-snug ${s.done ? 'text-slate-500 line-through' : 'text-slate-200'}">${s.label}${s.optional && !s.done ? ' <span class="text-slate-500">(optional)</span>' : ''}</span>
-          ${s.done ? '' : `<button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('${s.key}', this.dataset.gym)"
+          ${s.done ? '' : `<button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('${s.key}', this.dataset.gym)"
               class="flex-shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${s === next ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'}">${s.btn}</button>`}
         </li>`).join('');
   return `<div class="space-y-2">
@@ -258,8 +258,8 @@ function onbChecklistHtml(gym) {
           <div class="h-1.5 rounded-full bg-slate-700/70"><div class="h-full rounded-full" style="width:${(done / steps.length * 100).toFixed(0)}%;background:var(--accent)"></div></div>
           <ul class="divide-y divide-slate-700/40">${rows}</ul>
           <div class="flex items-center justify-between gap-3 pt-1 text-[11px]">
-            <button type="button" onclick="event.stopPropagation(); switchView('guide')" class="text-slate-400 hover:text-emerald-400 transition">📖 Anleitung</button>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbDismiss(this.dataset.gym)" class="text-slate-500 hover:text-slate-300 transition">Später ausblenden</button>
+            <button type="button" data-on-click="event.stopPropagation(); switchView('guide')" class="text-slate-400 hover:text-emerald-400 transition">📖 Anleitung</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbDismiss(this.dataset.gym)" class="text-slate-500 hover:text-slate-300 transition">Später ausblenden</button>
           </div>
         </div>`;
 }
@@ -284,7 +284,7 @@ function onbStartHtml() {
             ${btn || ''}
           </span>
         </li>`;
-  const linkBtn = (onclick, label) => `<button type="button" onclick="event.stopPropagation(); ${onclick}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>`;
+  const linkBtn = (onclick, label) => `<button type="button" data-on-click="event.stopPropagation(); ${onclick}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>`;
   const crew = onbCrewOpen ? `<ul class="divide-y divide-slate-700/50 border-t border-slate-700/50">
           ${crewRow('userPlus', 'Freund*in hinzufügen', 'Bitte sie, dir die Halle über „Halle senden“ zu schicken – sie landet dann in deinem Postfach.', linkBtn('openCrewJoinModal()', 'Freund*in suchen'))}
           ${crewRow('users', 'Community beitreten', 'Lass dich in die Community deiner Crew einladen – dann nutzt ihr die Halle gemeinsam.')}
@@ -306,9 +306,9 @@ function onbStartHtml() {
               </div>
             </div>
             <ol class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">${step('1', 'Hallenprofil')}${step('2', 'Nachzeichnen')}${step('3', 'Routen setzen')}</ol>
-            <button type="button" onclick="event.stopPropagation(); startGymTutorial()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Jetzt starten</button>
+            <button type="button" data-on-click="event.stopPropagation(); startGymTutorial()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Jetzt starten</button>
             <div class="rounded-xl border border-slate-700/50 bg-slate-900/30 px-3">
-              <button type="button" onclick="event.stopPropagation(); toggleOnbCrew()" aria-expanded="${onbCrewOpen}" class="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs text-slate-400 hover:text-slate-200 transition">
+              <button type="button" data-on-click="event.stopPropagation(); toggleOnbCrew()" aria-expanded="${onbCrewOpen}" class="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs text-slate-400 hover:text-slate-200 transition">
                 <span>Deine Crew hat die Halle schon digitalisiert?</span>
                 <span class="flex-shrink-0 transition-transform ${onbCrewOpen ? 'rotate-180' : ''}">${onbIcon('chevron', 16)}</span>
               </button>
@@ -343,7 +343,7 @@ function renderWelcome() {
   if (!list) return;
   list.innerHTML = WELCOME_OPTIONS.map(o => {
     const on = welcomeAnswer === o.key;
-    return `<button type="button" role="radio" aria-checked="${on}" onclick="welcomePick('${o.key}')"
+    return `<button type="button" role="radio" aria-checked="${on}" data-on-click="welcomePick('${o.key}')"
             class="w-full flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${on ? '' : 'border-slate-700 bg-slate-900/40 hover:border-slate-500'}"
             ${on ? 'style="border-color: var(--accent); background: rgb(var(--ac-500) / .1);"' : ''}>
             <span class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgb(var(--ac-500) / ${on ? '.22' : '.12'}); color: var(--accent);">${onbIcon(o.icon, 20)}</span>
@@ -417,7 +417,7 @@ function ptTipRender() {
           <p class="text-sm font-semibold text-slate-100">${c.title}</p>
           <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
           <div class="flex justify-end pt-1.5">
-            <button type="button" onclick="ptTipNext()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
+            <button type="button" data-on-click="ptTipNext()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -515,12 +515,12 @@ function csTutRender() {
         ${st.tip ? `<p class="text-[11px] text-slate-400 leading-relaxed border-t border-slate-700/60 pt-2">${st.tip}</p>` : ''}
         <div class="flex items-center justify-between gap-2 pt-1">
           <span class="flex items-center gap-3">
-            <button type="button" onclick="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
-            <button type="button" onclick="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+            <button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
+            <button type="button" data-on-click="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
           </span>
           ${last ? '' : `<div class="flex gap-2">
-            ${st.skipLabel && !ready ? `<button type="button" onclick="csTutNext()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition">${st.skipLabel}</button>` : ''}
-            ${!st.skipLabel || ready ? `<button type="button" onclick="csTutNext()" ${ready ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">Nächster Schritt</button>` : ''}
+            ${st.skipLabel && !ready ? `<button type="button" data-on-click="csTutNext()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition">${st.skipLabel}</button>` : ''}
+            ${!st.skipLabel || ready ? `<button type="button" data-on-click="csTutNext()" ${ready ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">Nächster Schritt</button>` : ''}
           </div>`}
         </div>`;
   target.insertAdjacentElement('afterend', hint);
@@ -648,8 +648,8 @@ function tutResumeCardHtml(rec) {
             </div>
           </div>
           <div class="flex items-center justify-between gap-3 mt-3">
-            <button type="button" onclick="event.stopPropagation(); tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
-            <button type="button" onclick="event.stopPropagation(); tutResume()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Fortsetzen</button>
+            <button type="button" data-on-click="event.stopPropagation(); tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+            <button type="button" data-on-click="event.stopPropagation(); tutResume()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Fortsetzen</button>
           </div>
         </div>`;
 }
@@ -678,7 +678,7 @@ function bTutContent() {
   const L = builderLayout, nSec = L ? L.sectors.length : 0, nMat = L ? L.mats.length : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
   const sel = builderActive ? builderSelectedPolygon() : null;
-  const btn = (onclick, label, primary) => `<button type="button" onclick="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
+  const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
   if (bTut.stage === 'sectors' && builderActive) {
     if (sel && builderSel.kind === 'sector' && !sel.name) return { n: 1, title: 'Sektor benennen', text: 'Gib dem Sektor im Menü unten einen Namen – am besten so, wie er in deiner Halle heißt. Danach zeichnest du direkt den nächsten.' };
     if (drawing) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Tippe weiter die Ecken des Sektors auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
@@ -720,19 +720,19 @@ function bTutRender() {
   }
   const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von 3`;
   box.innerHTML = bTut.collapsed
-    ? `<div class="flex justify-center"><button type="button" onclick="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">Tutorial · ${stepLbl}</span><span class="text-slate-400">${onbIcon('chevron', 14)}</span></button></div>`
     : `<div class="rounded-2xl border bg-slate-800/95 backdrop-blur p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent)">${stepLbl}</p>
-              <button type="button" onclick="bTutToggle()" class="text-slate-400 hover:text-slate-200 rotate-180 transition" title="Einklappen" aria-label="Einklappen">${onbIcon('chevron', 16)}</button>
+              <button type="button" data-on-click="bTutToggle()" class="text-slate-400 hover:text-slate-200 rotate-180 transition" title="Einklappen" aria-label="Einklappen">${onbIcon('chevron', 16)}</button>
             </div>
             <p class="text-sm font-semibold text-slate-100">${c.title}</p>
             <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
             <div class="flex items-center justify-between gap-2 pt-1.5">
               ${c.last ? '<span></span>' : `<span class="flex items-center gap-3">
-                <button type="button" onclick="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
-                <button type="button" onclick="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+                <button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
+                <button type="button" data-on-click="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
               </span>`}
               <div class="flex flex-wrap justify-end gap-2">${c.actions || ''}</div>
             </div>
@@ -836,8 +836,8 @@ function updateMapEmptyState(gym) {
   body.innerHTML = `<span class="text-3xl block">🗺️</span>
         <p class="font-semibold text-slate-300">Noch keine Hallenkarte</p>
         ${can ? `<div data-map-ui class="pointer-events-auto flex flex-col gap-2 pt-1 w-full max-w-[14rem]">
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('build', this.dataset.gym)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">🏗️ Halle nachbauen</button>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('plan', this.dataset.gym)" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 rounded-xl text-xs transition">Hallenplan als Vorlage hochladen</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('build', this.dataset.gym)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">🏗️ Halle nachbauen</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('plan', this.dataset.gym)" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 rounded-xl text-xs transition">Hallenplan als Vorlage hochladen</button>
           </div>` : '<p>Für diese Halle gibt es noch keine Karte.</p>'}`;
 }
 
@@ -849,7 +849,7 @@ function updateMapOnboarding() {
   const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView ? tutPaused() : null;
   if (paused) {
     box.classList.remove('hidden');
-    box.innerHTML = `<div class="flex justify-center"><button type="button" onclick="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    box.innerHTML = `<div class="flex justify-center"><button type="button" data-on-click="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">${onbIcon('map', 14)}</span><span>Tutorial fortsetzen</span></button></div>`;
     return;
   }
@@ -858,7 +858,7 @@ function updateMapOnboarding() {
   if (!show) { box.innerHTML = ''; return; }
   const steps = onbSteps(gym), done = steps.filter(s => s.done).length;
   box.innerHTML = `<div class="flex flex-col items-center gap-2">
-          <button type="button" onclick="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+          <button type="button" data-on-click="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span>🏗️</span><span>Halle einrichten</span><span class="tabular-nums text-emerald-400">${done}/${steps.length}</span><span class="text-slate-500">${mapOnbOpen ? '▴' : '▾'}</span>
           </button>
           ${mapOnbOpen ? `<div class="w-[min(20rem,calc(100vw-7rem))] rounded-2xl border border-slate-600 bg-slate-800 p-3.5 shadow-2xl">${onbChecklistHtml(gym)}</div>` : ''}
@@ -977,7 +977,7 @@ function onbCrewInfoBody(gym, inPopup) {
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200">${title}</span>
             <span class="block text-[11px] text-slate-400 leading-snug">${text}</span>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); ${pre}${action}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); ${pre}${action}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>
           </span>
         </li>`;
   return `<div class="space-y-1.5">
@@ -996,10 +996,10 @@ function onbCrewInfoBody(gym, inPopup) {
 function onbCrewInfoHtml(gym) {
   const body = onbCrewInfoBody(gym, false).replace('<div class="space-y-1.5">', '<div class="p-4 pr-12 space-y-1.5">');
   return `<div class="relative rounded-2xl border border-slate-700/70 bg-slate-800/70 shadow-lg">
-          <button type="button" onclick="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
+          <button type="button" data-on-click="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
           ${body}
           <div class="px-4 pb-3 pt-1 flex justify-end">
-            <button type="button" onclick="onbCrewHide()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition">Verstanden</button>
+            <button type="button" data-on-click="onbCrewHide()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -1031,7 +1031,7 @@ function expSteps() {
       text: 'Nächster Grad, Flash-Quote oder regelmäßig bouldern – im Logbuch siehst du, wie nah du dran bist.' },
     { key: 'session', label: 'Session anlegen', btn: 'Starten', done: sessions.length > 0 || !!loadActiveSession(),
       text: 'Starte die Session beim Hallenbesuch – Startzeit und Dauer laufen automatisch mit.',
-      extra: `<button type="button" onclick="event.stopPropagation(); FN('session-log')" class="mt-1 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">Vergangene Session nachtragen ›</button>` },
+      extra: `<button type="button" data-on-click="event.stopPropagation(); FN('session-log')" class="mt-1 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">Vergangene Session nachtragen ›</button>` },
     { key: 'project', label: 'Projekt starten', btn: 'Zur Karte',
       done: projects.length > 0 || mapRoutes.concat(archivedRoutes).some(r => r.interaction?.status === 'project' || r.interaction?.projectAt),
       text: 'Eine Route, an der du dranbleiben willst? Setz sie auf der Hallenkarte auf „🎯 Projekt“ – Versuche und Tage zählen mit.' }
@@ -1057,7 +1057,7 @@ function expHtml() {
     return '';
   }
   const rows = expRowsHtml(steps);
-  return box(`<button type="button" onclick="expToggle()" aria-expanded="${expOpen}" class="w-full flex items-center gap-2.5 px-4 py-3 text-left">
+  return box(`<button type="button" data-on-click="expToggle()" aria-expanded="${expOpen}" class="w-full flex items-center gap-2.5 px-4 py-3 text-left">
           <span class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-base" style="background: rgb(var(--ac-500) / .14);">🧭</span>
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-bold text-slate-100 leading-tight">Nächste Schritte</span>
@@ -1069,7 +1069,7 @@ function expHtml() {
         ${expOpen ? `<div class="px-4 pb-3 space-y-1">
           <div class="h-1.5 rounded-full bg-slate-700/70"><div class="h-full rounded-full" style="width:${(done / steps.length * 100).toFixed(0)}%;background:var(--accent)"></div></div>
           <ul class="divide-y divide-slate-700/40">${rows}</ul>
-          <div class="flex justify-end pt-1"><button type="button" onclick="event.stopPropagation(); expDismiss()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Ausblenden</button></div>
+          <div class="flex justify-end pt-1"><button type="button" data-on-click="event.stopPropagation(); expDismiss()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Ausblenden</button></div>
         </div>` : ''}`);
 }
 // Zeilen der Liste – Karte (expAction) und Fenster (nextStepsAction) teilen sich dasselbe Markup
@@ -1081,7 +1081,7 @@ function expRowsHtml(steps, fn = 'expAction') {
             <span class="block text-xs font-semibold leading-snug ${s.done ? 'text-slate-500 line-through' : 'text-slate-200'}">${s.label}</span>
             ${s.done ? '' : `<span class="block text-[11px] text-slate-400 leading-snug mt-0.5">${s.text}</span>${(s.extra || '').replace('FN(', fn + '(')}`}
           </span>
-          ${s.done ? '' : `<button type="button" onclick="event.stopPropagation(); ${fn}('${s.key}')"
+          ${s.done ? '' : `<button type="button" data-on-click="event.stopPropagation(); ${fn}('${s.key}')"
               class="flex-shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${s === next ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'}">${s.btn}</button>`}
         </li>`).join('');
 }
@@ -1148,7 +1148,7 @@ function expTipRender() {
           <p class="text-sm font-semibold text-slate-100">Projekt starten</p>
           <p class="text-xs text-slate-300 leading-relaxed">Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach im Logbuch.</p>
           <div class="flex justify-end pt-1.5">
-            <button type="button" onclick="expTip = false; expTipRender()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
+            <button type="button" data-on-click="expTipClose()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -1168,3 +1168,6 @@ const PARTNER_ROLE_LABELS = {
   routesetter: 'Routesetter-Ansicht',
   counter_staff: 'Thekenansicht'
 };
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function expTipClose() { expTip = false; expTipRender(); }

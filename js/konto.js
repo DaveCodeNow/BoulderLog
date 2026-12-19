@@ -157,14 +157,14 @@ function renderAccountSettings() {
               <span class="block text-[11px] text-slate-400">${title}</span>
               <span class="block font-semibold text-slate-100 [overflow-wrap:anywhere]">${valueHtml}</span>
             </div>
-            <button type="button" onclick="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-slate-300 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
+            <button type="button" data-on-click="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-slate-300 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
           </div>
           ${ACC.open === key ? formHtml : ''}
           <div id="acc-msg-${key}">${accMsgHtml(key)}</div>
         </div>`;
 
   const nameForm = `
-        <form onsubmit="accSaveName(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSaveName(event)" class="space-y-2 pt-1">
           <label class="${label}">Neuer Benutzername
             <input id="acc-name" data-acc-focus type="text" maxlength="30" value="${esc(getActiveUserName())}" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" class="${input}">
           </label>
@@ -174,7 +174,7 @@ function renderAccountSettings() {
 
   const pending = u.new_email ? `<span class="block text-[11px] font-normal text-amber-300">Wartet auf Bestätigung: ${esc(u.new_email)}</span>` : '';
   const emailForm = `
-        <form onsubmit="accSaveEmail(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSaveEmail(event)" class="space-y-2 pt-1">
           <label class="${label}">Neue E-Mail-Adresse
             <input id="acc-email" data-acc-focus type="email" autocomplete="email" autocapitalize="off" spellcheck="false" class="${input}">
           </label>
@@ -184,13 +184,13 @@ function renderAccountSettings() {
 
   const pwInput = (id, text, auto, extra = '') => `
         <label class="${label}">${text}
-          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle onclick="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span>
+          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle data-on-click="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span>
         </label>`;
   const pwForm = `
-        <form onsubmit="accSavePassword(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSavePassword(event)" class="space-y-2 pt-1">
           <input type="email" autocomplete="username" value="${esc(u.email || '')}" readonly tabindex="-1" aria-hidden="true" class="hidden">
           ${pwInput('acc-pw-old', 'Aktuelles Passwort', 'current-password', 'data-acc-focus')}
-          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="6" oninput="renderPasswordStrength(this, 'acc-pw-strength')"`)}
+          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="6" data-on-input="renderPasswordStrength(this, 'acc-pw-strength')"`)}
           <div id="acc-pw-strength" class="pw-strength hidden" aria-live="polite"></div>
           ${pwInput('acc-pw-new2', 'Neues Passwort wiederholen', 'new-password', 'minlength="6"')}
           <button type="submit" class="${save}">Passwort ändern</button>
@@ -465,9 +465,9 @@ function adLogEntries() {
 }
 
 // ---------- Darstellung ----------
-const adChip = (active, label, onclick) => `<button type="button" onclick="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
+const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
 const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
-const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" onclick="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
+const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
 const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'text-sky-400'] };
 
 function adRouteRowHtml(x) {
@@ -536,7 +536,7 @@ function renderActivityData() {
   const items = adItems();
   const nRoutes = items.filter(x => x.kind === 'route').length, nActive = items.filter(x => x.active).length;
   const nSess = items.filter(x => x.kind === 'session').length, nHidden = items.filter(x => x.hidden).length;
-  const bulkBtn = (label, onclick) => `<button type="button" onclick="${onclick}" ${AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40">${label}</button>`;
+  const bulkBtn = (label, onclick) => `<button type="button" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40">${label}</button>`;
   document.getElementById('ad-summary').innerHTML = items.length ? `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/40 border border-slate-700/60 rounded-xl px-3 py-2">
           <span class="text-slate-300">${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'} (${nActive} mit Aktivität) · ${nSess} ${nSess === 1 ? 'Session' : 'Sessions'}${nHidden ? ` · ${nHidden} ausgeblendet` : ''}</span>
@@ -547,7 +547,7 @@ function renderActivityData() {
         </div>` : '';
   document.getElementById('ad-list').innerHTML = items.length
     ? items.slice(0, AD.limit).map(x => x.kind === 'route' ? adRouteRowHtml(x) : adSessionRowHtml(x)).join('')
-      + (items.length > AD.limit ? `<button type="button" onclick="AD.limit += ${AD_PAGE}; renderActivityData()" class="w-full py-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">Weitere ${Math.min(AD_PAGE, items.length - AD.limit)} von ${items.length - AD.limit} anzeigen</button>` : '')
+      + (items.length > AD.limit ? `<button type="button" data-on-click="adShowMore()" class="w-full py-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">Weitere ${Math.min(AD_PAGE, items.length - AD.limit)} von ${items.length - AD.limit} anzeigen</button>` : '')
     : '<p class="text-xs text-slate-500 text-center py-6 bg-slate-900/30 border border-slate-700/40 rounded-xl">Keine Einträge für diese Auswahl.</p>';
   renderActivityDanger(items);
 }
@@ -556,12 +556,12 @@ function renderActivityDanger(items) {
   const box = document.getElementById('ad-danger');
   if (!box) return;
   const gymTxt = AD.gym === 'ALL' ? 'allen Hallen' : `„${escapeHtmlText(AD.gym)}“`;
-  const redBtn = (label, onclick, disabled) => `<button type="button" onclick="${onclick}" ${disabled || AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-red-500/60 text-[11px] font-bold text-red-300 hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed">${label}</button>`;
+  const redBtn = (label, onclick, disabled) => `<button type="button" data-on-click="${onclick}" ${disabled || AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-red-500/60 text-[11px] font-bold text-red-300 hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed">${label}</button>`;
   let html = `
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
           <span class="font-bold text-slate-200 block">Angezeigte Einträge löschen</span>
           <span class="text-slate-400 text-[11px] block">Löscht alles, was oben bei „Meine Aktivitätsdaten“ angezeigt wird (${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}).</span>
-          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} onchange="AD.withLog = this.checked; AD.confirm = null; renderActivityData()" class="accent-red-500"> Logbucheinträge im selben Zeitraum mitlöschen</label>` : ''}
+          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} data-on-change="adSetWithLog(this.checked)" class="accent-red-500"> Logbucheinträge im selben Zeitraum mitlöschen</label>` : ''}
           ${redBtn('🗑️ Löschen …', "adAskConfirm('period')", !items.length && !(AD.withLog && AD.kind === 'all' && adLogEntries().length))}
         </div>
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
@@ -575,11 +575,11 @@ function renderActivityDanger(items) {
           <span class="font-bold text-red-200 block">${AD.confirm.type === 'reset' ? 'Aktivitätsreset bestätigen' : 'Löschen bestätigen'}</span>
           <ul class="list-disc pl-5 text-[11px] text-slate-300 space-y-0.5">${AD.confirm.lines.map(l => `<li>${l}</li>`).join('')}</ul>
           <label class="block text-[11px] text-slate-300">Zum Bestätigen <b>${AD_CONFIRM_WORD}</b> eintippen:
-            <input id="ad-confirm-input" type="text" autocomplete="off" oninput="document.getElementById('ad-confirm-go').disabled = this.value.trim().toUpperCase() !== '${AD_CONFIRM_WORD}'" class="mt-1 w-full rounded-lg border border-red-500/50 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100">
+            <input id="ad-confirm-input" type="text" autocomplete="off" data-on-input="adCheckConfirmWord(this.value)" class="mt-1 w-full rounded-lg border border-red-500/50 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100">
           </label>
           <div class="flex gap-2">
-            <button type="button" id="ad-confirm-go" disabled onclick="adRunConfirmed()" class="px-3 py-1.5 rounded-lg bg-red-600 text-[11px] font-bold text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">${AD.busy ? 'Wird gelöscht …' : 'Endgültig löschen'}</button>
-            <button type="button" onclick="AD.confirm = null; renderActivityData()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Abbrechen</button>
+            <button type="button" id="ad-confirm-go" disabled data-on-click="adRunConfirmed()" class="px-3 py-1.5 rounded-lg bg-red-600 text-[11px] font-bold text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">${AD.busy ? 'Wird gelöscht …' : 'Endgültig löschen'}</button>
+            <button type="button" data-on-click="adCancelConfirm()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Abbrechen</button>
           </div>
         </div>`;
   }
@@ -841,3 +841,12 @@ function adRunConfirmed() {
     await adDeleteLogs(plan.logs);
   });
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function damCheckConfirmWord(v) {
+  document.getElementById('dam-submit').disabled = !['LÖSCHEN', 'DELETE'].includes(String(v).trim().toUpperCase());
+}
+function adShowMore() { AD.limit += AD_PAGE; renderActivityData(); }
+function adSetWithLog(on) { AD.withLog = on; AD.confirm = null; renderActivityData(); }
+function adCheckConfirmWord(v) { document.getElementById('ad-confirm-go').disabled = String(v).trim().toUpperCase() !== AD_CONFIRM_WORD; }
+function adCancelConfirm() { AD.confirm = null; renderActivityData(); }

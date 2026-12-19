@@ -485,8 +485,8 @@ async function addZoneToGym(gymName, zoneName) {
 function builderMatTypeButtons(current) {
   const on = 'bg-emerald-600 text-white', off = 'bg-slate-700 text-slate-300 hover:bg-slate-600';
   return `<div class="flex gap-1.5">
-        <button onclick="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
-        <button onclick="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? 'bg-sky-600 text-white' : off}">🧗 Klettern</button>
+        <button data-on-click="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
+        <button data-on-click="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? 'bg-sky-600 text-white' : off}">🧗 Klettern</button>
       </div>`;
 }
 function builderSetMatType(t) {
@@ -519,7 +519,7 @@ function builderResetFill() {
 function builderInclinePickerHtml(value) {
   const sel = inclineList(value);
   return `<div class="inc-grid">${(window.INCLINE_SHAPES || []).map(i =>
-    `<button type="button" class="inc-btn" data-v="${escapeHtmlText(i.v)}" onclick="builderToggleSectorIncline(this.dataset.v)" aria-pressed="${sel.includes(i.v)}" title="${escapeHtmlText(i.l)}">` +
+    `<button type="button" class="inc-btn" data-v="${escapeHtmlText(i.v)}" data-on-click="builderToggleSectorIncline(this.dataset.v)" aria-pressed="${sel.includes(i.v)}" title="${escapeHtmlText(i.l)}">` +
     `<svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="${i.d}"/></svg><span>${escapeHtmlText(i.l)}</span></button>`).join('')}</div>`;
 }
 function builderToggleSectorIncline(v) {
@@ -600,7 +600,7 @@ function renderBuilderOverlay() {
       const cr = mapEl('map-container').getBoundingClientRect();
       const below = cr.top + scr(sv).y < Math.max(cr.top, 0) + 80;   // zu nah am oberen Rand: Knopf unter die Ecke
       h += `<div style="position:absolute;left:${sv[0]}%;top:${sv[1]}%;width:0;height:0;transform:scale(var(--lab-s,1));transform-origin:0 0;">`
-        + `<button type="button" data-h="del" onclick="builderDeleteVertex()" title="Ecke löschen" aria-label="Ecke löschen" style="position:absolute;left:-22px;top:${below ? 26 : -70}px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:none;border:0;padding:0;cursor:pointer;">`
+        + `<button type="button" data-h="del" data-on-click="builderDeleteVertex()" title="Ecke löschen" aria-label="Ecke löschen" style="position:absolute;left:-22px;top:${below ? 26 : -70}px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:none;border:0;padding:0;cursor:pointer;">`
         + `<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;background:${statTok('--s-900', 0.9)};color:${statTok('--ac-400')};font-size:16px;font-weight:700;border:2px solid ${statTok('--ac-500')};box-shadow:0 2px 8px rgba(0,0,0,0.45);">✕</span></button></div>`;
     }
   }
@@ -651,10 +651,10 @@ function builderDisplaySettingsHtml() {
   const lth = getLabelZoomThreshold();
   const large = L.labelSize === 'large';
   const near = (a, v) => Math.abs(a - v) < 0.001;
-  const chip = (active, label, onclick) => `<button type="button" onclick="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
+  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
   const slider = (attrs) => `<input type="range" ${attrs} class="flex-1 min-w-0 accent-sky-500">`;
   const head = (label, valId, val) => `<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-300">${label}</span><span id="${valId}" class="font-mono text-[11px] text-sky-300">${val}</span></div>`;
-  const takeZoom = (onclick) => `<button type="button" onclick="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
+  const takeZoom = (onclick) => `<button type="button" data-on-click="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
   const row = (inner) => `<div class="flex items-center gap-1.5">${inner}</div>`;
   const pct = v => Math.round(v * 100) + ' %';
 
@@ -663,7 +663,7 @@ function builderDisplaySettingsHtml() {
     return `<div class="space-y-1">
           ${head(label, `bld-pinsize-${kind}-val`, pct(v))}
           ${row(c.presets.map(([l, f]) => chip(near(v, f), l, `builderSetPinSize('${kind}', ${f})`)).join('') +
-        slider(`min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" oninput="builderSetPinSize('${kind}', this.value, true)" onchange="renderBuilderContext()" aria-label="${label}"`))}
+        slider(`min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" data-on-input="builderSetPinSize('${kind}', this.value, true)" data-on-change="renderBuilderContext()" aria-label="${label}"`))}
         </div>`;
   };
 
@@ -677,7 +677,7 @@ function builderDisplaySettingsHtml() {
             ${head('Große Punkte ab Zoom', 'bld-pinzoom-val', pct(th))}
             ${row(chip(near(th, MAP_PIN_ZOOM_PRESETS.early), 'Stufe 1', `builderSetPinZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
           chip(near(th, MAP_PIN_ZOOM_PRESETS.late), 'Stufe 2', `builderSetPinZoom(${MAP_PIN_ZOOM_PRESETS.late})`) +
-          slider(`min="100" max="600" step="10" value="${Math.round(th * 100)}" oninput="builderSetPinZoom(this.value / 100, true)" onchange="renderBuilderContext()" aria-label="Große Punkte ab Zoom"`) +
+          slider(`min="100" max="600" step="10" value="${Math.round(th * 100)}" data-on-input="builderSetPinZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Große Punkte ab Zoom"`) +
           takeZoom('builderSetPinZoom(mapWin.s)'))}
           </div>
           ${sizeBlock('small', 'Größe kleine Punkte')}
@@ -686,7 +686,7 @@ function builderDisplaySettingsHtml() {
             ${head('Wandnamen ab Zoom', 'bld-labelzoom-val', lth ? pct(lth) : 'immer')}
             ${row(chip(!lth, 'Immer', 'builderSetLabelZoom(0)') +
           chip(!!lth, 'Ab Zoom', `builderSetLabelZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
-          slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" oninput="builderSetLabelZoom(this.value / 100, true)" onchange="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
+          slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" data-on-input="builderSetLabelZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
           takeZoom('builderSetLabelZoom(Math.max(mapWin.s, 1.1))'))}
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -748,10 +748,10 @@ function renderBuilderContext() {
             <span id="bld-frame-info" class="text-[11px] font-mono text-sky-300"></span>
           </div>
           <label class="flex items-center gap-2 text-[11px] text-slate-400">Breite
-            <input id="bld-frame-w" type="range" min="40" max="300" step="1" oninput="builderSetFrameSize('w', this.value)" class="flex-1 accent-sky-500"></label>
+            <input id="bld-frame-w" type="range" min="40" max="300" step="1" data-on-input="builderSetFrameSize('w', this.value)" class="flex-1 accent-sky-500"></label>
           <label class="flex items-center gap-2 text-[11px] text-slate-400">Höhe
-            <input id="bld-frame-h" type="range" min="30" max="300" step="1" oninput="builderSetFrameSize('h', this.value)" class="flex-1 accent-sky-500"></label>
-          <button onclick="builderResetFrame()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">↺ Standardgröße</button>
+            <input id="bld-frame-h" type="range" min="30" max="300" step="1" data-on-input="builderSetFrameSize('h', this.value)" class="flex-1 accent-sky-500"></label>
+          <button data-on-click="builderResetFrame()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">↺ Standardgröße</button>
         </div>`;
     updateFrameInfo();
     return;
@@ -770,7 +770,7 @@ function renderBuilderContext() {
     return;
   }
 
-  const vertexBtn = builderTool !== 'edit' ? '' : `<button onclick="builderDeleteVertex()" class="${builderSelVertex == null ? 'opacity-40 pointer-events-none ' : ''}bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">✕ Ecke löschen</button>`;
+  const vertexBtn = builderTool !== 'edit' ? '' : `<button data-on-click="builderDeleteVertex()" class="${builderSelVertex == null ? 'opacity-40 pointer-events-none ' : ''}bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">✕ Ecke löschen</button>`;
   const btn = 'bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold';
 
   if (builderSel.kind === 'mat') {
@@ -778,10 +778,10 @@ function renderBuilderContext() {
           <p class="text-xs font-bold text-slate-200">Mattenbereich</p>
           <div class="space-y-1"><span class="block text-[11px] text-slate-400">Art der Mattenfläche</span>${builderMatTypeButtons(matType(poly))}</div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <label class="flex items-center gap-2">Farbe <input type="color" value="${builderSel.kind === 'mat' ? matFill(poly) : (poly.fill || DEFAULT_SECTOR_FILL)}" oninput="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-            <button onclick="builderResetFill()" class="${btn}">Standard</button>
+            <label class="flex items-center gap-2">Farbe <input type="color" value="${builderSel.kind === 'mat' ? matFill(poly) : (poly.fill || DEFAULT_SECTOR_FILL)}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
+            <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
           </div>
-          <div class="flex flex-wrap gap-2">${vertexBtn}<button onclick="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Mattenbereich löschen</button></div>
+          <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Mattenbereich löschen</button></div>
         </div>`;
     return;
   }
@@ -795,13 +795,13 @@ function renderBuilderContext() {
         <p class="text-[11px] rounded-lg px-2.5 py-1.5 border ${sectorDiscipline(builderLayout, poly) === 'climb' ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-300'}">${sectorDiscipline(builderLayout, poly) === 'climb' ? '🧗 Kletterbereich' : '🪨 Boulderbereich'} <span class="text-slate-500">· automatisch nach Mattenfläche</span></p>
         <div class="space-y-1.5">
           <label class="block text-[11px] text-slate-400">Name aus dem Hallenprofil</label>
-          <select onchange="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">${options}</select>
+          <select data-on-change="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">${options}</select>
         </div>
         <div class="space-y-1.5">
           <label class="block text-[11px] text-slate-400">… oder neuen Sektor anlegen (wird im Hallenprofil ergänzt)</label>
           <div class="flex gap-2">
-            <input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" onkeydown="if(event.key==='Enter'){event.preventDefault();builderCreateSectorName();}" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
-            <button onclick="builderCreateSectorName()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded-lg text-xs font-bold">Anlegen</button>
+            <input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" data-on-keydown.enter.prevent="builderCreateSectorName()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
+            <button data-on-click="builderCreateSectorName()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded-lg text-xs font-bold">Anlegen</button>
           </div>
         </div>
         <div class="space-y-1.5">
@@ -809,11 +809,11 @@ function renderBuilderContext() {
           ${builderInclinePickerHtml(poly.incline)}
         </div>
         <div class="flex items-center gap-2 text-[11px] text-slate-400">
-          <label class="flex items-center gap-2">Farbe <input type="color" value="${poly.fill || DEFAULT_SECTOR_FILL}" oninput="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-          <button onclick="builderResetFill()" class="${btn}">Standard</button>
-          <button onclick="builderFillAllSectors()" class="${btn}">Für alle Sektoren</button>
+          <label class="flex items-center gap-2">Farbe <input type="color" value="${poly.fill || DEFAULT_SECTOR_FILL}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
+          <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
+          <button data-on-click="builderFillAllSectors()" class="${btn}">Für alle Sektoren</button>
         </div>
-        <div class="flex flex-wrap gap-2">${vertexBtn}<button onclick="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Sektor löschen</button></div>
+        <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Sektor löschen</button></div>
       </div>`;
 }
 
@@ -1039,3 +1039,7 @@ function updateMapPinTapMode() {
   }
   layer.classList.toggle('pins-passive', passive);
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function builderSetPinZoomPct(v) { builderSetPinZoom(v / 100, true); }
+function builderSetLabelZoomPct(v) { builderSetLabelZoom(v / 100, true); }

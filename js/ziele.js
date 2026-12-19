@@ -253,7 +253,7 @@ function goalPeriodHtml(g) {
   const from = len ? Math.max(start, goalAddDays(today, -(len - 1))) : start;
   const to = today;
   const chips = Object.entries(GOAL_PERIODS).map(([k, [label]]) =>
-    `<button type="button" onclick="setGoalsPeriod('${k}')" class="px-2.5 py-1 rounded-lg font-semibold transition ${k === goalsPeriod ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`).join('');
+    `<button type="button" data-on-click="setGoalsPeriod('${k}')" class="px-2.5 py-1 rounded-lg font-semibold transition ${k === goalsPeriod ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`).join('');
   const lines = [];
   let spark = '';
   if (g.type === 'any_percent') {
@@ -362,15 +362,15 @@ function goalCardHtml(g) {
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
             ${g.type !== 'next_level' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
-              ${g.endedAt ? '' : `<button type="button" onclick="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
-              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" onclick="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
-              ${goalIsDone(g) ? '' : `<button type="button" onclick="endGoal('${id}')" class="${btn}">Beenden</button>`}
-              <button type="button" onclick="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
+              ${g.endedAt ? '' : `<button type="button" data-on-click="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
+              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" data-on-click="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
+              ${goalIsDone(g) ? '' : `<button type="button" data-on-click="endGoal('${id}')" class="${btn}">Beenden</button>`}
+              <button type="button" data-on-click="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
             </div>
           </div>`;
   }
   return `<div class="bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
-          <button type="button" onclick="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
+          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
             <span class="flex items-start gap-2.5">
               <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
               <span class="flex-1 min-w-0">
@@ -428,7 +428,7 @@ function renderStatsGoals() {
                 <li class="flex gap-2"><span>${GOAL_TYPES.any_percent.icon}</span><span><b class="text-slate-200">Any Percent:</b> 70 % der hängenden Boulder eines Grades getoppt haben</span></li>
                 <li class="flex gap-2"><span>${GOAL_TYPES.regular.icon}</span><span><b class="text-slate-200">Regular:</b> jede Woche 2-mal bouldern gehen</span></li>
               </ul>
-              <button type="button" onclick="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">🎯 Ziel setzen</button>
+              <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">🎯 Ziel setzen</button>
             </div>`
       : `<div class="px-4 pb-4 pt-1 space-y-2.5">
               ${evs.map(({ g, ev }) => `<div class="rounded-xl border border-slate-700/50 bg-slate-900/50 px-3 py-2.5 space-y-2">
@@ -443,12 +443,12 @@ function renderStatsGoals() {
                   ${goalNotStarted(g) ? '' : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}</div>`}
                 </div>`).join('')}
               <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
-                <button type="button" onclick="openLogbook('goals')" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">Im Logbuch verwalten</button>
+                <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
+                <button type="button" data-on-click="openLogbook('goals')" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">Im Logbuch verwalten</button>
               </div>
             </div>`;
   }
-  box.innerHTML = `<button type="button" onclick="toggleStatsGoals()" aria-expanded="${open}" class="w-full flex items-start justify-between gap-3 p-4 text-left">
+  box.innerHTML = `<button type="button" data-on-click="toggleStatsGoals()" aria-expanded="${open}" class="w-full flex items-start justify-between gap-3 p-4 text-left">
           <span class="min-w-0">
             <span class="block text-sm font-bold text-slate-100">🎯 Meine Ziele</span>
             <span class="block text-[11px] text-slate-400 mt-0.5 truncate">${summary}</span>
@@ -521,7 +521,7 @@ function goalFormFill(type) {
   const editing = !!document.getElementById('g-edit-id').value;
   document.getElementById('g-type-grid').innerHTML = Object.entries(GOAL_TYPES).map(([k, t]) => {
     const on = k === type;
-    return `<button type="button" ${editing && !on ? 'disabled' : ''} onclick="goalFormFill('${k}')" aria-pressed="${on}"
+    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"
           class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'} ${editing && !on ? 'opacity-40 cursor-not-allowed' : ''}">
           <span class="text-base leading-none">${t.icon}</span><span>${t.name}</span></button>`;
   }).join('');

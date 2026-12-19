@@ -24,15 +24,15 @@ let mapRouteListSignature = '';
 function escapeHtmlText(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-// Text als JS-Argument in einem onclick="…"-Attribut: JSON-String + HTML-Escaping. Nötig, weil der Browser
-// &#39; im Attribut vor dem Ausführen wieder zu ' macht – '${escapeHtmlText(x)}' schützt dort NICHT.
-// Aufruf ohne eigene Anführungszeichen: onclick="fn(${jsAttrArg(name)})"
+// Text als Argument in einem data-on-…="…"-Attribut (js/ereignisse.js): JSON-String + HTML-Escaping. Nötig, weil der
+// Browser &#39; im Attribut wieder zu ' macht – '${escapeHtmlText(x)}' würde den Aufruf bei ' im Namen zerbrechen.
+// Aufruf ohne eigene Anführungszeichen: data-on-click="fn(${jsAttrArg(name)})"
 function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
 // Sicheres HTML für neuen Code: safeHtml`<b>${name}</b>` escapt JEDEN eingesetzten Wert automatisch –
 // man kann das Escaping nicht vergessen. Arrays werden verbunden, null/undefined/false ergeben ''.
 // Eigene, vertrauenswürdige HTML-Bausteine: verschachteltes safeHtml`…` oder trustedHtml(text).
 // Ergebnis direkt zuweisen: el.innerHTML = safeHtml`…`  (wird automatisch zu Text).
-// In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button onclick="f(${trustedHtml(jsAttrArg(x))})">`.
+// In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button data-on-click="f(${trustedHtml(jsAttrArg(x))})">`.
 class SafeHtmlString { constructor(s) { this.s = s; } toString() { return this.s; } }
 function trustedHtml(s) { return new SafeHtmlString(String(s ?? '')); }
 function safeHtmlValue(v) {
@@ -223,7 +223,7 @@ function renderMapRouteList() {
     menu.innerHTML = `<div class="px-3 py-1.5 text-[10px] uppercase font-semibold text-slate-500">Sortieren nach</div>` +
       MAP_ROUTE_SORT_OPTIONS.map(o => {
         const active = o.key === mapRouteSortKey;
-        return `<button onclick="setMapRouteSort('${o.key}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center justify-between ${active ? 'text-emerald-400 font-semibold' : 'text-slate-200'}">
+        return `<button data-on-click="setMapRouteSort('${o.key}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center justify-between ${active ? 'text-emerald-400 font-semibold' : 'text-slate-200'}">
               <span>${o.label}</span><span>${active ? (mapRouteSortDesc ? '↓' : '↑') : ''}</span>
             </button>`;
       }).join('') +
@@ -273,7 +273,7 @@ function renderMapRouteList() {
       const own = ownProjectName(r);   // eigener Name (nur für dich); offizieller Name dann klein darunter
       const meta = [own ? routeDisplayName(r) : '', r.sectorName || (own ? '' : holdColorLabel(r.holdColor))].filter(Boolean).join(' · ');
       const isSel = mapSelectedRoutes.has(String(r.id));
-      return `<button onpointerdown="mapListPressStart('${r.id}')" onpointerup="mapListPressEnd()" onpointerleave="mapListPressEnd()" onpointercancel="mapListPressEnd()" oncontextmenu="if (inRouteBuildMode()) return false" onclick="mapRouteTap('${r.id}')" class="w-full flex items-center gap-3 ${isSel ? 'bg-red-500/10 border-red-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
+      return `<button data-on-pointerdown="mapListPressStart('${r.id}')" data-on-pointerup="mapListPressEnd()" data-on-pointerleave="mapListPressEnd()" data-on-pointercancel="mapListPressEnd()" data-on-contextmenu="routeContextMenu(event)" data-on-click="mapRouteTap('${r.id}')" class="w-full flex items-center gap-3 ${isSel ? 'bg-red-500/10 border-red-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
             <span class="w-7 h-7 flex-shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-[10px]" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 truncate">${own ? '🔒 ' : ''}${escapeHtmlText(own || routeDisplayName(r))}</span>
@@ -982,7 +982,7 @@ function betaLinkHtml(route) {
             <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
           </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
   }
-  return `<button type="button" onclick="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+  return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
           <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
           <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
         </button>`;
@@ -1562,3 +1562,6 @@ async function confirmDeleteMapRoute() {
   }
   finish();
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function routeContextMenu(e) { if (inRouteBuildMode()) e.preventDefault(); }

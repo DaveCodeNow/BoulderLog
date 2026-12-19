@@ -143,15 +143,15 @@ function chCardHtml(x) {
   const isOwner = isAdmin || c.created_by === meId;
   const canInviteHere = !official && (isOwner || (c.allow_member_invites && x.status === 'accepted'));
   if (x.status === 'available') {
-    actions = `<button onclick="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>`;
+    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>`;
   } else if (x.status === 'invited') {
-    actions = `<button onclick="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
-                   <button onclick="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
+    actions = `<button data-on-click="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
+                   <button data-on-click="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
   } else {
-    if (st.key === 'ready') actions += `<button onclick="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">▶ Jetzt starten</button>`;
-    actions += `<button onclick="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
-    if (canInviteHere && !['done', 'ended'].includes(st.key)) actions += `<button onclick="chOpenInvite('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">👥 Einladen</button>`;
-    actions += `<button onclick="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
+    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">▶ Jetzt starten</button>`;
+    actions += `<button data-on-click="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
+    if (canInviteHere && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">👥 Einladen</button>`;
+    actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
   return `<div class="bg-slate-900 border ${official ? 'border-emerald-700/50' : 'border-slate-700'} rounded-xl p-3 space-y-2">
         <div class="flex items-start justify-between gap-2">
@@ -170,7 +170,7 @@ function chCardHtml(x) {
 }
 function chRenderList() {
   const el = document.getElementById('ch-panel-list'); if (!el) return;
-  if (!currentAuthUser) { el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 space-y-3"><p>Melde dich an, um Challenges zu nutzen.</p><button onclick="closeModal('challenges-modal'); openAuthModal('login')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-4 rounded-lg transition">Anmelden</button></div>`; return; }
+  if (!currentAuthUser) { el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 space-y-3"><p>Melde dich an, um Challenges zu nutzen.</p><button data-on-click="closeModal('challenges-modal'); openAuthModal('login')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-4 rounded-lg transition">Anmelden</button></div>`; return; }
   if (CH.backendMissing) { el.innerHTML = `<p class="text-xs text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-3">Das Challenges-Backend ist noch nicht eingerichtet. Bitte zuerst das Supabase-Skript <b>challenges.sql</b> im SQL-Editor ausführen.</p>`; return; }
   const gym = chActiveGym();
   if (gym.id == null) { el.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Wähle in der Hallenkarte ein gespeichertes Hallenprofil – Challenges werden immer für das aktive Hallenprofil angezeigt.</p>`; return; }
@@ -276,8 +276,8 @@ function renderInboxChallengeInvites() {
     const p = m.payload || {};
     return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
           <p class="text-xs text-slate-200">🏅 <b>${escapeHtmlText(p.inviter_username || 'Jemand')}</b> lädt dich zur Challenge <b>„${escapeHtmlText(p.challenge_title || '')}“</b> ein${p.gym_name ? ` <span class="text-slate-500">(${escapeHtmlText(p.gym_name)})</span>` : ''}.</p>
-          <div class="flex gap-1.5"><button onclick="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-          <button onclick="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`;
+          <div class="flex gap-1.5"><button data-on-click="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+          <button data-on-click="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`;
   }).join('');
 }
 
@@ -339,14 +339,14 @@ function chRenderLeaderboard() {
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
           <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
-          ${st.key === 'ready' ? `<button onclick="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">▶ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
+          ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">▶ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
         ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span><span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
-        <button onclick="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
+        <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
-        <div class="flex gap-2">${canInvite ? `<button onclick="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
+        <div class="flex gap-2">${canInvite ? `<button data-on-click="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
   chStartTick();
 }
 
@@ -378,7 +378,7 @@ function chRoutesHtml(canLog, st) {
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
   return hint + `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
     const done = chIsTop(r.status), dot = holdColorBg(r.color, '#71717a');
-    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} onclick="chLogRoute('${r.id}', '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute('${r.id}', '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
     return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
@@ -566,7 +566,7 @@ function chRenderRoutePicker() {
   const routes = mapRoutes.filter(r => r.gymName === gym && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym))
     .sort((a, b) => parseLevelNumber(a.grade) - parseLevelNumber(b.grade) || String(a.name || '').localeCompare(String(b.name || ''), 'de'));
   document.getElementById('ch-route-picker').innerHTML = routes.map(r => `<label class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer">
-        <input type="checkbox" ${CH.picked.has(String(r.id)) ? 'checked' : ''} onchange="chTogglePick('${r.id}', this.checked)">
+        <input type="checkbox" ${CH.picked.has(String(r.id)) ? 'checked' : ''} data-on-change="chTogglePick('${r.id}', this.checked)">
         <span class="w-3 h-3 rounded-full border border-slate-600" style="background:${holdColorBg(r.holdColor, '#71717a')}"></span>
         <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
         <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.holdColor) || 'Route')}${r.sectorName ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sectorName)}</span>` : ''}</span></label>`).join('')
@@ -648,3 +648,6 @@ async function chSubmitCreate() {
   document.getElementById('ch-create-success').classList.remove('hidden');
   chLoadList(false);
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function chOpenLastCreatedInvite() { chOpenInvite(CH.lastCreatedId, CH.lastCreatedTitle); }

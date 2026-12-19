@@ -141,6 +141,205 @@ function applySectorInclines() {
 }
 
 
+/* ===== js/ereignisse.js ===== */
+/* Boulderlytics – Ereignis-Verteiler: ersetzt Inline-Handler (onclick & Co.) durch data-on-click="…".
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// ---------- Schreibweise ----------
+//   data-on-click="fn('text', 12, this.value)"          Aufruf einer globalen Funktion
+//   data-on-click="closeTerms(); openPrivacy()"           mehrere Aufrufe nacheinander
+//   data-on-click="event.stopPropagation(); fn(this)"     stopPropagation / preventDefault als eigene Schritte
+//   data-on-click="selectGym(gymKeyById('17'))"           Aufrufe als Argument (z. B. Number(this.dataset.avg))
+//   data-on-click.self="closeModal('x')"                  nur, wenn das Element selbst getroffen wurde (Hintergrund)
+//   data-on-keydown.enter.prevent="save()"                nur bei Enter (auch .space, .escape); .prevent/.stop vorab
+// Erlaubte Argumente: Text in '…' oder "…", Zahlen, true/false/null/undefined, this, event und deren
+// Eigenschaften (this.value, this.checked, this.open, this.dataset.key, event.key …). Beliebiger Code geht NICHT –
+// deshalb braucht die App kein 'unsafe-inline' in der Content-Security-Policy, und ein versehentlich nicht
+// escapter Wert kann höchstens den Aufruf ungültig machen, aber keinen Code ausführen.
+// Text-Argumente aus Variablen weiterhin mit jsAttrArg(x) einsetzen: data-on-click="fn(${jsAttrArg(name)})".
+//
+// Technik: Ein Capture-Listener am document sieht jedes Ereignis zuerst und hängt an jedes Element auf dem Weg,
+// das ein passendes data-on-…-Attribut hat, einmalig einen normalen Listener. Der läuft dann genau dort, wo
+// früher der on…-Handler lief (gleiche Reihenfolge beim Aufsteigen, stopPropagation wirkt wie gewohnt).
+// Das Attribut wird bei jedem Ereignis neu gelesen – Änderungen per setAttribute wirken sofort.
+
+const UI_EVENTS = ['click', 'change', 'input', 'submit', 'toggle', 'keydown', 'contextmenu', 'mousedown',
+  'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerleave'];
+const UI_KEY_MODS = { enter: 'Enter', space: ' ', escape: 'Escape' };
+const uiHandlerCache = new Map();
+const uiBound = new WeakMap();
+
+function uiParseHandler(src) {
+  if (uiHandlerCache.has(src)) return uiHandlerCache.get(src);
+  let i = 0;
+  const n = src.length;
+  const fail = (msg) => { throw new SyntaxError(`data-on: ${msg} in „${src}“ (Zeichen ${i})`); };
+  const ws = () => { while (i < n && /\s/.test(src[i])) i++; };
+  const ident = () => {
+    ws();
+    const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(i));
+    if (!m) fail('Name erwartet');
+    i += m[0].length;
+    return m[0];
+  };
+  const peek = (c) => { ws(); return src[i] === c; };
+  const eat = (c) => { if (!peek(c)) fail(`„${c}“ erwartet`); i++; };
+  const str = () => {
+    const q = src[i++];
+    let out = '';
+    while (i < n && src[i] !== q) {
+      let c = src[i++];
+      if (c === '\\') {
+        c = src[i++];
+        if (c === 'n') c = '\n';
+        else if (c === 't') c = '\t';
+        else if (c === 'r') c = '\r';
+        else if (c === 'u') {
+          const hex = src[i] === '{' ? src.slice(i + 1, src.indexOf('}', i)) : src.slice(i, i + 4);
+          i += src[i] === '{' ? hex.length + 2 : 4;
+          c = String.fromCodePoint(parseInt(hex, 16));
+        }
+      }
+      out += c;
+    }
+    if (src[i] !== q) fail('Text nicht abgeschlossen');
+    i++;
+    return out;
+  };
+  const arg = () => {
+    ws();
+    const c = src[i];
+    if (c === "'" || c === '"') return { k: 'lit', v: str() };
+    const num = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(src.slice(i));
+    if (num) { i += num[0].length; return { k: 'lit', v: Number(num[0]) }; }
+    const name = ident();
+    if (name === 'true') return { k: 'lit', v: true };
+    if (name === 'false') return { k: 'lit', v: false };
+    if (name === 'null') return { k: 'lit', v: null };
+    if (name === 'undefined') return { k: 'lit', v: undefined };
+    if (name === 'this' || name === 'event') {
+      const path = [];
+      while (peek('.')) { i++; path.push(ident()); }
+      return { k: name, path };
+    }
+    if (peek('(')) return { k: 'call', call: callRest(name) };
+    fail(`„${name}“ ist hier nicht erlaubt`);
+  };
+  const callRest = (name) => {
+    eat('(');
+    const args = [];
+    if (!peek(')')) {
+      args.push(arg());
+      while (peek(',')) { i++; args.push(arg()); }
+    }
+    eat(')');
+    return { fn: name, args };
+  };
+  const steps = [];
+  ws();
+  while (i < n) {
+    const name = ident();
+    if (name === 'event' && peek('.')) {
+      i++;
+      const m = ident();
+      if (m !== 'stopPropagation' && m !== 'preventDefault') fail(`event.${m}() ist nicht erlaubt`);
+      eat('('); eat(')');
+      steps.push({ k: m === 'stopPropagation' ? 'stop' : 'prevent' });
+    } else {
+      steps.push({ k: 'call', call: callRest(name) });
+    }
+    ws();
+    if (i < n) { eat(';'); ws(); }
+  }
+  uiHandlerCache.set(src, steps);
+  return steps;
+}
+
+function uiEvalArg(a, el, e) {
+  if (a.k === 'lit') return a.v;
+  if (a.k === 'call') return uiCall(a.call, el, e);
+  let v = a.k === 'this' ? el : e;
+  for (const p of a.path) v = v == null ? undefined : v[p];
+  return v;
+}
+function uiCall(c, el, e) {
+  const fn = window[c.fn];
+  if (typeof fn !== 'function') throw new ReferenceError(`data-on: Funktion „${c.fn}“ gibt es nicht`);
+  return fn(...c.args.map(a => uiEvalArg(a, el, e)));
+}
+
+// Attribut data-on-<type> (ggf. mit .modifiern) am Element finden
+function uiHandlerAttr(el, type) {
+  if (!el.attributes) return null;
+  const base = 'data-on-' + type;
+  for (const at of el.attributes) {
+    if (at.name === base || at.name.startsWith(base + '.')) return at;
+  }
+  return null;
+}
+
+function uiDispatch(e) {
+  const el = e.currentTarget;
+  const at = uiHandlerAttr(el, e.type);
+  if (!at) return;
+  const mods = at.name.split('.').slice(1);
+  if (mods.includes('self') && e.target !== el) return;
+  const keys = mods.filter(m => UI_KEY_MODS[m]).map(m => UI_KEY_MODS[m]);
+  if (keys.length && !keys.includes(e.key)) return;
+  if (mods.includes('prevent')) e.preventDefault();
+  if (mods.includes('stop')) e.stopPropagation();
+  for (const s of uiParseHandler(at.value)) {
+    if (s.k === 'stop') e.stopPropagation();
+    else if (s.k === 'prevent') e.preventDefault();
+    else uiCall(s.call, el, e);
+  }
+}
+
+function uiBindPath(e) {
+  const type = e.type;
+  for (const node of e.composedPath()) {
+    if (!(node instanceof Element)) continue;
+    if (!uiHandlerAttr(node, type)) continue;
+    let set = uiBound.get(node);
+    if (!set) { set = new Set(); uiBound.set(node, set); }
+    if (set.has(type)) continue;
+    set.add(type);
+    node.addEventListener(type, uiDispatch);
+  }
+}
+UI_EVENTS.forEach(t => document.addEventListener(t, uiBindPath, true));
+
+// Prüfhilfe (Konsole / Tests): alle data-on-…-Attribute unter root parsen und Funktionsnamen prüfen
+function uiCheckHandlers(root = document) {
+  const problems = [];
+  const names = (steps, out) => steps.forEach(s => {
+    if (s.call) { out.push(s.call.fn); names(s.call.args.filter(a => a.k === 'call').map(a => ({ call: a.call })), out); }
+  });
+  root.querySelectorAll('*').forEach(el => {
+    for (const at of el.attributes) {
+      if (!at.name.startsWith('data-on-')) continue;
+      try {
+        const fns = [];
+        names(uiParseHandler(at.value), fns);
+        fns.filter(f => typeof window[f] !== 'function').forEach(f => problems.push(`${at.name}="${at.value}": ${f} fehlt`));
+      } catch (err) { problems.push(err.message); }
+    }
+    for (const at of el.attributes) if (/^on[a-z]+$/.test(at.name)) problems.push(`altes ${at.name}="${at.value}"`);
+  });
+  return problems;
+}
+
+// ---------- Kleine Helfer für frühere Einzeiler in on…-Attributen ----------
+function uiSelectText(el) { el.select(); }
+function uiClickById(id) { document.getElementById(id)?.click(); }
+function uiRemoveParent(el) { el.parentElement?.remove(); }
+function uiMarkTouched(el) { el.dataset.touched = '1'; }
+// Dialog-Hintergrund: nur schließen, wenn Drücken UND Loslassen auf dem Hintergrund waren (nicht beim
+// Markieren von Text im Dialog, das außerhalb endet). Paar: data-on-mousedown + data-on-click.self
+function uiNotePress(e, el) { el.dataset.downOutside = e.target === el; }
+function closeModalIfPressedOnBackdrop(el, id) { if (el.dataset.downOutside === 'true') closeModal(id); }
+
 /* ===== js/kern.js ===== */
 /* Boulderlytics – Globaler Zustand, Skalen & Grade, Hallenprofile, Kletterfelder, Hallenkarte-Daten, Ebenen, Schraubwochen.
    Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
@@ -399,7 +598,7 @@ function climbFieldsHtml(p) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Sicherungsart</label>
-            <select id="${p}-belay" onchange="onClimbBelayChange('${p}')" class="${inp}">
+            <select id="${p}-belay" data-on-change="onClimbBelayChange('${p}')" class="${inp}">
               <option value="toprope">Toprope</option>
               <option value="lead">Vorstieg (Lead)</option>
               <option value="autobelay">Autobelay</option>
@@ -407,7 +606,7 @@ function climbFieldsHtml(p) {
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Wandhöhe / Länge (m)</label>
-            <input type="number" id="${p}-height" min="1" max="80" step="0.5" placeholder="z. B. 15" oninput="onClimbHeightInput('${p}')" class="${inp}">
+            <input type="number" id="${p}-height" min="1" max="80" step="0.5" placeholder="z. B. 15" data-on-input="onClimbHeightInput('${p}')" class="${inp}">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -417,7 +616,7 @@ function climbFieldsHtml(p) {
           </div>
           <div id="${p}-minrope-wrap">
             <label class="block text-xs text-slate-400 mb-1">Mindestseillänge (m)</label>
-            <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="z. B. 2 × Höhe" oninput="this.dataset.touched='1'" class="${inp}">
+            <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="z. B. 2 × Höhe" data-on-input="uiMarkTouched(this)" class="${inp}">
           </div>
         </div>
         <div id="${p}-anchor-wrap">
@@ -942,7 +1141,7 @@ function hcdRenderList() {
     const n = inUse(c.v);
     const action = n
       ? `<span class="text-[10px] text-slate-500">an ${n} Route${n === 1 ? '' : 'n'}</span>`
-      : stored.has(c.v) ? `<button type="button" onclick="hcdRemove(${jsAttrArg(c.v)})" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
+      : stored.has(c.v) ? `<button type="button" data-on-click="hcdRemove(${jsAttrArg(c.v)})" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
     return `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-4 h-4 rounded-full border border-slate-500 flex-shrink-0" style="background:${holdColorBg(c.v)}"></span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(c.name || holdColorLabel(c.v))}</span>${action}</div>`;
@@ -1176,13 +1375,13 @@ function renderMrSetWeeks() {
   const on = 'border-emerald-500 bg-emerald-500/15 text-slate-100';
   const off = 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700';
   const chips = MR_WEEK_CHIPS.map((label, n) =>
-    `<button type="button" onclick="mrSetWeek(${n})" aria-pressed="${ago === n}" class="flex-shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${ago === n ? on : off}">${label}</button>`).join('');
+    `<button type="button" data-on-click="mrSetWeek(${n})" aria-pressed="${ago === n}" class="flex-shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${ago === n ? on : off}">${label}</button>`).join('');
   // Ältere Wochen: Auswahlliste mit Datumsspanne
   const older = [];
   for (let n = MR_WEEK_CHIPS.length; n <= 52; n++) older.push(n);
   if (ago != null && ago > 52) older.push(ago);
   const olderOn = ago != null && ago >= MR_WEEK_CHIPS.length;
-  const select = `<select onchange="if (this.value !== '') mrSetWeek(+this.value)" aria-label="Frühere Schraubwoche" class="min-w-0 flex-1 px-2 py-1 rounded-lg border text-[11px] font-semibold bg-slate-900 ${olderOn ? 'border-emerald-500 text-slate-100' : 'border-slate-700 text-slate-300'}">
+  const select = `<select data-on-change="mrSetWeekFromSelect(this.value)" aria-label="Frühere Schraubwoche" class="min-w-0 flex-1 px-2 py-1 rounded-lg border text-[11px] font-semibold bg-slate-900 ${olderOn ? 'border-emerald-500 text-slate-100' : 'border-slate-700 text-slate-300'}">
           <option value="" ${olderOn ? '' : 'selected'}>Früher …</option>
           ${older.map(n => `<option value="${n}" ${ago === n ? 'selected' : ''}>${weekAgoPhrase(n)} · ${escapeHtmlText(weekRangeLabel(weekStartIsoAgo(n)))}</option>`).join('')}
         </select>`;
@@ -1237,6 +1436,9 @@ async function ensureProfileExists(user) {
     profileEnsuredFor = user.id;
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function mrSetWeekFromSelect(v) { if (v !== '') mrSetWeek(+v); }
 
 /* ===== js/sync.js ===== */
 /* Boulderlytics – Datenabgleich mit Supabase (Laden & Speichern).
@@ -2077,7 +2279,7 @@ function renderMapGoalFilter() {
     const id = escapeHtmlText(String(g.id));
     return `
           <label class="max-w-full cursor-pointer">
-            <input type="checkbox" class="flt-goal-check peer sr-only" value="${id}" ${selected.has(String(g.id)) ? 'checked' : ''} onchange="applyMapFilters()">
+            <input type="checkbox" class="flt-goal-check peer sr-only" value="${id}" ${selected.has(String(g.id)) ? 'checked' : ''} data-on-change="applyMapFilters()">
             <span class="flex max-w-full flex-col rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-left transition hover:border-slate-500 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
               <span class="font-semibold text-slate-200 leading-snug break-words">${GOAL_TYPES[g.type]?.icon || '🎯'} ${escapeHtmlText(goalTitle(g))}</span>
               <span class="text-[10px] text-slate-500">${MAP_GOAL_RULE[g.type] || ''} · ${count} ${count === 1 ? 'Route' : 'Routen'}</span>
@@ -2110,7 +2312,7 @@ function renderMapChallengeFilter() {
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `
           <label class="max-w-full cursor-pointer">
-            <input type="checkbox" class="flt-challenge-check peer sr-only" value="${escapeHtmlText(item.id)}" ${selected.has(item.id) ? 'checked' : ''} onchange="applyMapFilters()">
+            <input type="checkbox" class="flt-challenge-check peer sr-only" value="${escapeHtmlText(item.id)}" ${selected.has(item.id) ? 'checked' : ''} data-on-change="applyMapFilters()">
             <span class="flex max-w-full flex-col rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-left transition hover:border-slate-500 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
               <span class="font-semibold text-slate-200 leading-snug break-words">${escapeHtmlText(item.title)}</span>
               <span class="text-[10px] text-slate-500">${rule}${progress}</span>
@@ -2358,7 +2560,7 @@ function renderMapLevelList() {
     const active = l.id === cur;
     const n = mapLevelCounts[l.id] || 0;
     const count = builderActive ? '' : `<span class="flex-shrink-0 rounded-full border px-1.5 text-[10px] font-bold ${filtered && n ? 'border-emerald-500/60 text-emerald-300' : 'border-slate-600 text-slate-400'}">${n}</span>`;
-    return `<button type="button" data-level="${escapeHtmlText(l.id)}" onclick="setMapLevel(this.dataset.level)" aria-pressed="${active}"
+    return `<button type="button" data-level="${escapeHtmlText(l.id)}" data-on-click="setMapLevel(this.dataset.level)" aria-pressed="${active}"
           class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition ${active ? 'bg-emerald-500/15 text-emerald-300 font-semibold' : 'text-slate-200 hover:bg-slate-700'}">
           <span class="truncate">${escapeHtmlText(mapLevelName(gym, l.id))}</span>${count}</button>`;
   }).join('');
@@ -3832,8 +4034,8 @@ async function addZoneToGym(gymName, zoneName) {
 function builderMatTypeButtons(current) {
   const on = 'bg-emerald-600 text-white', off = 'bg-slate-700 text-slate-300 hover:bg-slate-600';
   return `<div class="flex gap-1.5">
-        <button onclick="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
-        <button onclick="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? 'bg-sky-600 text-white' : off}">🧗 Klettern</button>
+        <button data-on-click="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
+        <button data-on-click="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? 'bg-sky-600 text-white' : off}">🧗 Klettern</button>
       </div>`;
 }
 function builderSetMatType(t) {
@@ -3866,7 +4068,7 @@ function builderResetFill() {
 function builderInclinePickerHtml(value) {
   const sel = inclineList(value);
   return `<div class="inc-grid">${(window.INCLINE_SHAPES || []).map(i =>
-    `<button type="button" class="inc-btn" data-v="${escapeHtmlText(i.v)}" onclick="builderToggleSectorIncline(this.dataset.v)" aria-pressed="${sel.includes(i.v)}" title="${escapeHtmlText(i.l)}">` +
+    `<button type="button" class="inc-btn" data-v="${escapeHtmlText(i.v)}" data-on-click="builderToggleSectorIncline(this.dataset.v)" aria-pressed="${sel.includes(i.v)}" title="${escapeHtmlText(i.l)}">` +
     `<svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="${i.d}"/></svg><span>${escapeHtmlText(i.l)}</span></button>`).join('')}</div>`;
 }
 function builderToggleSectorIncline(v) {
@@ -3947,7 +4149,7 @@ function renderBuilderOverlay() {
       const cr = mapEl('map-container').getBoundingClientRect();
       const below = cr.top + scr(sv).y < Math.max(cr.top, 0) + 80;   // zu nah am oberen Rand: Knopf unter die Ecke
       h += `<div style="position:absolute;left:${sv[0]}%;top:${sv[1]}%;width:0;height:0;transform:scale(var(--lab-s,1));transform-origin:0 0;">`
-        + `<button type="button" data-h="del" onclick="builderDeleteVertex()" title="Ecke löschen" aria-label="Ecke löschen" style="position:absolute;left:-22px;top:${below ? 26 : -70}px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:none;border:0;padding:0;cursor:pointer;">`
+        + `<button type="button" data-h="del" data-on-click="builderDeleteVertex()" title="Ecke löschen" aria-label="Ecke löschen" style="position:absolute;left:-22px;top:${below ? 26 : -70}px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;background:none;border:0;padding:0;cursor:pointer;">`
         + `<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;background:${statTok('--s-900', 0.9)};color:${statTok('--ac-400')};font-size:16px;font-weight:700;border:2px solid ${statTok('--ac-500')};box-shadow:0 2px 8px rgba(0,0,0,0.45);">✕</span></button></div>`;
     }
   }
@@ -3998,10 +4200,10 @@ function builderDisplaySettingsHtml() {
   const lth = getLabelZoomThreshold();
   const large = L.labelSize === 'large';
   const near = (a, v) => Math.abs(a - v) < 0.001;
-  const chip = (active, label, onclick) => `<button type="button" onclick="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
+  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
   const slider = (attrs) => `<input type="range" ${attrs} class="flex-1 min-w-0 accent-sky-500">`;
   const head = (label, valId, val) => `<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-300">${label}</span><span id="${valId}" class="font-mono text-[11px] text-sky-300">${val}</span></div>`;
-  const takeZoom = (onclick) => `<button type="button" onclick="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
+  const takeZoom = (onclick) => `<button type="button" data-on-click="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
   const row = (inner) => `<div class="flex items-center gap-1.5">${inner}</div>`;
   const pct = v => Math.round(v * 100) + ' %';
 
@@ -4010,7 +4212,7 @@ function builderDisplaySettingsHtml() {
     return `<div class="space-y-1">
           ${head(label, `bld-pinsize-${kind}-val`, pct(v))}
           ${row(c.presets.map(([l, f]) => chip(near(v, f), l, `builderSetPinSize('${kind}', ${f})`)).join('') +
-        slider(`min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" oninput="builderSetPinSize('${kind}', this.value, true)" onchange="renderBuilderContext()" aria-label="${label}"`))}
+        slider(`min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" data-on-input="builderSetPinSize('${kind}', this.value, true)" data-on-change="renderBuilderContext()" aria-label="${label}"`))}
         </div>`;
   };
 
@@ -4024,7 +4226,7 @@ function builderDisplaySettingsHtml() {
             ${head('Große Punkte ab Zoom', 'bld-pinzoom-val', pct(th))}
             ${row(chip(near(th, MAP_PIN_ZOOM_PRESETS.early), 'Stufe 1', `builderSetPinZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
           chip(near(th, MAP_PIN_ZOOM_PRESETS.late), 'Stufe 2', `builderSetPinZoom(${MAP_PIN_ZOOM_PRESETS.late})`) +
-          slider(`min="100" max="600" step="10" value="${Math.round(th * 100)}" oninput="builderSetPinZoom(this.value / 100, true)" onchange="renderBuilderContext()" aria-label="Große Punkte ab Zoom"`) +
+          slider(`min="100" max="600" step="10" value="${Math.round(th * 100)}" data-on-input="builderSetPinZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Große Punkte ab Zoom"`) +
           takeZoom('builderSetPinZoom(mapWin.s)'))}
           </div>
           ${sizeBlock('small', 'Größe kleine Punkte')}
@@ -4033,7 +4235,7 @@ function builderDisplaySettingsHtml() {
             ${head('Wandnamen ab Zoom', 'bld-labelzoom-val', lth ? pct(lth) : 'immer')}
             ${row(chip(!lth, 'Immer', 'builderSetLabelZoom(0)') +
           chip(!!lth, 'Ab Zoom', `builderSetLabelZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
-          slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" oninput="builderSetLabelZoom(this.value / 100, true)" onchange="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
+          slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" data-on-input="builderSetLabelZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
           takeZoom('builderSetLabelZoom(Math.max(mapWin.s, 1.1))'))}
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -4095,10 +4297,10 @@ function renderBuilderContext() {
             <span id="bld-frame-info" class="text-[11px] font-mono text-sky-300"></span>
           </div>
           <label class="flex items-center gap-2 text-[11px] text-slate-400">Breite
-            <input id="bld-frame-w" type="range" min="40" max="300" step="1" oninput="builderSetFrameSize('w', this.value)" class="flex-1 accent-sky-500"></label>
+            <input id="bld-frame-w" type="range" min="40" max="300" step="1" data-on-input="builderSetFrameSize('w', this.value)" class="flex-1 accent-sky-500"></label>
           <label class="flex items-center gap-2 text-[11px] text-slate-400">Höhe
-            <input id="bld-frame-h" type="range" min="30" max="300" step="1" oninput="builderSetFrameSize('h', this.value)" class="flex-1 accent-sky-500"></label>
-          <button onclick="builderResetFrame()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">↺ Standardgröße</button>
+            <input id="bld-frame-h" type="range" min="30" max="300" step="1" data-on-input="builderSetFrameSize('h', this.value)" class="flex-1 accent-sky-500"></label>
+          <button data-on-click="builderResetFrame()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">↺ Standardgröße</button>
         </div>`;
     updateFrameInfo();
     return;
@@ -4117,7 +4319,7 @@ function renderBuilderContext() {
     return;
   }
 
-  const vertexBtn = builderTool !== 'edit' ? '' : `<button onclick="builderDeleteVertex()" class="${builderSelVertex == null ? 'opacity-40 pointer-events-none ' : ''}bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">✕ Ecke löschen</button>`;
+  const vertexBtn = builderTool !== 'edit' ? '' : `<button data-on-click="builderDeleteVertex()" class="${builderSelVertex == null ? 'opacity-40 pointer-events-none ' : ''}bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">✕ Ecke löschen</button>`;
   const btn = 'bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold';
 
   if (builderSel.kind === 'mat') {
@@ -4125,10 +4327,10 @@ function renderBuilderContext() {
           <p class="text-xs font-bold text-slate-200">Mattenbereich</p>
           <div class="space-y-1"><span class="block text-[11px] text-slate-400">Art der Mattenfläche</span>${builderMatTypeButtons(matType(poly))}</div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <label class="flex items-center gap-2">Farbe <input type="color" value="${builderSel.kind === 'mat' ? matFill(poly) : (poly.fill || DEFAULT_SECTOR_FILL)}" oninput="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-            <button onclick="builderResetFill()" class="${btn}">Standard</button>
+            <label class="flex items-center gap-2">Farbe <input type="color" value="${builderSel.kind === 'mat' ? matFill(poly) : (poly.fill || DEFAULT_SECTOR_FILL)}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
+            <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
           </div>
-          <div class="flex flex-wrap gap-2">${vertexBtn}<button onclick="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Mattenbereich löschen</button></div>
+          <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Mattenbereich löschen</button></div>
         </div>`;
     return;
   }
@@ -4142,13 +4344,13 @@ function renderBuilderContext() {
         <p class="text-[11px] rounded-lg px-2.5 py-1.5 border ${sectorDiscipline(builderLayout, poly) === 'climb' ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-300'}">${sectorDiscipline(builderLayout, poly) === 'climb' ? '🧗 Kletterbereich' : '🪨 Boulderbereich'} <span class="text-slate-500">· automatisch nach Mattenfläche</span></p>
         <div class="space-y-1.5">
           <label class="block text-[11px] text-slate-400">Name aus dem Hallenprofil</label>
-          <select onchange="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">${options}</select>
+          <select data-on-change="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">${options}</select>
         </div>
         <div class="space-y-1.5">
           <label class="block text-[11px] text-slate-400">… oder neuen Sektor anlegen (wird im Hallenprofil ergänzt)</label>
           <div class="flex gap-2">
-            <input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" onkeydown="if(event.key==='Enter'){event.preventDefault();builderCreateSectorName();}" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
-            <button onclick="builderCreateSectorName()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded-lg text-xs font-bold">Anlegen</button>
+            <input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" data-on-keydown.enter.prevent="builderCreateSectorName()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
+            <button data-on-click="builderCreateSectorName()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded-lg text-xs font-bold">Anlegen</button>
           </div>
         </div>
         <div class="space-y-1.5">
@@ -4156,11 +4358,11 @@ function renderBuilderContext() {
           ${builderInclinePickerHtml(poly.incline)}
         </div>
         <div class="flex items-center gap-2 text-[11px] text-slate-400">
-          <label class="flex items-center gap-2">Farbe <input type="color" value="${poly.fill || DEFAULT_SECTOR_FILL}" oninput="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-          <button onclick="builderResetFill()" class="${btn}">Standard</button>
-          <button onclick="builderFillAllSectors()" class="${btn}">Für alle Sektoren</button>
+          <label class="flex items-center gap-2">Farbe <input type="color" value="${poly.fill || DEFAULT_SECTOR_FILL}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
+          <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
+          <button data-on-click="builderFillAllSectors()" class="${btn}">Für alle Sektoren</button>
         </div>
-        <div class="flex flex-wrap gap-2">${vertexBtn}<button onclick="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Sektor löschen</button></div>
+        <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Sektor löschen</button></div>
       </div>`;
 }
 
@@ -4387,6 +4589,10 @@ function updateMapPinTapMode() {
   layer.classList.toggle('pins-passive', passive);
 }
 
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function builderSetPinZoomPct(v) { builderSetPinZoom(v / 100, true); }
+function builderSetLabelZoomPct(v) { builderSetLabelZoom(v / 100, true); }
+
 /* ===== js/routen.js ===== */
 /* Boulderlytics – Routenliste, Tags & Crux, Routen markieren/löschen, Bewertungen, Beta-Videos, Konfetti, Wiederholungen.
    Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
@@ -4414,15 +4620,15 @@ let mapRouteListSignature = '';
 function escapeHtmlText(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-// Text als JS-Argument in einem onclick="…"-Attribut: JSON-String + HTML-Escaping. Nötig, weil der Browser
-// &#39; im Attribut vor dem Ausführen wieder zu ' macht – '${escapeHtmlText(x)}' schützt dort NICHT.
-// Aufruf ohne eigene Anführungszeichen: onclick="fn(${jsAttrArg(name)})"
+// Text als Argument in einem data-on-…="…"-Attribut (js/ereignisse.js): JSON-String + HTML-Escaping. Nötig, weil der
+// Browser &#39; im Attribut wieder zu ' macht – '${escapeHtmlText(x)}' würde den Aufruf bei ' im Namen zerbrechen.
+// Aufruf ohne eigene Anführungszeichen: data-on-click="fn(${jsAttrArg(name)})"
 function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
 // Sicheres HTML für neuen Code: safeHtml`<b>${name}</b>` escapt JEDEN eingesetzten Wert automatisch –
 // man kann das Escaping nicht vergessen. Arrays werden verbunden, null/undefined/false ergeben ''.
 // Eigene, vertrauenswürdige HTML-Bausteine: verschachteltes safeHtml`…` oder trustedHtml(text).
 // Ergebnis direkt zuweisen: el.innerHTML = safeHtml`…`  (wird automatisch zu Text).
-// In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button onclick="f(${trustedHtml(jsAttrArg(x))})">`.
+// In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button data-on-click="f(${trustedHtml(jsAttrArg(x))})">`.
 class SafeHtmlString { constructor(s) { this.s = s; } toString() { return this.s; } }
 function trustedHtml(s) { return new SafeHtmlString(String(s ?? '')); }
 function safeHtmlValue(v) {
@@ -4613,7 +4819,7 @@ function renderMapRouteList() {
     menu.innerHTML = `<div class="px-3 py-1.5 text-[10px] uppercase font-semibold text-slate-500">Sortieren nach</div>` +
       MAP_ROUTE_SORT_OPTIONS.map(o => {
         const active = o.key === mapRouteSortKey;
-        return `<button onclick="setMapRouteSort('${o.key}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center justify-between ${active ? 'text-emerald-400 font-semibold' : 'text-slate-200'}">
+        return `<button data-on-click="setMapRouteSort('${o.key}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center justify-between ${active ? 'text-emerald-400 font-semibold' : 'text-slate-200'}">
               <span>${o.label}</span><span>${active ? (mapRouteSortDesc ? '↓' : '↑') : ''}</span>
             </button>`;
       }).join('') +
@@ -4663,7 +4869,7 @@ function renderMapRouteList() {
       const own = ownProjectName(r);   // eigener Name (nur für dich); offizieller Name dann klein darunter
       const meta = [own ? routeDisplayName(r) : '', r.sectorName || (own ? '' : holdColorLabel(r.holdColor))].filter(Boolean).join(' · ');
       const isSel = mapSelectedRoutes.has(String(r.id));
-      return `<button onpointerdown="mapListPressStart('${r.id}')" onpointerup="mapListPressEnd()" onpointerleave="mapListPressEnd()" onpointercancel="mapListPressEnd()" oncontextmenu="if (inRouteBuildMode()) return false" onclick="mapRouteTap('${r.id}')" class="w-full flex items-center gap-3 ${isSel ? 'bg-red-500/10 border-red-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
+      return `<button data-on-pointerdown="mapListPressStart('${r.id}')" data-on-pointerup="mapListPressEnd()" data-on-pointerleave="mapListPressEnd()" data-on-pointercancel="mapListPressEnd()" data-on-contextmenu="routeContextMenu(event)" data-on-click="mapRouteTap('${r.id}')" class="w-full flex items-center gap-3 ${isSel ? 'bg-red-500/10 border-red-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
             <span class="w-7 h-7 flex-shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-[10px]" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 truncate">${own ? '🔒 ' : ''}${escapeHtmlText(own || routeDisplayName(r))}</span>
@@ -5372,7 +5578,7 @@ function betaLinkHtml(route) {
             <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
           </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
   }
-  return `<button type="button" onclick="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+  return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
           <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
           <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
         </button>`;
@@ -5953,6 +6159,9 @@ async function confirmDeleteMapRoute() {
   finish();
 }
 
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function routeContextMenu(e) { if (inRouteBuildMode()) e.preventDefault(); }
+
 /* ===== js/konto.js ===== */
 /* Boulderlytics – Mein Konto: Export & Löschen, Zugangsdaten, Privatsphäre, Aktivitätsdaten.
    Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
@@ -6113,14 +6322,14 @@ function renderAccountSettings() {
               <span class="block text-[11px] text-slate-400">${title}</span>
               <span class="block font-semibold text-slate-100 [overflow-wrap:anywhere]">${valueHtml}</span>
             </div>
-            <button type="button" onclick="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-slate-300 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
+            <button type="button" data-on-click="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-slate-300 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
           </div>
           ${ACC.open === key ? formHtml : ''}
           <div id="acc-msg-${key}">${accMsgHtml(key)}</div>
         </div>`;
 
   const nameForm = `
-        <form onsubmit="accSaveName(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSaveName(event)" class="space-y-2 pt-1">
           <label class="${label}">Neuer Benutzername
             <input id="acc-name" data-acc-focus type="text" maxlength="30" value="${esc(getActiveUserName())}" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" class="${input}">
           </label>
@@ -6130,7 +6339,7 @@ function renderAccountSettings() {
 
   const pending = u.new_email ? `<span class="block text-[11px] font-normal text-amber-300">Wartet auf Bestätigung: ${esc(u.new_email)}</span>` : '';
   const emailForm = `
-        <form onsubmit="accSaveEmail(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSaveEmail(event)" class="space-y-2 pt-1">
           <label class="${label}">Neue E-Mail-Adresse
             <input id="acc-email" data-acc-focus type="email" autocomplete="email" autocapitalize="off" spellcheck="false" class="${input}">
           </label>
@@ -6140,13 +6349,13 @@ function renderAccountSettings() {
 
   const pwInput = (id, text, auto, extra = '') => `
         <label class="${label}">${text}
-          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle onclick="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span>
+          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle data-on-click="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span>
         </label>`;
   const pwForm = `
-        <form onsubmit="accSavePassword(event)" class="space-y-2 pt-1">
+        <form data-on-submit="accSavePassword(event)" class="space-y-2 pt-1">
           <input type="email" autocomplete="username" value="${esc(u.email || '')}" readonly tabindex="-1" aria-hidden="true" class="hidden">
           ${pwInput('acc-pw-old', 'Aktuelles Passwort', 'current-password', 'data-acc-focus')}
-          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="6" oninput="renderPasswordStrength(this, 'acc-pw-strength')"`)}
+          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="6" data-on-input="renderPasswordStrength(this, 'acc-pw-strength')"`)}
           <div id="acc-pw-strength" class="pw-strength hidden" aria-live="polite"></div>
           ${pwInput('acc-pw-new2', 'Neues Passwort wiederholen', 'new-password', 'minlength="6"')}
           <button type="submit" class="${save}">Passwort ändern</button>
@@ -6421,9 +6630,9 @@ function adLogEntries() {
 }
 
 // ---------- Darstellung ----------
-const adChip = (active, label, onclick) => `<button type="button" onclick="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
+const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
 const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
-const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" onclick="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
+const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
 const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'text-sky-400'] };
 
 function adRouteRowHtml(x) {
@@ -6492,7 +6701,7 @@ function renderActivityData() {
   const items = adItems();
   const nRoutes = items.filter(x => x.kind === 'route').length, nActive = items.filter(x => x.active).length;
   const nSess = items.filter(x => x.kind === 'session').length, nHidden = items.filter(x => x.hidden).length;
-  const bulkBtn = (label, onclick) => `<button type="button" onclick="${onclick}" ${AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40">${label}</button>`;
+  const bulkBtn = (label, onclick) => `<button type="button" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40">${label}</button>`;
   document.getElementById('ad-summary').innerHTML = items.length ? `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/40 border border-slate-700/60 rounded-xl px-3 py-2">
           <span class="text-slate-300">${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'} (${nActive} mit Aktivität) · ${nSess} ${nSess === 1 ? 'Session' : 'Sessions'}${nHidden ? ` · ${nHidden} ausgeblendet` : ''}</span>
@@ -6503,7 +6712,7 @@ function renderActivityData() {
         </div>` : '';
   document.getElementById('ad-list').innerHTML = items.length
     ? items.slice(0, AD.limit).map(x => x.kind === 'route' ? adRouteRowHtml(x) : adSessionRowHtml(x)).join('')
-      + (items.length > AD.limit ? `<button type="button" onclick="AD.limit += ${AD_PAGE}; renderActivityData()" class="w-full py-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">Weitere ${Math.min(AD_PAGE, items.length - AD.limit)} von ${items.length - AD.limit} anzeigen</button>` : '')
+      + (items.length > AD.limit ? `<button type="button" data-on-click="adShowMore()" class="w-full py-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">Weitere ${Math.min(AD_PAGE, items.length - AD.limit)} von ${items.length - AD.limit} anzeigen</button>` : '')
     : '<p class="text-xs text-slate-500 text-center py-6 bg-slate-900/30 border border-slate-700/40 rounded-xl">Keine Einträge für diese Auswahl.</p>';
   renderActivityDanger(items);
 }
@@ -6512,12 +6721,12 @@ function renderActivityDanger(items) {
   const box = document.getElementById('ad-danger');
   if (!box) return;
   const gymTxt = AD.gym === 'ALL' ? 'allen Hallen' : `„${escapeHtmlText(AD.gym)}“`;
-  const redBtn = (label, onclick, disabled) => `<button type="button" onclick="${onclick}" ${disabled || AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-red-500/60 text-[11px] font-bold text-red-300 hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed">${label}</button>`;
+  const redBtn = (label, onclick, disabled) => `<button type="button" data-on-click="${onclick}" ${disabled || AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-red-500/60 text-[11px] font-bold text-red-300 hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed">${label}</button>`;
   let html = `
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
           <span class="font-bold text-slate-200 block">Angezeigte Einträge löschen</span>
           <span class="text-slate-400 text-[11px] block">Löscht alles, was oben bei „Meine Aktivitätsdaten“ angezeigt wird (${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}).</span>
-          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} onchange="AD.withLog = this.checked; AD.confirm = null; renderActivityData()" class="accent-red-500"> Logbucheinträge im selben Zeitraum mitlöschen</label>` : ''}
+          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} data-on-change="adSetWithLog(this.checked)" class="accent-red-500"> Logbucheinträge im selben Zeitraum mitlöschen</label>` : ''}
           ${redBtn('🗑️ Löschen …', "adAskConfirm('period')", !items.length && !(AD.withLog && AD.kind === 'all' && adLogEntries().length))}
         </div>
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
@@ -6531,11 +6740,11 @@ function renderActivityDanger(items) {
           <span class="font-bold text-red-200 block">${AD.confirm.type === 'reset' ? 'Aktivitätsreset bestätigen' : 'Löschen bestätigen'}</span>
           <ul class="list-disc pl-5 text-[11px] text-slate-300 space-y-0.5">${AD.confirm.lines.map(l => `<li>${l}</li>`).join('')}</ul>
           <label class="block text-[11px] text-slate-300">Zum Bestätigen <b>${AD_CONFIRM_WORD}</b> eintippen:
-            <input id="ad-confirm-input" type="text" autocomplete="off" oninput="document.getElementById('ad-confirm-go').disabled = this.value.trim().toUpperCase() !== '${AD_CONFIRM_WORD}'" class="mt-1 w-full rounded-lg border border-red-500/50 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100">
+            <input id="ad-confirm-input" type="text" autocomplete="off" data-on-input="adCheckConfirmWord(this.value)" class="mt-1 w-full rounded-lg border border-red-500/50 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100">
           </label>
           <div class="flex gap-2">
-            <button type="button" id="ad-confirm-go" disabled onclick="adRunConfirmed()" class="px-3 py-1.5 rounded-lg bg-red-600 text-[11px] font-bold text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">${AD.busy ? 'Wird gelöscht …' : 'Endgültig löschen'}</button>
-            <button type="button" onclick="AD.confirm = null; renderActivityData()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Abbrechen</button>
+            <button type="button" id="ad-confirm-go" disabled data-on-click="adRunConfirmed()" class="px-3 py-1.5 rounded-lg bg-red-600 text-[11px] font-bold text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">${AD.busy ? 'Wird gelöscht …' : 'Endgültig löschen'}</button>
+            <button type="button" data-on-click="adCancelConfirm()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Abbrechen</button>
           </div>
         </div>`;
   }
@@ -6797,6 +7006,15 @@ function adRunConfirmed() {
     await adDeleteLogs(plan.logs);
   });
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function damCheckConfirmWord(v) {
+  document.getElementById('dam-submit').disabled = !['LÖSCHEN', 'DELETE'].includes(String(v).trim().toUpperCase());
+}
+function adShowMore() { AD.limit += AD_PAGE; renderActivityData(); }
+function adSetWithLog(on) { AD.withLog = on; AD.confirm = null; renderActivityData(); }
+function adCheckConfirmWord(v) { document.getElementById('ad-confirm-go').disabled = String(v).trim().toUpperCase() !== AD_CONFIRM_WORD; }
+function adCancelConfirm() { AD.confirm = null; renderActivityData(); }
 
 /* ===== js/anmeldung.js ===== */
 /* Boulderlytics – Anmeldung & Registrierung, Startseite für nicht Angemeldete, Passwort.
@@ -7765,11 +7983,11 @@ function renderFriendStats() {
 
   const subs = [['sessions', '⏱ Sessions'], ['routes', '🧭 Routen']];
   const pills = `<div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">${subs.map(([k, l]) =>
-    `<button onclick="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button data-on-click="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 
   const gyms = activeFriendData.gyms || [];
   const gymSel = gyms.length > 1
-    ? `<select onchange="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+    ? `<select data-on-change="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
              <option value="ALL">Alle Hallen</option>${gyms.map(g => `<option value="${escapeHtmlText(g)}" ${g === fpStatsGym ? 'selected' : ''}>${escapeHtmlText(g)}</option>`).join('')}
            </select>`
     : '';
@@ -7898,8 +8116,8 @@ function renderFriendRequestsList() {
             <span class="text-xs font-semibold text-slate-200">${req.senderUsername}</span>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-            <button onclick="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button data-on-click="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+            <button data-on-click="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>
       `).join('');
@@ -8127,7 +8345,7 @@ function cmShow(mode, cid = null) {
   renderCommunitiesModal();
 }
 
-const cmPill = (on, label, onclick, title = '', disabled = false) => `<button type="button" ${disabled ? 'disabled' : `onclick="${onclick}"`} title="${title}" aria-pressed="${on}"
+const cmPill = (on, label, onclick, title = '', disabled = false) => `<button type="button" ${disabled ? 'disabled' : `data-on-click="${onclick}"`} title="${title}" aria-pressed="${on}"
       class="flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${on ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}${disabled ? ' opacity-60 cursor-default' : ''}">${label}</button>`;
 // Zwei Häkchen je Person: Routen (Routen setzen/ändern, Umbau-Status) und Halle (zusätzlich Hallenprofil, Baumodus).
 // Halle schließt Routen ein – dann ist Routen an und gesperrt. onSet(role) liefert den onclick-Code für die neue Rolle.
@@ -8150,7 +8368,7 @@ function cmRightsViewHtml(c) {
     const ctl = isAdmin && !protectedRow ? cmRightsPills(m.role, r => `cmSetRole('${c.id}', '${id}', '${r}')`)
       : (cmRightsBadges(m.role) || '<span class="flex-shrink-0 text-[10px] text-slate-500">–</span>');
     const transferCtl = iAmOwner && !self && !pending
-      ? `<button type="button" onclick="cmTransferOwner('${c.id}', '${id}')" class="flex-shrink-0 text-[11px] text-slate-500 hover:text-emerald-400 px-1" title="Gründung an diese Person übertragen">⇄</button>` : '';
+      ? `<button type="button" data-on-click="cmTransferOwner('${c.id}', '${id}')" class="flex-shrink-0 text-[11px] text-slate-500 hover:text-emerald-400 px-1" title="Gründung an diese Person übertragen">⇄</button>` : '';
     return `<div class="flex items-center gap-2.5 py-1.5">
             ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
             <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${isOwnerRow ? ' <span class="text-[10px] text-slate-500">· gegründet</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
@@ -8166,7 +8384,7 @@ function cmRightsViewHtml(c) {
         <div class="divide-y divide-slate-700/50">${rows}</div>
         ${iAmOwner && (c.members || []).length > 1 ? '<p class="text-[10px] text-slate-500">⇄ überträgt die Gründung an diese Person.</p>' : ''}
         ${isAdmin ? `<label class="flex items-start gap-2 cursor-pointer text-[11px] text-slate-300 border-t border-slate-700/50 pt-3">
-            <input type="checkbox" ${invite ? 'checked' : ''} onchange="cmSetMembersCanInvite('${c.id}', this.checked)" class="mt-0.5" style="accent-color: var(--accent)">
+            <input type="checkbox" ${invite ? 'checked' : ''} data-on-change="cmSetMembersCanInvite('${c.id}', this.checked)" class="mt-0.5" style="accent-color: var(--accent)">
             <span>Alle Mitglieder dürfen einladen <span class="block text-[10px] text-slate-500">Freund*innen und per Link – neue Leute kommen immer ohne Zusatzrechte dazu.</span></span>
           </label>`
       : `<p class="text-[11px] text-slate-500 border-t border-slate-700/50 pt-3">${invite ? 'Einladen dürfen alle Mitglieder.' : 'Einladen dürfen nur Personen mit Hallenrecht.'}</p>`}`;
@@ -8188,7 +8406,7 @@ function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
     const id = String(f.id), picked = cmDraft.invites.has(id), role = cmDraft.invites.get(id) || 'member';
     return `<div class="flex items-center gap-2.5 rounded-lg border ${picked ? 'border-emerald-500/50' : 'border-slate-700'} bg-slate-900/50 px-3 py-2">
           <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
-            <input type="checkbox" ${picked ? 'checked' : ''} onchange="cmToggleInvite('${id}', this.checked)" style="accent-color: var(--accent)">
+            <input type="checkbox" ${picked ? 'checked' : ''} data-on-change="cmToggleInvite('${id}', this.checked)" style="accent-color: var(--accent)">
             ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]')}
             <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
           </label>
@@ -8210,11 +8428,11 @@ function cmGymChoiceHtml() {
   const own = communityEligibleGyms();
   if (!cmDraft.gymId && own.length) cmDraft.gymId = String(scales[own[0]].db_id);
   const radio = (mode, label, disabled) => `<label class="flex items-start gap-2.5 ${disabled ? 'opacity-50' : 'cursor-pointer'}">
-          <input type="radio" name="cm-gym-mode" ${cmDraft.gymMode === mode ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="cmDraft.gymMode='${mode}'; renderCommunitiesModal()" class="mt-0.5" style="accent-color: var(--accent)">
+          <input type="radio" name="cm-gym-mode" ${cmDraft.gymMode === mode ? 'checked' : ''} ${disabled ? 'disabled' : ''} data-on-change="cmSetGymMode('${mode}')" class="mt-0.5" style="accent-color: var(--accent)">
           <span class="text-slate-200">${label}</span></label>`;
   return `<div class="space-y-2 rounded-xl border border-slate-700 bg-slate-900/50 p-3">
           ${radio('existing', 'Eigenes Hallenprofil übernehmen', !own.length)}
-          ${cmDraft.gymMode === 'existing' && own.length ? `<select onchange="cmDraft.gymId=this.value" class="ml-6 w-[calc(100%-1.5rem)] bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
+          ${cmDraft.gymMode === 'existing' && own.length ? `<select data-on-change="cmSetDraftGym(this.value)" class="ml-6 w-[calc(100%-1.5rem)] bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
               ${own.map(n => `<option value="${escapeHtmlText(String(scales[n].db_id))}" ${String(scales[n].db_id) === cmDraft.gymId ? 'selected' : ''}>${escapeHtmlText(n)}</option>`).join('')}</select>
             <p class="ml-6 text-[10px] text-slate-500 leading-snug">Die Halle gehört danach der Community – Routen, Bewertungen und deine Statistik bleiben erhalten.</p>` : ''}
           ${!own.length ? '<p class="ml-6 text-[10px] text-slate-500">Du hast keine eigene Halle, die noch frei ist.</p>' : ''}
@@ -8227,15 +8445,15 @@ function renderCommunitiesModal() {
   const body = document.getElementById('cm-body');
   const title = document.getElementById('cm-title');
   if (!body || !title) return;
-  const back = `<button type="button" onclick="cmShow('list')" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-2 text-xs text-slate-300">Zurück</button>`;
-  const primary = (label, onclick) => `<button type="button" onclick="${onclick}" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">${label}</button>`;
+  const back = `<button type="button" data-on-click="cmShow('list')" class="rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-2 text-xs text-slate-300">Zurück</button>`;
+  const primary = (label, onclick) => `<button type="button" data-on-click="${onclick}" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">${label}</button>`;
   const head = t => `<p class="text-[11px] uppercase tracking-wide font-bold text-slate-400">${t}</p>`;
 
   if (cmView.mode === 'create') {
     title.innerHTML = `${communityIconHtml()} Community gründen`;
     body.innerHTML = `
           <div class="space-y-1.5">${head('Name')}
-            <input type="text" maxlength="60" value="${escapeHtmlText(cmDraft.name)}" oninput="cmDraft.name=this.value" placeholder="z. B. Dienstags-Crew"
+            <input type="text" maxlength="60" value="${escapeHtmlText(cmDraft.name)}" data-on-input="cmSetDraftName(this.value)" placeholder="z. B. Dienstags-Crew"
               class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100"></div>
           <div class="space-y-1.5">${head('Gemeinsames Hallenprofil')}${cmGymChoiceHtml()}</div>
           <div class="space-y-1.5">${head('Freund*innen einladen <span class="normal-case font-normal text-slate-500">(optional, auch später möglich)</span>')}
@@ -8287,8 +8505,8 @@ function renderCommunitiesModal() {
       const key = partnerGymKeyById(g.id);
       return `<div class="flex items-center gap-2 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2">
             <span class="flex-1 min-w-0 truncate text-slate-200">🏢 ${escapeHtmlText(key || g.name)}</span>
-            ${key ? `<button type="button" onclick="cmOpenGym('${g.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">🗺️ Karte</button>` : ''}
-            ${iAmOwner || String(g.owner_id) === me ? `<button type="button" onclick="cmDetachGym('${c.id}', '${g.id}')" class="text-[11px] text-slate-500 hover:text-red-400" title="Halle aus der Community lösen – sie fällt an die Person zurück, die sie eingebracht hat; alle anderen bekommen eine eigene Kopie">Lösen</button>` : ''}
+            ${key ? `<button type="button" data-on-click="cmOpenGym('${g.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">🗺️ Karte</button>` : ''}
+            ${iAmOwner || String(g.owner_id) === me ? `<button type="button" data-on-click="cmDetachGym('${c.id}', '${g.id}')" class="text-[11px] text-slate-500 hover:text-red-400" title="Halle aus der Community lösen – sie fällt an die Person zurück, die sie eingebracht hat; alle anderen bekommen eine eigene Kopie">Lösen</button>` : ''}
           </div>`;
     }).join('') || '<p class="text-[11px] text-slate-500">Noch keine Halle zugeordnet.</p>';
     const memberRows = members.map(m => {
@@ -8297,7 +8515,7 @@ function renderCommunitiesModal() {
       // Personen mit Hallenrecht entfernt nur die Gründer*in (Rechte selbst: Ansicht „Zuständigkeiten“)
       const protectedRow = isOwnerRow || (activeAdmin && !self && !iAmOwner);
       const removeCtl = isAdmin && !self && !protectedRow
-        ? `<button type="button" onclick="cmRemoveMember('${c.id}', '${id}')" class="flex-shrink-0 text-slate-500 hover:text-red-400 text-xs px-1" title="${pending ? 'Einladung zurückziehen' : 'Aus der Community entfernen'}">✕</button>` : '';
+        ? `<button type="button" data-on-click="cmRemoveMember('${c.id}', '${id}')" class="flex-shrink-0 text-slate-500 hover:text-red-400 text-xs px-1" title="${pending ? 'Einladung zurückziehen' : 'Aus der Community entfernen'}">✕</button>` : '';
       return `<div class="flex items-center gap-2.5 py-1.5">
             ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
             <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
@@ -8305,7 +8523,7 @@ function renderCommunitiesModal() {
           </div>`;
     }).join('');
     return `
-          <details class="gym-card" ${cmOpen.has(c.id) ? 'open' : ''} ontoggle="this.open ? cmOpen.add('${c.id}') : cmOpen.delete('${c.id}')">
+          <details class="gym-card" ${cmOpen.has(c.id) ? 'open' : ''} data-on-toggle="cmSetOpen('${c.id}', this.open)">
             <summary class="gc-summary">
               <div class="gc-tile">${communityIconHtml()}</div>
               <span class="min-w-0 flex-1 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(c.name)}
@@ -8314,25 +8532,25 @@ function renderCommunitiesModal() {
             </summary>
             <div class="px-4 pb-4 space-y-3">
               <div class="space-y-1.5">${head('Hallen')}${gyms}
-                ${isAdmin ? `<button type="button" onclick="cmShow('addgym', '${c.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">＋ Halle hinzufügen</button>` : ''}</div>
+                ${isAdmin ? `<button type="button" data-on-click="cmShow('addgym', '${c.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">＋ Halle hinzufügen</button>` : ''}</div>
               <div><div class="flex items-center justify-between gap-2">${head('Mitglieder')}
-                  <button type="button" onclick="cmShow('rights', '${c.id}')" class="text-[11px] text-slate-400 hover:text-emerald-400">Zuständigkeiten ›</button></div>
+                  <button type="button" data-on-click="cmShow('rights', '${c.id}')" class="text-[11px] text-slate-400 hover:text-emerald-400">Zuständigkeiten ›</button></div>
                 <div class="divide-y divide-slate-700/50">${memberRows}</div></div>
               <div class="gc-actions">
-                ${canInvite ? `<button type="button" onclick="cmShow('invite', '${c.id}')" class="gc-btn primary">＋ Einladen</button>
-                  <button type="button" onclick="openCommunityLinkModal('${c.id}')" class="gc-btn">🔗 Per Link einladen</button>` : ''}
-                ${isAdmin ? `<button type="button" onclick="cmRename('${c.id}')" class="gc-btn">✏️ Umbenennen</button>` : ''}
-                <button type="button" onclick="cmLeave('${c.id}')" class="gc-btn danger">Verlassen</button>
-                ${iAmOwner ? `<button type="button" onclick="cmDelete('${c.id}')" class="gc-btn danger">🗑️ Löschen</button>` : ''}
+                ${canInvite ? `<button type="button" data-on-click="cmShow('invite', '${c.id}')" class="gc-btn primary">＋ Einladen</button>
+                  <button type="button" data-on-click="openCommunityLinkModal('${c.id}')" class="gc-btn">🔗 Per Link einladen</button>` : ''}
+                ${isAdmin ? `<button type="button" data-on-click="cmRename('${c.id}')" class="gc-btn">✏️ Umbenennen</button>` : ''}
+                <button type="button" data-on-click="cmLeave('${c.id}')" class="gc-btn danger">Verlassen</button>
+                ${iAmOwner ? `<button type="button" data-on-click="cmDelete('${c.id}')" class="gc-btn danger">🗑️ Löschen</button>` : ''}
               </div>
             </div>
           </details>`;
   }).join('');
   const inviteNote = invites.length
-    ? `<button type="button" onclick="closeModal('communities-modal'); openModal('friend-requests-modal')" class="w-full rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200">✉️ ${invites.length === 1 ? '1 offene Einladung' : `${invites.length} offene Einladungen`} – im Postfach annehmen</button>` : '';
+    ? `<button type="button" data-on-click="closeModal('communities-modal'); openModal('friend-requests-modal')" class="w-full rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200">✉️ ${invites.length === 1 ? '1 offene Einladung' : `${invites.length} offene Einladungen`} – im Postfach annehmen</button>` : '';
   body.innerHTML = `${inviteNote}
         ${cards || '<p class="text-xs text-slate-500 text-center py-6 leading-relaxed">Noch keine Community. Gründe eine mit deinen Freund*innen und teilt euch ein Hallenprofil – z. B. für eure Boulderecke zuhause oder die Halle, in der ihr gemeinsam schraubt.</p>'}
-        <button type="button" onclick="cmShow('create')" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Community gründen</button>`;
+        <button type="button" data-on-click="cmShow('create')" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Community gründen</button>`;
 }
 
 async function cmSendInvites(cid, invites) {
@@ -8500,8 +8718,8 @@ function renderInboxCommunityInvites() {
           <p class="text-xs text-slate-200"><b>${escapeHtmlText(c.invited_by_name || 'Jemand')}</b> lädt dich in die Community <b>„${escapeHtmlText(c.name)}“</b> ein${communityRightsLabel(c.my_role) ? ` – mit den Rechten <span class="text-emerald-300">${communityRightsLabel(c.my_role)}</span>` : ''}.</p>
           ${(c.gyms || []).length ? `<p class="text-[11px] text-slate-400">Gemeinsame Halle${c.gyms.length > 1 ? 'n' : ''}: ${c.gyms.map(g => escapeHtmlText(g.name)).join(', ')}</p>` : ''}
           <div class="flex gap-1.5">
-            <button onclick="respondCommunityInvite('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-            <button onclick="respondCommunityInvite('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button data-on-click="respondCommunityInvite('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+            <button data-on-click="respondCommunityInvite('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>`).join('')
     : '<p class="text-xs text-slate-500 py-2 text-center">Keine offenen Einladungen.</p>';
@@ -8535,7 +8753,7 @@ function renderInboxCommunityMerges() {
   if (!wrap || !box) return;
   wrap.classList.toggle('hidden', !communityMergeOffers.length);
   const q = t => `<b>„${escapeHtmlText(t || '')}“</b>`;
-  const btn = (label, onclick, primary) => `<button onclick="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-300'} font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50" ${communityMergeBusy ? 'disabled' : ''}>${label}</button>`;
+  const btn = (label, onclick, primary) => `<button data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-300'} font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50" ${communityMergeBusy ? 'disabled' : ''}>${label}</button>`;
   box.innerHTML = communityMergeOffers.map(o => {
     const k = escapeHtmlText(mergeOfferKey(o));
     const total = +o.entries || 0, matched = +o.matched || 0, rest = total - matched;
@@ -8630,8 +8848,8 @@ function renderInboxCommunityCopies() {
           <p class="text-xs text-slate-200">🛟 ${lead(n)}</p>
           <p class="text-[11px] text-slate-400 leading-snug">Deine eigene Kopie ${q(n.copy_name)} mit deinem Fortschritt liegt jetzt bei deinen Hallen. Du kannst damit allein weitermachen oder eine neue Community gründen. Trittst du später einer Community mit derselben Halle bei, kannst du deinen Fortschritt dort zusammenführen.</p>
           <div class="flex gap-1.5">
-            ${partnerGymKeyById(n.gym_id) ? `<button onclick="openCommunityCopy(${jsAttrArg(n.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">🗺️ Zur Halle</button>` : ''}
-            <button onclick="dismissCommunityCopy(${jsAttrArg(n.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">OK</button>
+            ${partnerGymKeyById(n.gym_id) ? `<button data-on-click="openCommunityCopy(${jsAttrArg(n.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">🗺️ Zur Halle</button>` : ''}
+            <button data-on-click="dismissCommunityCopy(${jsAttrArg(n.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">OK</button>
           </div>
         </div>`).join('');
 }
@@ -8672,7 +8890,7 @@ function renderFriendsListModal() {
   }
   const sorted = localFriendsList.slice().sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   body.innerHTML = sorted.map(f => `
-        <button onclick="viewFriendProfile('${f.id}')" class="w-full flex items-center gap-3 bg-slate-900/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-emerald-500/60 rounded-xl px-3 py-2.5 text-left transition">
+        <button data-on-click="viewFriendProfile('${f.id}')" class="w-full flex items-center gap-3 bg-slate-900/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-emerald-500/60 rounded-xl px-3 py-2.5 text-left transition">
           ${avatarCircle(f.avatarUrl, f.username, 'w-9 h-9 text-sm')}
           <span class="flex-1 min-w-0 text-sm font-medium text-slate-200 truncate">${escapeHtmlText(f.username)}</span>
           <span class="text-slate-500 text-sm">›</span>
@@ -8828,8 +9046,8 @@ function renderSocialFeed() {
             ${avatarCircle(av ? av.url : null, av ? av.name : user, 'w-7 h-7 text-[11px]')}
             <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
-            ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" onclick="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
-            ${own ? `<button onclick="deleteSocialFeedEntry('${item.id}')" class="text-slate-600 hover:text-red-400 px-1 text-xs transition flex-shrink-0" title="Beitrag entfernen">✕</button>` : ''}
+            ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" data-on-click="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
+            ${own ? `<button data-on-click="deleteSocialFeedEntry('${item.id}')" class="text-slate-600 hover:text-red-400 px-1 text-xs transition flex-shrink-0" title="Beitrag entfernen">✕</button>` : ''}
           </div>
         `;
   };
@@ -8896,6 +9114,12 @@ async function postRouteFeedEvents(route, prevStatus, status) {
     await postFeedEvent('ascend', 'Durchstieg', `${me} hat ein Projekt ${where} ${status === 'flashed' ? 'als Flash-Begehung durchstiegen' : 'durchstiegen'}!`);
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function cmSetGymMode(mode) { cmDraft.gymMode = mode; renderCommunitiesModal(); }
+function cmSetDraftGym(gymId) { cmDraft.gymId = gymId; }
+function cmSetDraftName(name) { cmDraft.name = name; }
+function cmSetOpen(id, open) { if (open) cmOpen.add(id); else cmOpen.delete(id); }
 
 /* ===== js/startseite.js ===== */
 /* Boulderlytics – Home, Erste Schritte, Willkommen, Tutorials, Nächste Schritte.
@@ -9008,7 +9232,7 @@ function homeRouteChip(r, ts) {
   const sector = r.sectorName ? String(r.sectorName) : '';   // Wandbereich: unterscheidet gleich benannte Routen („Level 7 Weiß“)
   // Bei wenig Platz wird zuerst der Wandbereich gekürzt (flex-shrink 100), der Routenname bleibt möglichst ganz
   const tip = [label, ownProjectName(r) ? routeDisplayName(r) : '', sector].filter(Boolean).join(' · ');
-  return `<button onclick="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(tip)}">
+  return `<button data-on-click="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(tip)}">
         <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
         <span class="min-w-0 flex items-baseline gap-1">
           <span class="text-slate-200 truncate min-w-0" style="flex: 0 1 auto">${escapeHtmlText(label)}</span>
@@ -9072,7 +9296,7 @@ function renderHomeActiveProjects() {
   if (active.length === 0) {
     container.innerHTML = `<div class="sm:col-span-2 text-center py-5 px-4 bg-slate-800/30 border border-slate-700/40 rounded-2xl space-y-3">
             <p class="text-xs text-slate-400 leading-snug">Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.</p>
-            <button type="button" onclick="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
+            <button type="button" data-on-click="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
           </div>`;
     return;
   }
@@ -9086,7 +9310,7 @@ function renderHomeActiveProjects() {
     const tags = [...tagArr(r.styles).map(styleLabel), ...tagArr(r.holdTypes).map(h => TAG_HOLD_LABELS[h] || h)].slice(0, 3);
     const rating = r.interaction?.rating || 0;
     return `
-          <button onclick="openMapInteractionModal('${r.id}')" class="text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 hover:border-emerald-500/40 rounded-2xl p-3.5 transition">
+          <button data-on-click="openMapInteractionModal('${r.id}')" class="text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 hover:border-emerald-500/40 rounded-2xl p-3.5 transition">
             <span class="w-11 h-11 rounded-full border-2 flex items-center justify-center font-bold text-sm flex-shrink-0 shadow" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
             <span class="flex-1 min-w-0 space-y-0.5">
               <span class="block text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeDisplayName(r))}</span>
@@ -9147,7 +9371,7 @@ function onbChecklistHtml(gym) {
   const rows = steps.map(s => `<li class="flex items-center gap-2.5 py-1.5">
           <span class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${s.done ? 'bg-emerald-600 text-white' : 'border-2 border-slate-600'}">${s.done ? ONB_CHECK_SVG : ''}</span>
           <span class="flex-1 min-w-0 text-xs leading-snug ${s.done ? 'text-slate-500 line-through' : 'text-slate-200'}">${s.label}${s.optional && !s.done ? ' <span class="text-slate-500">(optional)</span>' : ''}</span>
-          ${s.done ? '' : `<button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('${s.key}', this.dataset.gym)"
+          ${s.done ? '' : `<button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('${s.key}', this.dataset.gym)"
               class="flex-shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${s === next ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'}">${s.btn}</button>`}
         </li>`).join('');
   return `<div class="space-y-2">
@@ -9158,8 +9382,8 @@ function onbChecklistHtml(gym) {
           <div class="h-1.5 rounded-full bg-slate-700/70"><div class="h-full rounded-full" style="width:${(done / steps.length * 100).toFixed(0)}%;background:var(--accent)"></div></div>
           <ul class="divide-y divide-slate-700/40">${rows}</ul>
           <div class="flex items-center justify-between gap-3 pt-1 text-[11px]">
-            <button type="button" onclick="event.stopPropagation(); switchView('guide')" class="text-slate-400 hover:text-emerald-400 transition">📖 Anleitung</button>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbDismiss(this.dataset.gym)" class="text-slate-500 hover:text-slate-300 transition">Später ausblenden</button>
+            <button type="button" data-on-click="event.stopPropagation(); switchView('guide')" class="text-slate-400 hover:text-emerald-400 transition">📖 Anleitung</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbDismiss(this.dataset.gym)" class="text-slate-500 hover:text-slate-300 transition">Später ausblenden</button>
           </div>
         </div>`;
 }
@@ -9184,7 +9408,7 @@ function onbStartHtml() {
             ${btn || ''}
           </span>
         </li>`;
-  const linkBtn = (onclick, label) => `<button type="button" onclick="event.stopPropagation(); ${onclick}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>`;
+  const linkBtn = (onclick, label) => `<button type="button" data-on-click="event.stopPropagation(); ${onclick}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>`;
   const crew = onbCrewOpen ? `<ul class="divide-y divide-slate-700/50 border-t border-slate-700/50">
           ${crewRow('userPlus', 'Freund*in hinzufügen', 'Bitte sie, dir die Halle über „Halle senden“ zu schicken – sie landet dann in deinem Postfach.', linkBtn('openCrewJoinModal()', 'Freund*in suchen'))}
           ${crewRow('users', 'Community beitreten', 'Lass dich in die Community deiner Crew einladen – dann nutzt ihr die Halle gemeinsam.')}
@@ -9206,9 +9430,9 @@ function onbStartHtml() {
               </div>
             </div>
             <ol class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">${step('1', 'Hallenprofil')}${step('2', 'Nachzeichnen')}${step('3', 'Routen setzen')}</ol>
-            <button type="button" onclick="event.stopPropagation(); startGymTutorial()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Jetzt starten</button>
+            <button type="button" data-on-click="event.stopPropagation(); startGymTutorial()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Jetzt starten</button>
             <div class="rounded-xl border border-slate-700/50 bg-slate-900/30 px-3">
-              <button type="button" onclick="event.stopPropagation(); toggleOnbCrew()" aria-expanded="${onbCrewOpen}" class="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs text-slate-400 hover:text-slate-200 transition">
+              <button type="button" data-on-click="event.stopPropagation(); toggleOnbCrew()" aria-expanded="${onbCrewOpen}" class="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs text-slate-400 hover:text-slate-200 transition">
                 <span>Deine Crew hat die Halle schon digitalisiert?</span>
                 <span class="flex-shrink-0 transition-transform ${onbCrewOpen ? 'rotate-180' : ''}">${onbIcon('chevron', 16)}</span>
               </button>
@@ -9243,7 +9467,7 @@ function renderWelcome() {
   if (!list) return;
   list.innerHTML = WELCOME_OPTIONS.map(o => {
     const on = welcomeAnswer === o.key;
-    return `<button type="button" role="radio" aria-checked="${on}" onclick="welcomePick('${o.key}')"
+    return `<button type="button" role="radio" aria-checked="${on}" data-on-click="welcomePick('${o.key}')"
             class="w-full flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${on ? '' : 'border-slate-700 bg-slate-900/40 hover:border-slate-500'}"
             ${on ? 'style="border-color: var(--accent); background: rgb(var(--ac-500) / .1);"' : ''}>
             <span class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgb(var(--ac-500) / ${on ? '.22' : '.12'}); color: var(--accent);">${onbIcon(o.icon, 20)}</span>
@@ -9317,7 +9541,7 @@ function ptTipRender() {
           <p class="text-sm font-semibold text-slate-100">${c.title}</p>
           <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
           <div class="flex justify-end pt-1.5">
-            <button type="button" onclick="ptTipNext()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
+            <button type="button" data-on-click="ptTipNext()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -9415,12 +9639,12 @@ function csTutRender() {
         ${st.tip ? `<p class="text-[11px] text-slate-400 leading-relaxed border-t border-slate-700/60 pt-2">${st.tip}</p>` : ''}
         <div class="flex items-center justify-between gap-2 pt-1">
           <span class="flex items-center gap-3">
-            <button type="button" onclick="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
-            <button type="button" onclick="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+            <button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
+            <button type="button" data-on-click="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
           </span>
           ${last ? '' : `<div class="flex gap-2">
-            ${st.skipLabel && !ready ? `<button type="button" onclick="csTutNext()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition">${st.skipLabel}</button>` : ''}
-            ${!st.skipLabel || ready ? `<button type="button" onclick="csTutNext()" ${ready ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">Nächster Schritt</button>` : ''}
+            ${st.skipLabel && !ready ? `<button type="button" data-on-click="csTutNext()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition">${st.skipLabel}</button>` : ''}
+            ${!st.skipLabel || ready ? `<button type="button" data-on-click="csTutNext()" ${ready ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">Nächster Schritt</button>` : ''}
           </div>`}
         </div>`;
   target.insertAdjacentElement('afterend', hint);
@@ -9548,8 +9772,8 @@ function tutResumeCardHtml(rec) {
             </div>
           </div>
           <div class="flex items-center justify-between gap-3 mt-3">
-            <button type="button" onclick="event.stopPropagation(); tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
-            <button type="button" onclick="event.stopPropagation(); tutResume()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Fortsetzen</button>
+            <button type="button" data-on-click="event.stopPropagation(); tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+            <button type="button" data-on-click="event.stopPropagation(); tutResume()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Fortsetzen</button>
           </div>
         </div>`;
 }
@@ -9578,7 +9802,7 @@ function bTutContent() {
   const L = builderLayout, nSec = L ? L.sectors.length : 0, nMat = L ? L.mats.length : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
   const sel = builderActive ? builderSelectedPolygon() : null;
-  const btn = (onclick, label, primary) => `<button type="button" onclick="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
+  const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
   if (bTut.stage === 'sectors' && builderActive) {
     if (sel && builderSel.kind === 'sector' && !sel.name) return { n: 1, title: 'Sektor benennen', text: 'Gib dem Sektor im Menü unten einen Namen – am besten so, wie er in deiner Halle heißt. Danach zeichnest du direkt den nächsten.' };
     if (drawing) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Tippe weiter die Ecken des Sektors auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
@@ -9620,19 +9844,19 @@ function bTutRender() {
   }
   const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von 3`;
   box.innerHTML = bTut.collapsed
-    ? `<div class="flex justify-center"><button type="button" onclick="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">Tutorial · ${stepLbl}</span><span class="text-slate-400">${onbIcon('chevron', 14)}</span></button></div>`
     : `<div class="rounded-2xl border bg-slate-800/95 backdrop-blur p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent)">${stepLbl}</p>
-              <button type="button" onclick="bTutToggle()" class="text-slate-400 hover:text-slate-200 rotate-180 transition" title="Einklappen" aria-label="Einklappen">${onbIcon('chevron', 16)}</button>
+              <button type="button" data-on-click="bTutToggle()" class="text-slate-400 hover:text-slate-200 rotate-180 transition" title="Einklappen" aria-label="Einklappen">${onbIcon('chevron', 16)}</button>
             </div>
             <p class="text-sm font-semibold text-slate-100">${c.title}</p>
             <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
             <div class="flex items-center justify-between gap-2 pt-1.5">
               ${c.last ? '<span></span>' : `<span class="flex items-center gap-3">
-                <button type="button" onclick="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
-                <button type="button" onclick="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
+                <button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
+                <button type="button" data-on-click="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
               </span>`}
               <div class="flex flex-wrap justify-end gap-2">${c.actions || ''}</div>
             </div>
@@ -9736,8 +9960,8 @@ function updateMapEmptyState(gym) {
   body.innerHTML = `<span class="text-3xl block">🗺️</span>
         <p class="font-semibold text-slate-300">Noch keine Hallenkarte</p>
         ${can ? `<div data-map-ui class="pointer-events-auto flex flex-col gap-2 pt-1 w-full max-w-[14rem]">
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('build', this.dataset.gym)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">🏗️ Halle nachbauen</button>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); onbAction('plan', this.dataset.gym)" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 rounded-xl text-xs transition">Hallenplan als Vorlage hochladen</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('build', this.dataset.gym)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">🏗️ Halle nachbauen</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); onbAction('plan', this.dataset.gym)" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 rounded-xl text-xs transition">Hallenplan als Vorlage hochladen</button>
           </div>` : '<p>Für diese Halle gibt es noch keine Karte.</p>'}`;
 }
 
@@ -9749,7 +9973,7 @@ function updateMapOnboarding() {
   const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView ? tutPaused() : null;
   if (paused) {
     box.classList.remove('hidden');
-    box.innerHTML = `<div class="flex justify-center"><button type="button" onclick="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    box.innerHTML = `<div class="flex justify-center"><button type="button" data-on-click="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">${onbIcon('map', 14)}</span><span>Tutorial fortsetzen</span></button></div>`;
     return;
   }
@@ -9758,7 +9982,7 @@ function updateMapOnboarding() {
   if (!show) { box.innerHTML = ''; return; }
   const steps = onbSteps(gym), done = steps.filter(s => s.done).length;
   box.innerHTML = `<div class="flex flex-col items-center gap-2">
-          <button type="button" onclick="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+          <button type="button" data-on-click="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span>🏗️</span><span>Halle einrichten</span><span class="tabular-nums text-emerald-400">${done}/${steps.length}</span><span class="text-slate-500">${mapOnbOpen ? '▴' : '▾'}</span>
           </button>
           ${mapOnbOpen ? `<div class="w-[min(20rem,calc(100vw-7rem))] rounded-2xl border border-slate-600 bg-slate-800 p-3.5 shadow-2xl">${onbChecklistHtml(gym)}</div>` : ''}
@@ -9877,7 +10101,7 @@ function onbCrewInfoBody(gym, inPopup) {
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200">${title}</span>
             <span class="block text-[11px] text-slate-400 leading-snug">${text}</span>
-            <button type="button" data-gym="${g}" onclick="event.stopPropagation(); ${pre}${action}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>
+            <button type="button" data-gym="${g}" data-on-click="event.stopPropagation(); ${pre}${action}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>
           </span>
         </li>`;
   return `<div class="space-y-1.5">
@@ -9896,10 +10120,10 @@ function onbCrewInfoBody(gym, inPopup) {
 function onbCrewInfoHtml(gym) {
   const body = onbCrewInfoBody(gym, false).replace('<div class="space-y-1.5">', '<div class="p-4 pr-12 space-y-1.5">');
   return `<div class="relative rounded-2xl border border-slate-700/70 bg-slate-800/70 shadow-lg">
-          <button type="button" onclick="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
+          <button type="button" data-on-click="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
           ${body}
           <div class="px-4 pb-3 pt-1 flex justify-end">
-            <button type="button" onclick="onbCrewHide()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition">Verstanden</button>
+            <button type="button" data-on-click="onbCrewHide()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -9931,7 +10155,7 @@ function expSteps() {
       text: 'Nächster Grad, Flash-Quote oder regelmäßig bouldern – im Logbuch siehst du, wie nah du dran bist.' },
     { key: 'session', label: 'Session anlegen', btn: 'Starten', done: sessions.length > 0 || !!loadActiveSession(),
       text: 'Starte die Session beim Hallenbesuch – Startzeit und Dauer laufen automatisch mit.',
-      extra: `<button type="button" onclick="event.stopPropagation(); FN('session-log')" class="mt-1 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">Vergangene Session nachtragen ›</button>` },
+      extra: `<button type="button" data-on-click="event.stopPropagation(); FN('session-log')" class="mt-1 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">Vergangene Session nachtragen ›</button>` },
     { key: 'project', label: 'Projekt starten', btn: 'Zur Karte',
       done: projects.length > 0 || mapRoutes.concat(archivedRoutes).some(r => r.interaction?.status === 'project' || r.interaction?.projectAt),
       text: 'Eine Route, an der du dranbleiben willst? Setz sie auf der Hallenkarte auf „🎯 Projekt“ – Versuche und Tage zählen mit.' }
@@ -9957,7 +10181,7 @@ function expHtml() {
     return '';
   }
   const rows = expRowsHtml(steps);
-  return box(`<button type="button" onclick="expToggle()" aria-expanded="${expOpen}" class="w-full flex items-center gap-2.5 px-4 py-3 text-left">
+  return box(`<button type="button" data-on-click="expToggle()" aria-expanded="${expOpen}" class="w-full flex items-center gap-2.5 px-4 py-3 text-left">
           <span class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-base" style="background: rgb(var(--ac-500) / .14);">🧭</span>
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-bold text-slate-100 leading-tight">Nächste Schritte</span>
@@ -9969,7 +10193,7 @@ function expHtml() {
         ${expOpen ? `<div class="px-4 pb-3 space-y-1">
           <div class="h-1.5 rounded-full bg-slate-700/70"><div class="h-full rounded-full" style="width:${(done / steps.length * 100).toFixed(0)}%;background:var(--accent)"></div></div>
           <ul class="divide-y divide-slate-700/40">${rows}</ul>
-          <div class="flex justify-end pt-1"><button type="button" onclick="event.stopPropagation(); expDismiss()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Ausblenden</button></div>
+          <div class="flex justify-end pt-1"><button type="button" data-on-click="event.stopPropagation(); expDismiss()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Ausblenden</button></div>
         </div>` : ''}`);
 }
 // Zeilen der Liste – Karte (expAction) und Fenster (nextStepsAction) teilen sich dasselbe Markup
@@ -9981,7 +10205,7 @@ function expRowsHtml(steps, fn = 'expAction') {
             <span class="block text-xs font-semibold leading-snug ${s.done ? 'text-slate-500 line-through' : 'text-slate-200'}">${s.label}</span>
             ${s.done ? '' : `<span class="block text-[11px] text-slate-400 leading-snug mt-0.5">${s.text}</span>${(s.extra || '').replace('FN(', fn + '(')}`}
           </span>
-          ${s.done ? '' : `<button type="button" onclick="event.stopPropagation(); ${fn}('${s.key}')"
+          ${s.done ? '' : `<button type="button" data-on-click="event.stopPropagation(); ${fn}('${s.key}')"
               class="flex-shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${s === next ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'}">${s.btn}</button>`}
         </li>`).join('');
 }
@@ -10048,7 +10272,7 @@ function expTipRender() {
           <p class="text-sm font-semibold text-slate-100">Projekt starten</p>
           <p class="text-xs text-slate-300 leading-relaxed">Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach im Logbuch.</p>
           <div class="flex justify-end pt-1.5">
-            <button type="button" onclick="expTip = false; expTipRender()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
+            <button type="button" data-on-click="expTipClose()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
           </div>
         </div>`;
 }
@@ -10068,6 +10292,9 @@ const PARTNER_ROLE_LABELS = {
   routesetter: 'Routesetter-Ansicht',
   counter_staff: 'Thekenansicht'
 };
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function expTipClose() { expTip = false; expTipRender(); }
 
 /* ===== js/partnerhallen.js ===== */
 /* Boulderlytics – Partnerhallen: Zugang, Rechte, Hallenadmin, Hallenprofil, Routesetter.
@@ -10454,8 +10681,8 @@ function partnerAdminSectionHtml(name) {
               <p class="text-[10px] ${inv.accepted_at ? 'text-emerald-400' : 'text-slate-400'}">${inv.accepted_at ? '● Aktiv im Team' : '○ Einladung offen'}</p>
             </div>
             <div class="flex gap-1.5">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
             </div>
           </div>`).join('');
     const full = invites.length >= PARTNER_MAX_SETTERS;
@@ -10463,13 +10690,13 @@ function partnerAdminSectionHtml(name) {
           <div class="space-y-3 border-t border-slate-700/60 pt-4">
             <div class="flex items-center justify-between gap-2">
               <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">${partnerIconHtml('text-sm')} Partnerhalle verwalten</p>
-              <button type="button" class="${btn}" onclick="selectPartnerGym(partnerGymKeyById('${id}'))">Karte ansehen ›</button>
+              <button type="button" class="${btn}" data-on-click="selectPartnerGym(partnerGymKeyById('${id}'))">Karte ansehen ›</button>
             </div>
-            <button type="button" onclick="openPartnerGymMapBuilder('${id}')" class="w-full rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white">🏗️ ${hasMap ? 'Hallenkarte bearbeiten' : 'Hallenkarte bauen (Matten, Sektoren, Beschriftungen)'}</button>
-            <button type="button" onclick="openPartnerProfileModal('${id}')" class="${btn} w-full py-2">🖼️ Hallenprofil für Nutzer*innen (Logo, Bilder, Infos)${partnerHasProfileContent(s.db_id) ? ' ✓' : ''}</button>
+            <button type="button" data-on-click="openPartnerGymMapBuilder('${id}')" class="w-full rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white">🏗️ ${hasMap ? 'Hallenkarte bearbeiten' : 'Hallenkarte bauen (Matten, Sektoren, Beschriftungen)'}</button>
+            <button type="button" data-on-click="openPartnerProfileModal('${id}')" class="${btn} w-full py-2">🖼️ Hallenprofil für Nutzer*innen (Logo, Bilder, Infos)${partnerHasProfileContent(s.db_id) ? ' ✓' : ''}</button>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="openPartnerTargetsModal('${id}')" class="${btn} py-2">🎯 Zielvorgaben${Object.keys(s.statTargets || {}).length ? ' ✓' : ''}</button>
-              <button type="button" onclick="openPartnerAdminStats('${id}')" class="${btn} py-2">📊 Statistik</button>
+              <button type="button" data-on-click="openPartnerTargetsModal('${id}')" class="${btn} py-2">🎯 Zielvorgaben${Object.keys(s.statTargets || {}).length ? ' ✓' : ''}</button>
+              <button type="button" data-on-click="openPartnerAdminStats('${id}')" class="${btn} py-2">📊 Statistik</button>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
               <div>
@@ -10478,16 +10705,16 @@ function partnerAdminSectionHtml(name) {
                 <p class="text-[10px] text-slate-500">${until === 'forever' ? 'Gültig, bis du einen neuen Code erzeugst' : until ? `gültig bis ${until}` : 'Noch kein gültiger Code – jetzt erzeugen'}</p>
               </div>
               <div class="flex gap-1.5">
-                ${d.code ? `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
-                ${d.code ? `<button type="button" class="${btn}" onclick="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
-                <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" onclick="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
+                ${d.code ? `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
+                ${d.code ? `<button type="button" class="${btn}" data-on-click="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
+                <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" data-on-click="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
               </div>
             </div>
             <div class="space-y-1 border-t border-slate-700/60 pt-3">
               <p class="text-xs font-semibold text-slate-200">Routesetter <span class="font-normal text-slate-500">(${invites.length} / ${PARTNER_MAX_SETTERS})</span></p>
               <div class="divide-y divide-slate-700/50">${inviteRows || '<p class="py-1 text-[11px] text-slate-500">Noch niemand eingeladen.</p>'}</div>
               ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-              <form class="flex gap-2 pt-1" onsubmit="invitePartnerSetter(event, '${id}')">
+              <form class="flex gap-2 pt-1" data-on-submit="invitePartnerSetter(event, '${id}')">
                 <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
                 <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
               </form>`}
@@ -10572,7 +10799,7 @@ function partnerProfileHtml(gymName) {
 
   if (gallery.length) {
     html += `<div class="gc-gallery" role="list" aria-label="Bilder der Halle">${gallery.map((src, i) =>
-      `<button type="button" role="listitem" onclick="openPartnerGalleryImage('${id}', ${i})" aria-label="Bild ${i + 1} vergrößern"><img src="${escapeHtmlText(src)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+      `<button type="button" role="listitem" data-on-click="openPartnerGalleryImage('${id}', ${i})" aria-label="Bild ${i + 1} vergrößern"><img src="${escapeHtmlText(src)}" alt="" loading="lazy"></button>`).join('')}</div>`;
   }
 
   if (challenges.length) {
@@ -10589,7 +10816,7 @@ function partnerProfileHtml(gymName) {
           </div>`;
     }).join('');
     html += `<div>${head('🏛 Offizielle Challenges')}<div class="space-y-1.5">${rows}</div>
-          <button type="button" onclick="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">Zu den Challenges ›</button></div>`;
+          <button type="button" data-on-click="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">Zu den Challenges ›</button></div>`;
   }
 
   if (news.length) {
@@ -10646,10 +10873,10 @@ function renderPartnerProfileEditor() {
             <img src="${escapeHtmlText(src)}" alt="Bild ${i + 1}" class="h-full w-full object-cover">
             <div class="absolute inset-x-1 bottom-1 flex justify-between">
               <span class="flex gap-1">
-                <button type="button" class="${tbtn}" onclick="movePartnerGalleryImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Nach links">‹</button>
-                <button type="button" class="${tbtn}" onclick="movePartnerGalleryImage(${i}, 1)" ${i === d.gallery.length - 1 ? 'disabled' : ''} aria-label="Nach rechts">›</button>
+                <button type="button" class="${tbtn}" data-on-click="movePartnerGalleryImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Nach links">‹</button>
+                <button type="button" class="${tbtn}" data-on-click="movePartnerGalleryImage(${i}, 1)" ${i === d.gallery.length - 1 ? 'disabled' : ''} aria-label="Nach rechts">›</button>
               </span>
-              <button type="button" class="${tbtn}" onclick="removePartnerGalleryImage(${i})" aria-label="Bild entfernen">✕</button>
+              <button type="button" class="${tbtn}" data-on-click="removePartnerGalleryImage(${i})" aria-label="Bild entfernen">✕</button>
             </div>
           </div>`).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine Bilder.</p>';
@@ -10660,13 +10887,13 @@ function renderPartnerProfileEditor() {
   document.getElementById('pp-news').innerHTML = d.news.length
     ? d.news.map((n, i) => `<div class="space-y-2 rounded-lg border border-slate-700 bg-slate-900/50 p-3">
             <div class="flex gap-2">
-              <input type="text" maxlength="80" placeholder="Titel, z. B. Halloween-Bouldern" value="${escapeHtmlText(n.title || '')}" oninput="profileDraft.news[${i}].title = this.value" class="${input}">
-              <button type="button" onclick="removePartnerNews(${i})" class="rounded-lg border border-red-500/40 px-2.5 text-red-300 hover:bg-red-500/10" aria-label="Eintrag entfernen">🗑</button>
+              <input type="text" maxlength="80" placeholder="Titel, z. B. Halloween-Bouldern" value="${escapeHtmlText(n.title || '')}" data-on-input="setProfileNewsField(${i}, 'title', this.value)" class="${input}">
+              <button type="button" data-on-click="removePartnerNews(${i})" class="rounded-lg border border-red-500/40 px-2.5 text-red-300 hover:bg-red-500/10" aria-label="Eintrag entfernen">🗑</button>
             </div>
-            <textarea rows="2" maxlength="600" placeholder="Beschreibung (optional)" oninput="profileDraft.news[${i}].text = this.value" class="${input}">${escapeHtmlText(n.text || '')}</textarea>
+            <textarea rows="2" maxlength="600" placeholder="Beschreibung (optional)" data-on-input="setProfileNewsField(${i}, 'text', this.value)" class="${input}">${escapeHtmlText(n.text || '')}</textarea>
             <div class="grid grid-cols-2 gap-2">
-              <label class="space-y-1 text-slate-400">Datum (optional)<input type="date" value="${escapeHtmlText(n.date || '')}" onchange="profileDraft.news[${i}].date = this.value" class="${input}"></label>
-              <label class="space-y-1 text-slate-400">Anzeigen bis (optional)<input type="date" value="${escapeHtmlText(n.until || '')}" onchange="profileDraft.news[${i}].until = this.value" class="${input}"></label>
+              <label class="space-y-1 text-slate-400">Datum (optional)<input type="date" value="${escapeHtmlText(n.date || '')}" data-on-change="setProfileNewsField(${i}, 'date', this.value)" class="${input}"></label>
+              <label class="space-y-1 text-slate-400">Anzeigen bis (optional)<input type="date" value="${escapeHtmlText(n.until || '')}" data-on-change="setProfileNewsField(${i}, 'until', this.value)" class="${input}"></label>
             </div>
           </div>`).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine Infos oder Events.</p>';
@@ -10787,15 +11014,15 @@ function renderPartnerAdminHome() {
               </span>
             </span>
             <span class="flex flex-shrink-0 gap-1">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
             </span>
           </div>`).join('');
   const full = invites.length >= PARTNER_MAX_SETTERS;
   cards.innerHTML = `
         <div class="divide-y divide-slate-700/50">${rows || '<p class="py-1.5 text-slate-500">Noch niemand eingeladen.</p>'}</div>
         ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-        <form class="flex gap-2 border-t border-slate-700/50 pt-2" onsubmit="invitePartnerSetter(event, '${id}')">
+        <form class="flex gap-2 border-t border-slate-700/50 pt-2" data-on-submit="invitePartnerSetter(event, '${id}')">
           <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" aria-label="E-Mail des Routesetters" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
           <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
         </form>
@@ -10900,12 +11127,15 @@ function renderPartnerSetterHome() {
               <p class="text-[11px] text-slate-400">${resetting.length ? `${CONSTRUCTION_ICON_SVG} In Umbau: ${escapeHtmlText(resetting.join(', '))}` : 'Keine Wand im Umbau'}</p>
             </div>
             <div class="flex gap-1.5">
-              <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" onclick="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>
-              <button type="button" class="rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-300" data-gym="${escapeHtmlText(name)}" onclick="selectPartnerGym(this.dataset.gym); openSectorStatusModal()">${CONSTRUCTION_ICON_SVG} Sektorstatus</button>
+              <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>
+              <button type="button" class="rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-300" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym); openSectorStatusModal()">${CONSTRUCTION_ICON_SVG} Sektorstatus</button>
             </div>
           </div>`;
   }).join('');
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setProfileNewsField(i, field, value) { profileDraft.news[i][field] = value; }
 
 /* ===== js/hallenplan.js ===== */
 /* Boulderlytics – Hallenbetrieb: Hallenplan, Aufträge, Vorlagen, Wunschliste, Sektorstatus.
@@ -11084,7 +11314,7 @@ function partnerPlanLegendHtml(entries, admin) {
   const sharing = partnerPlanSharing();
   const sw = (checked, disabled, onchange, label, hint) => `
         <label class="flex items-start gap-2 text-[11px] ${disabled ? 'text-slate-500' : 'text-slate-300'} ${disabled ? '' : 'cursor-pointer'}">
-          <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="${onchange}" class="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-emerald-500">
+          <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} data-on-change="${onchange}" class="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-emerald-500">
           <span>${label}${hint ? `<span class="block text-[10px] text-slate-500">${hint}</span>` : ''}</span>
         </label>`;
   const toggle = admin
@@ -11134,7 +11364,7 @@ function renderPartnerPlan() {
   partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, partnerPlanMonthOffset));
   const shown = planMonthStart(partnerPlanMonthOffset);
   const shownName = shown.toLocaleDateString(uiLocale(), shown.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
-  const arrow = (dir, disabled, label) => `<button type="button" onclick="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
+  const arrow = (dir, disabled, label) => `<button type="button" data-on-click="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
           class="rounded-lg px-2 py-1 text-xs font-bold ${disabled ? 'text-slate-600' : 'text-slate-300 hover:bg-slate-700'}">${dir < 0 ? '‹' : '›'}</button>`;
   tabs.innerHTML = `${arrow(-1, partnerPlanMonthOffset <= 0, 'Vorheriger Monat')}
         <span class="min-w-[6.5rem] self-center rounded-lg bg-emerald-600 px-2.5 py-1 text-center text-[10px] font-semibold text-white" aria-live="polite">${escapeHtmlText(shownName)}</span>
@@ -11149,8 +11379,8 @@ function renderPartnerPlan() {
   const btn = 'rounded-lg border border-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700';
   if (admin) {
     bar.innerHTML = published
-      ? `<span class="text-emerald-400">● Freigegeben am ${planFmtDate(published)} – Änderungen sieht das Team sofort.</span><button type="button" class="${btn}" onclick="setPartnerPlanPublished(false)">Freigabe zurückziehen</button>`
-      : `<span class="text-slate-300">○ Entwurf – für das Team noch nicht sichtbar</span><button type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white" onclick="setPartnerPlanPublished(true)">${escapeHtmlText(month.toLocaleDateString(uiLocale(), { month: 'long' }))} freigeben</button>`;
+      ? `<span class="text-emerald-400">● Freigegeben am ${planFmtDate(published)} – Änderungen sieht das Team sofort.</span><button type="button" class="${btn}" data-on-click="setPartnerPlanPublished(false)">Freigabe zurückziehen</button>`
+      : `<span class="text-slate-300">○ Entwurf – für das Team noch nicht sichtbar</span><button type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white" data-on-click="setPartnerPlanPublished(true)">${escapeHtmlText(month.toLocaleDateString(uiLocale(), { month: 'long' }))} freigeben</button>`;
   } else {
     bar.innerHTML = published
       ? `<span class="text-slate-400">Freigegeben am ${planFmtDate(published)}</span>`
@@ -11183,10 +11413,10 @@ function renderPartnerPlan() {
     const chipCls = e => `truncate rounded px-0.5 text-left text-[9px] font-semibold leading-tight ${(e.setters || []).length ? '' : 'bg-slate-700 text-slate-300'}`;
     const chipTitle = e => escapeHtmlText(`${e.sector_name}: ${(e.setters || []).map(s => s.name).join(', ') || 'noch niemand eingeteilt'}`);
     const chips = list.slice(0, 2).map(e => admin
-      ? `<button type="button" onclick="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry(${jsAttrArg(e.id)})" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
+      ? `<button type="button" data-on-click="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry(${jsAttrArg(e.id)})" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
       : `<span title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)}">${escapeHtmlText(e.sector_name)}</span>`).join('');
     cells += `
-          <div role="button" tabindex="0" onclick="${dayAction}" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();${dayAction}}" aria-pressed="${selected}" ${admin ? 'title="Wand einplanen"' : ''}
+          <div role="button" tabindex="0" data-on-click="${dayAction}" data-on-keydown.self.enter.space.prevent="${dayAction}" aria-pressed="${selected}" ${admin ? 'title="Wand einplanen"' : ''}
             class="flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col gap-0.5 rounded-md border p-1 text-left ${selected ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-700 bg-slate-900/40 hover:bg-slate-700/40'} ${iso < today ? 'opacity-50' : ''}">
             <span class="text-[10px] ${iso === today ? 'font-bold text-emerald-400' : 'text-slate-400'}">${d}</span>
             ${chips}${list.length > 2 ? `<span class="text-[9px] text-slate-500">+${list.length - 2}</span>` : ''}
@@ -11205,7 +11435,7 @@ function partnerPlanEntryCardHtml(e, admin, highlighted) {
     const others = (e.setters || []).filter(s => s.id !== currentAuthUser?.id).map(s => s.name);
     const who = partnerPlanIsMine(e) ? (others.length ? `Du mit ${others.join(', ')}` : 'Du') : (others.length ? others.join(', ') : 'noch niemand eingeteilt');
     return `
-          <button type="button" onclick="selectPartnerPlanDay('${e.day}')" class="flex w-full items-center justify-between gap-3 rounded-lg border ${partnerPlanIsMine(e) ? 'border-emerald-500/40' : 'border-slate-700'} bg-slate-900/30 px-3 py-2 text-left hover:bg-slate-700/40">
+          <button type="button" data-on-click="selectPartnerPlanDay('${e.day}')" class="flex w-full items-center justify-between gap-3 rounded-lg border ${partnerPlanIsMine(e) ? 'border-emerald-500/40' : 'border-slate-700'} bg-slate-900/30 px-3 py-2 text-left hover:bg-slate-700/40">
             <span class="flex min-w-0 items-center gap-2.5">
               <span class="h-8 w-1.5 flex-shrink-0 rounded-full ${(e.setters || []).length ? '' : 'bg-slate-600'}" style="${partnerPlanEntryBg(e)}" aria-hidden="true"></span>
               <span class="min-w-0">
@@ -11224,7 +11454,7 @@ function partnerPlanEntryCardHtml(e, admin, highlighted) {
   const head = t => `<p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${t}</p>`;
   const border = highlighted ? 'border-emerald-400 ring-2 ring-emerald-500/40' : partnerPlanIsMine(e) ? 'border-emerald-500/60' : 'border-slate-700';
   return `
-          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry(${jsAttrArg(e.id)})" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry(${jsAttrArg(e.id)})}"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
+          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" data-on-click="openPartnerPlanEntry(${jsAttrArg(e.id)})" data-on-keydown.enter="openPartnerPlanEntry(${jsAttrArg(e.id)})"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
             <div class="flex items-start justify-between gap-2">
               <p class="text-base font-bold text-slate-100 [overflow-wrap:anywhere]">${escapeHtmlText(e.sector_name)}${changed ? ' <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">geändert</span>' : ''}</p>
               ${admin ? '<span class="flex-shrink-0 text-[11px] text-emerald-400">Bearbeiten ›</span>' : ''}
@@ -11252,7 +11482,7 @@ function renderPartnerPlanDay() {
   const monthName = planMonthStart(partnerPlanMonthOffset).toLocaleDateString(uiLocale(), { month: 'long' });
   const title = `${admin ? 'Schraubtermine' : 'Deine Schraubtermine'} im ${monthName}`;
   const toggle = `
-        <button type="button" onclick="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
+        <button type="button" data-on-click="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
           <span class="text-sm font-semibold text-slate-200">${title} <span class="font-normal text-slate-500">(${all.length})</span></span>
           <svg class="h-4 w-4 flex-shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </button>`;
@@ -11282,7 +11512,7 @@ function renderPartnerAdminDeviations() {
   if (!gym) { box.innerHTML = ''; return; }
   const id = escapeHtmlText(String(scales[gym].db_id));
   const { deviations, targetCount } = partnerStatDeviations(gym);
-  const link = (label, fn) => `<button type="button" class="text-[11px] text-emerald-400 hover:text-emerald-300" onclick="${fn}('${id}')">${label}</button>`;
+  const link = (label, fn) => `<button type="button" class="text-[11px] text-emerald-400 hover:text-emerald-300" data-on-click="${fn}('${id}')">${label}</button>`;
   const header = `
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-slate-200">🎯 Offene Zielvorgaben</h3>
@@ -11314,7 +11544,7 @@ function renderPartnerSetterMine() {
   box.innerHTML = `
         <h3 class="text-sm font-semibold text-slate-200">Deine Aufträge</h3>
         ${mine.length ? `<div class="divide-y divide-slate-700/50">${mine.map(e => `
-          <button type="button" onclick="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
+          <button type="button" data-on-click="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
             <span class="min-w-0">
               <span class="block text-xs text-slate-200"><b class="text-slate-100">${escapeHtmlText(planParseDay(e.day).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> · ${escapeHtmlText(e.sector_name)}</span>
 
@@ -11605,7 +11835,7 @@ function renderPartnerPlanAverage() {
     const on = now != null;
     const name = group === 'total' ? 'Routen gesamt' : planTargetLabel(group, key);
     const fb = group === 'grades' ? String(mapping[key] || '').trim().replace(/\s*[-–—]\s*/g, '–') : '';
-    return `<button type="button" data-group="${group}" data-key="${escapeHtmlText(key)}" data-avg="${avg}" onclick="togglePartnerPlanAverageChip(this.dataset.group, this.dataset.key, Number(this.dataset.avg))" aria-pressed="${on}"
+    return `<button type="button" data-group="${group}" data-key="${escapeHtmlText(key)}" data-avg="${avg}" data-on-click="togglePartnerPlanAverageChip(this.dataset.group, this.dataset.key, Number(this.dataset.avg))" aria-pressed="${on}"
           class="rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-200 hover:bg-slate-700'}">${on ? '✓ ' : ''}<b class="font-semibold">${escapeHtmlText(name)}</b>${fb ? ` <span class="text-slate-400">(Fb ${escapeHtmlText(fb)})</span>` : ''} <span class="${on ? 'text-emerald-300' : 'text-slate-400'}">Ø ${avg}×</span>${on && now !== avg ? ` <b>→ ${now}</b>` : ''}</button>`;
   };
   const allOn = partnerPlanAverageAllOn(profile, current);
@@ -11619,24 +11849,24 @@ function renderPartnerPlanAverage() {
     if (!entries.length) return '';
     const marked = entries.filter(([key]) => current[group]?.[key] != null).length;
     return `
-          <details ${partnerPlanAvgGroupOpen[group] ? 'open' : ''} ontoggle="partnerPlanAvgGroupOpen['${group}'] = this.open" class="group/cat pt-2">
+          <details ${partnerPlanAvgGroupOpen[group] ? 'open' : ''} data-on-toggle="setPartnerPlanAvgGroupOpen('${group}', this.open)" class="group/cat pt-2">
             <summary class="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
               <span class="text-slate-400 transition group-open/cat:rotate-90">›</span>
               <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-300">${label}</span>
               <span class="text-[10px] text-slate-500">${entries.length} ${entries.length === 1 ? 'Ø-Wert' : 'Ø-Werte'}${marked ? ` · <span class="text-emerald-300">${marked} markiert</span>` : ''}</span>
             </summary>
             <div class="mt-1.5 flex flex-wrap gap-1.5 pl-4">${entries.map(([key, avg]) => chip(group, key, avg)).join('')}
-              <button type="button" onclick="togglePartnerPlanAverageGroup('${group}')" class="rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${marked === entries.length ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${marked === entries.length ? '✕ Alle abwählen' : '✓ Alle auswählen'}</button>
+              <button type="button" data-on-click="togglePartnerPlanAverageGroup('${group}')" class="rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${marked === entries.length ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${marked === entries.length ? '✕ Alle abwählen' : '✓ Alle auswählen'}</button>
             </div>
           </details>`;
   }).join('');
   box.innerHTML = `
-        <details ${partnerPlanAvgOpen ? 'open' : ''} ontoggle="partnerPlanAvgOpen = this.open" class="group">
+        <details ${partnerPlanAvgOpen ? 'open' : ''} data-on-toggle="setPartnerPlanAvgOpen(this.open)" class="group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span class="text-slate-200"><b class="font-semibold">Ø Durchschnittsprofil</b> <span class="text-slate-500">· ${escapeHtmlText(sector)} · ${profile.cycles} ${profile.cycles === 1 ? 'Schraubzyklus' : 'Schraubzyklen'} seit ${planFmtDate(profile.since)}</span></span>
             <span class="text-slate-400 transition group-open:rotate-90">›</span>
           </summary>
-          <button type="button" onclick="togglePartnerPlanAverageAll()" aria-pressed="${allOn}" class="mt-2 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${allOn ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${allOn ? '✕ Gesamtes Profil abwählen' : '✓ Gesamtes Profil übernehmen'}</button>
+          <button type="button" data-on-click="togglePartnerPlanAverageAll()" aria-pressed="${allOn}" class="mt-2 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${allOn ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${allOn ? '✕ Gesamtes Profil abwählen' : '✓ Gesamtes Profil übernehmen'}</button>
           <p class="mt-1.5 text-[10px] text-slate-500">Antippen übernimmt den Ø-Wert in die Vorgaben – dort kannst du ihn anschließend anpassen. Erneutes Antippen entfernt ihn wieder.</p>
           <div class="mt-1 space-y-1">${totalRow}${sections}</div>
         </details>`;
@@ -11831,10 +12061,10 @@ function renderPartnerPlanWishSuggestions() {
   box.innerHTML = list.map(t => {
     const id = escapeHtmlText(t.id);
     if (partnerWishEditMode) {
-      return `<button type="button" onclick="deletePartnerWishTemplate('${id}')" aria-label="${escapeHtmlText(t.text)} aus der Wunschliste entfernen" class="max-w-full truncate rounded-full border border-red-500/40 px-2.5 py-1 text-[11px] text-red-200 hover:bg-red-500/10">✕ ${escapeHtmlText(t.text)}</button>`;
+      return `<button type="button" data-on-click="deletePartnerWishTemplate('${id}')" aria-label="${escapeHtmlText(t.text)} aus der Wunschliste entfernen" class="max-w-full truncate rounded-full border border-red-500/40 px-2.5 py-1 text-[11px] text-red-200 hover:bg-red-500/10">✕ ${escapeHtmlText(t.text)}</button>`;
     }
     const on = current.has(wishKey(t.text));
-    return `<button type="button" onclick="togglePartnerPlanWish('${id}')" aria-pressed="${on}" class="max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">${on ? '✓' : '+'} ${escapeHtmlText(t.text)}</button>`;
+    return `<button type="button" data-on-click="togglePartnerPlanWish('${id}')" aria-pressed="${on}" class="max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">${on ? '✓' : '+'} ${escapeHtmlText(t.text)}</button>`;
   }).join('');
 }
 
@@ -11991,7 +12221,7 @@ function renderSectorStatusList() {
   if (!names.length) { list.innerHTML = '<p class="py-2 text-xs text-slate-500">Noch keine Sektoren angelegt.</p>'; return; }
   const opt = (sec, value, label, activeCls) => {
     const active = (getSectorStatus(gym, sec) || '') === value;
-    return `<button type="button" data-sector="${escapeHtmlText(sec)}" data-status="${value}" onclick="setSectorStatus(this.dataset.sector, this.dataset.status)"
+    return `<button type="button" data-sector="${escapeHtmlText(sec)}" data-status="${value}" data-on-click="setSectorStatus(this.dataset.sector, this.dataset.status)"
           class="rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${active ? activeCls : 'border-slate-700 text-slate-400 hover:bg-slate-700'}" aria-pressed="${active}">${label}</button>`;
   };
   const row = sec => `
@@ -12058,7 +12288,7 @@ async function activatePartnerGymCode() {
     status.classList.remove('hidden');
     return;
   }
-  const button = document.querySelector('#partner-gym-modal button[onclick="activatePartnerGymCode()"]');
+  const button = document.querySelector('#partner-gym-modal button[data-on-click="activatePartnerGymCode()"]');
   if (button) button.disabled = true;
   status.innerText = 'Code wird geprüft …';
   status.classList.remove('hidden');
@@ -12079,6 +12309,10 @@ async function activatePartnerGymCode() {
     if (button) button.disabled = false;
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setPartnerPlanAvgGroupOpen(group, open) { partnerPlanAvgGroupOpen[group] = open; }
+function setPartnerPlanAvgOpen(open) { partnerPlanAvgOpen = open; }
 
 /* ===== js/einladungen.js ===== */
 /* Boulderlytics – Partnerhalle per QR-Code, Freund*innen- und Community-Links.
@@ -13062,6 +13296,10 @@ async function savePartnerTargets(e) {
   if (currentTab === 'stats') renderPartnerAdminStats();
 }
 
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setAdminStatsGym(gym) { adminStatsGym = gym; renderPartnerAdminStats(); }
+function openAdminStatsTargets() { openPartnerTargetsModal(scales[adminStatsGym]?.db_id); }
+
 /* ===== js/projekte-sessions.js ===== */
 /* Boulderlytics – Projekte, Ascend, Sessions & Timer, Routen-Aktivitäten.
    Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
@@ -13734,15 +13972,15 @@ function renderActiveSession() {
   const paused = !!(a && a.pausedAt);
   const btn = 'flex items-center justify-center rounded-full transition';
   if (home) home.innerHTML = !a
-    ? `<button type="button" onclick="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
     : `<div class="flex items-center gap-1 rounded-full border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-3 pr-1 py-0.5 text-xs" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="w-1.5 h-1.5 rounded-full ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
             <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-0.5">${fmtElapsed(activeSessionMs(a))}</span>
-            <button type="button" onclick="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
-            <button type="button" onclick="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
+            <button type="button" data-on-click="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
-    ? `<button type="button" onclick="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
     : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
               <span class="text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
@@ -13750,8 +13988,8 @@ function renderActiveSession() {
             </div>
             <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
             <div class="flex gap-2">
-              <button type="button" onclick="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
-              <button type="button" onclick="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
+              <button type="button" data-on-click="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
+              <button type="button" data-on-click="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
             </div>
           </div>`;
   renderMapSessionBox();
@@ -14026,7 +14264,7 @@ function sessionRouteRowHtml(r, resultHtml, clickable) {
   const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
   const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
   const tag = canOpen ? 'button' : 'div';
-  return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+  return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
           <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
@@ -14096,7 +14334,7 @@ function renderSessionRouteList(resetSelection = false) {
       const ids = g.acts.map(a => a.id), on = ids.every(id => sessionActSel.has(id));
       total++; if (on) picked++;
       return `<label class="flex items-center gap-2.5 cursor-pointer ${on ? '' : 'opacity-60'}">
-              <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
+              <input type="checkbox" ${on ? 'checked' : ''} data-on-change="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
               <span class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</span>
             </label>`;
     }).join('');
@@ -14155,15 +14393,15 @@ function sessionCardHtml(s) {
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               ${gravityBadgeHtml(s.rating)}
-              <button onclick="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
-              <button onclick="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
+              <button data-on-click="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
+              <button data-on-click="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
             </div>
           </div>
           ${groups.length ? `<div class="space-y-1.5">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
-            ${groups.length > shown.length ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
-          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
+            ${groups.length > shown.length ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
+          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
           </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
-          ${groups.length && scales[s.gym] ? `<button type="button" onclick="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
+          ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
           ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
         </div>
       `;
@@ -14350,7 +14588,7 @@ function updateMapSessionViewUI(tab) {
             <span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(sessionDateLabel(s, false))}</span>
             <span class="text-[10px] text-slate-400 truncate">${escapeHtmlText(info)}</span>
           </span>
-          <button type="button" onclick="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
+          <button type="button" data-on-click="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
         </div>`;
   renderMapSessionDetail(tab);
 }
@@ -14381,7 +14619,7 @@ function renderMapSessionDetail(tab) {
   box.innerHTML = `<div class="rounded-2xl border border-slate-600 bg-slate-800 p-2.5 shadow-2xl space-y-2">
           <div class="flex items-center gap-2">
             <div class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</div>
-            <button type="button" onclick="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
+            <button type="button" data-on-click="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
           </div>
           <ul class="space-y-0.5 text-[11px] text-slate-300 px-1.5">${lines}</ul>
           ${gone ? '<p class="text-[10px] text-slate-500 px-1.5">Diese Route hängt nicht mehr.</p>' : ''}
@@ -14402,7 +14640,7 @@ function renderMapSessionFilter() {
   if (!list.length) { box.innerHTML = '<p class="px-0.5 text-[11px] text-slate-500">In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.</p>'; return; }
   box.innerHTML = list.map(({ s, n }) => {
     const on = !!mapSessionView && mapSessionView.id === String(s.id);
-    return `<button type="button" onclick="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
+    return `<button type="button" data-on-click="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
             class="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${on ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}">
             <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(sessionDateLabel(s))}</span>
             <span class="text-[10px] text-slate-500 flex-shrink-0">${n} ${n === 1 ? 'Route' : 'Routen'}</span>
@@ -14430,7 +14668,7 @@ function renderMapSessionBox() {
           </div>
           <div class="flex gap-2">
             <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
-            <button type="button" onclick="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
+            <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
           </div>
           <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
     return;
@@ -14444,8 +14682,8 @@ function renderMapSessionBox() {
         <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
         ${a.endedAt ? '<p class="text-[10px] text-slate-500 leading-snug">Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.</p>' : ''}
         <div class="flex gap-2">
-          ${a.endedAt ? '' : `<button type="button" onclick="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
-          <button type="button" onclick="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
+          ${a.endedAt ? '' : `<button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
+          <button type="button" data-on-click="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
         </div>`;
 }
 async function startMapSession() {
@@ -14504,6 +14742,9 @@ async function sessionWatchdog() {
 setInterval(sessionWatchdog, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessionWatchdog(); });
 setTimeout(() => { routeActsImportGuest(); sessionWatchdog(); }, 4000);
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setGvKey(on) { gvKey = on; }
 
 /* ===== js/logbuch-hallen.js ===== */
 /* Boulderlytics – Logbuch, Videos, Hallenprofile teilen, Hallen & Einstellungen, Bilder, Pins.
@@ -14627,8 +14868,8 @@ function renderEntries() {
     if (item.source === 'session') return sessionCardHtml(item.session);
     const actionButtons = `
           <div class="flex gap-1">
-            <button onclick="openEntryModal('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
-            <button onclick="deleteEntry('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑</button>
+            <button data-on-click="openEntryModal('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
+            <button data-on-click="deleteEntry('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑</button>
           </div>
         `;
 
@@ -14727,7 +14968,7 @@ function renderVideos() {
             <video src="${escapeHtmlText(v.url)}" controls class="max-h-56 w-full rounded object-contain bg-black"></video>
             <div class="flex items-center justify-between w-full px-1 pt-1">
               <span class="text-[10px] text-slate-400">${v.timestamp || 'Kein Datum'}</span>
-              <button onclick="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
+              <button data-on-click="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
             </div>
           </div>
         `).join('') : `<p class="text-xs text-slate-500 col-span-full py-4 text-center italic">Keine Videos hinterlegt.</p>`;
@@ -14741,7 +14982,7 @@ function renderVideos() {
               </div>
               <label class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
                 <span>+ Video hinzufügen</span>
-                <input type="file" accept="video/*" onchange="uploadVideoToFolder('${p.id}', event)" class="hidden">
+                <input type="file" accept="video/*" data-on-change="uploadVideoToFolder('${p.id}', event)" class="hidden">
               </label>
             </div>
             <div class="p-4 bg-slate-900/40"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${videoGridHTML}</div></div>
@@ -14851,8 +15092,8 @@ function renderInboxGymShares() {
           <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
           <p class="text-[10px] text-slate-500">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>
           <div class="flex gap-1.5">
-            <button onclick="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
-            <button onclick="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button data-on-click="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
+            <button data-on-click="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>`).join('');
 }
@@ -14972,7 +15213,7 @@ function renderGymScalesView() {
     const pause = gymPauseOpen(gymName);
     const climbTxt = climbCfg ? [climbUses(scale).hall ? 'Hallenskala' : '', climbUses(scale).uiaa ? 'UIAA' : '', climbUses(scale).french ? 'Franz.' : ''].filter(Boolean).join(' + ') : '';
     return `
-          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" ontoggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
+          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" data-on-toggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
             <summary class="gc-summary">
               ${partnerGymTileHtml(gymName)}
               <span class="min-w-0 flex-1 flex items-center gap-1.5 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(gymName)}${isPartner ? partnerIconHtml('text-base') : ''}${scale.isCommunity ? communityIconHtml('text-base') : ''}</span>
@@ -14999,20 +15240,20 @@ function renderGymScalesView() {
             </div>` : ''}
 
             <div class="gc-actions">
-              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
-              ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
-              <button onclick="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
-              <button onclick="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
-              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
+              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button data-on-click="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
+              ${isPartner && !adminView ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
+              <button data-on-click="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
+              <button data-on-click="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
+              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button data-on-click="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
             </div>
-            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
+            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
             ${adminView ? partnerAdminSectionHtml(gymName) : ''}
             </div>
           </details>
         `;
   };
   const groupHtml = (fold, title, keys) => keys.length ? `
-        <details class="gym-group" data-fold="${fold}" ontoggle="gymGroupOpen['${fold}'] = this.open" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
+        <details class="gym-group" data-fold="${fold}" data-on-toggle="setGymGroupOpen('${fold}', this.open)" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
           <summary class="gym-group-summary">
             <span class="text-sm font-bold text-slate-100">${title}</span>
             <span class="flex items-center gap-2 text-[11px] text-slate-400">${keys.length}<span class="gc-chevron" aria-hidden="true">›</span></span>
@@ -15092,13 +15333,13 @@ function renderGymLevelRows() {
         <div class="rounded border border-slate-700 bg-slate-800 p-2 space-y-1.5">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">Ebene ${i + 2}</span>
-            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" oninput="csExtraLevels[${i}].name = this.value" class="${inp}">
-            <button type="button" onclick="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
+            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" data-on-input="csSetExtraLevelName(${i}, this.value)" class="${inp}">
+            <button type="button" data-on-click="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
           </div>
           <div class="flex items-center gap-2">
             ${l.plan ? `<img src="${escapeHtmlText(l.plan)}" alt="Plan" class="w-12 h-9 object-cover rounded border border-slate-700">` : ''}
-            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" onchange="handleLevelPlanUpload(event, ${i})"></label>
-            ${l.plan ? `<button type="button" onclick="csExtraLevels[${i}].plan = null; renderGymLevelRows()" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
+            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" data-on-change="handleLevelPlanUpload(event, ${i})"></label>
+            ${l.plan ? `<button type="button" data-on-click="csClearExtraLevelPlan(${i})" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
           </div>
         </div>`).join('');
   const has = csExtraLevels.length > 0;
@@ -15139,9 +15380,9 @@ function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
   row.className = 'flex items-center gap-2 cs-level-row';
   row.innerHTML = `
         <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
-        <input type="text" value="${fbVal}" placeholder="FB" oninput="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <input type="text" value="${vVal}" placeholder="V" oninput="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
+        <input type="text" value="${fbVal}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <input type="text" value="${vVal}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
       `;
   container.appendChild(row);
   const hasFB = document.getElementById('cs-has-fb').checked;
@@ -15192,9 +15433,9 @@ function addClimbRowToForm(uiaa = '', fr = '', hall = '') {
   const hallOn = document.getElementById('cs-climb-hall').checked;
   row.innerHTML = `
         <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" oninput="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" oninput="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
+        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
   box.appendChild(row);
   row.querySelector('.cs-climb-uiaa').disabled = !document.getElementById('cs-climb-uiaa').checked;
   row.querySelector('.cs-climb-fr').disabled = !document.getElementById('cs-climb-fr').checked;
@@ -15580,6 +15821,15 @@ function updateProjectPinStatusUI() {
     statusEl.className = 'block text-[11px] text-slate-400';
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function toggleCsLevelsInfo(btn) {
+  const p = document.getElementById('cs-levels-info');
+  btn.setAttribute('aria-expanded', String(p.classList.toggle('hidden') === false));
+}
+function setGymGroupOpen(fold, open) { gymGroupOpen[fold] = open; }
+function csSetExtraLevelName(i, name) { csExtraLevels[i].name = name; }
+function csClearExtraLevelPlan(i) { csExtraLevels[i].plan = null; renderGymLevelRows(); }
 
 /* ===== js/statistik-basis.js ===== */
 /* Boulderlytics – Statistik: Filter, Aktivitätsdaten, aktive Zeiten, Chart.js-Stil.
@@ -16232,7 +16482,7 @@ function gsRenderPanel() {
   const on = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold';
   const off = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 font-semibold';
   document.getElementById('gs-disc-seg').innerHTML = [['boulder', '🪨 Bouldern'], ['climb', '🧗 Klettern']].map(([k, l]) =>
-    `<button type="button" onclick="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
+    `<button type="button" data-on-click="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-disc-label').innerText = gStats.disc === 'climb' ? 'nur Kletterrouten (Seil)' : 'nur Boulder';
   document.getElementById('gs-mode-live').className = gStats.mode === 'live' ? on : off;
   document.getElementById('gs-mode-hist').className = gStats.mode === 'hist' ? on : off;
@@ -16244,7 +16494,7 @@ function gsRenderPanel() {
   document.getElementById('gs-period-label').innerText = gsPeriodText();
   document.getElementById('gs-period-chips').innerHTML = GS_PERIODS.map(([k, short, long]) => {
     const active = gStats.period === k;
-    return `<button type="button" onclick="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
+    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
   }).join('');
   const custom = document.getElementById('gs-custom-dates');
   const isCustom = gStats.period === 'CUSTOM';
@@ -16258,7 +16508,7 @@ function gsRenderPanel() {
   const scaleItems = isClimbMode ? [['uiaa', 'UIAA'], ['fr', 'Französisch']] : GS_SCALES;
   const scaleActive = isClimbMode ? gStats.cscale : gStats.scale;
   document.getElementById('gs-scale-seg').innerHTML = scaleItems.map(([k, l]) =>
-    `<button type="button" onclick="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
+    `<button type="button" data-on-click="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-scale-hint').innerText = (isClimbMode || gsScaleHasData(scInfo)) ? ''
     : `Im Hallenprofil ist keine ${gStats.scale === 'fb' ? 'Fb' : 'V'}-Umrechnung hinterlegt – es werden Level angezeigt.`;
 
@@ -16560,7 +16810,7 @@ function gsProgressPick(i) {
   const box = document.getElementById('gs-progress-detail');
   const b = gsProgPd && gsProgPd.bins[i];
   if (!box || !b) return;
-  const close = `<button type="button" onclick="gsProgressClose()" aria-label="Schließen" class="flex-shrink-0 text-slate-500 hover:text-slate-200 text-sm px-1">✕</button>`;
+  const close = `<button type="button" data-on-click="gsProgressClose()" aria-label="Schließen" class="flex-shrink-0 text-slate-500 hover:text-slate-200 text-sm px-1">✕</button>`;
   if (!b.items.length) {
     box.innerHTML = `<div class="flex items-start justify-between gap-2"><p class="text-[11px] text-slate-400"><b class="text-slate-100">${escapeHtmlText(b.title)}</b><span class="block">keine Tops eingetragen</span></p>${close}</div>`;
     return;
@@ -16603,7 +16853,7 @@ function gsCard(title, sub, right, body) {
 }
 // Nutzer*innen-Ansicht: Erklärtext liegt hinter einem i-Symbol und wird erst auf Tippen eingeblendet
 function gsInfoBtn() {
-  return `<button type="button" onclick="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
+  return `<button type="button" data-on-click="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
 }
 function gsInfoText(sub) {
   return `<p class="gs-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${sub}</p>`;
@@ -16623,7 +16873,7 @@ function gsUCard(title, sub, right, body) {
 }
 function gsSeg(items, active, fn, full) {
   return `<div class="bg-slate-800/60 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
-    `<button type="button" onclick="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 }
 const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
 const gsFmtOff = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '±') + Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -16660,12 +16910,12 @@ function gsCruxBasisHtml(list) {
   const why = gsN('Grifftyp & Stil beruhen allein auf der Crux der Boulder. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.',
     'Grifftyp & Stil beruhen allein auf der Crux der Routen. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.');
   const info = cov.shown
-    ? `<span class="block">${why}</span><button type="button" onclick="gsSetCruxForce(false)" class="${link} text-amber-300 hover:text-amber-200 mt-1">Wieder ausblenden</button>`
-    : `<span class="block">${why}</span><button type="button" onclick="gsSetCruxForce(true)" class="${link} text-emerald-400 hover:text-emerald-300 mt-1">Trotzdem anzeigen</button>`;
+    ? `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(false)" class="${link} text-amber-300 hover:text-amber-200 mt-1">Wieder ausblenden</button>`
+    : `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(true)" class="${link} text-emerald-400 hover:text-emerald-300 mt-1">Trotzdem anzeigen</button>`;
   return `<div class="gs-crux space-y-1">
           <p class="flex items-center gap-1.5 text-[10px] ${cov.shown ? 'text-amber-300' : 'text-slate-500'}">
             <span>${cov.shown ? '⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ' : '🔥 Grifftyp & Stil ausgeblendet'} · ${share} (${cov.pct} %)</span>
-            <button type="button" onclick="const b=this.closest('.gs-crux').querySelector('.gs-crux-info');b.classList.toggle('hidden');this.setAttribute('aria-expanded',String(!b.classList.contains('hidden')))" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
+            <button type="button" data-on-click="gsToggleCruxInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
           </p>
           <p class="gs-crux-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${info}</p>
         </div>`;
@@ -16849,7 +17099,7 @@ function gsPerfListHtml(pd) {
             <div class="h-1.5 rounded-full bg-slate-700/60 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:${clr}%"></div></div>
           </div>`;
   };
-  return `<details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsPerfListOpen ? 'open' : ''} ontoggle="gsPerfListOpen = this.open">
+  return `<details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsPerfListOpen ? 'open' : ''} data-on-toggle="setGsPerfListOpen(this.open)">
           <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Alle Kategorien im Detail (${total})</summary>
           <div class="px-3 pb-3 space-y-3">
             <p class="text-[10px] text-slate-500">Je Kategorie: Abweichung von der Erwartung · Abschlussquote · durchstiegen/gezählt</p>
@@ -16967,12 +17217,12 @@ function gsProjectCard(sc) {
               <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(ownRouteLabel(f.r))} <span class="font-normal text-slate-500">· ${escapeHtmlText(String(f.r.grade || ''))}</span></span>
               <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText([f.r.gymName, how, `${days} ${days === 1 ? 'Tag' : 'Tage'} projektiert`].filter(Boolean).join(' · '))}</span>
             </span>
-            <button type="button" onclick="gsToggleProjectFail(${args}, ${f.excluded ? 'false' : 'true'})" class="flex-shrink-0 text-[11px] font-semibold underline underline-offset-2 ${f.excluded ? 'text-emerald-400 hover:text-emerald-300' : 'text-slate-400 hover:text-slate-200'}">${f.excluded ? 'Wieder mitzählen' : 'Nicht mitzählen'}</button>
+            <button type="button" data-on-click="gsToggleProjectFail(${args}, ${f.excluded ? 'false' : 'true'})" class="flex-shrink-0 text-[11px] font-semibold underline underline-offset-2 ${f.excluded ? 'text-emerald-400 hover:text-emerald-300' : 'text-slate-400 hover:text-slate-200'}">${f.excluded ? 'Wieder mitzählen' : 'Nicht mitzählen'}</button>
           </div>`;
   }).join('');
   const nEx = pc.list.filter(f => f.excluded).length;
   return `<div class="space-y-2">${tile}
-          <details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsProjListOpen ? 'open' : ''} ontoggle="gsProjListOpen = this.open">
+          <details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsProjListOpen ? 'open' : ''} data-on-toggle="setGsProjListOpen(this.open)">
             <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Nicht geschaffte Projekte (${pc.list.length}${nEx ? `, davon ${nEx} nicht mitgezählt` : ''})</summary>
             <div class="px-3 pb-3 space-y-1">
               <p class="text-[10px] text-slate-500">Als nicht geschafft zählt ein Projekt, das du nach mindestens ${PROJECT_MIN_DAYS} Tagen streichst oder das ohne Top abgebaut wird. Früher Beendetes zählt nicht.</p>
@@ -17115,7 +17365,7 @@ function heatGrid(days, first, end, scale, pickFn, cell = 13) {
   const cells = weeks.map(col => `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px">${col.map(c => {
     if (!c.inRange) return `<span style="width:${CELL}px;height:${CELL}px"></span>`;
     const t = `${gsIsoDe(c.iso)}${c.e ? ` · ${c.e.tops} Durchstiege${c.e.n ? ` · ${gsFmtDur(c.e.dur)}` : ''}` : ' · keine Session'}`;
-    return `<button type="button" onclick="${pickFn}('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.e)]};padding:0;border:0"></button>`;
+    return `<button type="button" data-on-click="${pickFn}('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.e)]};padding:0;border:0"></button>`;
   }).join('')}</div>`).join('');
   const months = `<div style="position:relative;height:14px;margin-left:24px;width:${weeks.length * (CELL + GAP)}px">${monthLabels.map(m => `<span style="position:absolute;left:${m.w * (CELL + GAP)}px" class="text-[10px] text-slate-500">${m.t}</span>`).join('')}</div>`;
   const dayCol = `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px;width:20px;margin-right:4px" class="text-[9px] text-slate-500 flex-shrink-0" data-i18n-skip>${GS_DAYS[gsLangKey()].map((n, i) => `<span style="line-height:${CELL}px">${i % 2 === 0 ? n : ''}</span>`).join('')}</div>`;
@@ -17140,7 +17390,7 @@ function gsRenderHeatmap(list, sc) {
   const { grid, activeDays } = heatGrid(gsHeatDays, first, end, HEAT_SCALES[mode], 'gsHeatPick', gsHeatCell);
 
   const yearChips = years.length > 1 ? `<div class="flex flex-wrap gap-1.5">${[['last', 'Letzte 12 Mon.'], ...years.map(y => [String(y), String(y)])].map(([k, l]) =>
-    `<button type="button" onclick="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
+    `<button type="button" data-on-click="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
   const body = !list.length
     ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
     : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1">${grid}</div>
@@ -17446,7 +17696,7 @@ function gsRenderBasis() {
           <span class="${cell} text-emerald-400">${fmt(o.tops)}</span>
         </div>`;
 
-  box.innerHTML = `<div class="guide-list"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} ontoggle="gsBasisOpen = this.open">
+  box.innerHTML = `<div class="guide-list"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} data-on-toggle="setGsBasisOpen(this.open)">
         <summary><span class="flex items-center gap-2 text-xs font-semibold text-slate-300">${DATABASE_ICON_SVG}<span>Datenbasis: ${fmt(total.routes)} ${word} in ${rows.length} ${rows.length === 1 ? 'Halle' : 'Hallen'}</span></span><span class="gc-chevron" aria-hidden="true">›</span></summary>
         <div class="px-4 pb-4 space-y-3 text-xs">
           <p class="text-[11px] text-slate-500">Bezieht sich auf: ${escapeHtmlText(gsSummaryText())}<br>${escapeHtmlText(basisNote)}</p>
@@ -17465,7 +17715,7 @@ function gsRenderBasis() {
           </div>` : `<p class="text-slate-500">Keine ${word} im gewählten Filter.</p>`}
           ${excluded.length ? `<p class="text-[11px] text-slate-500">Nicht berücksichtigt: ${excluded.join(' · ')}</p>` : ''}
           <p class="text-[11px] text-slate-500">Einträge ansehen, ausblenden oder löschen:
-            <button type="button" onclick="openActivityData()" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Meine Aktivitätsdaten →</button></p>
+            <button type="button" data-on-click="openActivityData()" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Meine Aktivitätsdaten →</button></p>
         </div>
       </details></div>`;
 }
@@ -17504,7 +17754,7 @@ async function renderCommunityStats(force = false) {
 const communityStatsOpen = new Set();
 function communityStatsFold(key, title, sub, body) {
   return `<details class="group bg-slate-800/40 border border-slate-700/50 rounded-2xl" data-key="${escapeHtmlText(key)}" ${communityStatsOpen.has(key) ? 'open' : ''}
-          ontoggle="this.open ? communityStatsOpen.add(this.dataset.key) : communityStatsOpen.delete(this.dataset.key)">
+          data-on-toggle="setCommunityStatsOpen(this.dataset.key, this.open)">
         <summary class="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
           <div class="min-w-0">
             <h4 class="text-sm font-bold text-slate-100">${title}</h4>
@@ -17631,16 +17881,16 @@ function projectRowHtml(x) {
             <div class="flex items-center gap-2 bg-slate-900/50 border border-emerald-500/50 rounded-xl px-3 py-2">
               ${dot}
               <input id="pn-input" type="text" maxlength="60" value="${escapeHtmlText(own)}" placeholder="${escapeHtmlText(routeLabel(x.r))}"
-                onkeydown="if(event.key==='Enter'){event.preventDefault();saveProjectName('${id}')}else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancelProjectName()}"
+                data-on-keydown="projectNameKey(event, '${id}')"
                 class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-              <button type="button" onclick="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
-              <button type="button" onclick="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
+              <button type="button" data-on-click="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
+              <button type="button" data-on-click="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
             </div>
             <p class="text-[10px] text-slate-500 px-1">🔒 Nur für dich sichtbar – andere sehen weiter die normale Routenbezeichnung. Leer lassen entfernt den Namen.</p>
           </div>`;
   }
   return `<div class="flex items-stretch gap-1.5">
-          <button onclick="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
             ${dot}
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeLabel(x.r))}</span>
@@ -17653,7 +17903,7 @@ function projectRowHtml(x) {
               </span>
             </span>
           </button>
-          <button type="button" onclick="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
+          <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
         </div>`;
 }
 function editProjectName(id) {
@@ -17705,7 +17955,7 @@ function mriRenderOwnName(route) {
   if (title) title.innerHTML = `<span>${escapeHtmlText(routeIsClimb(route) ? climbGradeShort(route) : route.grade)}</span>`
     + `<span class="inline-block h-3 w-12 flex-shrink-0 rounded-full border border-slate-600/70" style="background:${holdColorBg(route.holdColor, '#64748b')}" role="img" title="${escapeHtmlText(colorName)}" aria-label="Grifffarbe ${escapeHtmlText(colorName)}"></span>`
     + (own ? `<span class="min-w-0 [overflow-wrap:anywhere]">${escapeHtmlText(own)}</span>` : '')
-    + `<button type="button" onclick="editOwnRouteName('${id}')" class="flex-shrink-0 -m-1 p-1 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-slate-700/60 transition" title="${own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)'}" aria-label="${own ? 'Eigenen Namen ändern' : 'Eigenen Namen vergeben'}">${MRI_PENCIL_SVG}</button>`;
+    + `<button type="button" data-on-click="editOwnRouteName('${id}')" class="flex-shrink-0 -m-1 p-1 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-slate-700/60 transition" title="${own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)'}" aria-label="${own ? 'Eigenen Namen ändern' : 'Eigenen Namen vergeben'}">${MRI_PENCIL_SVG}</button>`;
   const box = document.getElementById('mri-own-name');
   if (!box) return;
   box.innerHTML = own
@@ -17809,6 +18059,22 @@ function countCombinedStyle(items) {
     counts[combo] = (counts[combo] || 0) + 1;
   });
   return counts;
+}
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function gsToggleCruxInfo(btn) {
+  const b = btn.closest('.gs-crux').querySelector('.gs-crux-info');
+  b.classList.toggle('hidden');
+  btn.setAttribute('aria-expanded', String(!b.classList.contains('hidden')));
+}
+function setGsPerfListOpen(open) { gsPerfListOpen = open; }
+function setGsProjListOpen(open) { gsProjListOpen = open; }
+function setGsBasisOpen(open) { gsBasisOpen = open; }
+function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }
+// Projektname bearbeiten: Enter speichert, Escape bricht ab
+function projectNameKey(e, id) {
+  if (e.key === 'Enter') { e.preventDefault(); saveProjectName(id); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelProjectName(); }
 }
 
 /* ===== js/challenges.js ===== */
@@ -17957,15 +18223,15 @@ function chCardHtml(x) {
   const isOwner = isAdmin || c.created_by === meId;
   const canInviteHere = !official && (isOwner || (c.allow_member_invites && x.status === 'accepted'));
   if (x.status === 'available') {
-    actions = `<button onclick="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>`;
+    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>`;
   } else if (x.status === 'invited') {
-    actions = `<button onclick="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
-                   <button onclick="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
+    actions = `<button data-on-click="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
+                   <button data-on-click="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
   } else {
-    if (st.key === 'ready') actions += `<button onclick="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">▶ Jetzt starten</button>`;
-    actions += `<button onclick="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
-    if (canInviteHere && !['done', 'ended'].includes(st.key)) actions += `<button onclick="chOpenInvite('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">👥 Einladen</button>`;
-    actions += `<button onclick="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
+    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">▶ Jetzt starten</button>`;
+    actions += `<button data-on-click="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
+    if (canInviteHere && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">👥 Einladen</button>`;
+    actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
   return `<div class="bg-slate-900 border ${official ? 'border-emerald-700/50' : 'border-slate-700'} rounded-xl p-3 space-y-2">
         <div class="flex items-start justify-between gap-2">
@@ -17984,7 +18250,7 @@ function chCardHtml(x) {
 }
 function chRenderList() {
   const el = document.getElementById('ch-panel-list'); if (!el) return;
-  if (!currentAuthUser) { el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 space-y-3"><p>Melde dich an, um Challenges zu nutzen.</p><button onclick="closeModal('challenges-modal'); openAuthModal('login')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-4 rounded-lg transition">Anmelden</button></div>`; return; }
+  if (!currentAuthUser) { el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8 space-y-3"><p>Melde dich an, um Challenges zu nutzen.</p><button data-on-click="closeModal('challenges-modal'); openAuthModal('login')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-4 rounded-lg transition">Anmelden</button></div>`; return; }
   if (CH.backendMissing) { el.innerHTML = `<p class="text-xs text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-3">Das Challenges-Backend ist noch nicht eingerichtet. Bitte zuerst das Supabase-Skript <b>challenges.sql</b> im SQL-Editor ausführen.</p>`; return; }
   const gym = chActiveGym();
   if (gym.id == null) { el.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Wähle in der Hallenkarte ein gespeichertes Hallenprofil – Challenges werden immer für das aktive Hallenprofil angezeigt.</p>`; return; }
@@ -18090,8 +18356,8 @@ function renderInboxChallengeInvites() {
     const p = m.payload || {};
     return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
           <p class="text-xs text-slate-200">🏅 <b>${escapeHtmlText(p.inviter_username || 'Jemand')}</b> lädt dich zur Challenge <b>„${escapeHtmlText(p.challenge_title || '')}“</b> ein${p.gym_name ? ` <span class="text-slate-500">(${escapeHtmlText(p.gym_name)})</span>` : ''}.</p>
-          <div class="flex gap-1.5"><button onclick="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-          <button onclick="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`;
+          <div class="flex gap-1.5"><button data-on-click="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+          <button data-on-click="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`;
   }).join('');
 }
 
@@ -18153,14 +18419,14 @@ function chRenderLeaderboard() {
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
           <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
-          ${st.key === 'ready' ? `<button onclick="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">▶ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
+          ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">▶ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
         ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span><span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
-        <button onclick="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
+        <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
-        <div class="flex gap-2">${canInvite ? `<button onclick="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
+        <div class="flex gap-2">${canInvite ? `<button data-on-click="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
   chStartTick();
 }
 
@@ -18192,7 +18458,7 @@ function chRoutesHtml(canLog, st) {
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
   return hint + `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
     const done = chIsTop(r.status), dot = holdColorBg(r.color, '#71717a');
-    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} onclick="chLogRoute('${r.id}', '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute('${r.id}', '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
     return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
@@ -18380,7 +18646,7 @@ function chRenderRoutePicker() {
   const routes = mapRoutes.filter(r => r.gymName === gym && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym))
     .sort((a, b) => parseLevelNumber(a.grade) - parseLevelNumber(b.grade) || String(a.name || '').localeCompare(String(b.name || ''), 'de'));
   document.getElementById('ch-route-picker').innerHTML = routes.map(r => `<label class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer">
-        <input type="checkbox" ${CH.picked.has(String(r.id)) ? 'checked' : ''} onchange="chTogglePick('${r.id}', this.checked)">
+        <input type="checkbox" ${CH.picked.has(String(r.id)) ? 'checked' : ''} data-on-change="chTogglePick('${r.id}', this.checked)">
         <span class="w-3 h-3 rounded-full border border-slate-600" style="background:${holdColorBg(r.holdColor, '#71717a')}"></span>
         <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
         <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.holdColor) || 'Route')}${r.sectorName ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sectorName)}</span>` : ''}</span></label>`).join('')
@@ -18462,6 +18728,9 @@ async function chSubmitCreate() {
   document.getElementById('ch-create-success').classList.remove('hidden');
   chLoadList(false);
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function chOpenLastCreatedInvite() { chOpenInvite(CH.lastCreatedId, CH.lastCreatedTitle); }
 
 /* ===== js/ziele.js ===== */
 /* Boulderlytics – Logbuch-Seitenleiste, Ziele, Flamme.
@@ -18719,7 +18988,7 @@ function goalPeriodHtml(g) {
   const from = len ? Math.max(start, goalAddDays(today, -(len - 1))) : start;
   const to = today;
   const chips = Object.entries(GOAL_PERIODS).map(([k, [label]]) =>
-    `<button type="button" onclick="setGoalsPeriod('${k}')" class="px-2.5 py-1 rounded-lg font-semibold transition ${k === goalsPeriod ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`).join('');
+    `<button type="button" data-on-click="setGoalsPeriod('${k}')" class="px-2.5 py-1 rounded-lg font-semibold transition ${k === goalsPeriod ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`).join('');
   const lines = [];
   let spark = '';
   if (g.type === 'any_percent') {
@@ -18828,15 +19097,15 @@ function goalCardHtml(g) {
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
             ${g.type !== 'next_level' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
-              ${g.endedAt ? '' : `<button type="button" onclick="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
-              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" onclick="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
-              ${goalIsDone(g) ? '' : `<button type="button" onclick="endGoal('${id}')" class="${btn}">Beenden</button>`}
-              <button type="button" onclick="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
+              ${g.endedAt ? '' : `<button type="button" data-on-click="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
+              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" data-on-click="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
+              ${goalIsDone(g) ? '' : `<button type="button" data-on-click="endGoal('${id}')" class="${btn}">Beenden</button>`}
+              <button type="button" data-on-click="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
             </div>
           </div>`;
   }
   return `<div class="bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
-          <button type="button" onclick="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
+          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
             <span class="flex items-start gap-2.5">
               <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
               <span class="flex-1 min-w-0">
@@ -18894,7 +19163,7 @@ function renderStatsGoals() {
                 <li class="flex gap-2"><span>${GOAL_TYPES.any_percent.icon}</span><span><b class="text-slate-200">Any Percent:</b> 70 % der hängenden Boulder eines Grades getoppt haben</span></li>
                 <li class="flex gap-2"><span>${GOAL_TYPES.regular.icon}</span><span><b class="text-slate-200">Regular:</b> jede Woche 2-mal bouldern gehen</span></li>
               </ul>
-              <button type="button" onclick="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">🎯 Ziel setzen</button>
+              <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">🎯 Ziel setzen</button>
             </div>`
       : `<div class="px-4 pb-4 pt-1 space-y-2.5">
               ${evs.map(({ g, ev }) => `<div class="rounded-xl border border-slate-700/50 bg-slate-900/50 px-3 py-2.5 space-y-2">
@@ -18909,12 +19178,12 @@ function renderStatsGoals() {
                   ${goalNotStarted(g) ? '' : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}</div>`}
                 </div>`).join('')}
               <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" onclick="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
-                <button type="button" onclick="openLogbook('goals')" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">Im Logbuch verwalten</button>
+                <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
+                <button type="button" data-on-click="openLogbook('goals')" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">Im Logbuch verwalten</button>
               </div>
             </div>`;
   }
-  box.innerHTML = `<button type="button" onclick="toggleStatsGoals()" aria-expanded="${open}" class="w-full flex items-start justify-between gap-3 p-4 text-left">
+  box.innerHTML = `<button type="button" data-on-click="toggleStatsGoals()" aria-expanded="${open}" class="w-full flex items-start justify-between gap-3 p-4 text-left">
           <span class="min-w-0">
             <span class="block text-sm font-bold text-slate-100">🎯 Meine Ziele</span>
             <span class="block text-[11px] text-slate-400 mt-0.5 truncate">${summary}</span>
@@ -18987,7 +19256,7 @@ function goalFormFill(type) {
   const editing = !!document.getElementById('g-edit-id').value;
   document.getElementById('g-type-grid').innerHTML = Object.entries(GOAL_TYPES).map(([k, t]) => {
     const on = k === type;
-    return `<button type="button" ${editing && !on ? 'disabled' : ''} onclick="goalFormFill('${k}')" aria-pressed="${on}"
+    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"
           class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'} ${editing && !on ? 'opacity-40 cursor-not-allowed' : ''}">
           <span class="text-base leading-none">${t.icon}</span><span>${t.name}</span></button>`;
   }).join('');

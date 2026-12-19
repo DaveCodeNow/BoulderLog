@@ -256,7 +256,7 @@ function gsRenderPanel() {
   const on = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold';
   const off = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 font-semibold';
   document.getElementById('gs-disc-seg').innerHTML = [['boulder', '🪨 Bouldern'], ['climb', '🧗 Klettern']].map(([k, l]) =>
-    `<button type="button" onclick="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
+    `<button type="button" data-on-click="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-disc-label').innerText = gStats.disc === 'climb' ? 'nur Kletterrouten (Seil)' : 'nur Boulder';
   document.getElementById('gs-mode-live').className = gStats.mode === 'live' ? on : off;
   document.getElementById('gs-mode-hist').className = gStats.mode === 'hist' ? on : off;
@@ -268,7 +268,7 @@ function gsRenderPanel() {
   document.getElementById('gs-period-label').innerText = gsPeriodText();
   document.getElementById('gs-period-chips').innerHTML = GS_PERIODS.map(([k, short, long]) => {
     const active = gStats.period === k;
-    return `<button type="button" onclick="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
+    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
   }).join('');
   const custom = document.getElementById('gs-custom-dates');
   const isCustom = gStats.period === 'CUSTOM';
@@ -282,7 +282,7 @@ function gsRenderPanel() {
   const scaleItems = isClimbMode ? [['uiaa', 'UIAA'], ['fr', 'Französisch']] : GS_SCALES;
   const scaleActive = isClimbMode ? gStats.cscale : gStats.scale;
   document.getElementById('gs-scale-seg').innerHTML = scaleItems.map(([k, l]) =>
-    `<button type="button" onclick="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
+    `<button type="button" data-on-click="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-scale-hint').innerText = (isClimbMode || gsScaleHasData(scInfo)) ? ''
     : `Im Hallenprofil ist keine ${gStats.scale === 'fb' ? 'Fb' : 'V'}-Umrechnung hinterlegt – es werden Level angezeigt.`;
 
@@ -584,7 +584,7 @@ function gsProgressPick(i) {
   const box = document.getElementById('gs-progress-detail');
   const b = gsProgPd && gsProgPd.bins[i];
   if (!box || !b) return;
-  const close = `<button type="button" onclick="gsProgressClose()" aria-label="Schließen" class="flex-shrink-0 text-slate-500 hover:text-slate-200 text-sm px-1">✕</button>`;
+  const close = `<button type="button" data-on-click="gsProgressClose()" aria-label="Schließen" class="flex-shrink-0 text-slate-500 hover:text-slate-200 text-sm px-1">✕</button>`;
   if (!b.items.length) {
     box.innerHTML = `<div class="flex items-start justify-between gap-2"><p class="text-[11px] text-slate-400"><b class="text-slate-100">${escapeHtmlText(b.title)}</b><span class="block">keine Tops eingetragen</span></p>${close}</div>`;
     return;
@@ -627,7 +627,7 @@ function gsCard(title, sub, right, body) {
 }
 // Nutzer*innen-Ansicht: Erklärtext liegt hinter einem i-Symbol und wird erst auf Tippen eingeblendet
 function gsInfoBtn() {
-  return `<button type="button" onclick="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
+  return `<button type="button" data-on-click="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
 }
 function gsInfoText(sub) {
   return `<p class="gs-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${sub}</p>`;
@@ -647,7 +647,7 @@ function gsUCard(title, sub, right, body) {
 }
 function gsSeg(items, active, fn, full) {
   return `<div class="bg-slate-800/60 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
-    `<button type="button" onclick="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 }
 const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
 const gsFmtOff = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '±') + Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -684,12 +684,12 @@ function gsCruxBasisHtml(list) {
   const why = gsN('Grifftyp & Stil beruhen allein auf der Crux der Boulder. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.',
     'Grifftyp & Stil beruhen allein auf der Crux der Routen. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.');
   const info = cov.shown
-    ? `<span class="block">${why}</span><button type="button" onclick="gsSetCruxForce(false)" class="${link} text-amber-300 hover:text-amber-200 mt-1">Wieder ausblenden</button>`
-    : `<span class="block">${why}</span><button type="button" onclick="gsSetCruxForce(true)" class="${link} text-emerald-400 hover:text-emerald-300 mt-1">Trotzdem anzeigen</button>`;
+    ? `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(false)" class="${link} text-amber-300 hover:text-amber-200 mt-1">Wieder ausblenden</button>`
+    : `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(true)" class="${link} text-emerald-400 hover:text-emerald-300 mt-1">Trotzdem anzeigen</button>`;
   return `<div class="gs-crux space-y-1">
           <p class="flex items-center gap-1.5 text-[10px] ${cov.shown ? 'text-amber-300' : 'text-slate-500'}">
             <span>${cov.shown ? '⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ' : '🔥 Grifftyp & Stil ausgeblendet'} · ${share} (${cov.pct} %)</span>
-            <button type="button" onclick="const b=this.closest('.gs-crux').querySelector('.gs-crux-info');b.classList.toggle('hidden');this.setAttribute('aria-expanded',String(!b.classList.contains('hidden')))" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
+            <button type="button" data-on-click="gsToggleCruxInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
           </p>
           <p class="gs-crux-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${info}</p>
         </div>`;
@@ -873,7 +873,7 @@ function gsPerfListHtml(pd) {
             <div class="h-1.5 rounded-full bg-slate-700/60 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:${clr}%"></div></div>
           </div>`;
   };
-  return `<details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsPerfListOpen ? 'open' : ''} ontoggle="gsPerfListOpen = this.open">
+  return `<details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsPerfListOpen ? 'open' : ''} data-on-toggle="setGsPerfListOpen(this.open)">
           <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Alle Kategorien im Detail (${total})</summary>
           <div class="px-3 pb-3 space-y-3">
             <p class="text-[10px] text-slate-500">Je Kategorie: Abweichung von der Erwartung · Abschlussquote · durchstiegen/gezählt</p>
@@ -991,12 +991,12 @@ function gsProjectCard(sc) {
               <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(ownRouteLabel(f.r))} <span class="font-normal text-slate-500">· ${escapeHtmlText(String(f.r.grade || ''))}</span></span>
               <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText([f.r.gymName, how, `${days} ${days === 1 ? 'Tag' : 'Tage'} projektiert`].filter(Boolean).join(' · '))}</span>
             </span>
-            <button type="button" onclick="gsToggleProjectFail(${args}, ${f.excluded ? 'false' : 'true'})" class="flex-shrink-0 text-[11px] font-semibold underline underline-offset-2 ${f.excluded ? 'text-emerald-400 hover:text-emerald-300' : 'text-slate-400 hover:text-slate-200'}">${f.excluded ? 'Wieder mitzählen' : 'Nicht mitzählen'}</button>
+            <button type="button" data-on-click="gsToggleProjectFail(${args}, ${f.excluded ? 'false' : 'true'})" class="flex-shrink-0 text-[11px] font-semibold underline underline-offset-2 ${f.excluded ? 'text-emerald-400 hover:text-emerald-300' : 'text-slate-400 hover:text-slate-200'}">${f.excluded ? 'Wieder mitzählen' : 'Nicht mitzählen'}</button>
           </div>`;
   }).join('');
   const nEx = pc.list.filter(f => f.excluded).length;
   return `<div class="space-y-2">${tile}
-          <details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsProjListOpen ? 'open' : ''} ontoggle="gsProjListOpen = this.open">
+          <details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsProjListOpen ? 'open' : ''} data-on-toggle="setGsProjListOpen(this.open)">
             <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Nicht geschaffte Projekte (${pc.list.length}${nEx ? `, davon ${nEx} nicht mitgezählt` : ''})</summary>
             <div class="px-3 pb-3 space-y-1">
               <p class="text-[10px] text-slate-500">Als nicht geschafft zählt ein Projekt, das du nach mindestens ${PROJECT_MIN_DAYS} Tagen streichst oder das ohne Top abgebaut wird. Früher Beendetes zählt nicht.</p>
@@ -1139,7 +1139,7 @@ function heatGrid(days, first, end, scale, pickFn, cell = 13) {
   const cells = weeks.map(col => `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px">${col.map(c => {
     if (!c.inRange) return `<span style="width:${CELL}px;height:${CELL}px"></span>`;
     const t = `${gsIsoDe(c.iso)}${c.e ? ` · ${c.e.tops} Durchstiege${c.e.n ? ` · ${gsFmtDur(c.e.dur)}` : ''}` : ' · keine Session'}`;
-    return `<button type="button" onclick="${pickFn}('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.e)]};padding:0;border:0"></button>`;
+    return `<button type="button" data-on-click="${pickFn}('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.e)]};padding:0;border:0"></button>`;
   }).join('')}</div>`).join('');
   const months = `<div style="position:relative;height:14px;margin-left:24px;width:${weeks.length * (CELL + GAP)}px">${monthLabels.map(m => `<span style="position:absolute;left:${m.w * (CELL + GAP)}px" class="text-[10px] text-slate-500">${m.t}</span>`).join('')}</div>`;
   const dayCol = `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px;width:20px;margin-right:4px" class="text-[9px] text-slate-500 flex-shrink-0" data-i18n-skip>${GS_DAYS[gsLangKey()].map((n, i) => `<span style="line-height:${CELL}px">${i % 2 === 0 ? n : ''}</span>`).join('')}</div>`;
@@ -1164,7 +1164,7 @@ function gsRenderHeatmap(list, sc) {
   const { grid, activeDays } = heatGrid(gsHeatDays, first, end, HEAT_SCALES[mode], 'gsHeatPick', gsHeatCell);
 
   const yearChips = years.length > 1 ? `<div class="flex flex-wrap gap-1.5">${[['last', 'Letzte 12 Mon.'], ...years.map(y => [String(y), String(y)])].map(([k, l]) =>
-    `<button type="button" onclick="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
+    `<button type="button" data-on-click="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
   const body = !list.length
     ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
     : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1">${grid}</div>
@@ -1470,7 +1470,7 @@ function gsRenderBasis() {
           <span class="${cell} text-emerald-400">${fmt(o.tops)}</span>
         </div>`;
 
-  box.innerHTML = `<div class="guide-list"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} ontoggle="gsBasisOpen = this.open">
+  box.innerHTML = `<div class="guide-list"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} data-on-toggle="setGsBasisOpen(this.open)">
         <summary><span class="flex items-center gap-2 text-xs font-semibold text-slate-300">${DATABASE_ICON_SVG}<span>Datenbasis: ${fmt(total.routes)} ${word} in ${rows.length} ${rows.length === 1 ? 'Halle' : 'Hallen'}</span></span><span class="gc-chevron" aria-hidden="true">›</span></summary>
         <div class="px-4 pb-4 space-y-3 text-xs">
           <p class="text-[11px] text-slate-500">Bezieht sich auf: ${escapeHtmlText(gsSummaryText())}<br>${escapeHtmlText(basisNote)}</p>
@@ -1489,7 +1489,7 @@ function gsRenderBasis() {
           </div>` : `<p class="text-slate-500">Keine ${word} im gewählten Filter.</p>`}
           ${excluded.length ? `<p class="text-[11px] text-slate-500">Nicht berücksichtigt: ${excluded.join(' · ')}</p>` : ''}
           <p class="text-[11px] text-slate-500">Einträge ansehen, ausblenden oder löschen:
-            <button type="button" onclick="openActivityData()" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Meine Aktivitätsdaten →</button></p>
+            <button type="button" data-on-click="openActivityData()" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Meine Aktivitätsdaten →</button></p>
         </div>
       </details></div>`;
 }
@@ -1528,7 +1528,7 @@ async function renderCommunityStats(force = false) {
 const communityStatsOpen = new Set();
 function communityStatsFold(key, title, sub, body) {
   return `<details class="group bg-slate-800/40 border border-slate-700/50 rounded-2xl" data-key="${escapeHtmlText(key)}" ${communityStatsOpen.has(key) ? 'open' : ''}
-          ontoggle="this.open ? communityStatsOpen.add(this.dataset.key) : communityStatsOpen.delete(this.dataset.key)">
+          data-on-toggle="setCommunityStatsOpen(this.dataset.key, this.open)">
         <summary class="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
           <div class="min-w-0">
             <h4 class="text-sm font-bold text-slate-100">${title}</h4>
@@ -1655,16 +1655,16 @@ function projectRowHtml(x) {
             <div class="flex items-center gap-2 bg-slate-900/50 border border-emerald-500/50 rounded-xl px-3 py-2">
               ${dot}
               <input id="pn-input" type="text" maxlength="60" value="${escapeHtmlText(own)}" placeholder="${escapeHtmlText(routeLabel(x.r))}"
-                onkeydown="if(event.key==='Enter'){event.preventDefault();saveProjectName('${id}')}else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancelProjectName()}"
+                data-on-keydown="projectNameKey(event, '${id}')"
                 class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-              <button type="button" onclick="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
-              <button type="button" onclick="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
+              <button type="button" data-on-click="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
+              <button type="button" data-on-click="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
             </div>
             <p class="text-[10px] text-slate-500 px-1">🔒 Nur für dich sichtbar – andere sehen weiter die normale Routenbezeichnung. Leer lassen entfernt den Namen.</p>
           </div>`;
   }
   return `<div class="flex items-stretch gap-1.5">
-          <button onclick="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
             ${dot}
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeLabel(x.r))}</span>
@@ -1677,7 +1677,7 @@ function projectRowHtml(x) {
               </span>
             </span>
           </button>
-          <button type="button" onclick="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
+          <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
         </div>`;
 }
 function editProjectName(id) {
@@ -1729,7 +1729,7 @@ function mriRenderOwnName(route) {
   if (title) title.innerHTML = `<span>${escapeHtmlText(routeIsClimb(route) ? climbGradeShort(route) : route.grade)}</span>`
     + `<span class="inline-block h-3 w-12 flex-shrink-0 rounded-full border border-slate-600/70" style="background:${holdColorBg(route.holdColor, '#64748b')}" role="img" title="${escapeHtmlText(colorName)}" aria-label="Grifffarbe ${escapeHtmlText(colorName)}"></span>`
     + (own ? `<span class="min-w-0 [overflow-wrap:anywhere]">${escapeHtmlText(own)}</span>` : '')
-    + `<button type="button" onclick="editOwnRouteName('${id}')" class="flex-shrink-0 -m-1 p-1 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-slate-700/60 transition" title="${own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)'}" aria-label="${own ? 'Eigenen Namen ändern' : 'Eigenen Namen vergeben'}">${MRI_PENCIL_SVG}</button>`;
+    + `<button type="button" data-on-click="editOwnRouteName('${id}')" class="flex-shrink-0 -m-1 p-1 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-slate-700/60 transition" title="${own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)'}" aria-label="${own ? 'Eigenen Namen ändern' : 'Eigenen Namen vergeben'}">${MRI_PENCIL_SVG}</button>`;
   const box = document.getElementById('mri-own-name');
   if (!box) return;
   box.innerHTML = own
@@ -1833,4 +1833,20 @@ function countCombinedStyle(items) {
     counts[combo] = (counts[combo] || 0) + 1;
   });
   return counts;
+}
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function gsToggleCruxInfo(btn) {
+  const b = btn.closest('.gs-crux').querySelector('.gs-crux-info');
+  b.classList.toggle('hidden');
+  btn.setAttribute('aria-expanded', String(!b.classList.contains('hidden')));
+}
+function setGsPerfListOpen(open) { gsPerfListOpen = open; }
+function setGsProjListOpen(open) { gsProjListOpen = open; }
+function setGsBasisOpen(open) { gsBasisOpen = open; }
+function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }
+// Projektname bearbeiten: Enter speichert, Escape bricht ab
+function projectNameKey(e, id) {
+  if (e.key === 'Enter') { e.preventDefault(); saveProjectName(id); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelProjectName(); }
 }

@@ -174,7 +174,7 @@ function partnerPlanLegendHtml(entries, admin) {
   const sharing = partnerPlanSharing();
   const sw = (checked, disabled, onchange, label, hint) => `
         <label class="flex items-start gap-2 text-[11px] ${disabled ? 'text-slate-500' : 'text-slate-300'} ${disabled ? '' : 'cursor-pointer'}">
-          <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="${onchange}" class="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-emerald-500">
+          <input type="checkbox" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} data-on-change="${onchange}" class="mt-0.5 h-3.5 w-3.5 flex-shrink-0 accent-emerald-500">
           <span>${label}${hint ? `<span class="block text-[10px] text-slate-500">${hint}</span>` : ''}</span>
         </label>`;
   const toggle = admin
@@ -224,7 +224,7 @@ function renderPartnerPlan() {
   partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, partnerPlanMonthOffset));
   const shown = planMonthStart(partnerPlanMonthOffset);
   const shownName = shown.toLocaleDateString(uiLocale(), shown.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
-  const arrow = (dir, disabled, label) => `<button type="button" onclick="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
+  const arrow = (dir, disabled, label) => `<button type="button" data-on-click="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
           class="rounded-lg px-2 py-1 text-xs font-bold ${disabled ? 'text-slate-600' : 'text-slate-300 hover:bg-slate-700'}">${dir < 0 ? '‹' : '›'}</button>`;
   tabs.innerHTML = `${arrow(-1, partnerPlanMonthOffset <= 0, 'Vorheriger Monat')}
         <span class="min-w-[6.5rem] self-center rounded-lg bg-emerald-600 px-2.5 py-1 text-center text-[10px] font-semibold text-white" aria-live="polite">${escapeHtmlText(shownName)}</span>
@@ -239,8 +239,8 @@ function renderPartnerPlan() {
   const btn = 'rounded-lg border border-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700';
   if (admin) {
     bar.innerHTML = published
-      ? `<span class="text-emerald-400">● Freigegeben am ${planFmtDate(published)} – Änderungen sieht das Team sofort.</span><button type="button" class="${btn}" onclick="setPartnerPlanPublished(false)">Freigabe zurückziehen</button>`
-      : `<span class="text-slate-300">○ Entwurf – für das Team noch nicht sichtbar</span><button type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white" onclick="setPartnerPlanPublished(true)">${escapeHtmlText(month.toLocaleDateString(uiLocale(), { month: 'long' }))} freigeben</button>`;
+      ? `<span class="text-emerald-400">● Freigegeben am ${planFmtDate(published)} – Änderungen sieht das Team sofort.</span><button type="button" class="${btn}" data-on-click="setPartnerPlanPublished(false)">Freigabe zurückziehen</button>`
+      : `<span class="text-slate-300">○ Entwurf – für das Team noch nicht sichtbar</span><button type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white" data-on-click="setPartnerPlanPublished(true)">${escapeHtmlText(month.toLocaleDateString(uiLocale(), { month: 'long' }))} freigeben</button>`;
   } else {
     bar.innerHTML = published
       ? `<span class="text-slate-400">Freigegeben am ${planFmtDate(published)}</span>`
@@ -273,10 +273,10 @@ function renderPartnerPlan() {
     const chipCls = e => `truncate rounded px-0.5 text-left text-[9px] font-semibold leading-tight ${(e.setters || []).length ? '' : 'bg-slate-700 text-slate-300'}`;
     const chipTitle = e => escapeHtmlText(`${e.sector_name}: ${(e.setters || []).map(s => s.name).join(', ') || 'noch niemand eingeteilt'}`);
     const chips = list.slice(0, 2).map(e => admin
-      ? `<button type="button" onclick="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry(${jsAttrArg(e.id)})" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
+      ? `<button type="button" data-on-click="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry(${jsAttrArg(e.id)})" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
       : `<span title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)}">${escapeHtmlText(e.sector_name)}</span>`).join('');
     cells += `
-          <div role="button" tabindex="0" onclick="${dayAction}" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();${dayAction}}" aria-pressed="${selected}" ${admin ? 'title="Wand einplanen"' : ''}
+          <div role="button" tabindex="0" data-on-click="${dayAction}" data-on-keydown.self.enter.space.prevent="${dayAction}" aria-pressed="${selected}" ${admin ? 'title="Wand einplanen"' : ''}
             class="flex min-h-[3.25rem] min-w-0 cursor-pointer flex-col gap-0.5 rounded-md border p-1 text-left ${selected ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-700 bg-slate-900/40 hover:bg-slate-700/40'} ${iso < today ? 'opacity-50' : ''}">
             <span class="text-[10px] ${iso === today ? 'font-bold text-emerald-400' : 'text-slate-400'}">${d}</span>
             ${chips}${list.length > 2 ? `<span class="text-[9px] text-slate-500">+${list.length - 2}</span>` : ''}
@@ -295,7 +295,7 @@ function partnerPlanEntryCardHtml(e, admin, highlighted) {
     const others = (e.setters || []).filter(s => s.id !== currentAuthUser?.id).map(s => s.name);
     const who = partnerPlanIsMine(e) ? (others.length ? `Du mit ${others.join(', ')}` : 'Du') : (others.length ? others.join(', ') : 'noch niemand eingeteilt');
     return `
-          <button type="button" onclick="selectPartnerPlanDay('${e.day}')" class="flex w-full items-center justify-between gap-3 rounded-lg border ${partnerPlanIsMine(e) ? 'border-emerald-500/40' : 'border-slate-700'} bg-slate-900/30 px-3 py-2 text-left hover:bg-slate-700/40">
+          <button type="button" data-on-click="selectPartnerPlanDay('${e.day}')" class="flex w-full items-center justify-between gap-3 rounded-lg border ${partnerPlanIsMine(e) ? 'border-emerald-500/40' : 'border-slate-700'} bg-slate-900/30 px-3 py-2 text-left hover:bg-slate-700/40">
             <span class="flex min-w-0 items-center gap-2.5">
               <span class="h-8 w-1.5 flex-shrink-0 rounded-full ${(e.setters || []).length ? '' : 'bg-slate-600'}" style="${partnerPlanEntryBg(e)}" aria-hidden="true"></span>
               <span class="min-w-0">
@@ -314,7 +314,7 @@ function partnerPlanEntryCardHtml(e, admin, highlighted) {
   const head = t => `<p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${t}</p>`;
   const border = highlighted ? 'border-emerald-400 ring-2 ring-emerald-500/40' : partnerPlanIsMine(e) ? 'border-emerald-500/60' : 'border-slate-700';
   return `
-          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry(${jsAttrArg(e.id)})" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry(${jsAttrArg(e.id)})}"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
+          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" data-on-click="openPartnerPlanEntry(${jsAttrArg(e.id)})" data-on-keydown.enter="openPartnerPlanEntry(${jsAttrArg(e.id)})"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
             <div class="flex items-start justify-between gap-2">
               <p class="text-base font-bold text-slate-100 [overflow-wrap:anywhere]">${escapeHtmlText(e.sector_name)}${changed ? ' <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">geändert</span>' : ''}</p>
               ${admin ? '<span class="flex-shrink-0 text-[11px] text-emerald-400">Bearbeiten ›</span>' : ''}
@@ -342,7 +342,7 @@ function renderPartnerPlanDay() {
   const monthName = planMonthStart(partnerPlanMonthOffset).toLocaleDateString(uiLocale(), { month: 'long' });
   const title = `${admin ? 'Schraubtermine' : 'Deine Schraubtermine'} im ${monthName}`;
   const toggle = `
-        <button type="button" onclick="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
+        <button type="button" data-on-click="togglePartnerPlanList()" aria-expanded="${open}" class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-left hover:bg-slate-700/40">
           <span class="text-sm font-semibold text-slate-200">${title} <span class="font-normal text-slate-500">(${all.length})</span></span>
           <svg class="h-4 w-4 flex-shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </button>`;
@@ -372,7 +372,7 @@ function renderPartnerAdminDeviations() {
   if (!gym) { box.innerHTML = ''; return; }
   const id = escapeHtmlText(String(scales[gym].db_id));
   const { deviations, targetCount } = partnerStatDeviations(gym);
-  const link = (label, fn) => `<button type="button" class="text-[11px] text-emerald-400 hover:text-emerald-300" onclick="${fn}('${id}')">${label}</button>`;
+  const link = (label, fn) => `<button type="button" class="text-[11px] text-emerald-400 hover:text-emerald-300" data-on-click="${fn}('${id}')">${label}</button>`;
   const header = `
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-slate-200">🎯 Offene Zielvorgaben</h3>
@@ -404,7 +404,7 @@ function renderPartnerSetterMine() {
   box.innerHTML = `
         <h3 class="text-sm font-semibold text-slate-200">Deine Aufträge</h3>
         ${mine.length ? `<div class="divide-y divide-slate-700/50">${mine.map(e => `
-          <button type="button" onclick="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
+          <button type="button" data-on-click="jumpToPartnerPlanDay('${e.day}')" class="flex w-full items-start justify-between gap-3 py-2 text-left">
             <span class="min-w-0">
               <span class="block text-xs text-slate-200"><b class="text-slate-100">${escapeHtmlText(planParseDay(e.day).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> · ${escapeHtmlText(e.sector_name)}</span>
 
@@ -695,7 +695,7 @@ function renderPartnerPlanAverage() {
     const on = now != null;
     const name = group === 'total' ? 'Routen gesamt' : planTargetLabel(group, key);
     const fb = group === 'grades' ? String(mapping[key] || '').trim().replace(/\s*[-–—]\s*/g, '–') : '';
-    return `<button type="button" data-group="${group}" data-key="${escapeHtmlText(key)}" data-avg="${avg}" onclick="togglePartnerPlanAverageChip(this.dataset.group, this.dataset.key, Number(this.dataset.avg))" aria-pressed="${on}"
+    return `<button type="button" data-group="${group}" data-key="${escapeHtmlText(key)}" data-avg="${avg}" data-on-click="togglePartnerPlanAverageChip(this.dataset.group, this.dataset.key, Number(this.dataset.avg))" aria-pressed="${on}"
           class="rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-200 hover:bg-slate-700'}">${on ? '✓ ' : ''}<b class="font-semibold">${escapeHtmlText(name)}</b>${fb ? ` <span class="text-slate-400">(Fb ${escapeHtmlText(fb)})</span>` : ''} <span class="${on ? 'text-emerald-300' : 'text-slate-400'}">Ø ${avg}×</span>${on && now !== avg ? ` <b>→ ${now}</b>` : ''}</button>`;
   };
   const allOn = partnerPlanAverageAllOn(profile, current);
@@ -709,24 +709,24 @@ function renderPartnerPlanAverage() {
     if (!entries.length) return '';
     const marked = entries.filter(([key]) => current[group]?.[key] != null).length;
     return `
-          <details ${partnerPlanAvgGroupOpen[group] ? 'open' : ''} ontoggle="partnerPlanAvgGroupOpen['${group}'] = this.open" class="group/cat pt-2">
+          <details ${partnerPlanAvgGroupOpen[group] ? 'open' : ''} data-on-toggle="setPartnerPlanAvgGroupOpen('${group}', this.open)" class="group/cat pt-2">
             <summary class="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
               <span class="text-slate-400 transition group-open/cat:rotate-90">›</span>
               <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-300">${label}</span>
               <span class="text-[10px] text-slate-500">${entries.length} ${entries.length === 1 ? 'Ø-Wert' : 'Ø-Werte'}${marked ? ` · <span class="text-emerald-300">${marked} markiert</span>` : ''}</span>
             </summary>
             <div class="mt-1.5 flex flex-wrap gap-1.5 pl-4">${entries.map(([key, avg]) => chip(group, key, avg)).join('')}
-              <button type="button" onclick="togglePartnerPlanAverageGroup('${group}')" class="rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${marked === entries.length ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${marked === entries.length ? '✕ Alle abwählen' : '✓ Alle auswählen'}</button>
+              <button type="button" data-on-click="togglePartnerPlanAverageGroup('${group}')" class="rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${marked === entries.length ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${marked === entries.length ? '✕ Alle abwählen' : '✓ Alle auswählen'}</button>
             </div>
           </details>`;
   }).join('');
   box.innerHTML = `
-        <details ${partnerPlanAvgOpen ? 'open' : ''} ontoggle="partnerPlanAvgOpen = this.open" class="group">
+        <details ${partnerPlanAvgOpen ? 'open' : ''} data-on-toggle="setPartnerPlanAvgOpen(this.open)" class="group">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span class="text-slate-200"><b class="font-semibold">Ø Durchschnittsprofil</b> <span class="text-slate-500">· ${escapeHtmlText(sector)} · ${profile.cycles} ${profile.cycles === 1 ? 'Schraubzyklus' : 'Schraubzyklen'} seit ${planFmtDate(profile.since)}</span></span>
             <span class="text-slate-400 transition group-open:rotate-90">›</span>
           </summary>
-          <button type="button" onclick="togglePartnerPlanAverageAll()" aria-pressed="${allOn}" class="mt-2 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${allOn ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${allOn ? '✕ Gesamtes Profil abwählen' : '✓ Gesamtes Profil übernehmen'}</button>
+          <button type="button" data-on-click="togglePartnerPlanAverageAll()" aria-pressed="${allOn}" class="mt-2 rounded-full border border-dashed px-2.5 py-1 text-[11px] font-semibold transition ${allOn ? 'border-slate-500 text-slate-300 hover:bg-slate-700' : 'border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10'}">${allOn ? '✕ Gesamtes Profil abwählen' : '✓ Gesamtes Profil übernehmen'}</button>
           <p class="mt-1.5 text-[10px] text-slate-500">Antippen übernimmt den Ø-Wert in die Vorgaben – dort kannst du ihn anschließend anpassen. Erneutes Antippen entfernt ihn wieder.</p>
           <div class="mt-1 space-y-1">${totalRow}${sections}</div>
         </details>`;
@@ -921,10 +921,10 @@ function renderPartnerPlanWishSuggestions() {
   box.innerHTML = list.map(t => {
     const id = escapeHtmlText(t.id);
     if (partnerWishEditMode) {
-      return `<button type="button" onclick="deletePartnerWishTemplate('${id}')" aria-label="${escapeHtmlText(t.text)} aus der Wunschliste entfernen" class="max-w-full truncate rounded-full border border-red-500/40 px-2.5 py-1 text-[11px] text-red-200 hover:bg-red-500/10">✕ ${escapeHtmlText(t.text)}</button>`;
+      return `<button type="button" data-on-click="deletePartnerWishTemplate('${id}')" aria-label="${escapeHtmlText(t.text)} aus der Wunschliste entfernen" class="max-w-full truncate rounded-full border border-red-500/40 px-2.5 py-1 text-[11px] text-red-200 hover:bg-red-500/10">✕ ${escapeHtmlText(t.text)}</button>`;
     }
     const on = current.has(wishKey(t.text));
-    return `<button type="button" onclick="togglePartnerPlanWish('${id}')" aria-pressed="${on}" class="max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">${on ? '✓' : '+'} ${escapeHtmlText(t.text)}</button>`;
+    return `<button type="button" data-on-click="togglePartnerPlanWish('${id}')" aria-pressed="${on}" class="max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-300 hover:bg-slate-700'}">${on ? '✓' : '+'} ${escapeHtmlText(t.text)}</button>`;
   }).join('');
 }
 
@@ -1081,7 +1081,7 @@ function renderSectorStatusList() {
   if (!names.length) { list.innerHTML = '<p class="py-2 text-xs text-slate-500">Noch keine Sektoren angelegt.</p>'; return; }
   const opt = (sec, value, label, activeCls) => {
     const active = (getSectorStatus(gym, sec) || '') === value;
-    return `<button type="button" data-sector="${escapeHtmlText(sec)}" data-status="${value}" onclick="setSectorStatus(this.dataset.sector, this.dataset.status)"
+    return `<button type="button" data-sector="${escapeHtmlText(sec)}" data-status="${value}" data-on-click="setSectorStatus(this.dataset.sector, this.dataset.status)"
           class="rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${active ? activeCls : 'border-slate-700 text-slate-400 hover:bg-slate-700'}" aria-pressed="${active}">${label}</button>`;
   };
   const row = sec => `
@@ -1148,7 +1148,7 @@ async function activatePartnerGymCode() {
     status.classList.remove('hidden');
     return;
   }
-  const button = document.querySelector('#partner-gym-modal button[onclick="activatePartnerGymCode()"]');
+  const button = document.querySelector('#partner-gym-modal button[data-on-click="activatePartnerGymCode()"]');
   if (button) button.disabled = true;
   status.innerText = 'Code wird geprüft …';
   status.classList.remove('hidden');
@@ -1169,3 +1169,7 @@ async function activatePartnerGymCode() {
     if (button) button.disabled = false;
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setPartnerPlanAvgGroupOpen(group, open) { partnerPlanAvgGroupOpen[group] = open; }
+function setPartnerPlanAvgOpen(open) { partnerPlanAvgOpen = open; }

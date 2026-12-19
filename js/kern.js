@@ -255,7 +255,7 @@ function climbFieldsHtml(p) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Sicherungsart</label>
-            <select id="${p}-belay" onchange="onClimbBelayChange('${p}')" class="${inp}">
+            <select id="${p}-belay" data-on-change="onClimbBelayChange('${p}')" class="${inp}">
               <option value="toprope">Toprope</option>
               <option value="lead">Vorstieg (Lead)</option>
               <option value="autobelay">Autobelay</option>
@@ -263,7 +263,7 @@ function climbFieldsHtml(p) {
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Wandhöhe / Länge (m)</label>
-            <input type="number" id="${p}-height" min="1" max="80" step="0.5" placeholder="z. B. 15" oninput="onClimbHeightInput('${p}')" class="${inp}">
+            <input type="number" id="${p}-height" min="1" max="80" step="0.5" placeholder="z. B. 15" data-on-input="onClimbHeightInput('${p}')" class="${inp}">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -273,7 +273,7 @@ function climbFieldsHtml(p) {
           </div>
           <div id="${p}-minrope-wrap">
             <label class="block text-xs text-slate-400 mb-1">Mindestseillänge (m)</label>
-            <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="z. B. 2 × Höhe" oninput="this.dataset.touched='1'" class="${inp}">
+            <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="z. B. 2 × Höhe" data-on-input="uiMarkTouched(this)" class="${inp}">
           </div>
         </div>
         <div id="${p}-anchor-wrap">
@@ -798,7 +798,7 @@ function hcdRenderList() {
     const n = inUse(c.v);
     const action = n
       ? `<span class="text-[10px] text-slate-500">an ${n} Route${n === 1 ? '' : 'n'}</span>`
-      : stored.has(c.v) ? `<button type="button" onclick="hcdRemove(${jsAttrArg(c.v)})" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
+      : stored.has(c.v) ? `<button type="button" data-on-click="hcdRemove(${jsAttrArg(c.v)})" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
     return `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-4 h-4 rounded-full border border-slate-500 flex-shrink-0" style="background:${holdColorBg(c.v)}"></span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(c.name || holdColorLabel(c.v))}</span>${action}</div>`;
@@ -1032,13 +1032,13 @@ function renderMrSetWeeks() {
   const on = 'border-emerald-500 bg-emerald-500/15 text-slate-100';
   const off = 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700';
   const chips = MR_WEEK_CHIPS.map((label, n) =>
-    `<button type="button" onclick="mrSetWeek(${n})" aria-pressed="${ago === n}" class="flex-shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${ago === n ? on : off}">${label}</button>`).join('');
+    `<button type="button" data-on-click="mrSetWeek(${n})" aria-pressed="${ago === n}" class="flex-shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${ago === n ? on : off}">${label}</button>`).join('');
   // Ältere Wochen: Auswahlliste mit Datumsspanne
   const older = [];
   for (let n = MR_WEEK_CHIPS.length; n <= 52; n++) older.push(n);
   if (ago != null && ago > 52) older.push(ago);
   const olderOn = ago != null && ago >= MR_WEEK_CHIPS.length;
-  const select = `<select onchange="if (this.value !== '') mrSetWeek(+this.value)" aria-label="Frühere Schraubwoche" class="min-w-0 flex-1 px-2 py-1 rounded-lg border text-[11px] font-semibold bg-slate-900 ${olderOn ? 'border-emerald-500 text-slate-100' : 'border-slate-700 text-slate-300'}">
+  const select = `<select data-on-change="mrSetWeekFromSelect(this.value)" aria-label="Frühere Schraubwoche" class="min-w-0 flex-1 px-2 py-1 rounded-lg border text-[11px] font-semibold bg-slate-900 ${olderOn ? 'border-emerald-500 text-slate-100' : 'border-slate-700 text-slate-300'}">
           <option value="" ${olderOn ? '' : 'selected'}>Früher …</option>
           ${older.map(n => `<option value="${n}" ${ago === n ? 'selected' : ''}>${weekAgoPhrase(n)} · ${escapeHtmlText(weekRangeLabel(weekStartIsoAgo(n)))}</option>`).join('')}
         </select>`;
@@ -1093,3 +1093,6 @@ async function ensureProfileExists(user) {
     profileEnsuredFor = user.id;
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function mrSetWeekFromSelect(v) { if (v !== '') mrSetWeek(+v); }

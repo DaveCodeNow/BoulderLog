@@ -119,8 +119,8 @@ function renderEntries() {
     if (item.source === 'session') return sessionCardHtml(item.session);
     const actionButtons = `
           <div class="flex gap-1">
-            <button onclick="openEntryModal('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
-            <button onclick="deleteEntry('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑</button>
+            <button data-on-click="openEntryModal('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
+            <button data-on-click="deleteEntry('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑</button>
           </div>
         `;
 
@@ -219,7 +219,7 @@ function renderVideos() {
             <video src="${escapeHtmlText(v.url)}" controls class="max-h-56 w-full rounded object-contain bg-black"></video>
             <div class="flex items-center justify-between w-full px-1 pt-1">
               <span class="text-[10px] text-slate-400">${v.timestamp || 'Kein Datum'}</span>
-              <button onclick="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
+              <button data-on-click="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
             </div>
           </div>
         `).join('') : `<p class="text-xs text-slate-500 col-span-full py-4 text-center italic">Keine Videos hinterlegt.</p>`;
@@ -233,7 +233,7 @@ function renderVideos() {
               </div>
               <label class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
                 <span>+ Video hinzufügen</span>
-                <input type="file" accept="video/*" onchange="uploadVideoToFolder('${p.id}', event)" class="hidden">
+                <input type="file" accept="video/*" data-on-change="uploadVideoToFolder('${p.id}', event)" class="hidden">
               </label>
             </div>
             <div class="p-4 bg-slate-900/40"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${videoGridHTML}</div></div>
@@ -343,8 +343,8 @@ function renderInboxGymShares() {
           <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
           <p class="text-[10px] text-slate-500">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>
           <div class="flex gap-1.5">
-            <button onclick="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
-            <button onclick="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button data-on-click="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
+            <button data-on-click="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>`).join('');
 }
@@ -464,7 +464,7 @@ function renderGymScalesView() {
     const pause = gymPauseOpen(gymName);
     const climbTxt = climbCfg ? [climbUses(scale).hall ? 'Hallenskala' : '', climbUses(scale).uiaa ? 'UIAA' : '', climbUses(scale).french ? 'Franz.' : ''].filter(Boolean).join(' + ') : '';
     return `
-          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" ontoggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
+          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" data-on-toggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
             <summary class="gc-summary">
               ${partnerGymTileHtml(gymName)}
               <span class="min-w-0 flex-1 flex items-center gap-1.5 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(gymName)}${isPartner ? partnerIconHtml('text-base') : ''}${scale.isCommunity ? communityIconHtml('text-base') : ''}</span>
@@ -491,20 +491,20 @@ function renderGymScalesView() {
             </div>` : ''}
 
             <div class="gc-actions">
-              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
-              ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
-              <button onclick="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
-              <button onclick="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
-              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
+              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button data-on-click="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
+              ${isPartner && !adminView ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
+              <button data-on-click="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
+              <button data-on-click="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
+              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button data-on-click="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
             </div>
-            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
+            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
             ${adminView ? partnerAdminSectionHtml(gymName) : ''}
             </div>
           </details>
         `;
   };
   const groupHtml = (fold, title, keys) => keys.length ? `
-        <details class="gym-group" data-fold="${fold}" ontoggle="gymGroupOpen['${fold}'] = this.open" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
+        <details class="gym-group" data-fold="${fold}" data-on-toggle="setGymGroupOpen('${fold}', this.open)" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
           <summary class="gym-group-summary">
             <span class="text-sm font-bold text-slate-100">${title}</span>
             <span class="flex items-center gap-2 text-[11px] text-slate-400">${keys.length}<span class="gc-chevron" aria-hidden="true">›</span></span>
@@ -584,13 +584,13 @@ function renderGymLevelRows() {
         <div class="rounded border border-slate-700 bg-slate-800 p-2 space-y-1.5">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">Ebene ${i + 2}</span>
-            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" oninput="csExtraLevels[${i}].name = this.value" class="${inp}">
-            <button type="button" onclick="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
+            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" data-on-input="csSetExtraLevelName(${i}, this.value)" class="${inp}">
+            <button type="button" data-on-click="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
           </div>
           <div class="flex items-center gap-2">
             ${l.plan ? `<img src="${escapeHtmlText(l.plan)}" alt="Plan" class="w-12 h-9 object-cover rounded border border-slate-700">` : ''}
-            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" onchange="handleLevelPlanUpload(event, ${i})"></label>
-            ${l.plan ? `<button type="button" onclick="csExtraLevels[${i}].plan = null; renderGymLevelRows()" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
+            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" data-on-change="handleLevelPlanUpload(event, ${i})"></label>
+            ${l.plan ? `<button type="button" data-on-click="csClearExtraLevelPlan(${i})" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
           </div>
         </div>`).join('');
   const has = csExtraLevels.length > 0;
@@ -631,9 +631,9 @@ function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
   row.className = 'flex items-center gap-2 cs-level-row';
   row.innerHTML = `
         <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
-        <input type="text" value="${fbVal}" placeholder="FB" oninput="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <input type="text" value="${vVal}" placeholder="V" oninput="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
+        <input type="text" value="${fbVal}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <input type="text" value="${vVal}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
       `;
   container.appendChild(row);
   const hasFB = document.getElementById('cs-has-fb').checked;
@@ -684,9 +684,9 @@ function addClimbRowToForm(uiaa = '', fr = '', hall = '') {
   const hallOn = document.getElementById('cs-climb-hall').checked;
   row.innerHTML = `
         <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" oninput="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" oninput="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
+        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
   box.appendChild(row);
   row.querySelector('.cs-climb-uiaa').disabled = !document.getElementById('cs-climb-uiaa').checked;
   row.querySelector('.cs-climb-fr').disabled = !document.getElementById('cs-climb-fr').checked;
@@ -1072,3 +1072,12 @@ function updateProjectPinStatusUI() {
     statusEl.className = 'block text-[11px] text-slate-400';
   }
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function toggleCsLevelsInfo(btn) {
+  const p = document.getElementById('cs-levels-info');
+  btn.setAttribute('aria-expanded', String(p.classList.toggle('hidden') === false));
+}
+function setGymGroupOpen(fold, open) { gymGroupOpen[fold] = open; }
+function csSetExtraLevelName(i, name) { csExtraLevels[i].name = name; }
+function csClearExtraLevelPlan(i) { csExtraLevels[i].plan = null; renderGymLevelRows(); }

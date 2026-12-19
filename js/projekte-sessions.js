@@ -669,15 +669,15 @@ function renderActiveSession() {
   const paused = !!(a && a.pausedAt);
   const btn = 'flex items-center justify-center rounded-full transition';
   if (home) home.innerHTML = !a
-    ? `<button type="button" onclick="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
     : `<div class="flex items-center gap-1 rounded-full border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-3 pr-1 py-0.5 text-xs" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="w-1.5 h-1.5 rounded-full ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
             <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-0.5">${fmtElapsed(activeSessionMs(a))}</span>
-            <button type="button" onclick="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
-            <button type="button" onclick="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
+            <button type="button" data-on-click="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
-    ? `<button type="button" onclick="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
     : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
               <span class="text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
@@ -685,8 +685,8 @@ function renderActiveSession() {
             </div>
             <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
             <div class="flex gap-2">
-              <button type="button" onclick="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
-              <button type="button" onclick="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
+              <button type="button" data-on-click="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
+              <button type="button" data-on-click="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
             </div>
           </div>`;
   renderMapSessionBox();
@@ -961,7 +961,7 @@ function sessionRouteRowHtml(r, resultHtml, clickable) {
   const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
   const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
   const tag = canOpen ? 'button' : 'div';
-  return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+  return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
           <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
@@ -1031,7 +1031,7 @@ function renderSessionRouteList(resetSelection = false) {
       const ids = g.acts.map(a => a.id), on = ids.every(id => sessionActSel.has(id));
       total++; if (on) picked++;
       return `<label class="flex items-center gap-2.5 cursor-pointer ${on ? '' : 'opacity-60'}">
-              <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
+              <input type="checkbox" ${on ? 'checked' : ''} data-on-change="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
               <span class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</span>
             </label>`;
     }).join('');
@@ -1090,15 +1090,15 @@ function sessionCardHtml(s) {
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               ${gravityBadgeHtml(s.rating)}
-              <button onclick="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
-              <button onclick="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
+              <button data-on-click="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
+              <button data-on-click="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
             </div>
           </div>
           ${groups.length ? `<div class="space-y-1.5">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
-            ${groups.length > shown.length ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
-          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
+            ${groups.length > shown.length ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
+          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
           </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
-          ${groups.length && scales[s.gym] ? `<button type="button" onclick="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
+          ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
           ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
         </div>
       `;
@@ -1285,7 +1285,7 @@ function updateMapSessionViewUI(tab) {
             <span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(sessionDateLabel(s, false))}</span>
             <span class="text-[10px] text-slate-400 truncate">${escapeHtmlText(info)}</span>
           </span>
-          <button type="button" onclick="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
+          <button type="button" data-on-click="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
         </div>`;
   renderMapSessionDetail(tab);
 }
@@ -1316,7 +1316,7 @@ function renderMapSessionDetail(tab) {
   box.innerHTML = `<div class="rounded-2xl border border-slate-600 bg-slate-800 p-2.5 shadow-2xl space-y-2">
           <div class="flex items-center gap-2">
             <div class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</div>
-            <button type="button" onclick="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
+            <button type="button" data-on-click="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
           </div>
           <ul class="space-y-0.5 text-[11px] text-slate-300 px-1.5">${lines}</ul>
           ${gone ? '<p class="text-[10px] text-slate-500 px-1.5">Diese Route hängt nicht mehr.</p>' : ''}
@@ -1337,7 +1337,7 @@ function renderMapSessionFilter() {
   if (!list.length) { box.innerHTML = '<p class="px-0.5 text-[11px] text-slate-500">In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.</p>'; return; }
   box.innerHTML = list.map(({ s, n }) => {
     const on = !!mapSessionView && mapSessionView.id === String(s.id);
-    return `<button type="button" onclick="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
+    return `<button type="button" data-on-click="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
             class="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${on ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}">
             <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(sessionDateLabel(s))}</span>
             <span class="text-[10px] text-slate-500 flex-shrink-0">${n} ${n === 1 ? 'Route' : 'Routen'}</span>
@@ -1365,7 +1365,7 @@ function renderMapSessionBox() {
           </div>
           <div class="flex gap-2">
             <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
-            <button type="button" onclick="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
+            <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
           </div>
           <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
     return;
@@ -1379,8 +1379,8 @@ function renderMapSessionBox() {
         <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
         ${a.endedAt ? '<p class="text-[10px] text-slate-500 leading-snug">Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.</p>' : ''}
         <div class="flex gap-2">
-          ${a.endedAt ? '' : `<button type="button" onclick="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
-          <button type="button" onclick="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
+          ${a.endedAt ? '' : `<button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
+          <button type="button" data-on-click="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
         </div>`;
 }
 async function startMapSession() {
@@ -1439,3 +1439,6 @@ async function sessionWatchdog() {
 setInterval(sessionWatchdog, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessionWatchdog(); });
 setTimeout(() => { routeActsImportGuest(); sessionWatchdog(); }, 4000);
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setGvKey(on) { gvKey = on; }

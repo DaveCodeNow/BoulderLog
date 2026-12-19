@@ -476,7 +476,7 @@ function renderMapGoalFilter() {
     const id = escapeHtmlText(String(g.id));
     return `
           <label class="max-w-full cursor-pointer">
-            <input type="checkbox" class="flt-goal-check peer sr-only" value="${id}" ${selected.has(String(g.id)) ? 'checked' : ''} onchange="applyMapFilters()">
+            <input type="checkbox" class="flt-goal-check peer sr-only" value="${id}" ${selected.has(String(g.id)) ? 'checked' : ''} data-on-change="applyMapFilters()">
             <span class="flex max-w-full flex-col rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-left transition hover:border-slate-500 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
               <span class="font-semibold text-slate-200 leading-snug break-words">${GOAL_TYPES[g.type]?.icon || '🎯'} ${escapeHtmlText(goalTitle(g))}</span>
               <span class="text-[10px] text-slate-500">${MAP_GOAL_RULE[g.type] || ''} · ${count} ${count === 1 ? 'Route' : 'Routen'}</span>
@@ -509,7 +509,7 @@ function renderMapChallengeFilter() {
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `
           <label class="max-w-full cursor-pointer">
-            <input type="checkbox" class="flt-challenge-check peer sr-only" value="${escapeHtmlText(item.id)}" ${selected.has(item.id) ? 'checked' : ''} onchange="applyMapFilters()">
+            <input type="checkbox" class="flt-challenge-check peer sr-only" value="${escapeHtmlText(item.id)}" ${selected.has(item.id) ? 'checked' : ''} data-on-change="applyMapFilters()">
             <span class="flex max-w-full flex-col rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-left transition hover:border-slate-500 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
               <span class="font-semibold text-slate-200 leading-snug break-words">${escapeHtmlText(item.title)}</span>
               <span class="text-[10px] text-slate-500">${rule}${progress}</span>
@@ -757,7 +757,7 @@ function renderMapLevelList() {
     const active = l.id === cur;
     const n = mapLevelCounts[l.id] || 0;
     const count = builderActive ? '' : `<span class="flex-shrink-0 rounded-full border px-1.5 text-[10px] font-bold ${filtered && n ? 'border-emerald-500/60 text-emerald-300' : 'border-slate-600 text-slate-400'}">${n}</span>`;
-    return `<button type="button" data-level="${escapeHtmlText(l.id)}" onclick="setMapLevel(this.dataset.level)" aria-pressed="${active}"
+    return `<button type="button" data-level="${escapeHtmlText(l.id)}" data-on-click="setMapLevel(this.dataset.level)" aria-pressed="${active}"
           class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-sm transition ${active ? 'bg-emerald-500/15 text-emerald-300 font-semibold' : 'text-slate-200 hover:bg-slate-700'}">
           <span class="truncate">${escapeHtmlText(mapLevelName(gym, l.id))}</span>${count}</button>`;
   }).join('');

@@ -345,11 +345,11 @@ function renderFriendStats() {
 
   const subs = [['sessions', '⏱ Sessions'], ['routes', '🧭 Routen']];
   const pills = `<div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">${subs.map(([k, l]) =>
-    `<button onclick="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button data-on-click="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 
   const gyms = activeFriendData.gyms || [];
   const gymSel = gyms.length > 1
-    ? `<select onchange="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+    ? `<select data-on-change="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
              <option value="ALL">Alle Hallen</option>${gyms.map(g => `<option value="${escapeHtmlText(g)}" ${g === fpStatsGym ? 'selected' : ''}>${escapeHtmlText(g)}</option>`).join('')}
            </select>`
     : '';
@@ -478,8 +478,8 @@ function renderFriendRequestsList() {
             <span class="text-xs font-semibold text-slate-200">${req.senderUsername}</span>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-            <button onclick="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button data-on-click="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+            <button data-on-click="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>
       `).join('');

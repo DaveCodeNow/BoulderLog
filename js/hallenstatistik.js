@@ -531,3 +531,7 @@ async function savePartnerTargets(e) {
   renderGymScalesView();
   if (currentTab === 'stats') renderPartnerAdminStats();
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setAdminStatsGym(gym) { adminStatsGym = gym; renderPartnerAdminStats(); }
+function openAdminStatsTargets() { openPartnerTargetsModal(scales[adminStatsGym]?.db_id); }

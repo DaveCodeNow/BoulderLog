@@ -382,8 +382,8 @@ function partnerAdminSectionHtml(name) {
               <p class="text-[10px] ${inv.accepted_at ? 'text-emerald-400' : 'text-slate-400'}">${inv.accepted_at ? '● Aktiv im Team' : '○ Einladung offen'}</p>
             </div>
             <div class="flex gap-1.5">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
             </div>
           </div>`).join('');
     const full = invites.length >= PARTNER_MAX_SETTERS;
@@ -391,13 +391,13 @@ function partnerAdminSectionHtml(name) {
           <div class="space-y-3 border-t border-slate-700/60 pt-4">
             <div class="flex items-center justify-between gap-2">
               <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">${partnerIconHtml('text-sm')} Partnerhalle verwalten</p>
-              <button type="button" class="${btn}" onclick="selectPartnerGym(partnerGymKeyById('${id}'))">Karte ansehen ›</button>
+              <button type="button" class="${btn}" data-on-click="selectPartnerGym(partnerGymKeyById('${id}'))">Karte ansehen ›</button>
             </div>
-            <button type="button" onclick="openPartnerGymMapBuilder('${id}')" class="w-full rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white">🏗️ ${hasMap ? 'Hallenkarte bearbeiten' : 'Hallenkarte bauen (Matten, Sektoren, Beschriftungen)'}</button>
-            <button type="button" onclick="openPartnerProfileModal('${id}')" class="${btn} w-full py-2">🖼️ Hallenprofil für Nutzer*innen (Logo, Bilder, Infos)${partnerHasProfileContent(s.db_id) ? ' ✓' : ''}</button>
+            <button type="button" data-on-click="openPartnerGymMapBuilder('${id}')" class="w-full rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white">🏗️ ${hasMap ? 'Hallenkarte bearbeiten' : 'Hallenkarte bauen (Matten, Sektoren, Beschriftungen)'}</button>
+            <button type="button" data-on-click="openPartnerProfileModal('${id}')" class="${btn} w-full py-2">🖼️ Hallenprofil für Nutzer*innen (Logo, Bilder, Infos)${partnerHasProfileContent(s.db_id) ? ' ✓' : ''}</button>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="openPartnerTargetsModal('${id}')" class="${btn} py-2">🎯 Zielvorgaben${Object.keys(s.statTargets || {}).length ? ' ✓' : ''}</button>
-              <button type="button" onclick="openPartnerAdminStats('${id}')" class="${btn} py-2">📊 Statistik</button>
+              <button type="button" data-on-click="openPartnerTargetsModal('${id}')" class="${btn} py-2">🎯 Zielvorgaben${Object.keys(s.statTargets || {}).length ? ' ✓' : ''}</button>
+              <button type="button" data-on-click="openPartnerAdminStats('${id}')" class="${btn} py-2">📊 Statistik</button>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
               <div>
@@ -406,16 +406,16 @@ function partnerAdminSectionHtml(name) {
                 <p class="text-[10px] text-slate-500">${until === 'forever' ? 'Gültig, bis du einen neuen Code erzeugst' : until ? `gültig bis ${until}` : 'Noch kein gültiger Code – jetzt erzeugen'}</p>
               </div>
               <div class="flex gap-1.5">
-                ${d.code ? `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
-                ${d.code ? `<button type="button" class="${btn}" onclick="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
-                <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" onclick="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
+                ${d.code ? `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
+                ${d.code ? `<button type="button" class="${btn}" data-on-click="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
+                <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" data-on-click="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
               </div>
             </div>
             <div class="space-y-1 border-t border-slate-700/60 pt-3">
               <p class="text-xs font-semibold text-slate-200">Routesetter <span class="font-normal text-slate-500">(${invites.length} / ${PARTNER_MAX_SETTERS})</span></p>
               <div class="divide-y divide-slate-700/50">${inviteRows || '<p class="py-1 text-[11px] text-slate-500">Noch niemand eingeladen.</p>'}</div>
               ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-              <form class="flex gap-2 pt-1" onsubmit="invitePartnerSetter(event, '${id}')">
+              <form class="flex gap-2 pt-1" data-on-submit="invitePartnerSetter(event, '${id}')">
                 <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
                 <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
               </form>`}
@@ -500,7 +500,7 @@ function partnerProfileHtml(gymName) {
 
   if (gallery.length) {
     html += `<div class="gc-gallery" role="list" aria-label="Bilder der Halle">${gallery.map((src, i) =>
-      `<button type="button" role="listitem" onclick="openPartnerGalleryImage('${id}', ${i})" aria-label="Bild ${i + 1} vergrößern"><img src="${escapeHtmlText(src)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+      `<button type="button" role="listitem" data-on-click="openPartnerGalleryImage('${id}', ${i})" aria-label="Bild ${i + 1} vergrößern"><img src="${escapeHtmlText(src)}" alt="" loading="lazy"></button>`).join('')}</div>`;
   }
 
   if (challenges.length) {
@@ -517,7 +517,7 @@ function partnerProfileHtml(gymName) {
           </div>`;
     }).join('');
     html += `<div>${head('🏛 Offizielle Challenges')}<div class="space-y-1.5">${rows}</div>
-          <button type="button" onclick="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">Zu den Challenges ›</button></div>`;
+          <button type="button" data-on-click="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">Zu den Challenges ›</button></div>`;
   }
 
   if (news.length) {
@@ -574,10 +574,10 @@ function renderPartnerProfileEditor() {
             <img src="${escapeHtmlText(src)}" alt="Bild ${i + 1}" class="h-full w-full object-cover">
             <div class="absolute inset-x-1 bottom-1 flex justify-between">
               <span class="flex gap-1">
-                <button type="button" class="${tbtn}" onclick="movePartnerGalleryImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Nach links">‹</button>
-                <button type="button" class="${tbtn}" onclick="movePartnerGalleryImage(${i}, 1)" ${i === d.gallery.length - 1 ? 'disabled' : ''} aria-label="Nach rechts">›</button>
+                <button type="button" class="${tbtn}" data-on-click="movePartnerGalleryImage(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Nach links">‹</button>
+                <button type="button" class="${tbtn}" data-on-click="movePartnerGalleryImage(${i}, 1)" ${i === d.gallery.length - 1 ? 'disabled' : ''} aria-label="Nach rechts">›</button>
               </span>
-              <button type="button" class="${tbtn}" onclick="removePartnerGalleryImage(${i})" aria-label="Bild entfernen">✕</button>
+              <button type="button" class="${tbtn}" data-on-click="removePartnerGalleryImage(${i})" aria-label="Bild entfernen">✕</button>
             </div>
           </div>`).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine Bilder.</p>';
@@ -588,13 +588,13 @@ function renderPartnerProfileEditor() {
   document.getElementById('pp-news').innerHTML = d.news.length
     ? d.news.map((n, i) => `<div class="space-y-2 rounded-lg border border-slate-700 bg-slate-900/50 p-3">
             <div class="flex gap-2">
-              <input type="text" maxlength="80" placeholder="Titel, z. B. Halloween-Bouldern" value="${escapeHtmlText(n.title || '')}" oninput="profileDraft.news[${i}].title = this.value" class="${input}">
-              <button type="button" onclick="removePartnerNews(${i})" class="rounded-lg border border-red-500/40 px-2.5 text-red-300 hover:bg-red-500/10" aria-label="Eintrag entfernen">🗑</button>
+              <input type="text" maxlength="80" placeholder="Titel, z. B. Halloween-Bouldern" value="${escapeHtmlText(n.title || '')}" data-on-input="setProfileNewsField(${i}, 'title', this.value)" class="${input}">
+              <button type="button" data-on-click="removePartnerNews(${i})" class="rounded-lg border border-red-500/40 px-2.5 text-red-300 hover:bg-red-500/10" aria-label="Eintrag entfernen">🗑</button>
             </div>
-            <textarea rows="2" maxlength="600" placeholder="Beschreibung (optional)" oninput="profileDraft.news[${i}].text = this.value" class="${input}">${escapeHtmlText(n.text || '')}</textarea>
+            <textarea rows="2" maxlength="600" placeholder="Beschreibung (optional)" data-on-input="setProfileNewsField(${i}, 'text', this.value)" class="${input}">${escapeHtmlText(n.text || '')}</textarea>
             <div class="grid grid-cols-2 gap-2">
-              <label class="space-y-1 text-slate-400">Datum (optional)<input type="date" value="${escapeHtmlText(n.date || '')}" onchange="profileDraft.news[${i}].date = this.value" class="${input}"></label>
-              <label class="space-y-1 text-slate-400">Anzeigen bis (optional)<input type="date" value="${escapeHtmlText(n.until || '')}" onchange="profileDraft.news[${i}].until = this.value" class="${input}"></label>
+              <label class="space-y-1 text-slate-400">Datum (optional)<input type="date" value="${escapeHtmlText(n.date || '')}" data-on-change="setProfileNewsField(${i}, 'date', this.value)" class="${input}"></label>
+              <label class="space-y-1 text-slate-400">Anzeigen bis (optional)<input type="date" value="${escapeHtmlText(n.until || '')}" data-on-change="setProfileNewsField(${i}, 'until', this.value)" class="${input}"></label>
             </div>
           </div>`).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine Infos oder Events.</p>';
@@ -715,15 +715,15 @@ function renderPartnerAdminHome() {
               </span>
             </span>
             <span class="flex flex-shrink-0 gap-1">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
             </span>
           </div>`).join('');
   const full = invites.length >= PARTNER_MAX_SETTERS;
   cards.innerHTML = `
         <div class="divide-y divide-slate-700/50">${rows || '<p class="py-1.5 text-slate-500">Noch niemand eingeladen.</p>'}</div>
         ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-        <form class="flex gap-2 border-t border-slate-700/50 pt-2" onsubmit="invitePartnerSetter(event, '${id}')">
+        <form class="flex gap-2 border-t border-slate-700/50 pt-2" data-on-submit="invitePartnerSetter(event, '${id}')">
           <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" aria-label="E-Mail des Routesetters" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
           <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
         </form>
@@ -828,9 +828,12 @@ function renderPartnerSetterHome() {
               <p class="text-[11px] text-slate-400">${resetting.length ? `${CONSTRUCTION_ICON_SVG} In Umbau: ${escapeHtmlText(resetting.join(', '))}` : 'Keine Wand im Umbau'}</p>
             </div>
             <div class="flex gap-1.5">
-              <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" onclick="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>
-              <button type="button" class="rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-300" data-gym="${escapeHtmlText(name)}" onclick="selectPartnerGym(this.dataset.gym); openSectorStatusModal()">${CONSTRUCTION_ICON_SVG} Sektorstatus</button>
+              <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>
+              <button type="button" class="rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-300" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym); openSectorStatusModal()">${CONSTRUCTION_ICON_SVG} Sektorstatus</button>
             </div>
           </div>`;
   }).join('');
 }
+
+// ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
+function setProfileNewsField(i, field, value) { profileDraft.news[i][field] = value; }
