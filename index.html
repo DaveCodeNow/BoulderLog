@@ -17,7 +17,7 @@
       d.setAttribute('data-dark', shade);
     })();
   </script>
-  <script>S
+  <script>
     /* Browser-Zoom komplett unterbinden (iOS Safari ignoriert user-scalable=no) */
     (function () {
       var stop = function (e) { e.preventDefault(); };
@@ -177,6 +177,8 @@
     #map-container * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   </style>
   <style>
+    /* Hallenkarte: kleine Routenpunkte (unter der Detail-Zoomstufe) nehmen keine Tipps an – der Tipp zoomt auf den Sektor (updateMapPinTapMode) */
+    #map-pins-layer.pins-passive [data-route-id] { pointer-events: none !important; }
     /* ===== THEME-SYSTEM =====
        Dark Grey (Standard) + Light (gebrochenes Weiß). Akzent: Smaragd (Standard) / Lila / Blau / Orange.
        Dark = Neonfarben, Light = abgedunkelte Pastellvarianten derselben Farben. */
@@ -1221,6 +1223,8 @@
 
       <!-- Sektion 3 -->
       <div id="gs-section-3" class="space-y-4"></div>
+      <!-- Sektion 4: Hallenstatistik – was gerade hängt (für alle; Hallenadmins haben ihre eigene oben) -->
+      <div id="gs-section-gym" class="space-y-4"></div>
       <!-- Gemeinsame Community-Statistik (nur für Community-Mitglieder; unabhängig von den Filtern oben) -->
       <div id="gs-section-community" class="hidden space-y-4"></div>
 
@@ -4129,6 +4133,7 @@
     let mapFocusedSectorId = null;
     let mapGestureMoved = false;
     let mapAnimId = null;
+    let mapAnimating = false;   // Kamerafahrt läuft (animateWin): Routenpunkte erst danach neu zeichnen
     let mapSpaceDown = false;
     const mapPointers = new Map();
     let mapGesture = null;
@@ -6096,10 +6101,11 @@
       if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { builderOverlayZoom = total; scheduleBuilderRender(); }
 
       const detailed = s >= getPinZoomThreshold();
-      if (detailed !== mapLastDetailed) {
+      if (detailed !== mapLastDetailed && !mapAnimating) {
         mapLastDetailed = detailed;
         renderMapPins(getMapGymName());
       }
+      updateMapPinTapMode();
     }
 
     // Karteninhalt: immer komplett eingepasst im Fenster
@@ -6126,9 +6132,7 @@
     // Setzt Größe (s) und Verschiebung (tx, ty) des Fensters – mit strikten Grenzen:
     //  - Größe zwischen MAP_WIN_MIN und MAP_WIN_MAX
     //  - Fenster bleibt im sichtbaren Bereich: kleiner als der Bildschirm => komplett darin, größer => frei verschiebbar, jeder Randpunkt lässt sich mittig zeigen
-    function setWin(s, tx, ty) {
-      const c = mapEl('map-container');
-      if (!c || !c.offsetWidth) return;
+    function clampWin(s, tx, ty) {
       s = Math.min(Math.max(s, MAP_WIN_MIN), MAP_WIN_MAX);
       const base = getWinBase();
       const A = getVisibleArea();
@@ -6138,26 +6142,68 @@
       // Größer als der Bildschirm: frei verschiebbar, bis JEDER Punkt des Fensters (auch die Ränder) in der Bildschirmmitte liegen kann.
       const cx = W <= A.w ? Math.min(Math.max(px, 0), A.w - W) : Math.min(Math.max(px, A.w / 2 - W), A.w / 2);
       const cy = H <= A.h ? Math.min(Math.max(py, 0), A.h - H) : Math.min(Math.max(py, A.h / 2 - H), A.h / 2);
-      mapWin = { s, tx: cx - base.x, ty: cy - base.y };
+      return { s, tx: cx - base.x, ty: cy - base.y };
+    }
+    function setWin(s, tx, ty) {
+      const c = mapEl('map-container');
+      if (!c || !c.offsetWidth) return;
+      mapWin = clampWin(s, tx, ty);
       applyMapTransform();
     }
 
-    function animateWin(s, tx, ty, ms = 380) {
-      cancelAnimationFrame(mapAnimId);
+    // Kamerafahrt (Sektor antippen, Zurücksetzen, Zoom-Knöpfe). Das Ziel wird vorab begrenzt; unterwegs
+    // gelten keine Grenzen – deren Wechsel („im Bild halten“ ↔ „frei verschiebbar“) ließ die Bahn sonst knicken
+    // und die Kamera am Ende in die Position rutschen. Bezugspunkt ist der Kartenpunkt in der Bildschirmmitte der
+    // stärker gezoomten Ansicht (beim Sektor dessen Mitte): Er gleitet gleichmäßig auf gerader Linie, während
+    // der Zoom logarithmisch (gleichmäßig empfunden) wächst. Würde man stattdessen die Verschiebung linear
+    // mitlaufen lassen, schösse der Punkt zum Ende hin hinein (der Maßstab wächst dort am schnellsten).
+    // Die Routenpunkte wechseln (klein ↔ groß) erst nach der Fahrt (mapAnimating), damit nichts ruckelt.
+    const MAP_EASE = {
+      out: t => 1 - Math.pow(1 - t, 3),
+      inOut: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    };
+    function animateWin(s, tx, ty, ms = 460, ease = 'inOut') {
+      stopMapAnim(true);
+      const c = mapEl('map-container');
+      if (!c || !c.offsetWidth) return;
       const from = { ...mapWin };
+      const to = clampWin(s, tx, ty);
+      // Bezugspunkt (Container-Koordinaten): die Bildschirmmitte der stärker gezoomten Ansicht – beim Hineinzoomen
+      // die des Ziels (Sektor), beim Herauszoomen die des Starts. So läuft Herauszoomen genau rückwärts wie
+      // Hineinzoomen; mit der Kartenmitte als Bezug (bei starkem Zoom weit außerhalb des Bildschirms) schoss der
+      // gerade betrachtete Sektor sonst gleich zu Beginn zur Seite weg.
+      const A = getVisibleArea(), base = getWinBase();
+      const ref = to.s >= from.s ? to : from;
+      const lx = (A.w / 2 - base.x - ref.tx) / ref.s, ly = (A.h / 2 - base.y - ref.ty) / ref.s;
+      const p0x = from.tx + from.s * lx, p0y = from.ty + from.s * ly;   // Bildschirmlage (relativ zu base) am Start …
+      const p1x = to.tx + to.s * lx, p1y = to.ty + to.s * ly;           // … und am Ziel
+      const fn = MAP_EASE[ease] || MAP_EASE.inOut;
       const t0 = performance.now();
+      mapAnimating = true;
       const step = (now) => {
         const t = Math.min(1, (now - t0) / ms);
-        const e = 1 - Math.pow(1 - t, 3);
-        setWin(from.s * Math.pow(s / from.s, e), from.tx + (tx - from.tx) * e, from.ty + (ty - from.ty) * e);
-        if (t < 1) mapAnimId = requestAnimationFrame(step);
+        if (t >= 1) { mapAnimating = false; mapAnimId = null; mapWin = to; applyMapTransform(); return; }
+        const e = fn(t);
+        const sc = from.s * Math.pow(to.s / from.s, e);
+        mapWin = { s: sc, tx: p0x + (p1x - p0x) * e - sc * lx, ty: p0y + (p1y - p0y) * e - sc * ly };
+        applyMapTransform();
+        mapAnimId = requestAnimationFrame(step);
       };
       mapAnimId = requestAnimationFrame(step);
+    }
+    // Laufende Kamerafahrt abbrechen (z. B. weil der Finger die Karte greift). Die Karte bleibt, wo sie gerade ist,
+    // wird aber wieder in die Grenzen gesetzt und die Routenpunkte passen sich der Zoomstufe an.
+    function stopMapAnim(keepUnclamped = false) {
+      if (mapAnimId != null) cancelAnimationFrame(mapAnimId);
+      mapAnimId = null;
+      if (!mapAnimating) return;
+      mapAnimating = false;
+      if (!keepUnclamped) setWin(mapWin.s, mapWin.tx, mapWin.ty);
     }
 
     // Fenster um einen Bildschirmpunkt (Mauszeiger / Mitte der zwei Finger) vergrößern bzw. verkleinern
     function zoomWinAt(factor, fx, fy) {
-      cancelAnimationFrame(mapAnimId);
+      stopMapAnim();
       mapFocusedSectorId = null;
       const base = getWinBase();
       const sx = fx - base.x, sy = fy - base.y;
@@ -6173,7 +6219,7 @@
       const ns = Math.min(Math.max(mapWin.s * (delta > 0 ? 1.35 : 1 / 1.35), MAP_WIN_MIN), MAP_WIN_MAX);
       const f = ns / mapWin.s;
       mapFocusedSectorId = null;
-      animateWin(ns, sx - (sx - mapWin.tx) * f, sy - (sy - mapWin.ty) * f, 220);
+      animateWin(ns, sx - (sx - mapWin.tx) * f, sy - (sy - mapWin.ty) * f, 220, 'out');
     }
 
     function resetMapZoom() {
@@ -6255,7 +6301,7 @@
       const fh = e.target.closest && e.target.closest('[data-frame-handle]');
       if (fh && builderActive && builderTool === 'viewport') { startFrameDrag(e, fh.dataset.frameHandle); e.stopPropagation(); return; }
       if (e.target.closest('[data-map-ui]')) return;
-      cancelAnimationFrame(mapAnimId);
+      stopMapAnim();
       mapGestureMoved = false;
       mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -6385,7 +6431,7 @@
     }
 
     function startRouteDrag(e, pinEl) {
-      cancelAnimationFrame(mapAnimId);
+      stopMapAnim();
       mapGestureMoved = false;
       mapRouteDrag = { id: e.pointerId, el: pinEl, routeId: pinEl.dataset.routeId, x0: e.clientX, y0: e.clientY, moved: false, pending: null, left: pinEl.style.left, top: pinEl.style.top, tf: pinEl.style.transform,
                        noDrag: mapSelectedRoutes.size > 0, longPressed: false, lp: null };
@@ -6459,7 +6505,7 @@
     // ---------- Fenster-Zuschnitt (Baumodus, Werkzeug "Fenster") ----------
     function startFrameDrag(e, edge) {
       e.preventDefault();
-      cancelAnimationFrame(mapAnimId);
+      stopMapAnim();
       mapGestureMoved = true;
       mapFrameDrag = { id: e.pointerId, edge, x0: e.clientX, y0: e.clientY, f0: getMapFrameInsets(), s: mapWin.s || 1 };
     }
@@ -7123,7 +7169,7 @@
       if (!poly) return;
       if (t.dataset.h === 'del') return;   // Löschknopf: löscht erst per Klick (Loslassen), ein Wischen darüber löscht nichts
       const idx = parseInt(t.dataset.i, 10);
-      cancelAnimationFrame(mapAnimId);
+      stopMapAnim();
       mapGestureMoved = false;
       mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       // Kantenmitte: Die neue Ecke entsteht erst, wenn wirklich gezogen wird (builderDragVertex) – Antippen allein ändert nichts
@@ -7756,6 +7802,23 @@
       // Liste der sichtbaren Routen aktualisieren
       updateMapRouteList(filteredRoutes);
       updateMapSelectionUI();
+      updateMapPinTapMode();
+    }
+
+    // Versehentliche Routentipps vermeiden: In der Übersicht (kleine Punkte) gehört ein Tipp dem Sektor – er zoomt
+    // hinein. Antippbar sind die Routen ab der Detail-Zoomstufe oder sobald ein Sektor herangezoomt ist (große Wände
+    // erreichen die Detailstufe beim Heranzoomen nicht immer). Ausnahmen: Routen-Setzen/Baumodus (Verschieben,
+    // Markieren) und Hallen ohne Sektoren (nur Plan-Bild – dort gäbe es nichts zum Heranzoomen).
+    // Die Routenliste bleibt immer antippbar.
+    function updateMapPinTapMode() {
+      const layer = mapEl('map-pins-layer');
+      if (!layer) return;
+      let passive = !builderActive && !mapEditMode && mapZoomScale < getPinZoomThreshold() && mapFocusedSectorId == null;
+      if (passive) {
+        const L = getMapLayout(getMapGymName());
+        passive = !!(L && L.sectors && L.sectors.length);
+      }
+      layer.classList.toggle('pins-passive', passive);
     }
 
     // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
@@ -13086,7 +13149,7 @@
 
       const isAdmin = partnerUiRole === 'hall_admin';
       document.getElementById('partner-admin-stats')?.classList.toggle('hidden', !isAdmin);
-      ['gs-panel', 'gs-section-1', 'gs-section-2', 'gs-section-3'].forEach(id => {
+      ['gs-panel', 'gs-section-1', 'gs-section-2', 'gs-section-3', 'gs-section-gym'].forEach(id => {
         document.getElementById(id)?.classList.toggle('hidden', isAdmin);
       });
 
@@ -18808,10 +18871,36 @@
       const prefix = kind === 'hold' ? 'hold:' : 'style:';
       return Array.from(new Set(routeCrux(r).filter(k => k.startsWith(prefix)).map(cruxLabel)));
     }
-    // Datenbasis: wie viele Boulder im Filter eine Crux haben
-    function gsCruxBasisHtml(list) {
-      const n = list.filter(r => routeCrux(r).length).length;
-      return `<p class="text-[10px] text-slate-500">🔥 Grifftyp & Stil nach Crux · Crux bei ${n} von ${list.length} ${gsN('Bouldern', 'Routen')}</p>`;
+    // Grifftyp & Stil beruhen allein auf der Crux. Mit wenigen Crux-Angaben wirkt die Auswertung beliebig und stellt
+    // auch die übrigen Statistiken in Frage – daher erst ab ausreichender Datenbasis (Nutzer*in, 19.12.2026):
+    // mind. 75 % der gezählten Routen (Filter + Zählregel, s. gsExpBase) und mind. 20 Routen mit Crux.
+    // Darunter ausgeblendet; „Trotzdem anzeigen“ (gStats.cruxForce) blendet sie mit Warnung ein. Neigung bleibt immer.
+    const GS_CRUX_MIN_SHARE = 0.75, GS_CRUX_MIN_ROUTES = 20;
+    function gsCruxCoverage(list) {
+      const n = list.filter(r => routeCrux(r).length).length, total = list.length;
+      const ok = total > 0 && n >= GS_CRUX_MIN_ROUTES && n / total >= GS_CRUX_MIN_SHARE;
+      return { n, total, pct: total ? Math.round(n / total * 100) : 0, ok, shown: ok || !!gStats.cruxForce };
+    }
+    function gsSetCruxForce(on) { gStats.cruxForce = !!on; gsSave(); gsRenderSection2(gsScope()); }
+    // Datenbasis unter Radar und Matrix: Crux-Anteil – bzw. Hinweis „ausgeblendet“ / Warnung „nicht repräsentativ“
+    // compact: nur eine Zeile (Matrix-Reiter „Wandneigung“ – der ausführliche Hinweis steht schon unter dem Radar)
+    function gsCruxBasisHtml(list, compact = false) {
+      const cov = gsCruxCoverage(list);
+      if (cov.ok) return `<p class="text-[10px] text-slate-500">🔥 Grifftyp & Stil nach Crux · Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')}</p>`;
+      if (compact) return `<p class="text-[10px] ${cov.shown ? 'text-amber-300' : 'text-slate-500'}">${cov.shown ? '⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ' : '🔥 Grifftyp & Stil ausgeblendet'} · Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')}</p>`;
+      const btn = 'shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition';
+      const share = `<p>Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')} (${cov.pct} %).</p>`;
+      if (cov.shown) {
+        return `<div class="flex items-start justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] text-amber-200">
+          <div class="space-y-0.5"><p class="font-bold">⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ</p>${share}</div>
+          <button type="button" onclick="gsSetCruxForce(false)" class="${btn} border-amber-500/40 hover:bg-amber-500/20">Ausblenden</button>
+        </div>`;
+      }
+      return `<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 space-y-1.5 text-[11px] text-slate-400">
+        <p class="font-bold text-slate-200">🔥 Grifftyp & Stil ausgeblendet</p>${share}
+        <p>${gsN('Diese Auswertung beruht allein auf der Crux der Boulder. Mit so wenigen Angaben wäre sie nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.', 'Diese Auswertung beruht allein auf der Crux der Routen. Mit so wenigen Angaben wäre sie nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.')}</p>
+        <button type="button" onclick="gsSetCruxForce(true)" class="${btn} border-slate-600 text-slate-200 hover:bg-slate-700">Trotzdem anzeigen</button>
+      </div>`;
     }
 
     // ---------- Sektion 2A: Grad-Pyramide & Clearance ----------
@@ -18920,9 +19009,9 @@
     }
     const gsFmtPts = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + ' Pkt.'; };
     // Hinweis unter Radar und Matrix: ab wann offene Routen zählen, Crux-Basis
-    function gsExpBasisHtml(sc, base) {
+    function gsExpBasisHtml(sc, base, compact = false) {
       const floor = base.floor != null ? `Offene ${gsN('Boulder', 'Routen')} zählen ab ${escapeHtmlText(gsLabel(sc.info, base.floor))} (dein Ø-Top-Grad)` : '';
-      return (floor ? `<p class="text-[10px] text-slate-500">${floor}</p>` : '') + gsCruxBasisHtml(base.counted);
+      return (floor ? `<p class="text-[10px] text-slate-500">${floor}</p>` : '') + gsCruxBasisHtml(base.counted, compact);
     }
 
     // ---------- Sektion 2B: Stärken-/Schwächen-Radar ----------
@@ -18931,7 +19020,7 @@
       if (!sc.tops.length) return null;
       const base = gsExpBase(sc);
       const cats = [];
-      ['incline', 'hold', 'style'].forEach(kind => {
+      (gsCruxCoverage(base.counted).shown ? ['incline', 'hold', 'style'] : ['incline']).forEach(kind => {
         let list = gsExpStats(kind, base).map(o => ({ ...o, group: GS_GROUPS[kind] }));
         list = kind === 'incline'
           ? list.sort((a, b) => (GS_INCLINE_ORDER.indexOf(a.name) + 99) % 99 - (GS_INCLINE_ORDER.indexOf(b.name) + 99) % 99)
@@ -19077,7 +19166,10 @@
       const tabs = gsSeg(GS_MATRIX_TABS, kind, 'gsSetMatrixTab', true);
       const detailsBtn = `<button type="button" onclick="gsToggleMatrixDetails(this)" aria-pressed="${!!gStats.matrixDetails}" class="${gsMatrixDetailsCls()}">Details</button>`;
       let body, draw;
-      if (!rows.length) {
+      if (kind !== 'incline' && !gsCruxCoverage(base.counted).shown) {
+        // Grifftyp/Stil ausgeblendet: der Hinweis samt „Trotzdem anzeigen“ steht unten (gsExpBasisHtml)
+        body = '';
+      } else if (!rows.length) {
         body = statEmpty(kind === 'incline'
           ? `Keine ${gsN('Boulder', 'Routen')} mit Angaben zu „${GS_MATRIX_TABS.find(t => t[0] === kind)[1]}“ im gewählten Filter.`
           : `Keine ${gsN('Boulder', 'Routen')} mit 🔥 Crux im ${kind === 'hold' ? 'Grifftyp' : 'Kletterstil'} im gewählten Filter. Die Crux trägst du beim Routesetzen ein.`);
@@ -19104,7 +19196,7 @@
         }).join('')}${collapsible ? `<div class="flex justify-center pt-1 text-slate-500"><svg id="gs-matrix-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></div>` : ''}</div>`;
         draw = gsApplyMatrixState;
       }
-      return { html: gsUCard('Leistungs- & Projekt-Matrix', sub, detailsBtn, tabs + body + gsExpBasisHtml(sc, base)), draw };
+      return { html: gsUCard('Leistungs- & Projekt-Matrix', sub, detailsBtn, tabs + body + gsExpBasisHtml(sc, base, kind === 'incline')), draw };
     }
 
     function gsRenderSection2(sc) {
@@ -19383,6 +19475,72 @@
       parts.forEach(p => { if (p.draw) p.draw(); });
     }
 
+    // ---------- Sektion 4: Hallenstatistik – was gerade hängt ----------
+    // Bestand je Grad einer Halle: alle aktuellen Routen der Hallenkarte, egal ob eingetragen, ausgeblendet oder vor
+    // einem Neustart – unabhängig von Zeitraum, Gradbereich und Datenmodus. Dazu, wie viele davon du geschafft hast.
+    // Disziplin und Skala folgen den Filtern; die Halle auch – bei „Alle Hallen“ eine eigene Auswahl (gStats.invGym,
+    // sonst die Halle mit den meisten Routen). Level des Hallenprofils ohne Routen erscheinen als Lücke (0).
+    function gsInvGyms() {
+      const climb = gStats.disc === 'climb', cnt = new Map();
+      mapRoutes.forEach(r => {
+        if (r.archivedAt || !r.gymName || routeIsClimb(r) !== climb || !(gsNum(r) > 0)) return;
+        cnt.set(r.gymName, (cnt.get(r.gymName) || 0) + 1);
+      });
+      return Array.from(cnt.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).map(([g]) => g);
+    }
+    function gsSetInvGym(g) { gStats.invGym = g; gsSave(); gsRenderGymSection(); }
+    function gsRenderGymSection() {
+      const el = document.getElementById('gs-section-gym');
+      if (!el) return;
+      const word = gsN('Boulder', 'Routen');
+      const title = 'Was gerade hängt';
+      const sub = `Alle ${word}, die aktuell auf der Hallenkarte hängen – egal, ob du sie eingetragen hast. Disziplin und Skala folgen den Filtern oben, Zeitraum und Gradbereich nicht.`;
+      const head = gsSectionHead(4, 'Hallenstatistik', 'Was gerade in der Halle hängt · unabhängig von Zeitraum und Gradbereich');
+      const gyms = gsInvGyms();
+      const fixed = gStats.gym !== 'ALL';
+      if (!gyms.length || (fixed && !gyms.includes(gStats.gym))) {
+        el.innerHTML = head + gsUCard(title, sub, '', statEmpty(fixed ? `In dieser Halle hängen gerade keine ${word}.` : `Auf deinen Hallenkarten hängen gerade keine ${word}.`));
+        return;
+      }
+      const gym = fixed ? gStats.gym : (gyms.includes(gStats.invGym) ? gStats.invGym : gyms[0]);
+      // Skala der gewählten Halle: gsLevelInfo liest die Halle aus dem Filter – kurz umstellen
+      const prevGym = gStats.gym;
+      let info;
+      gStats.gym = gym;
+      try { info = gsLevelInfo(); } finally { gStats.gym = prevGym; }
+      const climb = gStats.disc === 'climb';
+      const routes = mapRoutes.filter(r => !r.archivedAt && r.gymName === gym && routeIsClimb(r) === climb && gsNum(r) > 0);
+      const by = new Map();
+      if (info.hasProfile) info.levels.forEach(n => by.set(n, { n, all: 0, done: 0 }));
+      routes.forEach(r => {
+        const n = gsNum(r), o = by.get(n) || { n, all: 0, done: 0 };
+        o.all++;
+        if (isTopStatus(routeStatusOf(r))) o.done++;
+        by.set(n, o);
+      });
+      const rows = Array.from(by.values()).sort((a, b) => a.n - b.n);
+      if (gStats.pyrOrder === 'desc') rows.reverse();   // wie die Grad-Pyramide: schwerster Grad oben
+      const max = Math.max(1, ...rows.map(o => o.all));
+      const done = rows.reduce((t, o) => t + o.done, 0);
+      const select = fixed ? '' : `<select onchange="gsSetInvGym(this.value)" aria-label="Halle" class="max-w-[11rem] bg-slate-800/60 border border-slate-700/60 text-[11px] rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:border-emerald-500">${
+        gyms.map(g => `<option value="${escapeHtmlText(g)}"${g === gym ? ' selected' : ''}>${escapeHtmlText(g)}</option>`).join('')}</select>`;
+      const bars = rows.map(o => `<div class="flex items-center gap-2 text-[11px]">
+          <span class="w-16 flex-shrink-0 truncate ${o.all ? 'text-slate-300' : 'text-slate-500'}">${escapeHtmlText(gsLabel(info, o.n))}</span>
+          <div class="relative flex-1 h-3 rounded-full bg-slate-700/40 overflow-hidden">
+            <div class="absolute inset-y-0 left-0 rounded-full bg-slate-500/70" style="width:${(o.all / max * 100).toFixed(1)}%"></div>
+            <div class="absolute inset-y-0 left-0 rounded-full bg-emerald-500" style="width:${(o.done / max * 100).toFixed(1)}%"></div>
+          </div>
+          <span class="w-12 flex-shrink-0 text-right tabular-nums"><b class="${o.all ? 'text-slate-100' : 'text-slate-500'}">${o.all}</b>${o.done ? `<span class="text-emerald-400"> / ${o.done}</span>` : ''}</span>
+        </div>`).join('');
+      const legend = `<div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500/70"></span>Hängt in der Halle</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Davon von dir geschafft</span>
+        </div>`;
+      el.innerHTML = head + gsUCard(title, sub, select,
+        `<p class="text-[11px] text-slate-400">${routes.length} ${word} hängen gerade · ${done} davon von dir geschafft</p>
+         <div class="space-y-1.5">${bars}</div>${legend}`);
+    }
+
     function gsRenderSection1(sc) {
       const el = document.getElementById('gs-section-1');
       if (!el) return;
@@ -19484,7 +19642,7 @@
         return;
       }
       [['gs-section-1', gsRenderSection1], ['gs-section-climb', gsRenderClimbPanel],
-       ['gs-section-2', gsRenderSection2], ['gs-section-3', gsRenderSection3]].forEach(([id, fn]) => {
+       ['gs-section-2', gsRenderSection2], ['gs-section-3', gsRenderSection3], ['gs-section-gym', gsRenderGymSection]].forEach(([id, fn]) => {
         try {
           fn(sc);
         } catch (e) {
@@ -21564,6 +21722,8 @@
     hardhat:'<path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><path d="M14 6a6 6 0 0 1 6 6v3"/>',
     right:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
     mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+    /* Fels aus dem Boulderlytics-Logo (ohne Pfeil, vereinfacht), Quelle: intern/assets/favicon.svg – steht für Bouldern */
+    rock:'<path d="M2.3 14.7 5.7 7.25 12.7 3.9 17.3 6.25 20.3 10.05 21.7 15.2 16.35 20.2H6.4Z"/><path d="M2.3 14.7 9.1 9.2 12.7 3.9"/><path d="M5.7 7.25 9.1 9.2 17.3 6.25"/><path d="M6.4 20.2 12.7 17.65 18 14.25 20.3 10.05"/><path d="M16.35 20.2 12.7 17.65"/><path d="M16.35 20.2 18 14.25 21.7 15.2"/>',
     reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     flower:'<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/>',
     sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
@@ -21626,7 +21786,7 @@
   const M = {
     '⭐':'star','★':'star','☆':'star0','🌟':'sparkles','🎯':'target','✕':'x','🏆':'chevronsup','🔼':'chevronup','🏆\uFE0E':'trophy','⚡':'zap','⏱':'timer','📍':'pin','❌':'circlex',
     '👥':'users','🤝':'handshake','🫂':'link','📖':'book',   /* 🤝 = Partnerhallen, 🫂 = Kontakte vernetzt */'🏅':'medal','🥇':'medal','🥈':'medal','🥉':'medal','🏢':'building','✏️':'pencil','✎':'pencil','⏳':'hourglass','⌛':'hourglass',
-    '🗑️':'trash','🗑':'trash','🏗️':'hardhat','▶':'right','▼':'down','🧗':'mountain','↺':'reset','🌸':'flower','🎉':'sparkles','📅':'calendar','🗓':'calendar',
+    '🗑️':'trash','🗑':'trash','🏗️':'hardhat','▶':'right','▼':'down','🧗':'mountain','🪨':'rock','↺':'reset','🌸':'flower','🎉':'sparkles','📅':'calendar','🗓':'calendar',
     '✉️':'mail','📧':'mail','🔥':'flame','🧭':'compass','🔒':'lock','🎨':'palette','📷':'camera','🚀':'rocket','📋':'clip','🗺️':'map','🧹':'eraser',
     '🎛️':'sliders','📊':'chart','⚠️':'alert','⏰':'alarm','🕒':'clock','📝':'notepen','🎬':'video','👀':'eye','🐾':'paw','✋':'hand','▭':'rect','◩':'panel',
     '↶':'undo','✓':'check','✅':'circlecheck','→':'arrowr','↑':'arrowu','↓':'arrowd','↔':'arrowlr','⇅':'arrowud','🏠':'home','⚙️':'settings','👍':'thumb',
@@ -22516,6 +22676,20 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
   I18N_PAT.push(["^· noch (\\d+) diese Woche$", "· $1 more this week", false], ["^· diese Woche ✓$", "· this week ✓", false], ["^· ab (.+)$", "· from $1", false],
     ["^Rekord: (\\d+) Wochen$", "Record: $1 weeks", false], ["^⏸ Flamme pausiert seit (.+)$", "⏸ Flame paused since $1", false],
     ["^Wochenziel (.+)× pro Woche – diese Woche (.+) / (.+?)(?: · Rekord (\\d+) Wochen)?$", "Weekly goal $1× per week – this week $2 / $3", false]);
+  /* Crux-Statistik erst ab ausreichender Datenbasis */
+  Object.assign(I18N_EN, {"Grifftyp & Stil ausgeblendet": "Hold type & style hidden", "Grifftyp & Stil möglicherweise nicht repräsentativ": "Hold type & style may not be representative", "Trotzdem anzeigen": "Show anyway",
+    "Diese Auswertung beruht allein auf der Crux der Boulder. Mit so wenigen Angaben wäre sie nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.": "This analysis is based solely on the crux of each boulder. With so little data it would not be meaningful – it appears automatically once at least 75 % and 20 boulders have a crux.",
+    "Diese Auswertung beruht allein auf der Crux der Routen. Mit so wenigen Angaben wäre sie nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.": "This analysis is based solely on the crux of each route. With so little data it would not be meaningful – it appears automatically once at least 75 % and 20 routes have a crux."});
+  /* unshift: vor dem allgemeinen Muster „… von …“ prüfen, das diese Sätze sonst halb übersetzt */
+  I18N_PAT.unshift(["^Crux bei (\\d+) von (\\d+) (?:Bouldern|Routen) \\((\\d+) %\\)\\.$", "Crux on $1 of $2 routes ($3 %).", false]);
+  /* Hallenstatistik für alle: was gerade hängt */
+  Object.assign(I18N_EN, {"Was gerade hängt": "Currently on the wall", "Was gerade in der Halle hängt": "What is currently on the walls", "unabhängig von Zeitraum und Gradbereich": "independent of time range and grade range",
+    "Hängt in der Halle": "On the wall", "Davon von dir geschafft": "Sent by you",
+    "Alle Boulder, die aktuell auf der Hallenkarte hängen – egal, ob du sie eingetragen hast. Disziplin und Skala folgen den Filtern oben, Zeitraum und Gradbereich nicht.": "All boulders currently on the gym map – whether you have logged them or not. Discipline and scale follow the filters above; time range and grade range do not.",
+    "Alle Routen, die aktuell auf der Hallenkarte hängen – egal, ob du sie eingetragen hast. Disziplin und Skala folgen den Filtern oben, Zeitraum und Gradbereich nicht.": "All routes currently on the gym map – whether you have logged them or not. Discipline and scale follow the filters above; time range and grade range do not.",
+    "In dieser Halle hängen gerade keine Boulder.": "There are no boulders on the wall in this gym right now.", "In dieser Halle hängen gerade keine Routen.": "There are no routes on the wall in this gym right now.",
+    "Auf deinen Hallenkarten hängen gerade keine Boulder.": "There are no boulders on your gym maps right now.", "Auf deinen Hallenkarten hängen gerade keine Routen.": "There are no routes on your gym maps right now."});
+  I18N_PAT.unshift(["^(\\d+) Boulder hängen gerade$", "$1 boulders on the wall", false], ["^(\\d+) Routen hängen gerade$", "$1 routes on the wall", false], ["^(\\d+) davon von dir geschafft$", "$1 of them sent by you", false]);
   window.I18N_EN = I18N_EN; window.I18N_X = I18N_X;
   var LANG_KEY='boulder_lang', lang='de';
   try{ lang = localStorage.getItem(LANG_KEY) || ((navigator.language||'de').toLowerCase().indexOf('de')===0?'de':'en'); }catch(e){}
