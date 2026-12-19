@@ -4437,7 +4437,7 @@
         const n = inUse(c.v);
         const action = n
           ? `<span class="text-[10px] text-slate-500">an ${n} Route${n === 1 ? '' : 'n'}</span>`
-          : stored.has(c.v) ? `<button type="button" onclick="hcdRemove('${c.v}')" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
+          : stored.has(c.v) ? `<button type="button" onclick="hcdRemove(${jsAttrArg(c.v)})" class="text-[11px] text-slate-400 hover:text-red-400">Entfernen</button>` : '';
         return `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-4 h-4 rounded-full border border-slate-500 flex-shrink-0" style="background:${holdColorBg(c.v)}"></span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(c.name || holdColorLabel(c.v))}</span>${action}</div>`;
@@ -7976,6 +7976,16 @@
     function escapeHtmlText(str) {
       return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
+    // Text als JS-Argument in einem onclick="…"-Attribut: JSON-String + HTML-Escaping. Nötig, weil der Browser
+    // &#39; im Attribut vor dem Ausführen wieder zu ' macht – '${escapeHtmlText(x)}' schützt dort NICHT.
+    // Aufruf ohne eigene Anführungszeichen: onclick="fn(${jsAttrArg(name)})"
+    function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
+    // Nur echte Bild-Adressen zulassen (https oder eingebettetes Bild), sonst null
+    function safeImageUrl(u) {
+      const str = String(u || '').trim();
+      if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+\/=\s]+$/i.test(str)) return str;
+      try { const x = new URL(str); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; }
+    }
 
     // --- Tags (Neigung, Stil, Grifftyp): Anzeige in Liste, Routen-Dialog und Pin-Tooltip ---
     const INCLINE_SORT = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
@@ -8347,11 +8357,11 @@
       const levelSelect = document.getElementById('mr-level');
       if (isClimb) {
         mrClimbOptions = climbOptionRows(scale);
-        levelSelect.innerHTML = mrClimbOptions.map((o, i) => `<option value="${i}">${o.label}</option>`).join('');
+        levelSelect.innerHTML = mrClimbOptions.map((o, i) => `<option value="${i}">${escapeHtmlText(o.label)}</option>`).join('');
       } else if (scale && scale.mapping) {
         levelSelect.innerHTML = Object.entries(scale.mapping).map(([lvl, fb]) => {
           const label = levelLabel(scale, lvl, fb);
-          return `<option value="${lvl}">${label}</option>`;
+          return `<option value="${escapeHtmlText(lvl)}">${escapeHtmlText(label)}</option>`;
         }).join('');
       }
       const badge = document.getElementById('mr-discipline-badge');
@@ -8361,7 +8371,7 @@
 
       const sectorSelect = document.getElementById('mr-sector');
       const zones = (scale && scale.zones) ? scale.zones : ["Kein Bereich"];
-      sectorSelect.innerHTML = `<option value="">Kein Bereich</option>` + zones.map(z => `<option value="${z}">${z}</option>`).join('');
+      sectorSelect.innerHTML = `<option value="">Kein Bereich</option>` + zones.map(z => `<option value="${escapeHtmlText(z)}">${escapeHtmlText(z)}</option>`).join('');
 
       document.getElementById('map-route-form').reset();
       document.getElementById('mr-edit-id').value = editRoute ? String(editRoute.id) : '';
@@ -8387,17 +8397,17 @@
           // Leerzeichen-unabhängig vergleichen (ältere Routen: „1 - 3“, jetzt „1-3“)
           let idx = mrClimbOptions.findIndex(o => normClimb(climbPrimaryGrade(scale, o.row)) === normClimb(g));
           if (idx < 0 && r.climb) idx = mrClimbOptions.findIndex(o => (r.climb.uiaa && normClimb(o.row.uiaa) === normClimb(r.climb.uiaa)) || (r.climb.french && normClimb(o.row.french) === normClimb(r.climb.french)));
-          if (idx < 0) { levelSelect.insertAdjacentHTML('beforeend', `<option value="${mrClimbOptions.length}">${g}</option>`); mrClimbOptions.push({ row: { uiaa: r.climb?.uiaa || null, french: r.climb?.french || null, hall: r.climb?.hall || null }, label: g }); idx = mrClimbOptions.length - 1; }
+          if (idx < 0) { levelSelect.insertAdjacentHTML('beforeend', `<option value="${mrClimbOptions.length}">${escapeHtmlText(g)}</option>`); mrClimbOptions.push({ row: { uiaa: r.climb?.uiaa || null, french: r.climb?.french || null, hall: r.climb?.hall || null }, label: g }); idx = mrClimbOptions.length - 1; }
           levelSelect.value = String(idx);
         } else {
-          if (![...levelSelect.options].some(o => o.value === String(r.grade))) levelSelect.insertAdjacentHTML('beforeend', `<option value="${r.grade}">${r.grade}</option>`);
+          if (![...levelSelect.options].some(o => o.value === String(r.grade))) levelSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtmlText(r.grade)}">${escapeHtmlText(r.grade)}</option>`);
           levelSelect.value = String(r.grade);
         }
         document.getElementById('mr-hold-color').value = r.holdColor || 'Gelb';
         document.getElementById('mr-name').value = r.name || '';
         [1, 2, 3].forEach(i => { document.getElementById('mr-beta-' + i).value = (r.betaUrls || [])[i - 1] || ''; });
         document.getElementById('mr-set-date').value = r.setDate ? String(r.setDate).slice(0, 10) : '';
-        if (r.sectorName && !zones.includes(r.sectorName)) sectorSelect.insertAdjacentHTML('beforeend', `<option value="${r.sectorName}">${r.sectorName}</option>`);
+        if (r.sectorName && !zones.includes(r.sectorName)) sectorSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtmlText(r.sectorName)}">${escapeHtmlText(r.sectorName)}</option>`);
         sectorSelect.value = r.sectorName || '';
         document.getElementById('mr-grade-opinion').value = r.gradeOpinion || 'fair';
         document.getElementById('mr-incline').value = r.incline || '';
@@ -12348,7 +12358,7 @@
             ${avatarCircle(av ? av.url : null, av ? av.name : user, 'w-7 h-7 text-[11px]')}
             <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
-            ${item.imageUrl ? `<img src="${item.imageUrl}" alt="Routenbild" onclick="openImageViewerModalDirect('${item.imageUrl}')" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
+            ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" onclick="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
             ${own ? `<button onclick="deleteSocialFeedEntry('${item.id}')" class="text-slate-600 hover:text-red-400 px-1 text-xs transition flex-shrink-0" title="Beitrag entfernen">✕</button>` : ''}
           </div>
         `;
@@ -16590,7 +16600,7 @@
     // --- PROJEKTE ---
     function openProjectModal(editId = null) {
       const gymSelect = document.getElementById('p-gym');
-      gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${g}">${g}</option>`).join('');
+      gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
 
       const endDateSection = document.getElementById('p-end-date-section');
       const startToggle = document.getElementById('p-new-start-toggle');
@@ -16668,11 +16678,11 @@
 
       levelSelect.innerHTML = Object.entries(scale.mapping || {}).map(([lvl, fb]) => {
         const label = levelLabel(scale, lvl, fb);
-        return `<option value="${lvl}">${label}</option>`;
+        return `<option value="${escapeHtmlText(lvl)}">${escapeHtmlText(label)}</option>`;
       }).join('');
 
       const zones = scale.zones || ["Standard-Wandbereich"];
-      zoneSelect.innerHTML = zones.map(z => `<option value="${z}">${z}</option>`).join('');
+      zoneSelect.innerHTML = zones.map(z => `<option value="${escapeHtmlText(z)}">${escapeHtmlText(z)}</option>`).join('');
     }
 
     function toggleStartDateField() {
@@ -17060,7 +17070,7 @@
       document.getElementById('s-from-timer').value = '';   // setzt endActiveSession danach wieder
       document.getElementById('s-timer-discard').classList.add('hidden');
       const gymSelect = document.getElementById('s-gym');
-      gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${g}">${g}</option>`).join('');
+      gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
 
       if (editId) {
         const sess = sessions.find(s => s.id === editId || s.id === String(editId));
@@ -18042,7 +18052,7 @@
     function openEntryModal(editId = null) {
       document.getElementById('e-content').placeholder = '';
       const gymSelect = document.getElementById('e-gym');
-      gymSelect.innerHTML = '<option value="">Keine Halle</option>' + Object.keys(scales).map(g => `<option value="${g}">${g}</option>`).join('');
+      gymSelect.innerHTML = '<option value="">Keine Halle</option>' + Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
 
       if (editId) {
         const entry = entries.find(e => e.id === editId || e.id === String(editId));
@@ -18251,7 +18261,7 @@
           <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-md">
             <div class="p-4 border-b border-slate-700 flex justify-between items-center gap-3">
               <div>
-                <h4 class="font-bold text-slate-100 text-base">${p.name}</h4>
+                <h4 class="font-bold text-slate-100 text-base">${escapeHtmlText(p.name)}</h4>
                 <p class="text-xs text-slate-400">${p.gym} • ${p.level}</p>
               </div>
               <label class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
@@ -18514,11 +18524,11 @@
             </div>` : ''}
 
             <div class="gc-actions">
-              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal('${escapeHtmlText(gymName)}')" class="gc-btn primary">✏️ Bearbeiten</button>`}
+              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
               ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById('${escapeHtmlText(String(scale.db_id))}'))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
-              <button onclick="toggleHomeGym('${gymName}')" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
-              <button onclick="toggleGymPause('${gymName}')" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
-              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale('${escapeHtmlText(gymName)}')" class="gc-btn danger">🗑️ Löschen</button>`}
+              <button onclick="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
+              <button onclick="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
+              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
             </div>
             ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById('${escapeHtmlText(String(scale.db_id))}'))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
             ${adminView ? partnerAdminSectionHtml(gymName) : ''}
@@ -18653,7 +18663,7 @@
       const row = document.createElement('div');
       row.className = 'flex items-center gap-2 cs-level-row';
       row.innerHTML = `
-        <input type="text" value="${lvlName}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
+        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
         <input type="text" value="${fbVal}" placeholder="FB" oninput="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
         <input type="text" value="${vVal}" placeholder="V" oninput="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
         <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
