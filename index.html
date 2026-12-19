@@ -9534,8 +9534,8 @@
           const uid = currentAuthUser.id;
           out.account = { id: uid, email: currentAuthUser.email || null, createdAt: currentAuthUser.created_at || null, username: getActiveUserName() };
           const q = {
-            // ohne email: die Spalte ist per Spaltenrecht gesperrt (steht oben unter account.email)
-            profile: supabaseClient.from('profiles').select('id, username, is_adult, privacy_settings, avatar_url').eq('id', uid),
+            // ohne email und is_adult: per Spaltenrecht gesperrt (supabase_profiles_email_private.sql); E-Mail steht oben unter account.email
+            profile: supabaseClient.from('profiles').select('id, username, privacy_settings, avatar_url').eq('id', uid),
             gyms: supabaseClient.from('gyms').select('*').eq('user_id', uid),
             sessions: supabaseClient.from('sessions').select('*').eq('user_id', uid),
             projects: supabaseClient.from('projects').select('*').eq('user_id', uid),
