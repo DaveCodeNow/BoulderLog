@@ -8,14 +8,14 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UezFmo3yEfLfu25OpSJvP1mA+K6X+1p6PCV5ohAnt6g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8SNZKi0B9wKG0+U9DpQDFt7dgEF3+MYPmiFrwbsDISA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=7db0cc696c","./js/sync.js":"./js/sync.js?v=23b9d750a6","./js/navigation.js":"./js/navigation.js?v=361f7a1578","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b2f7aff432","./js/karte-bau.js":"./js/karte-bau.js?v=b86fc3d8d9","./js/routen.js":"./js/routen.js?v=106d7383e9","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=d2ea35ba12","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=44ccc5a6cb","./js/startseite.js":"./js/startseite.js?v=bb4a86afff","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=58b16d7c55","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=1ec5aa155d","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=e9ddd01536","./js/challenges.js":"./js/challenges.js?v=9a6fbf1130","./js/ziele.js":"./js/ziele.js?v=fbb9e4b890","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=b435385985","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=40df59d568"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=7db0cc696c","./js/sync.js":"./js/sync.js?v=23b9d750a6","./js/navigation.js":"./js/navigation.js?v=361f7a1578","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b2f7aff432","./js/karte-bau.js":"./js/karte-bau.js?v=b86fc3d8d9","./js/routen.js":"./js/routen.js?v=106d7383e9","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=d2ea35ba12","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=44ccc5a6cb","./js/startseite.js":"./js/startseite.js?v=aee4c4280b","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=58b16d7c55","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=1ec5aa155d","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=e9ddd01536","./js/challenges.js":"./js/challenges.js?v=9a6fbf1130","./js/ziele.js":"./js/ziele.js?v=fbb9e4b890","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=b435385985","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=40df59d568"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
@@ -401,7 +401,7 @@
           <div id="map-clip" class="absolute inset-0 overflow-hidden rounded-xl border border-slate-700 shadow-2xl">
           <!-- Bühne: wird per translate/scale transformiert. Alle Koordinaten sind Prozent der Bühne. -->
           <div id="map-transform-layer" class="absolute left-0 top-0" style="transform-origin: 0 0;">
-            <img id="map-img-display" src="" alt="Hallenkarte" class="absolute inset-0 w-full h-full select-none block pointer-events-none" style="object-fit: contain;">
+            <img id="map-img-display" alt="Hallenkarte" class="absolute inset-0 w-full h-full select-none block pointer-events-none" style="object-fit: contain;">
             <!-- Mattenbereiche (unten) und Wandsektoren (darüber) -->
             <svg id="map-vector-svg" class="absolute inset-0 w-full h-full pointer-events-none" style="overflow: visible;" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
             <svg id="map-builder-svg" class="absolute inset-0 w-full h-full pointer-events-none" style="overflow: visible;" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
@@ -1980,7 +1980,7 @@
           <input type="file" id="p-image-input" accept="image/*" data-on-change="handleImageUpload(event)" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-300 cursor-pointer">
           <div id="p-image-preview-container" class="hidden mt-2 p-2 bg-slate-800 rounded border border-slate-700 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <img id="p-image-preview" src="" data-on-click="openEnlargedPreviewFromModal()" alt="Vorschau" class="w-12 h-12 object-cover rounded border border-slate-700 cursor-pointer">
+              <img id="p-image-preview" data-on-click="openEnlargedPreviewFromModal()" alt="Vorschau" class="w-12 h-12 object-cover rounded border border-slate-700 cursor-pointer">
               <div>
                 <span class="text-xs font-semibold text-slate-200 block">Bild verknüpft</span>
                 <span id="p-image-timestamp-display" class="text-[10px] text-slate-400 block"></span>
@@ -2035,7 +2035,7 @@
         <button data-on-click="closeModal('pinning-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <div class="relative bg-slate-900 rounded-lg p-1 overflow-hidden max-h-[65vh] flex justify-center items-center cursor-crosshair" id="pin-canvas-container" data-on-click="handlePlanClick(event)">
-        <img id="pin-plan-img" src="" alt="Hallenplan" class="max-h-[60vh] w-auto object-contain select-none">
+        <img id="pin-plan-img" alt="Hallenplan" class="max-h-[60vh] w-auto object-contain select-none">
         <div id="pin-marker" class="hidden absolute w-6 h-6 -ml-3 -mt-3 bg-emerald-500 text-slate-900 font-bold rounded-full border-2 border-white flex items-center justify-center text-xs shadow-lg pointer-events-none">📍</div>
       </div>
       <div class="flex justify-between items-center pt-2 border-t border-slate-700">
@@ -2561,7 +2561,7 @@
           <input type="file" id="cs-plan-input" accept="image/*" data-on-change="handlePlanUpload(event)" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-300 cursor-pointer">
           <div id="cs-plan-preview-container" class="hidden mt-2 p-2 bg-slate-800 rounded border border-slate-700 flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <img id="cs-plan-preview" src="" alt="Plan" class="w-16 h-12 object-cover rounded border border-slate-700">
+              <img id="cs-plan-preview" alt="Plan" class="w-16 h-12 object-cover rounded border border-slate-700">
               <span class="text-xs text-emerald-400 font-semibold">Plan verknüpft</span>
             </div>
             <button type="button" data-on-click="removeGymPlan()" class="text-xs bg-slate-700 text-slate-300 hover:text-red-400 px-2 py-1 rounded">Löschen</button>
@@ -2664,7 +2664,7 @@
         <button data-on-click="closeModal('image-viewer-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <div class="flex justify-center bg-slate-900 rounded-lg p-2 max-h-[70vh] overflow-hidden">
-        <img id="iv-img" src="" alt="Großansicht" class="max-h-[65vh] object-contain rounded">
+        <img id="iv-img" alt="Großansicht" class="max-h-[65vh] object-contain rounded">
       </div>
     </div>
   </div>
@@ -3479,7 +3479,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=f732d88097"></script>
+  <script type="module" src="js/main.js?v=36fb061122"></script>
 
 </body>
 </html>

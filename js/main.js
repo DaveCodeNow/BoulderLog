@@ -6,7 +6,7 @@
         anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
         projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, ruhetimer, icons, auswahl,
         theme, rechtstexte, dialoge, installieren, i18n.
-   2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js). */
+   2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
 import * as supabaseStart from './supabase-start.js';
@@ -46,3 +46,4 @@ uiRegisterActions(supabaseStart, helfer, ereignisse, kern, sync, navigation, kar
   anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, ruhetimer, icons, auswahl, theme,
   rechtstexte, dialoge, installieren, i18n);
+document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)
