@@ -1,9 +1,42 @@
 /* Boulderlytics – Routenliste, Tags & Crux, Routen markieren/löschen, Bewertungen, Beta-Videos, Konfetti, Wiederholungen.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './karte-bau.js'; // Ladereihenfolge: dieses Modul läuft direkt nach karte-bau.js
+import { supabaseClient } from './supabase-start.js';
+import { applySectorInclines, findRouteSector, focusMapSector, hitSector, sectorInclineOf, snapRoutePosition,
+  tagArr } from './helfer.js';
+import { BASE_LEVEL, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, applyRouteExtras,
+  archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
+  assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
+  assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
+  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, goalIsTop, holdColorBg,
+  holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters,
+  mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
+  mapStageSize, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields,
+  refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeDisplayName, routeExtras,
+  routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields,
+  tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint,
+  weekStartIsoAgo } from './kern.js';
+import { fetchAllUserDataFromSupabase } from './sync.js';
+import { closeMapPopovers } from './navigation.js';
+import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
+  getWinBase, layoutHasShapes, mapEl, renderMapView, round1 } from './karte-ansicht.js';
+import { parseLevelNumber, renderMapPins } from './karte-bau.js';
+import { closeModal, openModal } from './anmeldung.js';
+import { logCommunityActivity, postRouteFeedEvents } from './community.js';
+import { bTutRouteModal, bTutRouteSaved, recordRouteProgress, renderHome } from './startseite.js';
+import { canCreatePartnerRoute, partnerRoleFor } from './partnerhallen.js';
+import { PROJECT_MIN_DAYS, logRouteActivity, projectRanLongEnough, routeByIdAny,
+  showMapSessionDetail } from './projekte-sessions.js';
+import { openEntryModal } from './logbuch-hallen.js';
+import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
+import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
+import { challengesOnRouteSaved } from './challenges.js';
+import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
+// ---------- Ende Importe ----------
 
 // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
-const MAP_ROUTE_SORT_OPTIONS = [
+export const MAP_ROUTE_SORT_OPTIONS = [
   { key: 'grade',  label: 'Schwierigkeitsgrad' },
   { key: 'zone',   label: 'Wandbereich' },
   { key: 'style',  label: 'Stil' },
@@ -12,87 +45,87 @@ const MAP_ROUTE_SORT_OPTIONS = [
   { key: 'color',  label: 'Grifffarbe' },
   { key: 'status', label: 'Status' }
 ];
-const MAP_ROUTE_SORT_SHORT = { grade: 'Grad', zone: 'Bereich', style: 'Stil', hold: 'Grifftyp', incline: 'Neigung', color: 'Farbe', status: 'Status' };
-const STATUS_LABELS = { open: '📍 Offen', project: '🎯 Projekt', attempted: '🔼 Versucht', topped: '🏆 Durchstiegen', flashed: '⚡ Flash-Begehung' };
+export const MAP_ROUTE_SORT_SHORT = { grade: 'Grad', zone: 'Bereich', style: 'Stil', hold: 'Grifftyp', incline: 'Neigung', color: 'Farbe', status: 'Status' };
+export const STATUS_LABELS = { open: '📍 Offen', project: '🎯 Projekt', attempted: '🔼 Versucht', topped: '🏆 Durchstiegen', flashed: '⚡ Flash-Begehung' };
 
-let mapRouteListOpen = false;
-let mapRouteSortKey = 'grade';
-let mapRouteSortDesc = false;
-let mapRouteListData = [];
-let mapRouteListSignature = '';
+export let mapRouteListOpen = false;
+export let mapRouteSortKey = 'grade';
+export let mapRouteSortDesc = false;
+export let mapRouteListData = [];
+export let mapRouteListSignature = '';
 
-function escapeHtmlText(str) {
+export function escapeHtmlText(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 // Text als Argument in einem data-on-…="…"-Attribut (js/ereignisse.js): JSON-String + HTML-Escaping. Nötig, weil der
 // Browser &#39; im Attribut wieder zu ' macht – '${escapeHtmlText(x)}' würde den Aufruf bei ' im Namen zerbrechen.
 // Aufruf ohne eigene Anführungszeichen: data-on-click="fn(${jsAttrArg(name)})"
-function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
+export function jsAttrArg(v) { return escapeHtmlText(JSON.stringify(String(v ?? ''))); }
 // Sicheres HTML für neuen Code: safeHtml`<b>${name}</b>` escapt JEDEN eingesetzten Wert automatisch –
 // man kann das Escaping nicht vergessen. Arrays werden verbunden, null/undefined/false ergeben ''.
 // Eigene, vertrauenswürdige HTML-Bausteine: verschachteltes safeHtml`…` oder trustedHtml(text).
 // Ergebnis direkt zuweisen: el.innerHTML = safeHtml`…`  (wird automatisch zu Text).
 // In on…="…" weiterhin fn(${jsAttrArg(x)}) verwenden: safeHtml`<button data-on-click="f(${trustedHtml(jsAttrArg(x))})">`.
-class SafeHtmlString { constructor(s) { this.s = s; } toString() { return this.s; } }
-function trustedHtml(s) { return new SafeHtmlString(String(s ?? '')); }
-function safeHtmlValue(v) {
+export class SafeHtmlString { constructor(s) { this.s = s; } toString() { return this.s; } }
+export function trustedHtml(s) { return new SafeHtmlString(String(s ?? '')); }
+export function safeHtmlValue(v) {
   if (v == null || v === false) return '';
   if (v instanceof SafeHtmlString) return v.s;
   if (Array.isArray(v)) return v.map(safeHtmlValue).join('');
   return escapeHtmlText(v);
 }
-function safeHtml(strings, ...vals) {
+export function safeHtml(strings, ...vals) {
   let out = strings[0];
   for (let i = 0; i < vals.length; i++) out += safeHtmlValue(vals[i]) + strings[i + 1];
   return new SafeHtmlString(out);
 }
 // Nur echte Bild-Adressen zulassen (https oder eingebettetes Bild), sonst null
-function safeImageUrl(u) {
+export function safeImageUrl(u) {
   const str = String(u || '').trim();
   if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+\/=\s]+$/i.test(str)) return str;
   try { const x = new URL(str); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; }
 }
 
 // --- Tags (Neigung, Stil, Grifftyp): Anzeige in Liste, Routen-Dialog und Pin-Tooltip ---
-const INCLINE_SORT = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
-const INCLINE_LABELS = { 'Slab': 'Platte', 'Senkrecht': 'Senkrecht', 'Slight Overhang': 'Leichter Überhang', 'Overhang (~45°)': 'Überhang 45°', 'Roof': 'Dach' };
+export const INCLINE_SORT = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
+export const INCLINE_LABELS = { 'Slab': 'Platte', 'Senkrecht': 'Senkrecht', 'Slight Overhang': 'Leichter Überhang', 'Overhang (~45°)': 'Überhang 45°', 'Roof': 'Dach' };
 // Anzeigenamen der Kletterstile (gespeicherte Werte bleiben unverändert)
-const STYLE_LABELS = { Dyno: 'Dynamisch', Mantle: 'Ausstützen', Crack: 'Riss', TopOut: 'Top Out' };
-const styleLabel = s => STYLE_LABELS[s] || s;
-const TAG_HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
+export const STYLE_LABELS = { Dyno: 'Dynamisch', Mantle: 'Ausstützen', Crack: 'Riss', TopOut: 'Top Out' };
+export const styleLabel = s => STYLE_LABELS[s] || s;
+export const TAG_HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
 
 // --- Crux: bis zu zwei Merkmale des schwierigsten Teils, Eigenschaft der Route (gym_map_routes.crux) ---
 // Werte mit Präfix ('hold:Crimps', 'style:Dyno'), weil „Crack“ als Stil und als Grifftyp vorkommt
-const CRUX_MAX = 2;
-const CRUX_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut'];
-const CRUX_HOLDS = Object.keys(TAG_HOLD_LABELS);
-const cruxLabel = k => { const [kind, v] = String(k).split(':'); return kind === 'hold' ? (TAG_HOLD_LABELS[v] || v) : styleLabel(v); };
-const routeCrux = r => tagArr(r && r.crux).filter(k => /^(hold|style):./.test(k)).slice(0, CRUX_MAX);
+export const CRUX_MAX = 2;
+export const CRUX_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut'];
+export const CRUX_HOLDS = Object.keys(TAG_HOLD_LABELS);
+export const cruxLabel = k => { const [kind, v] = String(k).split(':'); return kind === 'hold' ? (TAG_HOLD_LABELS[v] || v) : styleLabel(v); };
+export const routeCrux = r => tagArr(r && r.crux).filter(k => /^(hold|style):./.test(k)).slice(0, CRUX_MAX);
 // Setz-Dialog: Auswahl in #mr-crux-val (kommagetrennt). Tippen wählt ein Merkmal wie gewohnt,
 // Doppeltippen markiert es als Crux (max. 2) – Crux-Chips leuchten in der Signalfarbe (data-crux).
-const mrCruxGet = () => (document.getElementById('mr-crux-val')?.value || '').split(',').filter(Boolean);
-const cruxKeyOf = input => (input.name === 'mr-holds' || input.classList.contains('mri-hold-check') ? 'hold:' : 'style:') + input.value;
+export const mrCruxGet = () => (document.getElementById('mr-crux-val')?.value || '').split(',').filter(Boolean);
+export const cruxKeyOf = input => (input.name === 'mr-holds' || input.classList.contains('mri-hold-check') ? 'hold:' : 'style:') + input.value;
 // Chips eines Bereichs nach der Crux-Liste einfärben
-function syncCruxChips(root, crux) {
+export function syncCruxChips(root, crux) {
   if (!root) return;
   root.querySelectorAll('input[name="mr-styles"], input[name="mr-holds"], input.mri-style-check, input.mri-hold-check').forEach(el => {
     const label = el.closest('label');
     if (label) label.toggleAttribute('data-crux', crux.includes(cruxKeyOf(el)) && el.checked);
   });
 }
-function setMrCrux(list) {
+export function setMrCrux(list) {
   document.getElementById('mr-crux-val').value = list.slice(0, CRUX_MAX).join(',');
   syncCruxChips(document.getElementById('map-route-modal'), mrCruxGet());
 }
 // Schon zwei Crux-Merkmale: Hinweis neben den Überschriften kurz orange
-function flashMrCruxHint() {
+export function flashMrCruxHint() {
   document.querySelectorAll('#map-route-modal .mr-crux-hint').forEach(h => {
     h.classList.add('text-orange-400'); h.classList.remove('text-slate-500');
     setTimeout(() => { h.classList.remove('text-orange-400'); h.classList.add('text-slate-500'); }, 1600);
   });
 }
-const MR_CRUX_TAP_MS = 350;
-let mrCruxTap = { input: null, t: 0, before: null };
+export const MR_CRUX_TAP_MS = 350;
+export let mrCruxTap = { input: null, t: 0, before: null };
 document.addEventListener('click', e => {
   const label = e.target.closest && e.target.closest('#map-route-modal label');
   const input = label && label.querySelector(':scope > input[name="mr-styles"], :scope > input[name="mr-holds"]');
@@ -116,40 +149,40 @@ document.addEventListener('click', e => {
   if (!input.checked && crux.includes(key)) setMrCrux(crux.filter(k => k !== key));   // abgewählt: keine Crux mehr
   else syncCruxChips(document.getElementById('map-route-modal'), crux);
 }, true);
-const TAG_CLS = {
+export const TAG_CLS = {
   incline: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
   style: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
   hold: 'bg-slate-500/10 text-slate-300 border-slate-500/40'
 };
-function routeTagGroups(r) {
+export function routeTagGroups(r) {
   return {
     incline: inclineList(r.incline).map(v => INCLINE_LABELS[v] || v),
     style: tagArr(r.styles).map(styleLabel),
     hold: tagArr(r.holdTypes).map(h => TAG_HOLD_LABELS[h] || h)
   };
 }
-function tagChip(txt, cls, small) {
+export function tagChip(txt, cls, small) {
   return `<span class="inline-flex items-center rounded-full border font-semibold ${small ? 'px-1.5 py-px text-[9px]' : 'px-2 py-0.5 text-[10px]'} ${cls}">${escapeHtmlText(txt)}</span>`;
 }
-function routeTagChipsHtml(r) {
+export function routeTagChipsHtml(r) {
   const g = routeTagGroups(r);
   const chips = g.incline.map(x => tagChip(x, TAG_CLS.incline)).concat(g.style.map(x => tagChip(x, TAG_CLS.style)), g.hold.map(x => tagChip(x, TAG_CLS.hold)));
   return chips.length ? `<span class="flex flex-wrap gap-1 mt-1">${chips.join('')}</span>` : '';
 }
-function routeTagsDetailHtml(r) {
+export function routeTagsDetailHtml(r) {
   const g = routeTagGroups(r);
   const row = (label, arr, cls) => arr.length
     ? `<div class="flex flex-wrap items-center gap-1.5 pt-0.5"><span class="text-slate-400 text-[11px] w-14 flex-shrink-0">${label}</span>${arr.map(x => tagChip(x, cls)).join('')}</div>` : '';
   const html = row('Neigung', g.incline, TAG_CLS.incline) + row('Stil', g.style, TAG_CLS.style) + row('Griffe', g.hold, TAG_CLS.hold);
   return html || `<p class="text-slate-500 text-[11px]">Beim Setzen wurden keine Merkmale angegeben.</p>`;
 }
-function routeTagsPlain(r) {
+export function routeTagsPlain(r) {
   const g = routeTagGroups(r);
   const all = [].concat(g.incline, g.style, g.hold);
   return all.length ? ' · ' + all.join(', ') : '';
 }
 // Wird bei jedem Pin-Rendering aufgerufen; rendert die Liste nur neu, wenn sich Inhalt/Sortierung geändert hat
-function updateMapRouteList(routes) {
+export function updateMapRouteList(routes) {
   mapRouteListData = routes;
   const signature = [...mapSelectedRoutes].join(',') + '§' + routes.map(r => `${r.id}:${r.grade}:${r.interaction?.status || 'open'}:${r.name || ''}`).join('|') + `#${mapRouteSortKey}#${mapRouteSortDesc}#${mapRouteListOpen}#${(mapFilters.inclines || []).join(',')}#${(mapFilters.excludeInclines || []).join(',')}#${routes.map(r => (r.incline || '') + (r.styles || []).join('') + (r.holdTypes || []).join('')).join('|')}`;
   if (signature === mapRouteListSignature) return;
@@ -157,20 +190,20 @@ function updateMapRouteList(routes) {
   renderMapRouteList();
 }
 
-function toggleMapRouteList() {
+export function toggleMapRouteList() {
   mapRouteListOpen = !mapRouteListOpen;
   mapRouteListSignature = '';
   renderMapRouteList();
 }
 
-function toggleMapRouteSortMenu(e) {
+export function toggleMapRouteSortMenu(e) {
   if (e) e.stopPropagation();
   const menu = document.getElementById('map-route-sort-menu');
   if (!menu) return;
   menu.classList.toggle('hidden');
 }
 
-function setMapRouteSort(key) {
+export function setMapRouteSort(key) {
   // Erneuter Klick auf aktive Sortierung kehrt die Reihenfolge um
   if (mapRouteSortKey === key) {
     mapRouteSortDesc = !mapRouteSortDesc;
@@ -192,7 +225,7 @@ document.addEventListener('click', (e) => {
 });
 
 // Gruppenschlüssel einer Route je nach Sortierung (Stil/Grifftyp können mehrfach vorkommen)
-function getRouteGroupKeys(route) {
+export function getRouteGroupKeys(route) {
   switch (mapRouteSortKey) {
     case 'zone':   return [route.sectorName || 'Kein Bereich'];
     case 'style':  return (route.styles && route.styles.length) ? route.styles : ['Ohne Stil'];
@@ -204,7 +237,7 @@ function getRouteGroupKeys(route) {
   }
 }
 
-function renderMapRouteList() {
+export function renderMapRouteList() {
   const body = document.getElementById('map-route-list-body');
   if (!body) return;
   const routes = mapRouteListData || [];
@@ -294,13 +327,13 @@ function renderMapRouteList() {
 }
 
 // ---------- Baumodus: Routen markieren & löschen ----------
-function inRouteBuildMode() {
+export function inRouteBuildMode() {
   const g = document.getElementById('map-fab-group');
   return !!(mapEditMode && !builderActive && g && !g.classList.contains('hidden'));
 }
-function vibrateShort() { try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* egal */ } }
+export function vibrateShort() { try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* egal */ } }
 
-function updateMapSelectionUI() {
+export function updateMapSelectionUI() {
   const fab = document.getElementById('map-select-fab');
   const n = mapSelectedRoutes.size;
   const show = n > 0 && inRouteBuildMode();
@@ -308,32 +341,32 @@ function updateMapSelectionUI() {
   const cnt = document.getElementById('map-select-count');
   if (cnt) cnt.innerText = n;
 }
-function refreshMapSelection() {
+export function refreshMapSelection() {
   const gym = getMapGymName();
   if (gym) renderMapPins(gym); else updateMapSelectionUI();
 }
-function toggleRouteSelected(routeId, forceOn) {
+export function toggleRouteSelected(routeId, forceOn) {
   const id = String(routeId);
   const on = forceOn === undefined ? !mapSelectedRoutes.has(id) : forceOn;
   if (on) mapSelectedRoutes.add(id); else mapSelectedRoutes.delete(id);
   refreshMapSelection();
 }
-function clearRouteSelection() {
+export function clearRouteSelection() {
   if (!mapSelectedRoutes.size) return;
   mapSelectedRoutes.clear();
   refreshMapSelection();
 }
 
 // Routenliste: Langdruck markiert (nur Baumodus), bei aktiver Auswahl markiert/entmarkiert ein Tipp
-const mapListLP = { t: null, fired: false };
-function mapListPressStart(id) {
+export const mapListLP = { t: null, fired: false };
+export function mapListPressStart(id) {
   mapListLP.fired = false;
   clearTimeout(mapListLP.t);
   if (!inRouteBuildMode()) return;
   mapListLP.t = setTimeout(() => { mapListLP.fired = true; vibrateShort(); toggleRouteSelected(id, true); }, MAP_LONGPRESS_MS);
 }
-function mapListPressEnd() { clearTimeout(mapListLP.t); }
-function mapRouteTap(id) {
+export function mapListPressEnd() { clearTimeout(mapListLP.t); }
+export function mapRouteTap(id) {
   if (mapListLP.fired) { mapListLP.fired = false; return; }
   if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(id); return; }
   if (mapSessionView) { closeMapPopovers(); showMapSessionDetail(id); const sr = routeByIdAny(id); if (sr) focusMapRoute(sr); return; }
@@ -345,19 +378,19 @@ function mapRouteTap(id) {
   closeMapPopovers();
   openMapInteractionModal(id);
   if (r) {
-    mapHighlightRouteId = String(r.id);
+    assignMapHighlightRouteId(String(r.id));
     renderMapPins(r.gymName);
     focusMapRoute(r);
   }
 }
 
 // Gehört die Route zu diesem Sektor? (Name, sonst Geometrie)
-function routeInSector(r, sec, layout) {
+export function routeInSector(r, sec, layout) {
   if (sec.name && r.sectorName) return r.sectorName === sec.name;
   const q = snapRoutePosition({ x: Number(r.posX), y: Number(r.posY) }, layout).sector;
   return !!(q && q.id === sec.id);
 }
-function askDeleteSectorRoutes(sec) {
+export function askDeleteSectorRoutes(sec) {
   const gym = getMapGymName();
   const layout = getMapLayout(gym);
   const ids = mapRoutes.filter(r => r.gymName === gym && routeInSector(r, sec, layout)).map(r => String(r.id));
@@ -367,9 +400,9 @@ function askDeleteSectorRoutes(sec) {
 }
 
 // Tipp auf die Karte: im Routen-Modus Route setzen (rastet an der nächsten Sektorwand ein), sonst auf Sektor zoomen
-function handleMapClick(e) {
+export function handleMapClick(e) {
   if (builderActive) return;
-  if (mapGestureMoved) { mapGestureMoved = false; return; }
+  if (mapGestureMoved) { assignMapGestureMoved(false); return; }
   if (mapSessionDetailId) showMapSessionDetail(null);
 
   const gym = getMapGymName();
@@ -386,9 +419,9 @@ function handleMapClick(e) {
     if (!hasPlan && !layoutHasShapes(layout)) return;
     if (pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100) return;
     const snapped = snapRoutePosition(pos, layout);
-    tempMapCoords = { x: round1(snapped.x), y: round1(snapped.y) };
-    tempMapSectorName = snapped.sector ? (snapped.sector.name || '') : '';
-    tempMapDiscipline = snapped.sector ? sectorDiscipline(layout, snapped.sector) : disciplineAtPoint(layout, pos);
+    assignTempMapCoords({ x: round1(snapped.x), y: round1(snapped.y) });
+    assignTempMapSectorName(snapped.sector ? (snapped.sector.name || '') : '');
+    assignTempMapDiscipline(snapped.sector ? sectorDiscipline(layout, snapped.sector) : disciplineAtPoint(layout, pos));
     openMapRouteModal();
     return;
   }
@@ -397,15 +430,15 @@ function handleMapClick(e) {
   if (sec) focusMapSector(sec);
 }
 
-function openMapRouteModal(editRoute) {
+export function openMapRouteModal(editRoute) {
   editRoute = (editRoute && editRoute.id != null) ? editRoute : null;
   const selectedGym = editRoute ? editRoute.gymName : document.getElementById('map-gym-select').value;
   if (!canCreatePartnerRoute(selectedGym)) { alert('Dieses Partnerhallenprofil ist schreibgeschützt.'); return; }
   const scale = scales[selectedGym];
   bTutRouteModal(!editRoute);   // Tutorial: Grad & Grifffarbe hervorheben
   if (editRoute) {
-    tempMapCoords = { x: editRoute.posX, y: editRoute.posY };
-    tempMapDiscipline = routeIsClimb(editRoute) ? 'climb' : 'boulder';
+    assignTempMapCoords({ x: editRoute.posX, y: editRoute.posY });
+    assignTempMapDiscipline(routeIsClimb(editRoute) ? 'climb' : 'boulder');
   }
 
 
@@ -413,7 +446,7 @@ function openMapRouteModal(editRoute) {
   const isClimb = tempMapDiscipline === 'climb';
   const levelSelect = document.getElementById('mr-level');
   if (isClimb) {
-    mrClimbOptions = climbOptionRows(scale);
+    assignMrClimbOptions(climbOptionRows(scale));
     levelSelect.innerHTML = mrClimbOptions.map((o, i) => `<option value="${i}">${escapeHtmlText(o.label)}</option>`).join('');
   } else if (scale && scale.mapping) {
     levelSelect.innerHTML = Object.entries(scale.mapping).map(([lvl, fb]) => {
@@ -492,8 +525,8 @@ function openMapRouteModal(editRoute) {
 }
 
 // Neigung im Anlegen-Dialog aus dem Sektor übernehmen; eine selbst geänderte Auswahl bleibt beim Sektorwechsel erhalten
-let mrInclineDefault = '';
-function mrSetInclineHint(sectorName) {
+export let mrInclineDefault = '';
+export function mrSetInclineHint(sectorName) {
   const el = document.getElementById('mr-incline-hint');
   if (el) el.innerText = sectorName ? `· aus Sektor „${sectorName}“ übernommen` : '';
 }
@@ -501,7 +534,7 @@ document.addEventListener('change', e => {
   if (e.target && e.target.id === 'mr-incline' && (e.target.value || '') !== (mrInclineDefault || '')) mrSetInclineHint('');
   if (e.target && e.target.id === 'mri-incline') { const h = document.getElementById('mri-incline-hint'); if (h) h.innerText = ''; }
 });
-function mrApplySectorIncline() {
+export function mrApplySectorIncline() {
   const input = document.getElementById('mr-incline');
   const gym = document.getElementById('mr-edit-id').value ? null : document.getElementById('map-gym-select').value;
   if (!input || !gym) return;
@@ -513,25 +546,25 @@ function mrApplySectorIncline() {
   }
   mrInclineDefault = inc;
 }
-function mrSectorChanged() {
+export function mrSectorChanged() {
   if (!document.getElementById('mr-edit-id').value) mrApplySectorIncline();
 }
 
 // Aus dem Bearbeiten-Dialog: Route löschen bzw. Status/Bewertung öffnen
-function deleteMapRouteFromEdit() {
+export function deleteMapRouteFromEdit() {
   const id = document.getElementById('mr-edit-id').value;
   const route = mapRoutes.find(r => String(r.id) === id);
   if (!route) return;
   closeModal('map-route-modal');
   openRouteDeleteDialog([route.id], `${routeLabel(route)} · ${route.gymName}`);
 }
-function editRouteOpenInteraction() {
+export function editRouteOpenInteraction() {
   const id = document.getElementById('mr-edit-id').value;
   closeModal('map-route-modal');
   openMapInteractionModal(id);
 }
 
-async function saveMapRoute(e) {
+export async function saveMapRoute(e) {
   e.preventDefault();
   const editId = document.getElementById('mr-edit-id').value;
   const editRoute = editId ? mapRoutes.find(r => String(r.id) === editId) : null;
@@ -688,7 +721,7 @@ async function saveMapRoute(e) {
 
 // Eigener Status direkt beim Setzen/Bearbeiten (nur das eigene Profil – wie in der Routenansicht).
 // refresh = false: Aufrufer lädt danach ohnehin alles neu
-async function applyOwnRouteStatus(route, own, refresh = true) {
+export async function applyOwnRouteStatus(route, own, refresh = true) {
   if (!route || !own) return;
   const i = route.interaction || {};
   const prev = i.status || 'open';
@@ -727,7 +760,7 @@ async function applyOwnRouteStatus(route, own, refresh = true) {
 }
 
 // Bestehende Route aktualisieren (Baumodus-Bearbeiten-Dialog)
-async function updateExistingMapRoute(route, d, isClimb) {
+export async function updateExistingMapRoute(route, d, isClimb) {
   if (!canCreatePartnerRoute(route.gymName)) { alert('Dieses Partnerhallenprofil ist schreibgeschützt.'); return false; }
   const id = String(route.id);
   if (currentAuthUser) {
@@ -770,8 +803,8 @@ async function updateExistingMapRoute(route, d, isClimb) {
 }
 
 // --- Auto-Save der Routenansicht (Debounce) ---
-let mriSaveTimer = null, mriSaving = false, mriDirty = false, mriStateTimer = null;
-function mriSetSaveState(state, msg) {
+export let mriSaveTimer = null, mriSaving = false, mriDirty = false, mriStateTimer = null;
+export function mriSetSaveState(state, msg) {
   const el = document.getElementById('mri-save-state');
   if (!el) return;
   clearTimeout(mriStateTimer);
@@ -788,8 +821,8 @@ function mriSetSaveState(state, msg) {
   if (state === 'saved') mriStateTimer = setTimeout(() => { el.innerText = ''; }, 2500);
 }
 // ---------- Gemeinsame Sternebewertung (Community- und Partnerhallen, route_rating_summary in supabase_route_ratings.sql) ----------
-const isSharedGym = g => !!(scales[g] && (scales[g].isPartner || scales[g].isCommunity));
-async function loadSharedRouteRatings() {
+export const isSharedGym = g => !!(scales[g] && (scales[g].isPartner || scales[g].isCommunity));
+export async function loadSharedRouteRatings() {
   const routes = mapRoutes.concat(archivedRoutes);
   routes.forEach(r => { r.ratingAvg = null; r.ratingCount = 0; });
   if (!currentAuthUser || !Object.keys(scales).some(isSharedGym)) return;
@@ -804,17 +837,17 @@ async function loadSharedRouteRatings() {
   } catch (e) { /* Bewertungen bleiben persönlich */ }
 }
 // Anonym: nur Durchschnitt und Anzahl, und erst ab 3 Bewertungen (die SQL-Funktion liefert darunter ohnehin nichts)
-const SHARED_RATING_MIN = 3;
-function routeSharedRating(r) {
+export const SHARED_RATING_MIN = 3;
+export function routeSharedRating(r) {
   return r && isSharedGym(r.gymName) && r.ratingCount >= SHARED_RATING_MIN ? { avg: r.ratingAvg, count: r.ratingCount } : null;
 }
-function routeFilterRating(r) {
+export function routeFilterRating(r) {
   const agg = routeSharedRating(r);
   return agg ? agg.avg : (r.interaction?.rating || 0);
 }
 // Sterne nur zur Anzeige, auch anteilig gefüllt (z. B. Ø 3,6)
-const RT_STAR_POLY = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
-function ratingStarsHtml(avg, size = '0.85rem') {
+export const RT_STAR_POLY = '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>';
+export function ratingStarsHtml(avg, size = '0.85rem') {
   const star = `<svg viewBox="0 0 24 24" style="width:${size};height:${size};flex-shrink:0;fill:currentColor" aria-hidden="true">${RT_STAR_POLY}</svg>`;
   const row = star.repeat(5);
   const pct = Math.max(0, Math.min(100, (Number(avg) || 0) / 5 * 100));
@@ -822,13 +855,13 @@ function ratingStarsHtml(avg, size = '0.85rem') {
 }
 
 // Eigene Sternebewertung im Routenfenster (Darstellung wie im Filter)
-function setMriRating(n) {
+export function setMriRating(n) {
   const input = document.getElementById('mri-rating');
   input.value = String((parseInt(input.value) || 0) === n ? 0 : n);
   syncMriRatingStars();
   mriAutoSave();
 }
-function syncMriRatingStars() {
+export function syncMriRatingStars() {
   const v = parseInt(document.getElementById('mri-rating')?.value) || 0;
   document.querySelectorAll('#mri-rating-stars .rt-star').forEach(b => {
     b.classList.toggle('is-on', Number(b.dataset.v) <= v);
@@ -838,7 +871,7 @@ function syncMriRatingStars() {
   if (cap) cap.innerText = !v ? 'Keine Bewertung' : v === 1 ? '1 Stern' : `${v} Sterne`;
 }
 // Zusammengerechnete Bewertung aller Nutzer*innen (nur Community- und Partnerhallen)
-function renderMriRatingAvg(route) {
+export function renderMriRatingAvg(route) {
   const el = document.getElementById('mri-rating-avg');
   if (!el) return;
   const agg = routeSharedRating(route);
@@ -846,14 +879,14 @@ function renderMriRatingAvg(route) {
   if (!agg) { el.innerHTML = ''; return; }
   el.innerHTML = `${ratingStarsHtml(agg.avg)}<span><b class="text-slate-200">Ø ${agg.avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> aus ${agg.count} ${agg.count === 1 ? 'Bewertung' : 'Bewertungen'} in der ${scales[route.gymName]?.isPartner ? 'Halle' : 'Community'}</span>`;
 }
-function mriAutoSave(immediate) {
+export function mriAutoSave(immediate) {
   if (activeInteractionRouteId == null) return;
   mriDirty = true;
   clearTimeout(mriSaveTimer);
   mriSetSaveState('pending');
   mriSaveTimer = setTimeout(mriRunSave, immediate ? 0 : 700);
 }
-async function mriRunSave() {
+export async function mriRunSave() {
   clearTimeout(mriSaveTimer);
   mriSaveTimer = null;
   if (mriSaving) return;                 // läuft schon; danach erneut, falls inzwischen geändert
@@ -876,10 +909,10 @@ async function mriRunSave() {
   }
 }
 // Projekt → Durchstieg/Flash nur nach Rückfrage (schützt vor versehentlichem Antippen)
-async function confirmProjectTop(status) {
+export async function confirmProjectTop(status) {
   return await uiConfirm(`Projekt wirklich als ${status === 'flashed' ? 'Flash-Begehung' : 'durchstiegen'} eintragen?`);
 }
-async function closeMriModal() {
+export async function closeMriModal() {
   // laufenden Speichervorgang abwarten
   let guard = 0;
   while (mriSaving && guard++ < 100) await new Promise(r => setTimeout(r, 50));
@@ -903,11 +936,11 @@ async function closeMriModal() {
     finally { mriSaving = false; }
   }
   closeModal('map-interaction-modal');
-  if (mapHighlightRouteId != null) { mapHighlightRouteId = null; const g = getMapGymName(); if (g) renderMapPins(g); }
+  if (mapHighlightRouteId != null) { assignMapHighlightRouteId(null); const g = getMapGymName(); if (g) renderMapPins(g); }
 }
 
 // Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie oberhalb der Routenansicht sichtbar ist
-function focusMapRoute(route) {
+export function focusMapRoute(route) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!c || !c.offsetWidth || !Sw || !Sh) return;
@@ -922,13 +955,13 @@ function focusMapRoute(route) {
   const lcx = mapView.x + x / 100 * Sw * mapView.k + c.clientLeft;
   const lcy = mapView.y + y / 100 * Sh * mapView.k + c.clientTop;
   const base = getWinBase();
-  mapFocusedSectorId = null;
+  assignMapFocusedSectorId(null);
   animateWin(s2, A.w / 2 - base.x - s2 * lcx, targetY - base.y - s2 * lcy);
 }
 
 // ---- Beta-Videos: nur Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok ----
 // Nichts wird eingebettet (kein Code von Meta/Google/TikTok); Tracking-Parameter fallen weg.
-function normalizeBetaUrl(raw) {
+export function normalizeBetaUrl(raw) {
   let str = String(raw || '').trim();
   if (!str) return null;
   if (!/^https?:\/\//i.test(str)) str = 'https://' + str;
@@ -955,7 +988,7 @@ function normalizeBetaUrl(raw) {
   return out && out.length <= 300 ? out : null;
 }
 // Plattform und – wo die Adresse ihn enthält – der Account, von dem das Video stammt
-function betaLinkInfo(url) {
+export function betaLinkInfo(url) {
   let u;
   try { u = new URL(url); } catch (e) { return null; }
   const h = u.hostname.replace(/^(www|m)\./, '');
@@ -967,13 +1000,13 @@ function betaLinkInfo(url) {
   return { platform, handle };
 }
 // Gültige Beta-Videos der Route samt eintragender Person (die Datenbank führt drei gleich lange Listen)
-function routeBetaList(route) {
+export function routeBetaList(route) {
   const urls = (route && route.betaUrls) || [];
   return urls.map((u, i) => ({ url: normalizeBetaUrl(u), by: route.betaBys?.[i] || null, at: route.betaAts?.[i] || null })).filter(x => x.url);
 }
-const BETA_BTN_STYLE = 'border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);';
-const betaLabel = url => { const i = betaLinkInfo(url); return i ? (i.handle ? i.handle + ' · ' + i.platform : i.platform) : ''; };
-function betaLinkHtml(route) {
+export const BETA_BTN_STYLE = 'border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);';
+export const betaLabel = url => { const i = betaLinkInfo(url); return i ? (i.handle ? i.handle + ' · ' + i.platform : i.platform) : ''; };
+export function betaLinkHtml(route) {
   const list = routeBetaList(route);
   if (!list.length) return '';
   if (list.length === 1) {
@@ -989,12 +1022,12 @@ function betaLinkHtml(route) {
 }
 // Wer einen Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
 // bearbeiten dürfen – so lässt sich ein unpassender Link zuordnen und entfernen.
-const betaByNames = {};
-function betaByShown(route) {
+export const betaByNames = {};
+export function betaByShown(route) {
   const role = partnerRoleFor(route.gymName);
   return role === 'admin' || role === 'setter';
 }
-async function betaByText(by, at) {
+export async function betaByText(by, at) {
   const id = String(by);
   const when = at ? new Date(at).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
   let name;
@@ -1010,7 +1043,7 @@ async function betaByText(by, at) {
   }
   return `Eingetragen von ${name}${when ? ` am ${when}` : ''}`;
 }
-async function mriFillBetaBy(route) {
+export async function mriFillBetaBy(route) {
   const el = document.getElementById('mri-beta-by');
   const list = routeBetaList(route);
   if (!el || list.length !== 1 || !list[0].by || !betaByShown(route)) return;
@@ -1018,7 +1051,7 @@ async function mriFillBetaBy(route) {
   if (String(activeInteractionRouteId) === String(route.id)) el.textContent = txt;
 }
 // Mehrere Videos: Auswahlfenster statt drei Knöpfen in der Routenansicht
-function openBetaPicker(id) {
+export function openBetaPicker(id) {
   const route = routeByIdAny(id);
   if (!route) return;
   const list = routeBetaList(route), shown = betaByShown(route);
@@ -1039,12 +1072,12 @@ function openBetaPicker(id) {
   });
 }
 
-function openMapInteractionModal(routeId) {
+export function openMapInteractionModal(routeId) {
   const route = mapRoutes.find(r => r.id === routeId || r.id === String(routeId) || r.id === Number(routeId));
   if (!route) return;
   clearTimeout(mriSaveTimer); mriSaveTimer = null; mriDirty = false; mriSetSaveState('');
 
-  activeInteractionRouteId = route.id;
+  assignActiveInteractionRouteId(route.id);
   const buildMode = inRouteBuildMode();
   const delBtn = document.getElementById('mri-delete-btn');
   if (delBtn) delBtn.classList.toggle('hidden', !buildMode);   // Löschen nur im Baumodus
@@ -1105,7 +1138,7 @@ function openMapInteractionModal(routeId) {
 }
 
 // Projekt-Ansicht: zeigt Versuche/Dauer und die Aktionen „Projekt getoppt“ / „Projekt streichen“
-function updateMriProjectPanel() {
+export function updateMriProjectPanel() {
   const panel = document.getElementById('mri-project-panel');
   if (!panel) return;
   const isProj = document.getElementById('mri-status').value === 'project';
@@ -1124,7 +1157,7 @@ function updateMriProjectPanel() {
 }
 
 // „Projekt getoppt“ bzw. „Projekt streichen“ direkt aus der Routenansicht
-async function mriProjectAction(action) {
+export async function mriProjectAction(action) {
   const sel = document.getElementById('mri-status');
   if (action === 'drop') {
     const projAt = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId))?.interaction?.projectAt;
@@ -1146,9 +1179,9 @@ async function mriProjectAction(action) {
 }
 
 // ---------- Konfetti beim getoppten Projekt (canvas-confetti, wird erst bei Bedarf nachgeladen) ----------
-const CONFETTI_SRC = 'vendor/canvas-confetti-1.9.3.min.js';
-let confettiLoading = null;
-function loadConfetti() {
+export const CONFETTI_SRC = 'vendor/canvas-confetti-1.9.3.min.js';
+export let confettiLoading = null;
+export function loadConfetti() {
   if (!confettiLoading) {
     confettiLoading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
@@ -1163,7 +1196,7 @@ function loadConfetti() {
   return confettiLoading;
 }
 // CSS-Farbe (auch var()/rgb()) als Hex – canvas-confetti versteht nur Hex
-function cssColorHex(css) {
+export function cssColorHex(css) {
   const el = document.createElement('span');
   el.style.color = css; el.style.display = 'none';
   document.body.appendChild(el);
@@ -1171,7 +1204,7 @@ function cssColorHex(css) {
   el.remove();
   return m.length >= 3 ? '#' + m.slice(0, 3).map(n => Math.round(Number(n)).toString(16).padStart(2, '0')).join('') : null;
 }
-async function celebrateWithConfetti() {
+export async function celebrateWithConfetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let confetti;
   try { confetti = await loadConfetti(); } catch (e) { return; }   // ohne Konfetti weiter – der Glückwunsch steht trotzdem
@@ -1193,8 +1226,8 @@ async function celebrateWithConfetti() {
   }, 350);
 }
 
-let pendingProjectTopInfo = null;
-function showProjectToppedModal(info) {
+export let pendingProjectTopInfo = null;
+export function showProjectToppedModal(info) {
   pendingProjectTopInfo = info;
   document.getElementById('ptm-route').innerText = info.label;
   const chips = [];
@@ -1209,7 +1242,7 @@ function showProjectToppedModal(info) {
   celebrateWithConfetti();
 }
 
-function startProjectInsightEntry() {
+export function startProjectInsightEntry() {
   const info = pendingProjectTopInfo;
   closeModal('project-top-modal');
   openEntryModal();
@@ -1226,13 +1259,13 @@ function startProjectInsightEntry() {
 }
 
 // Status-Karte in der Routenansicht gewählt
-function setMriStatus(v) {
+export function setMriStatus(v) {
   document.getElementById('mri-status').value = v;
   onMriStatusChange();
 }
 
 // Versuche-Ticker: − / + statt Tippen (leer = keine Angabe)
-function stepAttempts(id, d) {
+export function stepAttempts(id, d) {
   const el = document.getElementById(id);
   if (!el || el.readOnly) return;
   const v = (parseInt(el.value) || 0) + d;
@@ -1240,12 +1273,12 @@ function stepAttempts(id, d) {
   el.dispatchEvent(new Event('input', { bubbles: true }));   // Projekt-Anzeige + Auto-Save der Routenansicht
 }
 // Status-Felder (Versuche, Durchstiegsdatum) für Routenansicht (p = 'mri') und Setz-Dialog (p = 'mr')
-function setRouteStatusField(p, v) {
+export function setRouteStatusField(p, v) {
   if (p === 'mri') { setMriStatus(v); return; }
   document.getElementById(`${p}-status`).value = v;
   syncRouteStatusFields(p);
 }
-function syncRouteStatusFields(p) {
+export function syncRouteStatusFields(p) {
   const status = document.getElementById(`${p}-status`).value;
   // Karten an den (evtl. per Code gesetzten) Status angleichen
   document.querySelectorAll(`input.${p}-status-radio`).forEach(el => { el.checked = el.value === status; });
@@ -1269,13 +1302,13 @@ function syncRouteStatusFields(p) {
 }
 
 // Durchstiegsdatum nur weitergeben, wenn es gegenüber dem Öffnen geändert wurde – sonst bleibt der gespeicherte Zeitpunkt
-function rememberToppedDate(p) { const el = document.getElementById(`${p}-topped-date`); el.dataset.initial = el.value; }
-function changedToppedDate(p) {
+export function rememberToppedDate(p) { const el = document.getElementById(`${p}-topped-date`); el.dataset.initial = el.value; }
+export function changedToppedDate(p) {
   const el = document.getElementById(`${p}-topped-date`);
   return el.value && el.value !== (el.dataset.initial || '') ? el.value : null;
 }
 
-function onMriStatusChange() {
+export function onMriStatusChange() {
   syncRouteStatusFields('mri');
   updateMriProjectPanel();
   const status = document.getElementById('mri-status').value;
@@ -1283,7 +1316,7 @@ function onMriStatusChange() {
   document.getElementById('mri-status-pending')?.classList.toggle('hidden', status === saved);
 }
 
-async function saveMapRouteInteraction(e, opts = {}) {
+export async function saveMapRouteInteraction(e, opts = {}) {
   if (e && e.preventDefault) e.preventDefault();
   const routeId = activeInteractionRouteId;
   if (routeId == null) return false;
@@ -1439,18 +1472,18 @@ async function saveMapRouteInteraction(e, opts = {}) {
 
 // ---- Wiederholung (nur bei Durchstieg/Flash) ----
 // Zeitpunkt der ersten Markierung bleibt erhalten; ohne Top gibt es keine Wiederholung
-function routeRepeatValue(route, status, want) {
+export function routeRepeatValue(route, status, want) {
   if (!goalIsTop(status) || !want) return null;
   return route?.interaction?.repeatedAt || new Date().toISOString();
 }
 // Lokal mitschreiben: Gastmodus und Datenbank ohne Spalte repeated_at (false = nicht wiederholt)
-function rememberRouteRepeat(routeId, repeatedAt) {
+export function rememberRouteRepeat(routeId, repeatedAt) {
   const id = String(routeId);
   routeExtras[id] = { ...(routeExtras[id] || {}), repeatedAt: repeatedAt || false };
   saveRouteExtras();
 }
 // Upsert in map_route_interactions; fehlt die Spalte repeated_at (supabase_route_repeats.sql), ohne sie speichern
-async function upsertRouteInteraction(row) {
+export async function upsertRouteInteraction(row) {
   const up = r => supabaseClient.from('map_route_interactions').upsert(r, { onConflict: 'route_id, user_id' });
   let { error } = await up(row);
   if (error && 'repeated_at' in row && /repeated_at/i.test(error.message || '')) {
@@ -1461,29 +1494,29 @@ async function upsertRouteInteraction(row) {
 }
 
 // Routen mit archived_at (bzw. lokalem Archiv-Flag) wandern aus der Karte ins Statistik-Archiv
-function splitArchivedRoutes(all) {
+export function splitArchivedRoutes(all) {
   all.forEach(r => {
     const x = routeExtras[String(r.id)];
     if (x && x.archivedAt && !r.archivedAt) { r.archivedAt = x.archivedAt; r.keepInStats = x.keepInStats !== false; }
   });
-  mapRoutes = all.filter(r => !r.archivedAt);
-  archivedRoutes = all.filter(r => r.archivedAt && r.keepInStats);
+  assignMapRoutes(all.filter(r => !r.archivedAt));
+  assignArchivedRoutes(all.filter(r => r.archivedAt && r.keepInStats));
 }
 
-function archiveRouteLocally(route, archivedAt) {
+export function archiveRouteLocally(route, archivedAt) {
   route.archivedAt = archivedAt;
   route.keepInStats = true;
   routeExtras[String(route.id)] = { ...(routeExtras[String(route.id)] || {}), archivedAt, keepInStats: true };
   saveRouteExtras();
-  mapRoutes = mapRoutes.filter(r => r !== route);
-  archivedRoutes = archivedRoutes.filter(r => String(r.id) !== String(route.id)).concat(route);
+  assignMapRoutes(mapRoutes.filter(r => r !== route));
+  assignArchivedRoutes(archivedRoutes.filter(r => String(r.id) !== String(route.id)).concat(route));
   saveStorage('boulder_archived_routes', archivedRoutes);
   saveStorage('boulder_map_routes', mapRoutes);
 }
 
 // Öffnet die Auswahl: in Statistik behalten oder komplett löschen (eine oder mehrere Routen)
-function openRouteDeleteDialog(ids, subText) {
-  pendingDeleteRouteIds = ids.map(String);
+export function openRouteDeleteDialog(ids, subText) {
+  assignPendingDeleteRouteIds(ids.map(String));
   const n = pendingDeleteRouteIds.length;
   const set = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
   set('drm-title', n === 1 ? '🗑️ Route entfernen' : `🗑️ ${n} Routen entfernen`);
@@ -1496,25 +1529,25 @@ function openRouteDeleteDialog(ids, subText) {
 }
 
 // Einzelne Route (aus dem Routen-Dialog, nur im Baumodus erreichbar)
-function deleteMapRoute() {
+export function deleteMapRoute() {
   const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
   if (!route) return;
   openRouteDeleteDialog([route.id], `${routeLabel(route)} · ${route.gymName}`);
 }
 
 // Alle markierten Routen (FAB im Baumodus)
-function deleteSelectedRoutes() {
+export function deleteSelectedRoutes() {
   const routes = [...mapSelectedRoutes].map(id => mapRoutes.find(r => String(r.id) === id)).filter(Boolean);
   if (!routes.length) return;
   openRouteDeleteDialog(routes.map(r => r.id), routes.length === 1 ? `${routeLabel(routes[0])} · ${routes[0].gymName}` : `${routes.length} Routen ausgewählt`);
 }
 
-async function confirmDeleteMapRoute() {
+export async function confirmDeleteMapRoute() {
   const idStrs = pendingDeleteRouteIds.slice();
   const routes = idStrs.map(id => mapRoutes.find(r => String(r.id) === id)).filter(Boolean);
   const keep = (document.querySelector('input[name="drm-keep"]:checked')?.value || 'keep') === 'keep';
   const finish = () => {
-    pendingDeleteRouteIds = [];
+    assignPendingDeleteRouteIds([]);
     mapSelectedRoutes.clear();
     closeModal('delete-route-modal');
     clearTimeout(mriSaveTimer); mriSaveTimer = null; mriDirty = false;
@@ -1554,8 +1587,8 @@ async function confirmDeleteMapRoute() {
     await fetchAllUserDataFromSupabase();
   } else {
     const idSet = new Set(idStrs);
-    mapRoutes = mapRoutes.filter(r => !idSet.has(String(r.id)));
-    archivedRoutes = archivedRoutes.filter(r => !idSet.has(String(r.id)));
+    assignMapRoutes(mapRoutes.filter(r => !idSet.has(String(r.id))));
+    assignArchivedRoutes(archivedRoutes.filter(r => !idSet.has(String(r.id))));
     idStrs.forEach(id => { delete routeExtras[id]; });
     saveRouteExtras();
     saveStorage('boulder_map_routes', mapRoutes);
@@ -1565,4 +1598,8 @@ async function confirmDeleteMapRoute() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function routeContextMenu(e) { if (inRouteBuildMode()) e.preventDefault(); }
+export function routeContextMenu(e) { if (inRouteBuildMode()) e.preventDefault(); }
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignMapRouteListOpen(v) { mapRouteListOpen = v; }
+export function assignMapRouteListSignature(v) { mapRouteListSignature = v; }

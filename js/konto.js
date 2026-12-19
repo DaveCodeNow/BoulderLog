@@ -1,11 +1,33 @@
 /* Boulderlytics – Mein Konto: Export & Löschen, Zugangsdaten, Privatsphäre, Aktivitätsdaten.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './routen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach routen.js
+import { supabaseClient } from './supabase-start.js';
+import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
+  assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeShort, currentAuthUser,
+  entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, privacySettings, routeActivities, routeExtras,
+  routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed, todayLocalIso,
+  uiLocale } from './kern.js';
+import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed, renderAllViews } from './sync.js';
+import { switchSubView } from './navigation.js';
+import { escapeHtmlText } from './routen.js';
+import { authErrorText, authRedirectUrl, getActiveUserName, looksLikeEmail, openModal,
+  showAppToast } from './anmeldung.js';
+import { renderSocial } from './freunde.js';
+import { acceptedCommunities } from './community.js';
+import { getRouteStatusTimestamp, renderHomeGreeting, routeStatusTimes } from './startseite.js';
+import { SESSION_DISC_STORE, loadSessionExtras, openSessionModal, routeActsDeleteForRoutes,
+  routeActsSaveLocal } from './projekte-sessions.js';
+import { routeBaseTs, routeCountsInStats, routeLabel, routeStatusOf,
+  sessionCountsInStats } from './statistik-basis.js';
+import { ownProjectName, ownRouteLabel } from './statistik.js';
+import { challengesOnRouteSaved } from './challenges.js';
+// ---------- Ende Importe ----------
 
 // --- MEIN KONTO: Datenexport & Konto löschen ---
 // Export: angemeldet frisch aus der Datenbank (nur eigene Zeilen), dazu lokal gespeicherte Ergänzungen;
 // als Gast alles, was dieser Browser speichert.
-function downloadJsonFile(name, data) {
+export function downloadJsonFile(name, data) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -13,7 +35,7 @@ function downloadJsonFile(name, data) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-async function exportMyData() {
+export async function exportMyData() {
   const btn = document.getElementById('account-export-btn');
   if (btn) btn.disabled = true;
   try {
@@ -67,8 +89,8 @@ async function exportMyData() {
   }
 }
 
-const ownsPartnerGym = () => Object.values(scales).some(sc => sc.isPartner && sc.isOwner);
-function openDeleteAccountModal() {
+export const ownsPartnerGym = () => Object.values(scales).some(sc => sc.isPartner && sc.isOwner);
+export function openDeleteAccountModal() {
   if (!currentAuthUser) return;
   const blocked = ownsPartnerGym();
   document.getElementById('dam-partner').classList.toggle('hidden', !blocked);
@@ -78,7 +100,7 @@ function openDeleteAccountModal() {
   document.getElementById('dam-msg').classList.add('hidden');
   openModal('delete-account-modal');
 }
-async function confirmDeleteAccount() {
+export async function confirmDeleteAccount() {
   const input = document.getElementById('dam-confirm');
   const btn = document.getElementById('dam-submit');
   const msg = document.getElementById('dam-msg');
@@ -107,14 +129,14 @@ async function confirmDeleteAccount() {
 // --- MEIN KONTO: Benutzername, E-Mail-Adresse, Passwort ändern ---
 // Umbenennen über die RPC change_username (supabase/konto/supabase_account_settings.sql): prüft die Eindeutigkeit
 // und zieht den Namen in eigenen Feed-Einträgen und offenen Hallen-Sendungen nach. E-Mail und Passwort über Supabase Auth.
-let ACC = { open: null, busy: false, msg: null };   // open: 'name' | 'email' | 'password'
+export let ACC = { open: null, busy: false, msg: null };   // open: 'name' | 'email' | 'password'
 
-function openAccountSettings() {
+export function openAccountSettings() {
   switchSubView('privacy');
   setTimeout(() => document.getElementById('account-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
 
-function accSetOpen(key) {
+export function accSetOpen(key) {
   if (ACC.busy) return;
   ACC.open = ACC.open === key ? null : key;
   ACC.msg = null;
@@ -122,25 +144,25 @@ function accSetOpen(key) {
   if (ACC.open) setTimeout(() => document.querySelector('#account-profile [data-acc-focus]')?.focus(), 0);
 }
 
-function accMsgHtml(key) {
+export function accMsgHtml(key) {
   if (!ACC.msg || ACC.msg.key !== key) return '';
   const cls = ACC.msg.kind === 'error' ? 'text-red-300' : 'text-emerald-300';
   return `<p class="${cls} text-[11px] leading-snug">${escapeHtmlText(ACC.msg.text)}</p>`;
 }
 
 // Meldung nur in ihrem Feld austauschen – ein Neuzeichnen würde die Eingaben im Formular löschen
-function accSay(key, kind, text) {
+export function accSay(key, kind, text) {
   ACC.msg = { key, kind, text };
   const el = document.getElementById('acc-msg-' + key);
   if (el) el.innerHTML = accMsgHtml(key);
 }
 
-function accBusy(form, on) {
+export function accBusy(form, on) {
   ACC.busy = on;
   form?.querySelectorAll('button, input').forEach(el => { el.disabled = on; });
 }
 
-function renderAccountSettings() {
+export function renderAccountSettings() {
   const box = document.getElementById('account-profile');
   if (!box) return;
   box.classList.toggle('hidden', !currentAuthUser);
@@ -201,7 +223,7 @@ function renderAccountSettings() {
     + row('password', 'Passwort', '••••••••', pwForm);
 }
 
-async function accSaveName(e) {
+export async function accSaveName(e) {
   e.preventDefault();
   if (ACC.busy || !currentAuthUser) return;
   const form = e.target;
@@ -221,7 +243,7 @@ async function accSaveName(e) {
       : `Speichern fehlgeschlagen: ${m}`);
   }
   const saved = typeof data === 'string' && data ? data : name;
-  myProfileName = saved;
+  assignMyProfileName(saved);
   const uid = currentAuthUser.id;
   (socialFeed || []).forEach(p => { if (p && p.user_id === uid) p.username = saved; });
   // Name auch in den Kontodaten, damit er auf anderen Geräten schon vor dem Laden des Profils stimmt
@@ -234,7 +256,7 @@ async function accSaveName(e) {
   if (typeof renderSocial === 'function') renderSocial();
 }
 
-async function accSaveEmail(e) {
+export async function accSaveEmail(e) {
   e.preventDefault();
   if (ACC.busy || !currentAuthUser) return;
   const form = e.target;
@@ -248,14 +270,14 @@ async function accSaveEmail(e) {
     const m = String(error.message || '');
     return accSay('email', 'error', /already|registered|exists/i.test(m) ? 'Zu dieser E-Mail-Adresse gibt es bereits ein Konto.' : authErrorText(error));
   }
-  if (data?.user) currentAuthUser = data.user;
+  if (data?.user) assignCurrentAuthUser(data.user);
   ACC.busy = false;
   ACC.open = null;
   ACC.msg = { key: 'email', kind: 'ok', text: `Bestätigungsmail verschickt. Bitte klicke auf den Link in der Mail an ${email} – kommt auch eine Mail an deine bisherige Adresse, dort ebenfalls. Bis dahin bleibt deine bisherige Adresse gültig.` };
   renderAccountSettings();
 }
 
-async function accSavePassword(e) {
+export async function accSavePassword(e) {
   e.preventDefault();
   if (ACC.busy || !currentAuthUser) return;
   const form = e.target;
@@ -288,7 +310,7 @@ async function accSavePassword(e) {
 }
 
 // Zurück aus der Mail „E-Mail-Adresse ändern“
-function accEmailChangeReturned(state) {
+export function accEmailChangeReturned(state) {
   if (state === 'done') {
     showAppToast(currentAuthUser?.email ? `Deine neue E-Mail-Adresse ${currentAuthUser.email} ist bestätigt.` : 'Deine neue E-Mail-Adresse ist bestätigt.');
   } else {
@@ -297,7 +319,7 @@ function accEmailChangeReturned(state) {
 }
 
 // --- PRIVATSPHÄRE CONTROL LOGIC ---
-function renderPrivacySettingsUI() {
+export function renderPrivacySettingsUI() {
   renderAccountSettings();
   const delBox = document.getElementById('account-delete-box');
   if (delBox) { delBox.classList.toggle('hidden', !currentAuthUser); delBox.classList.toggle('flex', !!currentAuthUser); }
@@ -323,7 +345,7 @@ function renderPrivacySettingsUI() {
   document.querySelectorAll('.priv-sub-toggle').forEach(el => el.disabled = false);
 }
 
-function toggleAllPrivacy(isAllOff) {
+export function toggleAllPrivacy(isAllOff) {
   privacySettings.allOff = isAllOff;
   if (isAllOff) {
     privacySettings.shareProjects = false;
@@ -343,12 +365,12 @@ function toggleAllPrivacy(isAllOff) {
   savePrivacySettings();
 }
 
-async function savePrivacySettings() {
+export async function savePrivacySettings() {
   // Bei „Alles aus“ eine einzelne Freigabe eingeschaltet: nur „Alles aus“ springt zurück, die übrigen bleiben aus
   const subOn = [...document.querySelectorAll('.priv-sub-toggle')].some(el => el.checked);
   if (subOn) document.getElementById('priv-all-off').checked = false;
   const allOff = document.getElementById('priv-all-off').checked;
-  privacySettings = {
+  assignPrivacySettings({
     allOff: allOff,
     shareProjects: allOff ? false : document.getElementById('priv-share-projects').checked,
     shareSessions: allOff ? false : document.getElementById('priv-share-sessions').checked,
@@ -361,7 +383,7 @@ async function savePrivacySettings() {
     statsPauses: privacySettings.statsPauses || {},   // Pausen je Halle (aktive Zeiten der Statistik)
     welcome: privacySettings.welcome || null,         // Antwort im Willkommens-Fenster (einmal pro Konto)
     nextSteps: privacySettings.nextSteps || null      // Fenster „Nächste Schritte“: später fragen bzw. nicht mehr fragen
-  };
+  });
 
   saveStorage('boulder_privacy', privacySettings);
   renderPrivacySettingsUI();
@@ -384,51 +406,51 @@ async function savePrivacySettings() {
 // Ausblenden: nur die eigene Statistik, umkehrbar (hidden_in_stats bzw. lokal, falls die Spalte fehlt).
 // Löschen: eigene Aktivität überall; die Route selbst nur, wenn sie abgebaut ist und in einer eigenen privaten Halle liegt –
 // in Community-/Partnerhallen gehören Routen allen und werden für dich nur ausgeblendet. Feed-Einträge bleiben immer erhalten.
-const AD_PERIODS = [['30', '30 Tage'], ['90', '90 Tage'], ['365', '1 Jahr'], ['ALL', 'Gesamt'], ['CUSTOM', 'Eigener Zeitraum']];
-const AD_KINDS = [['all', 'Alles'], ['active', 'Mit Aktivität'], ['untouched', 'Ohne Aktivität'], ['sessions', 'Sessions'], ['hidden', 'Ausgeblendet']];
-const AD_PAGE = 60;
-const AD_CONFIRM_WORD = 'LÖSCHEN';
+export const AD_PERIODS = [['30', '30 Tage'], ['90', '90 Tage'], ['365', '1 Jahr'], ['ALL', 'Gesamt'], ['CUSTOM', 'Eigener Zeitraum']];
+export const AD_KINDS = [['all', 'Alles'], ['active', 'Mit Aktivität'], ['untouched', 'Ohne Aktivität'], ['sessions', 'Sessions'], ['hidden', 'Ausgeblendet']];
+export const AD_PAGE = 60;
+export const AD_CONFIRM_WORD = 'LÖSCHEN';
 // edit: Bearbeitungsmodus – startet immer aus und schaltet sich beim Verlassen der Privatsphäre-Seite wieder aus
-let AD = { edit: false, gym: 'ALL', period: '30', from: '', to: '', kind: 'all', limit: AD_PAGE, withLog: false, confirm: null, busy: false };
+export let AD = { edit: false, gym: 'ALL', period: '30', from: '', to: '', kind: 'all', limit: AD_PAGE, withLog: false, confirm: null, busy: false };
 
-function adSetEditMode(on) {
+export function adSetEditMode(on) {
   AD.edit = !!on;
   AD.confirm = null;
   AD.limit = AD_PAGE;
   renderActivityData();
 }
-function openActivityData() {
+export function openActivityData() {
   switchSubView('privacy');
   setTimeout(() => document.getElementById('activity-data')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
-function adSetFilter(key, value) {
+export function adSetFilter(key, value) {
   AD[key] = value;
   AD.limit = AD_PAGE;
   AD.confirm = null;
   renderActivityData();
 }
-function adRange() {
+export function adRange() {
   if (AD.period === 'ALL') return { start: null, end: null };
   if (AD.period === 'CUSTOM') return { start: AD.from ? Date.parse(AD.from + 'T00:00:00') : null, end: AD.to ? Date.parse(AD.to + 'T23:59:59') : null };
   return { start: Date.now() - parseInt(AD.period, 10) * 86400000, end: null };
 }
-function adInRange(ts, rg) {
+export function adInRange(ts, rg) {
   if (rg.start == null && rg.end == null) return true;
   if (!ts) return false;
   return (rg.start == null || ts >= rg.start) && (rg.end == null || ts <= rg.end);
 }
-const adGymOk = g => AD.gym === 'ALL' || g === AD.gym;
-const adSessionTs = s => (s.date && Date.parse(`${s.date}T12:00:00`)) || 0;
+export const adGymOk = g => AD.gym === 'ALL' || g === AD.gym;
+export const adSessionTs = s => (s.date && Date.parse(`${s.date}T12:00:00`)) || 0;
 // Maßgebliches Datum: Durchstieg/Projektstart, bei Routen ohne Aktivität das Datum der Route
-const adRouteTs = r => (routeStatusOf(r) !== 'open' && getRouteStatusTimestamp(r)) || routeBaseTs(r);
+export const adRouteTs = r => (routeStatusOf(r) !== 'open' && getRouteStatusTimestamp(r)) || routeBaseTs(r);
 // Eigene private Halle (keine Community-, Partner- oder geteilte Halle) – im Gastmodus sind alle Hallen privat
-function adGymIsPrivate(name) {
+export function adGymIsPrivate(name) {
   const s = scales[name];
   if (!s) return false;
   return !currentAuthUser || (!!s.isOwner && !s.isPartner && !s.isCommunity);
 }
-const adRouteDeletable = r => !!r.archivedAt && adGymIsPrivate(r.gymName);
-function adAllRoutes() {
+export const adRouteDeletable = r => !!r.archivedAt && adGymIsPrivate(r.gymName);
+export function adAllRoutes() {
   const seen = new Set();
   return mapRoutes.concat(archivedRoutes).filter(r => {
     const id = String(r.id);
@@ -437,9 +459,9 @@ function adAllRoutes() {
     return adGymOk(r.gymName);
   });
 }
-function adSessionHidden(s, extras) { return !!s.hiddenInStats || !!((extras || loadSessionExtras())[String(s.id)] || {}).hiddenInStats; }
+export function adSessionHidden(s, extras) { return !!s.hiddenInStats || !!((extras || loadSessionExtras())[String(s.id)] || {}).hiddenInStats; }
 
-function adItems() {
+export function adItems() {
   const rg = adRange(), k = AD.kind, extras = loadSessionExtras(), items = [];
   if (k !== 'sessions') adAllRoutes().forEach(r => {
     const hidden = !!r.interaction?.hiddenInStats;
@@ -459,18 +481,18 @@ function adItems() {
   });
   return items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
-function adLogEntries() {
+export function adLogEntries() {
   const rg = adRange();
   return (entries || []).filter(e => adGymOk(e.gym) && adInRange(e.date ? Date.parse(`${e.date}T12:00:00`) : 0, rg));
 }
 
 // ---------- Darstellung ----------
-const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
-const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
-const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
-const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'text-sky-400'] };
+export const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
+export const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
+export const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
+export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'text-sky-400'] };
 
-function adRouteRowHtml(x) {
+export function adRouteRowHtml(x) {
   const r = x.r, id = escapeHtmlText(String(r.id));
   const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
   const grade = routeIsClimb(r) ? climbGradeShort(r) : String(r.grade || '?').replace(/^Level\s*/i, '');
@@ -491,7 +513,7 @@ function adRouteRowHtml(x) {
         </span>
       </div>`;
 }
-function adSessionRowHtml(x) {
+export function adSessionRowHtml(x) {
   const s = x.s, id = escapeHtmlText(String(s.id));
   const nRoutes = new Set(routeActivities.filter(a => a.sessionId === String(s.id)).map(a => a.routeId)).size;
   const info = [adDate(x.ts), s.durationMinutes ? `${s.durationMinutes} min` : '', nRoutes ? `${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
@@ -509,7 +531,7 @@ function adSessionRowHtml(x) {
       </div>`;
 }
 
-function renderActivityData() {
+export function renderActivityData() {
   const view = document.getElementById('view-privacy');
   if (!view || view.classList.contains('hidden')) return;
   if (AD.gym !== 'ALL' && !scales[AD.gym]) AD.gym = 'ALL';
@@ -552,7 +574,7 @@ function renderActivityData() {
   renderActivityDanger(items);
 }
 
-function renderActivityDanger(items) {
+export function renderActivityDanger(items) {
   const box = document.getElementById('ad-danger');
   if (!box) return;
   const gymTxt = AD.gym === 'ALL' ? 'allen Hallen' : `„${escapeHtmlText(AD.gym)}“`;
@@ -587,7 +609,7 @@ function renderActivityDanger(items) {
 }
 
 // ---------- Pläne (was genau wird gelöscht?) ----------
-function adPlanPeriod() {
+export function adPlanPeriod() {
   const items = adItems();
   return {
     routes: items.filter(x => x.kind === 'route').map(x => x.r),
@@ -595,14 +617,14 @@ function adPlanPeriod() {
     logs: AD.withLog && AD.kind === 'all' ? adLogEntries() : []
   };
 }
-function adPlanReset() {
+export function adPlanReset() {
   return {
     routes: adAllRoutes(),
     sessions: (sessions || []).filter(s => adGymOk(s.gym)),
     logs: (entries || []).filter(e => AD.gym === 'ALL' || e.gym === AD.gym)
   };
 }
-function adPlanLines(plan, type) {
+export function adPlanLines(plan, type) {
   const n = (c, one, many) => `${c} ${c === 1 ? one : many}`;
   const active = plan.routes.filter(r => routeStatusOf(r) !== 'open').length;
   const del = plan.routes.filter(adRouteDeletable).length;
@@ -622,7 +644,7 @@ function adPlanLines(plan, type) {
   lines.push('Feed-Einträge bleiben erhalten');
   return lines;
 }
-function adAskConfirm(type) {
+export function adAskConfirm(type) {
   const plan = type === 'reset' ? adPlanReset() : adPlanPeriod();
   AD.confirm = { type, lines: adPlanLines(plan, type) };
   renderActivityData();
@@ -631,11 +653,11 @@ function adAskConfirm(type) {
 }
 
 // ---------- Speichern ----------
-const adChunks = (arr, size = 100) => { const out = []; for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size)); return out; };
-const adMissingColumn = err => !!err && /hidden_in_stats|column|schema cache/i.test(err.message || '');
-async function adDb(promise) { const { data, error } = await promise; if (error) throw error; return data; }
+export const adChunks = (arr, size = 100) => { const out = []; for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size)); return out; };
+export const adMissingColumn = err => !!err && /hidden_in_stats|column|schema cache/i.test(err.message || '');
+export async function adDb(promise) { const { data, error } = await promise; if (error) throw error; return data; }
 
-function adLocalRouteHidden(ids, hidden) {
+export function adLocalRouteHidden(ids, hidden) {
   ids.forEach(id => {
     const k = String(id), x = routeExtras[k] || {};
     if (hidden) routeExtras[k] = { ...x, hiddenInStats: true };
@@ -643,7 +665,7 @@ function adLocalRouteHidden(ids, hidden) {
   });
   saveRouteExtras();
 }
-function adLocalSessionHidden(ids, hidden) {
+export function adLocalSessionHidden(ids, hidden) {
   const x = loadSessionExtras();
   ids.forEach(id => {
     const k = String(id);
@@ -653,7 +675,7 @@ function adLocalSessionHidden(ids, hidden) {
   try { localStorage.setItem(SESSION_DISC_STORE, JSON.stringify(x)); } catch (e) { /* ignore */ }
 }
 // Lokale Fortschrittsdaten einer Route (Status-Ersatz, Versuche, Zeitstempel) entfernen
-function adClearLocalActivity(ids) {
+export function adClearLocalActivity(ids) {
   ids.forEach(id => {
     const k = String(id), x = routeExtras[k];
     if (x) ['status', 'attempts', 'projectAt', 'toppedAt', 'hiddenInStats'].forEach(f => delete x[f]);
@@ -663,7 +685,7 @@ function adClearLocalActivity(ids) {
   saveStorage('boulder_route_status_times', routeStatusTimes);
 }
 
-async function adSetRoutesHidden(routes, hidden) {
+export async function adSetRoutesHidden(routes, hidden) {
   const ids = routes.map(r => String(r.id));
   if (!ids.length) return;
   if (!currentAuthUser) {
@@ -686,7 +708,7 @@ async function adSetRoutesHidden(routes, hidden) {
     adLocalRouteHidden(ids, hidden);   // Spalte fehlt (supabase_activity_data.sql nicht ausgeführt): nur auf diesem Gerät
   }
 }
-async function adSetSessionsHidden(list, hidden) {
+export async function adSetSessionsHidden(list, hidden) {
   const ids = list.map(s => s.id);
   if (!ids.length) return;
   if (!currentAuthUser) {
@@ -705,7 +727,7 @@ async function adSetSessionsHidden(list, hidden) {
 }
 
 // Routen aus der eigenen Statistik löschen: abgebaute Routen eigener Hallen endgültig, sonst eigene Aktivität löschen + ausblenden
-async function adDeleteRoutes(routes) {
+export async function adDeleteRoutes(routes) {
   const del = routes.filter(adRouteDeletable), keep = routes.filter(r => !adRouteDeletable(r));
   const delIds = del.map(r => String(r.id)), keepIds = keep.map(r => String(r.id));
   if (currentAuthUser) {
@@ -714,8 +736,8 @@ async function adDeleteRoutes(routes) {
     for (const part of adChunks(keepIds)) await adDb(supabaseClient.from('map_route_interactions').delete().eq('user_id', me).in('route_id', part));
   } else {
     const delSet = new Set(delIds);
-    mapRoutes = mapRoutes.filter(r => !delSet.has(String(r.id)));
-    archivedRoutes = archivedRoutes.filter(r => !delSet.has(String(r.id)));
+    assignMapRoutes(mapRoutes.filter(r => !delSet.has(String(r.id))));
+    assignArchivedRoutes(archivedRoutes.filter(r => !delSet.has(String(r.id))));
     keep.forEach(r => { r.interaction = { status: 'open', rating: 0, comment: '' }; });
     saveStorage('boulder_map_routes', mapRoutes);
     saveStorage('boulder_archived_routes', archivedRoutes);
@@ -725,24 +747,24 @@ async function adDeleteRoutes(routes) {
   await routeActsDeleteForRoutes(delIds.concat(keepIds));
   await adSetRoutesHidden(keep, true);
 }
-async function adDeleteSessions(list) {
+export async function adDeleteSessions(list) {
   const ids = list.map(s => s.id);
   if (!ids.length) return;
   if (currentAuthUser) for (const part of adChunks(ids)) await adDb(supabaseClient.from('sessions').delete().in('id', part));
-  else { const set = new Set(ids.map(String)); sessions = sessions.filter(s => !set.has(String(s.id))); saveStorage('boulder_sessions', sessions); }
+  else { const set = new Set(ids.map(String)); assignSessions(sessions.filter(s => !set.has(String(s.id)))); saveStorage('boulder_sessions', sessions); }
   const freed = new Set(ids.map(String));
   routeActivities.forEach(a => { if (freed.has(a.sessionId)) a.sessionId = null; });
   routeActsSaveLocal();
   adLocalSessionHidden(ids, false);
 }
-async function adDeleteLogs(list) {
+export async function adDeleteLogs(list) {
   const ids = list.map(e => e.id);
   if (!ids.length) return;
   if (currentAuthUser) for (const part of adChunks(ids)) await adDb(supabaseClient.from('log_entries').delete().in('id', part));
-  else { const set = new Set(ids.map(String)); entries = entries.filter(e => !set.has(String(e.id))); saveStorage('boulder_entries', entries); }
+  else { const set = new Set(ids.map(String)); assignEntries(entries.filter(e => !set.has(String(e.id)))); saveStorage('boulder_entries', entries); }
 }
 
-async function adRunReset() {
+export async function adRunReset() {
   const plan = adPlanReset(), gym = AD.gym;
   const del = plan.routes.filter(adRouteDeletable), delIds = del.map(r => String(r.id));
   const allIds = plan.routes.map(r => String(r.id));
@@ -756,11 +778,11 @@ async function adRunReset() {
     await adDb(scoped(supabaseClient.from('log_entries').delete()));
   } else {
     const delSet = new Set(delIds);
-    mapRoutes = mapRoutes.filter(r => !delSet.has(String(r.id)));
-    archivedRoutes = archivedRoutes.filter(r => !delSet.has(String(r.id)));
+    assignMapRoutes(mapRoutes.filter(r => !delSet.has(String(r.id))));
+    assignArchivedRoutes(archivedRoutes.filter(r => !delSet.has(String(r.id))));
     plan.routes.forEach(r => { r.interaction = { status: 'open', rating: 0, comment: '' }; });
-    sessions = sessions.filter(s => !adGymOk(s.gym));
-    entries = entries.filter(e => !(gym === 'ALL' || e.gym === gym));
+    assignSessions(sessions.filter(s => !adGymOk(s.gym)));
+    assignEntries(entries.filter(e => !(gym === 'ALL' || e.gym === gym)));
     saveStorage('boulder_map_routes', mapRoutes);
     saveStorage('boulder_archived_routes', archivedRoutes);
     saveStorage('boulder_sessions', sessions);
@@ -774,16 +796,16 @@ async function adRunReset() {
   // Startdatum merken: ältere Routen zählen nur noch, wenn sie danach geklettert werden
   const now = new Date().toISOString();
   const statsSince = gym === 'ALL' ? { ALL: now } : { ...(privacySettings.statsSince || {}), [gym]: now };
-  privacySettings = { ...privacySettings, statsSince };
+  assignPrivacySettings({ ...privacySettings, statsSince });
   saveStorage('boulder_privacy', privacySettings);
   if (currentAuthUser) await adDb(supabaseClient.from('profiles').update({ privacy_settings: privacySettings }).eq('id', currentAuthUser.id));
 }
 
-async function adRefresh() {
+export async function adRefresh() {
   if (currentAuthUser) { await challengesOnRouteSaved(); await fetchAllUserDataFromSupabase(); }
   else { applyRouteExtras(); renderAllViews(); }
 }
-async function adRun(task) {
+export async function adRun(task) {
   if (AD.busy) return;
   AD.busy = true;
   renderActivityData();
@@ -796,10 +818,10 @@ async function adRun(task) {
 }
 
 // ---------- Aktionen ----------
-const adFindRoute = id => mapRoutes.concat(archivedRoutes).find(r => String(r.id) === String(id));
-const adFindSession = id => (sessions || []).find(s => String(s.id) === String(id));
-function adEditSession(id) { const s = adFindSession(id); if (s) openSessionModal(s.id); }
-function adToggleHidden(kind, id) {
+export const adFindRoute = id => mapRoutes.concat(archivedRoutes).find(r => String(r.id) === String(id));
+export const adFindSession = id => (sessions || []).find(s => String(s.id) === String(id));
+export function adEditSession(id) { const s = adFindSession(id); if (s) openSessionModal(s.id); }
+export function adToggleHidden(kind, id) {
   if (kind === 'route') {
     const r = adFindRoute(id);
     if (r) adRun(() => adSetRoutesHidden([r], !r.interaction?.hiddenInStats));
@@ -808,7 +830,7 @@ function adToggleHidden(kind, id) {
     if (s) adRun(() => adSetSessionsHidden([s], !adSessionHidden(s)));
   }
 }
-async function adDeleteOne(kind, id) {
+export async function adDeleteOne(kind, id) {
   if (kind === 'route') {
     const r = adFindRoute(id);
     if (!r) return;
@@ -821,7 +843,7 @@ async function adDeleteOne(kind, id) {
     if (s && await uiConfirm('Diese Session endgültig löschen?')) adRun(() => adDeleteSessions([s]));
   }
 }
-async function adBulkHidden(hidden) {
+export async function adBulkHidden(hidden) {
   const items = adItems().filter(x => x.hidden !== hidden);
   if (!items.length) return;
   if (!await uiConfirm(`${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} ${hidden ? 'aus deiner Statistik ausblenden' : 'wieder einblenden'}?`)) return;
@@ -830,7 +852,7 @@ async function adBulkHidden(hidden) {
     await adSetSessionsHidden(items.filter(x => x.kind === 'session').map(x => x.s), hidden);
   });
 }
-function adRunConfirmed() {
+export function adRunConfirmed() {
   const input = document.getElementById('ad-confirm-input');
   if (!AD.confirm || !input || input.value.trim().toUpperCase() !== AD_CONFIRM_WORD) return;
   if (AD.confirm.type === 'reset') { adRun(adRunReset); return; }
@@ -843,10 +865,10 @@ function adRunConfirmed() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function damCheckConfirmWord(v) {
+export function damCheckConfirmWord(v) {
   document.getElementById('dam-submit').disabled = !['LÖSCHEN', 'DELETE'].includes(String(v).trim().toUpperCase());
 }
-function adShowMore() { AD.limit += AD_PAGE; renderActivityData(); }
-function adSetWithLog(on) { AD.withLog = on; AD.confirm = null; renderActivityData(); }
-function adCheckConfirmWord(v) { document.getElementById('ad-confirm-go').disabled = String(v).trim().toUpperCase() !== AD_CONFIRM_WORD; }
-function adCancelConfirm() { AD.confirm = null; renderActivityData(); }
+export function adShowMore() { AD.limit += AD_PAGE; renderActivityData(); }
+export function adSetWithLog(on) { AD.withLog = on; AD.confirm = null; renderActivityData(); }
+export function adCheckConfirmWord(v) { document.getElementById('ad-confirm-go').disabled = String(v).trim().toUpperCase() !== AD_CONFIRM_WORD; }
+export function adCancelConfirm() { AD.confirm = null; renderActivityData(); }

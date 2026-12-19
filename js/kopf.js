@@ -1,7 +1,6 @@
 /* Boulderlytics – Kopf-Skript: Design (hell/dunkel, Akzentfarbe) vor dem ersten Bild setzen, Browser-Zoom sperren,
-   Installationsangebot früh merken. Wird im <head> geladen (eigene Datei kopf.js, nicht Teil von app.js)..
-   Quelltext – ausgeliefert wird kopf.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   Installationsangebot früh merken. Klassisches Skript (kein Modul), lädt im <head> vor dem ersten Bild – die
+   App-Module laufen erst nach dem HTML. Nach Änderungen bauen (build.ps1 setzt ?v= in index.html). */
 
 (function () {
   var d = document.documentElement, mode = 'dark', acc = 'emerald', shade = 'grey';

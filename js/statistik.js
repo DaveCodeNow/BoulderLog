@@ -1,6 +1,30 @@
 /* Boulderlytics – Statistik: globale Filter und alle Sektionen.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './statistik-basis.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik-basis.js
+import { supabaseClient } from './supabase-start.js';
+import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
+  assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, communityIconHtml, communityStatsCache,
+  currentAuthUser, formatDateDe, getDaysUntilReset, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel,
+  homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml, privateRouteNames, projectEnds, projectNameEditId,
+  routeDisplayName, routeIsClimb, routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale,
+  weekStartOf } from './kern.js';
+import { currentTab, partnerUiRole } from './navigation.js';
+import { parseLevelNumber } from './karte-bau.js';
+import { INCLINE_LABELS, TAG_HOLD_LABELS, cruxLabel, escapeHtmlText, renderMapRouteList, routeCrux,
+  styleLabel } from './routen.js';
+import { acceptedCommunities } from './community.js';
+import { getRouteStatusTimestamp, renderHome } from './startseite.js';
+import { DAY_MS, renderPartnerAdminStats } from './hallenstatistik.js';
+import { PROJECT_MIN_DAYS, gravityValue, loadSessionExtras, projectEndsSetExcluded, projectRanLongEnough,
+  sessionActStats, sessionDisciplines, sessionRouteRowHtml } from './projekte-sessions.js';
+import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
+  STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
+  routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
+  statChartBox, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
+  tsInRange } from './statistik-basis.js';
+import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
+// ---------- Ende Importe ----------
 
 // =====================================================================
 // STATISTIK: GLOBALE FILTER + SEKTIONEN
@@ -10,13 +34,13 @@
 // Der Zustand `gStats` (Halle, Live/Historisch, Zeitraum, Gradbereich) steuert alle
 // Sektionen. Jede Sektion liest nur gsScope() und zeichnet sich in gsRenderSections().
 // =====================================================================
-const GS_STORE_KEY = 'boulder_gstats_filter';
+export const GS_STORE_KEY = 'boulder_gstats_filter';
 // [Schlüssel, Chip-Text, Langtext]
-const GS_PERIODS = [
+export const GS_PERIODS = [
   ['7', '7 Tage', 'Letzte 7 Tage'], ['30', '30 Tage', 'Letzte 30 Tage'], ['90', '90 Tage', 'Letzte 90 Tage'],
   ['365', 'Letztes Jahr', 'Letztes Jahr'], ['ALL', 'Alle', 'Alle Zeiten'], ['CUSTOM', '📅 Eigener', 'Eigener Zeitraum']
 ];
-let gStats = Object.assign(
+export let gStats = Object.assign(
   { mode: 'hist', period: 'ALL', from: '', to: '', lo: null, hi: null, gym: 'ALL', collapsed: false, pyrOrder: 'desc', heatYear: 'last', heatMode: 'dur', scale: 'level', disc: 'boulder', cscale: 'uiaa' },
   (() => { try { return loadStorage(GS_STORE_KEY, {}) || {}; } catch (e) { return {}; } })()
 );
@@ -28,9 +52,9 @@ if (!['asc', 'desc'].includes(gStats.pyrOrder)) gStats.pyrOrder = 'desc';
 if (!['level', 'fb', 'v'].includes(gStats.scale)) gStats.scale = 'level';
 if (!['boulder', 'climb'].includes(gStats.disc)) gStats.disc = 'boulder';   // Bouldern ist der Standard
 if (!['uiaa', 'fr'].includes(gStats.cscale)) gStats.cscale = 'uiaa';
-const gsN = (b, c) => gStats.disc === 'climb' ? c : b;   // Wortwahl: Boulder / Routen
+export const gsN = (b, c) => gStats.disc === 'climb' ? c : b;   // Wortwahl: Boulder / Routen
 // Rang einer Kletterroute in der UIAA/Französisch-Tabelle (1 = leichtester Grad), 0 = unbekannt
-function climbRankOf(r) {
+export function climbRankOf(r) {
   const c = (r && r.climb) || {};
   const nu = normClimb(c.uiaa), nf = normClimb(c.french), T = CLIMB_GRADE_TABLE;
   let i = -1;
@@ -43,14 +67,14 @@ function climbRankOf(r) {
   return i + 1;
 }
 // Numerischer Grad einer Route für die Statistik: Boulder = Hallenlevel, Klettern = Tabellenrang
-function gsNum(r) { return routeIsClimb(r) ? climbRankOf(r) : parseLevelNumber(r.grade); }
+export function gsNum(r) { return routeIsClimb(r) ? climbRankOf(r) : parseLevelNumber(r.grade); }
 delete gStats.matrixTab; delete gStats.matrixDetails; delete gStats.lineMode; delete gStats.invGym;   // Leistungs-Matrix entfällt (Statistik-Analyse 19.12.2026)
 delete gStats.heatMetric;   // Kalender immer nach Session-Dauer (Nutzer*in, 19.12.2026)
-function gsSave() { try { saveStorage(GS_STORE_KEY, gStats); } catch (e) { /* ignore */ } }
+export function gsSave() { try { saveStorage(GS_STORE_KEY, gStats); } catch (e) { /* ignore */ } }
 
 // ---------- Datenbasis ----------
 // includeArchived=false -> nur aktuell in der Halle hängende Boulder (Live); true -> zusätzlich archivierte (Historisch)
-function gsPool(includeArchived) {
+export function gsPool(includeArchived) {
   const src = includeArchived ? mapRoutes.concat(archivedRoutes) : mapRoutes;
   const seen = new Set();
   return src.filter(r => {
@@ -64,8 +88,8 @@ function gsPool(includeArchived) {
 
 // Verfügbare Level (als Zahl) samt Anzeigename, abgeleitet aus Hallenskalen und vorhandenen Routen
 // Skalenbereiche wie „6A - 6B“ / „V3-V4“ kompakt und einheitlich darstellen (6A–6B)
-const gsCompactRange = v => String(v || '').trim().replace(/\s*[-–—]\s*/g, '–');
-function gsLevelInfo() {
+export const gsCompactRange = v => String(v || '').trim().replace(/\s*[-–—]\s*/g, '–');
+export function gsLevelInfo() {
   const labels = new Map(), fb = new Map(), vv = new Map(), profile = new Set();
   if (gStats.disc === 'climb') {   // Kletterskala: UIAA (labels) und Französisch (fb) aus der Gradtabelle
     gsPool(true).forEach(r => {
@@ -94,38 +118,38 @@ function gsLevelInfo() {
   return { levels: Array.from(labels.keys()).sort((a, b) => a - b), labels, fb, v: vv, profile, hasProfile: profile.size > 0 };
 }
 // Anzeigename eines Levels in der gewählten Skala (Level / Fb / V); fehlt die Umrechnung, gilt der Level-Name
-const gsLevelName = (info, n) => info.labels.get(n) || (gStats.disc === 'climb' ? `Grad ${n}` : `Level ${n}`);
-const gsLabel = (info, n) => {
+export const gsLevelName = (info, n) => info.labels.get(n) || (gStats.disc === 'climb' ? `Grad ${n}` : `Level ${n}`);
+export const gsLabel = (info, n) => {
   if (gStats.disc === 'climb') return (gStats.cscale === 'fr' ? info.fb.get(n) : info.labels.get(n)) || `Grad ${n}`;
   if (gStats.scale === 'fb' && info.fb.has(n)) return info.fb.get(n);
   if (gStats.scale === 'v' && info.v.has(n)) return info.v.get(n);
   return gsLevelName(info, n);
 };
-const GS_SCALES = [['level', 'Level'], ['fb', 'Fb'], ['v', 'V']];
-const gsScaleHasData = info => gStats.disc === 'climb' || gStats.scale === 'level' || (gStats.scale === 'fb' ? info.fb.size : info.v.size) > 0;
+export const GS_SCALES = [['level', 'Level'], ['fb', 'Fb'], ['v', 'V']];
+export const gsScaleHasData = info => gStats.disc === 'climb' || gStats.scale === 'level' || (gStats.scale === 'fb' ? info.fb.size : info.v.size) > 0;
 // Trenner zwischen zwei Grenzen (bei Bereichen wie 6A–6B wäre „–“ missverständlich)
-const gsSpan = (a, b) => (gStats.disc !== 'climb' && gStats.scale === 'level') ? `${a} – ${b}` : `${a} bis ${b}`;
+export const gsSpan = (a, b) => (gStats.disc !== 'climb' && gStats.scale === 'level') ? `${a} – ${b}` : `${a} bis ${b}`;
 // Nicht-ganzzahlige Mittelwerte: Level als Dezimalzahl, in Fb/V als „≈ nächster Grad“
-const gsFmtFrac = (info, v) => (gStats.disc !== 'climb' && gStats.scale === 'level')
+export const gsFmtFrac = (info, v) => (gStats.disc !== 'climb' && gStats.scale === 'level')
   ? `Level ${v.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })}`
   : `≈ ${gsLabel(info, Math.round(v))}`;
 
-function gsWindow(info) {
+export function gsWindow(info) {
   const lv = info.levels;
   if (!lv.length) return { lo: 0, hi: 0 };
   return { lo: gStats.lo != null ? gStats.lo : 0, hi: gStats.hi != null ? gStats.hi : Infinity };
 }
 
 // ---------- Zeitraum ----------
-const gsIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const gsIsoDe = v => v ? new Date(v + 'T12:00:00').toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '…';
-function gsDateMs(v, endOfDay) {
+export const gsIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const gsIsoDe = v => v ? new Date(v + 'T12:00:00').toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '…';
+export function gsDateMs(v, endOfDay) {
   if (!v) return null;
   const t = new Date(v + (endOfDay ? 'T23:59:59' : 'T00:00:00')).getTime();
   return Number.isFinite(t) ? t : null;
 }
 // Live gilt immer für den aktuellen Hallenstand -> kein Zeitraum
-function gsRange() {
+export function gsRange() {
   if (gStats.mode === 'live' || gStats.period === 'ALL') return { mode: 'ALL', start: null, end: null };
   if (gStats.period === 'CUSTOM') {
     const start = gsDateMs(gStats.from, false), end = gsDateMs(gStats.to, true);
@@ -133,13 +157,13 @@ function gsRange() {
   }
   return { mode: gStats.period, start: Date.now() - parseInt(gStats.period, 10) * 86400000, end: null };
 }
-function gsPeriodText() {
+export function gsPeriodText() {
   if (gStats.period === 'CUSTOM') return `${gsIsoDe(gStats.from)} – ${gsIsoDe(gStats.to)}`;
   return GS_PERIODS.find(p => p[0] === gStats.period)[2];
 }
 
 // Zentrale Filterergebnisse für alle Sektionen
-function gsScope() {
+export function gsScope() {
   const live = gStats.mode === 'live';
   const info = gsLevelInfo();
   const w = gsWindow(info);
@@ -159,11 +183,11 @@ function gsScope() {
 }
 
 // Hängezeit einer Route: ab Schraubdatum (sonst Anlegedatum; unbekannt = schon immer) bis zum Abbau (aktuelle Routen: bis heute)
-function routeHangStartTs(r) {
+export function routeHangStartTs(r) {
   const t = r.setDate ? (weekStartOf(r.setDate)?.getTime() ?? 0) : (r.createdAt ? Date.parse(r.createdAt) : 0);   // ganze Schraubwoche
   return Number.isFinite(t) ? t : 0;
 }
-function routeHungInRange(r, range) {
+export function routeHungInRange(r, range) {
   if (!range || range.mode === 'ALL' || (range.start == null && range.end == null)) return true;
   const from = routeHangStartTs(r);
   const to = r.archivedAt ? Date.parse(r.archivedAt) : Date.now();
@@ -173,24 +197,24 @@ function routeHungInRange(r, range) {
 }
 
 // ---------- Filter-Aktionen ----------
-function gsSetScale(k) { if (gStats.disc === 'climb') gStats.cscale = k; else gStats.scale = k; gsSave(); renderStatsAll(); }
-function gsSetDisc(d) {
+export function gsSetScale(k) { if (gStats.disc === 'climb') gStats.cscale = k; else gStats.scale = k; gsSave(); renderStatsAll(); }
+export function gsSetDisc(d) {
   if (d === gStats.disc) return;
   gStats.disc = d === 'climb' ? 'climb' : 'boulder';
   gStats.lo = null; gStats.hi = null;   // Gradbereich gilt nur innerhalb einer Disziplin
   gsSave(); renderStatsAll();
 }
-function gsSetMode(m) { gStats.mode = m; gsSave(); renderStatsAll(); }
-function gsSetGym(g) { gsGymManual = true; gStats.gym = g; gStats.lo = null; gStats.hi = null; gsSave(); renderStatsAll(); }
+export function gsSetMode(m) { gStats.mode = m; gsSave(); renderStatsAll(); }
+export function gsSetGym(g) { gsGymManual = true; gStats.gym = g; gStats.lo = null; gStats.hi = null; gsSave(); renderStatsAll(); }
 // Statistik startet mit der Stammhalle (19.12.2026). Eine andere Hallenwahl gilt nur bis zum Neuladen.
 // Erst anwenden, wenn die Halle geladen ist (Partnerhallen kommen später aus Supabase); ohne Stammhalle bleibt
 // die zuletzt gewählte Halle. Wechselt die Halle, passt der gespeicherte Gradbereich nicht mehr – zurücksetzen.
-let gsGymManual = false;
-function gsApplyHomeGym() {
+export let gsGymManual = false;
+export function gsApplyHomeGym() {
   if (gsGymManual || !homeGym || !scales[homeGym] || gStats.gym === homeGym) return;
   gStats.gym = homeGym; gStats.lo = null; gStats.hi = null; gsSave();
 }
-function gsSetPeriod(p) {
+export function gsSetPeriod(p) {
   gStats.period = p;
   if (p === 'CUSTOM' && !gStats.from && !gStats.to) {   // sinnvoller Startwert: die letzten 30 Tage
     const t = new Date();
@@ -199,7 +223,7 @@ function gsSetPeriod(p) {
   }
   gsSave(); renderStatsAll();
 }
-function gsSetDates() {
+export function gsSetDates() {
   let f = document.getElementById('gs-from').value, t = document.getElementById('gs-to').value;
   if (f && t && f > t) [f, t] = [t, f];
   gStats.from = f; gStats.to = t;
@@ -213,15 +237,15 @@ document.addEventListener('pointerdown', e => {
   if ((e.composedPath ? e.composedPath() : []).includes(panel) || panel.contains(e.target)) return;
   gStats.collapsed = true; gsSave(); gsApplyCollapse();
 }, true);
-function gsToggleCollapse() { gStats.collapsed = !gStats.collapsed; gsSave(); gsApplyCollapse(); }
+export function gsToggleCollapse() { gStats.collapsed = !gStats.collapsed; gsSave(); gsApplyCollapse(); }
 // Umschalter innerhalb einer Karte zeichnen nur diese Karte neu (Filter wie Halle/Zeitraum weiterhin die ganze Seite)
 
-let gsDrag = null;
-let gsSliderState = { levels: [], lo: 0, hi: 0 };
-let gsRaf = 0;
+export let gsDrag = null;
+export let gsSliderState = { levels: [], lo: 0, hi: 0 };
+export let gsRaf = 0;
 
 // ---------- Globales Filter-Panel ----------
-function gsApplyCollapse() {
+export function gsApplyCollapse() {
   const body = document.getElementById('gs-body');
   if (!body) return;
   body.classList.toggle('hidden', !!gStats.collapsed);
@@ -230,11 +254,11 @@ function gsApplyCollapse() {
 }
 
 // Kurzfassung der aktiven Filter (sichtbar auch bei eingeklapptem Panel)
-function gsUpdateSummary() {
+export function gsUpdateSummary() {
   const el = document.getElementById('gs-summary');
   if (el) el.innerText = gsSummaryText();
 }
-function gsSummaryText() {
+export function gsSummaryText() {
   const lvl = document.getElementById('gs-level-label');
   return [
     gStats.disc === 'climb' ? '🧗 Klettern' : '🪨 Bouldern',
@@ -245,7 +269,7 @@ function gsSummaryText() {
   ].filter(Boolean).join(' · ');
 }
 
-function gsRenderPanel() {
+export function gsRenderPanel() {
   const sel = document.getElementById('gs-gym');
   if (!sel) return;
   gsApplyHomeGym();
@@ -294,7 +318,7 @@ function gsRenderPanel() {
   gsApplyCollapse();
 }
 
-function gsRenderSlider(rebuild) {
+export function gsRenderSlider(rebuild) {
   const track = document.getElementById('gs-level-track');
   if (!track) return;
   const info = gsLevelInfo();
@@ -323,14 +347,14 @@ function gsRenderSlider(rebuild) {
   gsUpdateSummary();
 }
 
-function gsIdxFromEvent(e) {
+export function gsIdxFromEvent(e) {
   const n = gsSliderState.levels.length;
   const r = document.getElementById('gs-level-track').getBoundingClientRect();
   if (n < 2 || !r.width) return 0;
   return Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
 }
 
-function gsSliderSet(idx) {
+export function gsSliderSet(idx) {
   let { lo, hi, levels } = gsSliderState;
   const before = lo + ':' + hi;
   if (gsDrag === 'lo') { if (idx > hi) { lo = hi; hi = idx; gsDrag = 'hi'; } else lo = idx; }
@@ -348,7 +372,7 @@ function gsSliderSet(idx) {
   });
 }
 
-function gsSliderDown(e) {
+export function gsSliderDown(e) {
   if (gsSliderState.levels.length < 2) return;
   e.preventDefault();
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -357,11 +381,11 @@ function gsSliderDown(e) {
   gsDrag = dl < dh ? 'lo' : dh < dl ? 'hi' : (idx <= gsSliderState.lo ? 'lo' : 'hi');
   gsSliderSet(idx);
 }
-function gsSliderMove(e) { if (gsDrag) gsSliderSet(gsIdxFromEvent(e)); }
-function gsSliderUp() { gsDrag = null; }
+export function gsSliderMove(e) { if (gsDrag) gsSliderSet(gsIdxFromEvent(e)); }
+export function gsSliderUp() { gsDrag = null; }
 
 // ---------- Sektion 1A: KPI-Grid ----------
-function gsFmtDate(ts) {
+export function gsFmtDate(ts) {
   if (!ts) return '';
   const d = new Date(ts);
   const sameYear = d.getFullYear() === new Date().getFullYear();
@@ -369,7 +393,7 @@ function gsFmtDate(ts) {
 }
 
 // Höchster Grad; bei Gleichstand zählt der früheste Durchstieg dieses Grades
-function gsPickHighest(list) {
+export function gsPickHighest(list) {
   let best = null;
   list.forEach(r => {
     const n = gsNum(r), ts = getRouteStatusTimestamp(r);
@@ -378,12 +402,12 @@ function gsPickHighest(list) {
   return best;
 }
 
-function gsFbOf(r) {
+export function gsFbOf(r) {
   const m = scales[r.gymName] && scales[r.gymName].mapping && scales[r.gymName].mapping[r.grade];
   return m ? String(m).replace(/\s*[-–—]\s*/, ' – ') : '';
 }
 
-function gsTile(icon, label, value, sub, badge) {
+export function gsTile(icon, label, value, sub, badge) {
   return `<div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-3.5 min-w-0">
         <span class="block text-[10px] uppercase tracking-wide font-semibold text-slate-500 truncate">${icon} ${label}</span>
         <span class="block text-2xl font-bold text-emerald-400 leading-tight mt-1 truncate">${value}</span>
@@ -394,7 +418,7 @@ function gsTile(icon, label, value, sub, badge) {
       </div>`;
 }
 
-function gsKpiHtml(sc) {
+export function gsKpiHtml(sc) {
   const info = sc.info;
   const top = gsPickHighest(sc.tops);
   const fl = gsPickHighest(sc.flashes);
@@ -416,38 +440,38 @@ function gsKpiHtml(sc) {
 }
 
 // ---------- Sektion 1B: Progressionsverlauf (Granularität folgt dem globalen Zeitraum) ----------
-const GS_GRAN_TXT = { day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal' };
-const gsGranFor = days => days <= 21 ? 'day' : days <= 150 ? 'week' : days <= 800 ? 'month' : 'quarter';
+export const GS_GRAN_TXT = { day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal' };
+export const gsGranFor = days => days <= 21 ? 'day' : days <= 150 ? 'week' : days <= 800 ? 'month' : 'quarter';
 // Niveau-Linie: Ø der GS_AVG_TOP schwersten Tops je Zeitfenster (ab GS_AVG_MIN Tops). Der Median sprang nur zwischen
 // Standard- und Stretch-Grad; ein Ø aller Tops sänke durch eingetragene Aufwärm-Boulder (Nutzer*in, 19.12.2026)
-const GS_AVG_MIN = 3, GS_AVG_TOP = 5;
-function gsBucketStart(ts, g) {
+export const GS_AVG_MIN = 3, GS_AVG_TOP = 5;
+export function gsBucketStart(ts, g) {
   const d = new Date(ts);
   if (g === 'day') return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   if (g === 'week') { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
   if (g === 'month') return new Date(d.getFullYear(), d.getMonth(), 1);
   return new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1);
 }
-function gsBucketNext(d, g) {
+export function gsBucketNext(d, g) {
   if (g === 'day') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
   if (g === 'week') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
   if (g === 'month') return new Date(d.getFullYear(), d.getMonth() + 1, 1);
   return new Date(d.getFullYear(), d.getMonth() + 3, 1);
 }
-function gsBinLabel(d, g) {
+export function gsBinLabel(d, g) {
   if (g === 'day') return d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
   if (g === 'week') return `${d.getDate()}.${d.getMonth() + 1}.`;
   if (g === 'month') return d.toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit' });
   return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
 }
-function gsBinTitle(d, g) {
+export function gsBinTitle(d, g) {
   if (g === 'day') return d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (g === 'week') return `Woche ab ${d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}`;
   if (g === 'month') return d.toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
   return `Quartal ${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
 }
 
-function gsProgressionData(sc) {
+export function gsProgressionData(sc) {
   const info = sc.info;
   const all = sc.tops.map(r => ({ r, n: gsNum(r), ts: getRouteStatusTimestamp(r) }));
   const dated = all.filter(p => p.ts > 0);
@@ -479,7 +503,7 @@ function gsProgressionData(sc) {
   return { info, bins, undated, gran };
 }
 
-function gsProgressionShell(gran) {
+export function gsProgressionShell(gran) {
   return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
         <div class="flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">Progressionsverlauf</h4>${gsInfoBtn()}</div>
         ${gsInfoText(`Ø deiner ${GS_AVG_TOP} schwersten Tops je ${GS_GRAN_TXT[gran]} (ein Punkt steht für das Zeitfenster ab dem genannten Datum) · Ø erst ab ${GS_AVG_MIN} Durchstiegen je ${GS_GRAN_TXT[gran]} · 🚀 = erstmals ein neuer höchster Grad · folgt den globalen Filtern`)}
@@ -487,7 +511,7 @@ function gsProgressionShell(gran) {
       </section>`;
 }
 
-function gsDrawProgression(pd) {
+export function gsDrawProgression(pd) {
   const body = document.getElementById('gs-progress-body');
   if (!body) return;
   const { info, bins, undated } = pd;
@@ -577,10 +601,10 @@ function gsDrawProgression(pd) {
 
 // Routen hinter einem Punkt des Verlaufs – Darstellung wie die zugeordneten Routen einer Session (sessionRouteRowHtml).
 // Die GS_AVG_TOP schwersten bilden die Ø-Linie, die übrigen werden abgeblendet.
-const GS_PROG_HINT = '<p class="text-[11px] text-slate-500">Tippe auf einen Punkt, um die Routen dahinter zu sehen.</p>';
-let gsProgPd = null;
-function gsProgressClose() { const box = document.getElementById('gs-progress-detail'); if (box) box.innerHTML = GS_PROG_HINT; }
-function gsProgressPick(i) {
+export const GS_PROG_HINT = '<p class="text-[11px] text-slate-500">Tippe auf einen Punkt, um die Routen dahinter zu sehen.</p>';
+export let gsProgPd = null;
+export function gsProgressClose() { const box = document.getElementById('gs-progress-detail'); if (box) box.innerHTML = GS_PROG_HINT; }
+export function gsProgressPick(i) {
   const box = document.getElementById('gs-progress-detail');
   const b = gsProgPd && gsProgPd.bins[i];
   if (!box || !b) return;
@@ -612,13 +636,13 @@ function gsProgressPick(i) {
 }
 
 // ---------- Gemeinsame Bausteine der Sektionen ----------
-function gsSectionHead(num, title, sub) {
+export function gsSectionHead(num, title, sub) {
   return `<div class="flex items-start gap-3 pt-2">
         <span class="flex-shrink-0 w-7 h-7 rounded-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center justify-center">${num}</span>
         <div class="min-w-0"><h3 class="text-base font-bold text-slate-100">${title}</h3><p class="text-[11px] text-slate-500">${sub}</p></div>
       </div>`;
 }
-function gsCard(title, sub, right, body) {
+export function gsCard(title, sub, right, body) {
   return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}</div>
@@ -626,39 +650,39 @@ function gsCard(title, sub, right, body) {
         </div>${body}</section>`;
 }
 // Nutzer*innen-Ansicht: Erklärtext liegt hinter einem i-Symbol und wird erst auf Tippen eingeblendet
-function gsInfoBtn() {
+export function gsInfoBtn() {
   return `<button type="button" data-on-click="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
 }
-function gsInfoText(sub) {
+export function gsInfoText(sub) {
   return `<p class="gs-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${sub}</p>`;
 }
-function gsToggleInfo(btn) {
+export function gsToggleInfo(btn) {
   const p = btn.closest('section') && btn.closest('section').querySelector('.gs-info');
   if (!p) return;
   const open = p.classList.toggle('hidden') === false;
   btn.setAttribute('aria-expanded', String(open));
 }
-function gsUCard(title, sub, right, body) {
+export function gsUCard(title, sub, right, body) {
   return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0 flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? gsInfoBtn() : ''}</div>
           ${right ? `<div class="flex-shrink-0">${right}</div>` : ''}
         </div>${sub ? gsInfoText(sub) : ''}${body}</section>`;
 }
-function gsSeg(items, active, fn, full) {
+export function gsSeg(items, active, fn, full) {
   return `<div class="bg-slate-800/60 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
     `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 }
-const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
-const gsFmtOff = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '±') + Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const gsMean = a => a.reduce((s, x) => s + x, 0) / a.length;
+export const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
+export const gsFmtOff = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '±') + Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const gsMean = a => a.reduce((s, x) => s + x, 0) / a.length;
 
 // Kategorien eines Boulders für die Leistungsstatistik: Wandneigung (Single-Label); Grifftyp und Stil nur aus der Crux
 // (beschreibende Merkmale zählen hier nicht – eine Route mit leichtem Aufleger und harten Leisten soll nur die Leisten belegen)
-const GS_INCLINE_MAP = { 'Slab': 'Platte', 'Senkrecht': 'Senkrecht', 'Slight Overhang': 'Überhang', 'Overhang (~45°)': 'Überhang', 'Roof': 'Dach' };
-const GS_INCLINE_ORDER = ['Platte', 'Senkrecht', 'Überhang', 'Dach'];
-const GS_GROUPS = { incline: 'Neigung', hold: 'Grifftyp', style: 'Kletterstil' };
-function gsCats(r, kind) {
+export const GS_INCLINE_MAP = { 'Slab': 'Platte', 'Senkrecht': 'Senkrecht', 'Slight Overhang': 'Überhang', 'Overhang (~45°)': 'Überhang', 'Roof': 'Dach' };
+export const GS_INCLINE_ORDER = ['Platte', 'Senkrecht', 'Überhang', 'Dach'];
+export const GS_GROUPS = { incline: 'Neigung', hold: 'Grifftyp', style: 'Kletterstil' };
+export function gsCats(r, kind) {
   if (kind === 'incline') { const l = inclineList(r.incline).map(v => GS_INCLINE_MAP[v] || v); return l.length ? [l[0]] : []; }
   const prefix = kind === 'hold' ? 'hold:' : 'style:';
   return Array.from(new Set(routeCrux(r).filter(k => k.startsWith(prefix)).map(cruxLabel)));
@@ -667,16 +691,16 @@ function gsCats(r, kind) {
 // auch die übrigen Statistiken in Frage – daher erst ab ausreichender Datenbasis (Nutzer*in, 19.12.2026):
 // mind. 75 % der gezählten Routen (Filter + Zählregel, s. gsExpBase) und mind. 20 Routen mit Crux.
 // Darunter ausgeblendet; „Trotzdem anzeigen“ (gStats.cruxForce) blendet sie mit Warnung ein. Neigung bleibt immer.
-const GS_CRUX_MIN_SHARE = 0.75, GS_CRUX_MIN_ROUTES = 20;
-function gsCruxCoverage(list) {
+export const GS_CRUX_MIN_SHARE = 0.75, GS_CRUX_MIN_ROUTES = 20;
+export function gsCruxCoverage(list) {
   const n = list.filter(r => routeCrux(r).length).length, total = list.length;
   const ok = total > 0 && n >= GS_CRUX_MIN_ROUTES && n / total >= GS_CRUX_MIN_SHARE;
   return { n, total, pct: total ? Math.round(n / total * 100) : 0, ok, shown: ok || !!gStats.cruxForce };
 }
-function gsSetCruxForce(on) { gStats.cruxForce = !!on; gsSave(); gsRerenderPart('gs-part-perf', gsRenderPerf(gsScope())); }
+export function gsSetCruxForce(on) { gStats.cruxForce = !!on; gsSave(); gsRerenderPart('gs-part-perf', gsRenderPerf(gsScope())); }
 // Datenbasis unter „Stärken & Schwächen“: eine dezente Zeile; Erklärung und „Trotzdem anzeigen“/„Ausblenden“
 // stecken hinter einem i-Symbol (Nutzer*in, 19.12.2026: der Kasten war zu sperrig)
-function gsCruxBasisHtml(list) {
+export function gsCruxBasisHtml(list) {
   const cov = gsCruxCoverage(list);
   const share = `Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')}`;
   if (cov.ok) return `<p class="text-[10px] text-slate-500">🔥 Grifftyp & Stil nach Crux · ${share}</p>`;
@@ -702,7 +726,7 @@ function gsCruxBasisHtml(list) {
 // Hallenstatistik). Schwerster Grad immer oben (kein Umschalter mehr).
 // Im Live-Modus mit einer gewählten Halle ist das der Ist-Stand der Halle. Nur Level, von denen Boulder hängen
 // (19.12.2026: leere Level des Hallenprofils nicht als 0-Zeile zeigen).
-function gsPyramidRows(sc) {
+export function gsPyramidRows(sc) {
   const by = new Map();
   const row = n => { if (!by.has(n)) by.set(n, { n, exist: 0, tops: 0 }); return by.get(n); };
   sc.routes.forEach(r => { row(gsNum(r)).exist++; });
@@ -710,7 +734,7 @@ function gsPyramidRows(sc) {
   return Array.from(by.values()).map(o => ({ ...o, open: Math.max(0, o.exist - o.tops) })).sort((a, b) => b.n - a.n);   // schwerster Grad oben
 }
 
-function gsRenderPyramid(sc) {
+export function gsRenderPyramid(sc) {
   const rows = gsPyramidRows(sc);
   const word = gsN('Boulder', 'Routen');
   const basis = sc.live ? `${word} in der Halle` : sc.range.mode !== 'ALL' ? `${word}, die im Zeitraum hingen,` : `alle bekannten ${word}`;
@@ -729,7 +753,7 @@ function gsRenderPyramid(sc) {
   return { html: gsUCard('Gradpyramide', sub, '', head + statChartBox('gs-chart-pyramid', h)), draw: () => gsDrawPyramid(rows, sc, pct) };
 }
 
-function gsDrawPyramid(rows, sc, pct) {
+export function gsDrawPyramid(rows, sc, pct) {
   const info = sc.info;
   const clearance = {
     id: 'gsClearance',
@@ -797,9 +821,9 @@ function gsDrawPyramid(rows, sc, pct) {
 // dieselbe Abweichung noch einmal); ihre Details (Flash-Anteil, Ø Versuche, Projekt-Konversion je Kategorie) sind
 // gestrichen – zu wenige Daten bzw. freiwillige Versuchsangaben. Eine Kategorie braucht mind. GS_FEW Routen,
 // um im Radar zu erscheinen (vorher 5: ein einziger Top verschob den Wert dann um 20 Punkte).
-const GS_FEW = 10;            // darunter: „wenig Daten“ (grau, nicht im Radar)
-const GS_RADAR_MIN_CATS = 3;  // Radar erst ab so vielen Kategorien mit genug Daten
-function gsExpBase(sc) {
+export const GS_FEW = 10;            // darunter: „wenig Daten“ (grau, nicht im Radar)
+export const GS_RADAR_MIN_CATS = 3;  // Radar erst ab so vielen Kategorien mit genug Daten
+export function gsExpBase(sc) {
   const topIds = new Set(sc.tops.map(r => String(r.id)));
   const topNums = sc.tops.map(gsNum).filter(n => n > 0);
   const floor = topNums.length ? Math.floor(gsMean(topNums)) : null;
@@ -817,7 +841,7 @@ function gsExpBase(sc) {
   return { topIds, floor, counted, expOf };
 }
 // Je Kategorie: Routen (n), Tops (act), erwartete Tops (exp), Abweichung in Prozentpunkten (dev)
-function gsExpStats(kind, base) {
+export function gsExpStats(kind, base) {
   const map = new Map();
   base.counted.forEach(r => gsCats(r, kind).forEach(c => {
     const o = map.get(c) || { name: c, n: 0, act: 0, exp: 0 };
@@ -826,16 +850,16 @@ function gsExpStats(kind, base) {
   }));
   return Array.from(map.values()).map(o => ({ ...o, dev: (o.act - o.exp) / o.n * 100, few: o.n < GS_FEW }));
 }
-const gsFmtPts = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + ' Pkt.'; };
+export const gsFmtPts = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + ' Pkt.'; };
 // Hinweis unter der Karte: ab wann offene Routen zählen, Crux-Basis
 // Stärken & Schwächen ohne Fließtext (19.12.2026): die Untergrenze für offene Boulder steht in der Info hinter dem i
-const gsExpFloorText = (sc, base) => base.floor != null ? `Offene ${gsN('Boulder', 'Routen')} zählen ab ${escapeHtmlText(gsLabel(sc.info, base.floor))} (dein Ø-Top-Grad)` : '';
-function gsExpBasisHtml(sc, base) { return gsCruxBasisHtml(base.counted); }
-const gsInclineRank = name => (GS_INCLINE_ORDER.indexOf(name) + 99) % 99;
+export const gsExpFloorText = (sc, base) => base.floor != null ? `Offene ${gsN('Boulder', 'Routen')} zählen ab ${escapeHtmlText(gsLabel(sc.info, base.floor))} (dein Ø-Top-Grad)` : '';
+export function gsExpBasisHtml(sc, base) { return gsCruxBasisHtml(base.counted); }
+export const gsInclineRank = name => (GS_INCLINE_ORDER.indexOf(name) + 99) % 99;
 
 // Kategorien je Gruppe (Liste: alle; Radar: nur mit genug Daten, Grifftyp/Stil höchstens 7 je Gruppe)
-const GS_FORCE_MIN = 3;
-function gsPerfData(sc) {
+export const GS_FORCE_MIN = 3;
+export function gsPerfData(sc) {
   if (!sc.tops.length) return null;
   const base = gsExpBase(sc);
   const cov = gsCruxCoverage(base.counted);
@@ -858,8 +882,8 @@ function gsPerfData(sc) {
   return { base, groups, cats };
 }
 
-let gsPerfListOpen = false;   // Liste auf/zu, nur für diesen Besuch
-function gsPerfListHtml(pd) {
+export let gsPerfListOpen = false;   // Liste auf/zu, nur für diesen Besuch
+export function gsPerfListHtml(pd) {
   if (!pd.groups.length) return '';
   const total = pd.groups.reduce((t, g) => t + g.rows.length, 0);
   const row = o => {
@@ -884,7 +908,7 @@ function gsPerfListHtml(pd) {
 
 // ---------- Sektion 2B: Stärken & Schwächen ----------
 // Nullring = „wie erwartet“; Ausschlag = Prozentpunkte über/unter der Erwartung je Kategorie
-function gsRenderPerf(sc) {
+export function gsRenderPerf(sc) {
   const title = 'Stärken & Schwächen';
   const word = gsN('Boulder', 'Routen');
   let sub = `Wie oft du je Kategorie toppst – verglichen mit deiner Abschlussquote im jeweiligen Grad (Nullring = wie erwartet) · Grifftyp und Stil nach der Crux der Route · im Radar nur Kategorien mit mindestens ${GS_FEW} ${word}, die Liste darunter zeigt alle`;
@@ -908,7 +932,7 @@ function gsRenderPerf(sc) {
   return { html: gsUCard(title, sub, '', statChartBox('gs-chart-radar', 300) + list + basis), draw: () => gsDrawRadar(pd.cats) };
 }
 
-function gsDrawRadar(cats) {
+export function gsDrawRadar(cats) {
   // Skala in 10er-Schritten, mindestens ±20 Punkte
   const m = Math.max(20, Math.ceil(Math.max(...cats.map(c => Math.abs(c.dev))) / 10) * 10);
   const zero = ctx => !!(ctx.tick && ctx.tick.value === 0);
@@ -943,7 +967,7 @@ function gsDrawRadar(cats) {
 // Nicht geschafft (Statistik-Analyse 19.12.2026): nach ≥ PROJECT_MIN_DAYS gestrichen (projectEnds, kind 'dropped') oder
 // ohne Top abgebaut, mindestens PROJECT_MIN_DAYS nach dem Projektstart. Früher Beendetes zählt nicht (umentschieden).
 // Später doch noch getoppt → zählt als geschafft. Jedes nicht geschaffte Projekt lässt sich herausnehmen (excluded).
-function gsProjectConversion(sc) {
+export function gsProjectConversion(sc) {
   const pool = gsPool(true).filter(r => { const n = gsNum(r); return n > 0 && n >= sc.window.lo && n <= sc.window.hi; });
   const byId = new Map(pool.map(r => [String(r.id), r]));
   const doneIds = new Set(), fails = new Map();   // je Route höchstens ein nicht geschafftes Projekt (das jüngste)
@@ -973,8 +997,8 @@ function gsProjectConversion(sc) {
   const done = doneIds.size, failed = list.filter(f => !f.excluded).length, total = done + failed;
   return { total, done, failed, running, list, rate: total ? done / total * 100 : null };
 }
-let gsProjListOpen = false;   // Liste auf/zu, nur für diesen Besuch
-function gsProjectCard(sc) {
+export let gsProjListOpen = false;   // Liste auf/zu, nur für diesen Besuch
+export function gsProjectCard(sc) {
   const pc = gsProjectConversion(sc);
   const run = pc.running ? `${pc.running} ${pc.running === 1 ? 'läuft' : 'laufen'} noch` : '';
   const sub = pc.total ? [`${pc.done} von ${pc.total} abgeschlossenen Projekten geschafft`, run].filter(Boolean).join(' · ')
@@ -1005,7 +1029,7 @@ function gsProjectCard(sc) {
           </details>
         </div>`;
 }
-async function gsToggleProjectFail(routeId, kind, startedAt, endedAt, excluded) {
+export async function gsToggleProjectFail(routeId, kind, startedAt, endedAt, excluded) {
   await projectEndsSetExcluded(routeId, kind, startedAt, endedAt, excluded);
   gsRerenderPart('gs-part-projects', { html: gsProjectCard(gsScope()) });
 }
@@ -1013,19 +1037,19 @@ async function gsToggleProjectFail(routeId, kind, startedAt, endedAt, excluded) 
 // ---------- Sektion 3: Sessions & Training ----------
 // Datenbasis: Sessions (Datum, Dauer, Gravity). Tops = der Session zugeordnete Routen mit Top/Flash; ohne Zuordnung
 // die an diesem Tag in dieser Halle getoppten Karten-Routen. Versuche werden nicht ausgewertet (freiwillige Angabe).
-const GS_DAYS = { de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] };
-const GS_MONTHS = { de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
-const gsLangKey = () => (window.getLang && getLang() === 'en') ? 'en' : 'de';
-const GS_SESS_CAP = 60;
-let gsHeatDays = new Map();
+export const GS_DAYS = { de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] };
+export const GS_MONTHS = { de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+export const gsLangKey = () => (window.getLang && getLang() === 'en') ? 'en' : 'de';
+export const GS_SESS_CAP = 60;
+export let gsHeatDays = new Map();
 
-function gsLevelInWindow(key, sc) {
+export function gsLevelInWindow(key, sc) {
   const n = parseLevelNumber(key);
   if (n > 0) return n >= sc.window.lo && n <= sc.window.hi;
   return gStats.lo == null && gStats.hi == null;
 }
 
-function gsSessionData(sc) {
+export function gsSessionData(sc) {
   const range = sc.range;
   // an einem Tag getoppte Karten-Routen (Halle + Gradbereich folgen den Filtern)
   const topMap = new Map();
@@ -1063,15 +1087,15 @@ function gsSessionData(sc) {
   return list;
 }
 
-const gsFmtDur = min => {
+export const gsFmtDur = min => {
   const m = Math.round(min);
   const h = Math.floor(m / 60), r = m % 60;
   return h ? `${h} Std. ${String(r).padStart(2, '0')} Min` : `${r} Min`;
 };
-const gsDe1 = v => v.toLocaleString(uiLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+export const gsDe1 = v => v.toLocaleString(uiLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 
 // ----- 3A: Aktivitäts-Kalender -----
-function gsHeatWindow(list, sc) {
+export function gsHeatWindow(list, sc) {
   const today = new Date(); today.setHours(12, 0, 0, 0);
   let end = new Date(today), start;
   const years = Array.from(new Set(list.map(x => +x.date.slice(0, 4)))).sort((a, b) => b - a);
@@ -1094,7 +1118,7 @@ function gsHeatWindow(list, sc) {
 }
 
 // Sessions je Tag zusammenfassen (Statistik-Kalender und Kalender auf der Startseite)
-function heatDayMap(list) {
+export function heatDayMap(list) {
   const m = new Map();
   list.forEach(x => {
     const e = m.get(x.date) || { n: 0, tops: 0, dur: 0 };
@@ -1108,15 +1132,15 @@ function heatDayMap(list) {
 // Feste Stufen statt relativ zum Maximum (19.12.2026): jede Farbe hat eine feste, in der Legende erklärte Bedeutung.
 // Stufe 0 = kein Klettertag (dunkelgrau); Stufe 1 = Klettertag ohne Wert (0 Tops bzw. keine Dauer) – helleres Grau:
 // als Klettertag erkennbar, wirkt aber am unauffälligsten und klar anders als das erste Grün. Tops: 0 / 1 / 2 / 3 / 4 / 5+.
-const HEAT_SCALES = {
+export const HEAT_SCALES = {
   tops: { title: 'Tops je Tag', level: e => 1 + Math.min(5, e.tops), labels: ['0', '1', '2', '3', '4', '5+'] },
   dur: { title: 'Dauer je Tag', level: e => !e.dur ? 1 : e.dur < 60 ? 2 : e.dur < 90 ? 3 : e.dur < 120 ? 4 : e.dur < 150 ? 5 : 6,
     labels: ['ohne Angabe', '< 1 h', '1 h', '1½ h', '2 h', '2½ h+'] }
 };
-function heatShades() { return [statTok('--s-500', 0.18), statTok('--s-400', 0.45), ...[0.32, 0.5, 0.68, 0.85, 1].map(a => statTok('--ac-400', a))]; }
+export function heatShades() { return [statTok('--s-500', 0.18), statTok('--s-400', 0.45), ...[0.32, 0.5, 0.68, 0.85, 1].map(a => statTok('--ac-400', a))]; }
 
 // Kalender-Raster: eine Spalte je Woche (ab Montag)
-function heatGrid(days, first, end, scale, pickFn, cell = 13) {
+export function heatGrid(days, first, end, scale, pickFn, cell = 13) {
   const shades = heatShades();
   const lvl = e => e ? scale.level(e) : 0;
 
@@ -1150,10 +1174,10 @@ function heatGrid(days, first, end, scale, pickFn, cell = 13) {
 
 // Feldgröße füllt die Kartenbreite (13–28px): bei kurzem Zeitraum größere Felder statt leerer Fläche.
 // Die Breite ist erst nach dem Einfügen bekannt – draw() misst nach und zeichnet bei Bedarf einmal neu.
-let gsHeatCell = 13, gsHeatW = 0;
-const gsHeatCellFor = (w, weeks) => { const avail = w - 24; return avail > 0 ? Math.max(13, Math.min(28, Math.floor(avail / weeks) - 3)) : 13; };
+export let gsHeatCell = 13, gsHeatW = 0;
+export const gsHeatCellFor = (w, weeks) => { const avail = w - 24; return avail > 0 ? Math.max(13, Math.min(28, Math.floor(avail / weeks) - 3)) : 13; };
 
-function gsRenderHeatmap(list, sc) {
+export function gsRenderHeatmap(list, sc) {
   // Schalter Dauer/Tops (19.12.2026). Feste Stufen (HEAT_SCALES): eine Session ohne Tops bzw. ohne Dauer bekommt
   // eine eigene, graue Stufe und bleibt so als Klettertag sichtbar. Keine Legende – die Abstufung soll für sich sprechen.
   const mode = gStats.heatMode === 'tops' ? 'tops' : 'dur';
@@ -1180,7 +1204,7 @@ function gsRenderHeatmap(list, sc) {
       s.scrollLeft = s.scrollWidth;
     } };
 }
-function gsHeatPick(iso) {
+export function gsHeatPick(iso) {
   const el = document.getElementById('gs-heat-info');
   if (!el) return;
   const e = gsHeatDays.get(iso);
@@ -1189,11 +1213,11 @@ function gsHeatPick(iso) {
     : `<b class="text-slate-100">${gsIsoDe(iso)}</b> · keine Session`;
 }
 // Nur Heatmap bzw. Volumen-Diagramm neu zeichnen, nicht die ganze Statistikseite
-function gsRerenderHeatmap() { const sc = gsScope(); gsRerenderPart('gs-part-heatmap', gsRenderHeatmap(gsSessionData(sc), sc)); }
-function gsSetHeatYear(y) { gStats.heatYear = y; gsSave(); gsRerenderHeatmap(); }
-function gsSetHeatMode(m) { gStats.heatMode = m; gsSave(); gsRerenderHeatmap(); }
+export function gsRerenderHeatmap() { const sc = gsScope(); gsRerenderPart('gs-part-heatmap', gsRenderHeatmap(gsSessionData(sc), sc)); }
+export function gsSetHeatYear(y) { gStats.heatYear = y; gsSave(); gsRerenderHeatmap(); }
+export function gsSetHeatMode(m) { gStats.heatMode = m; gsSave(); gsRerenderHeatmap(); }
 // Feldgröße hängt von der Breite ab: bei Größenänderung neu zeichnen (nur wenn der Kalender sichtbar ist)
-let gsHeatResizeT = null;
+export let gsHeatResizeT = null;
 window.addEventListener('resize', () => {
   clearTimeout(gsHeatResizeT);
   gsHeatResizeT = setTimeout(() => {
@@ -1206,7 +1230,7 @@ window.addEventListener('resize', () => {
 // ----- 3B: Tops je Session -----
 // Statistik-Analyse 19.12.2026: nur noch Tops (Säulen) und Dauer (Linie) – Fehlversuche und „Versuche pro Stunde“
 // beruhten auf freiwilligen Versuchsangaben und waren systematisch zu niedrig
-function gsRenderVolume(list) {
+export function gsRenderVolume(list) {
   const shown = list.slice(-GS_SESS_CAP);
   const cap = list.length > shown.length ? `<p class="text-[10px] text-slate-500">Angezeigt: die letzten ${GS_SESS_CAP} von ${list.length} Sessions.</p>` : '';
   const body = !shown.length ? statEmpty('Noch keine Sessions im gewählten Filter.')
@@ -1216,7 +1240,7 @@ function gsRenderVolume(list) {
   return { html: gsUCard('Tops je Session', 'Säulen: Durchstiege je Session · Linie: Session-Dauer in Minuten', '', body),
     draw: () => gsDrawVolume(shown) };
 }
-function gsDrawVolume(shown) {
+export function gsDrawVolume(shown) {
   if (!shown.length || typeof Chart === 'undefined') return;
   const lineVals = shown.map(x => x.dur || null);
   makeStatChart('gs-chart-volume', {
@@ -1247,8 +1271,8 @@ function gsDrawVolume(shown) {
 // ----- 3C: Trainingssteuerung -----
 // Regeneration: Median der Ruhetage zwischen zwei Klettertagen. Lücken über GS_REST_MAX_GAP Tagen (Urlaub, Krankheit)
 // zählen nicht – sie sind keine Regeneration und würden den Wert sonst stark verzerren (Statistik-Analyse 19.12.2026).
-const GS_REST_MAX_GAP = 14;
-function gsRenderTraining(list) {
+export const GS_REST_MAX_GAP = 14;
+export function gsRenderTraining(list) {
   const days = Array.from(new Set(list.map(x => x.date))).sort();
   const gaps = [];
   for (let i = 1; i < days.length; i++) gaps.push(Math.round((Date.parse(days[i] + 'T12:00:00') - Date.parse(days[i - 1] + 'T12:00:00')) / 86400000) - 1);
@@ -1272,7 +1296,7 @@ function gsRenderTraining(list) {
 
 // „Alle Hallen“ mit unterschiedlich definierten Skalen: Level-Zahlen verschiedener Hallen sind nicht gleich schwer –
 // Höchster Grad, Verlauf, Pyramide und Stärken/Schwächen mischen sie trotzdem (Statistik-Analyse 19.12.2026)
-function gsScaleMixHint(sc) {
+export function gsScaleMixHint(sc) {
   if (gStats.gym !== 'ALL' || gStats.disc === 'climb') return '';   // Klettergrade folgen einer gemeinsamen Tabelle
   const gyms = Array.from(new Set(sc.graded.map(r => r.gymName).filter(Boolean)));
   if (gyms.length < 2) return '';
@@ -1285,7 +1309,7 @@ function gsScaleMixHint(sc) {
 // Ziele · Kennzahlen · Progressionsverlauf · Gradpyramide · Aktivitäts-Kalender · Tops je Session ·
 // Stärken & Schwächen · Projekte · Regeneration/Ø Session-Dauer. Jede Karte wird für sich abgesichert:
 // scheitert eine, bleiben die anderen sichtbar.
-function gsRenderCards(sc) {
+export function gsRenderCards(sc) {
   const el = document.getElementById('gs-cards');
   if (!el) return;
   const safe = (name, fn) => {
@@ -1313,15 +1337,15 @@ function gsRenderCards(sc) {
 }
 
 // ---------- Kletter-Panel: seilspezifische Kennzahlen (nur im Klettermodus) ----------
-const GS_BELAY = [['toprope', 'Toprope', '#38bdf8'], ['lead', 'Vorstieg', '#f472b6'], ['autobelay', 'Autobelay', '#a78bfa']];
-function gsBarRow(label, value, max, right, color) {
+export const GS_BELAY = [['toprope', 'Toprope', '#38bdf8'], ['lead', 'Vorstieg', '#f472b6'], ['autobelay', 'Autobelay', '#a78bfa']];
+export function gsBarRow(label, value, max, right, color) {
   const w = max > 0 ? Math.round(value / max * 100) : 0;
   return `<div class="space-y-1">
         <div class="flex items-baseline justify-between gap-2 text-xs"><span class="font-semibold text-slate-100 truncate">${label}</span><span class="text-[11px] text-slate-400 flex-shrink-0">${right}</span></div>
         <div class="h-2 rounded-full bg-slate-700/60 overflow-hidden"><div class="h-full rounded-full" style="width:${w}%;background:${color || 'var(--accent)'}"></div></div>
       </div>`;
 }
-function gsRenderClimbPanel(sc) {
+export function gsRenderClimbPanel(sc) {
   const el = document.getElementById('gs-section-climb');
   if (!el) return;
   if (gStats.disc !== 'climb') { el.innerHTML = ''; el.classList.add('hidden'); return; }
@@ -1375,7 +1399,7 @@ function gsRenderClimbPanel(sc) {
   el.innerHTML = head + grid + belayCard + heightCard;
 }
 
-function gsRenderSections() {
+export function gsRenderSections() {
   const ids = ['gs-cards', 'gs-section-climb'];
   const clearAll = (msg) => ids.forEach(id => {
     const el = document.getElementById(id);
@@ -1401,7 +1425,7 @@ function gsRenderSections() {
   });
 }
 
-function renderStatsOverview() {
+export function renderStatsOverview() {
   gsRenderPanel();
   gsRenderSections();
   renderCommunityStats();
@@ -1415,10 +1439,10 @@ function renderStatsOverview() {
 
 // ---------- Datenbasis: auf wie vielen Routen (je Halle) die Statistik gerade beruht ----------
 // Zugeklappt ganz unten; folgt allen Filtern oben. Auf/zu wird nur für diesen Besuch gemerkt.
-let gsBasisOpen = false;
+export let gsBasisOpen = false;
 // Lucide „database“ (ISC-Lizenz), inline in der Akzentfarbe
-const DATABASE_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>';
-function gsRenderBasis() {
+export const DATABASE_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>';
+export function gsRenderBasis() {
   const box = document.getElementById('gs-section-basis');
   if (!box) return;
   const sc = gsScope();
@@ -1497,9 +1521,9 @@ function gsRenderBasis() {
 // ---------- Gemeinsame Community-Statistik („Wie stark seid ihr zusammen?“) ----------
 // Nur zusammengerechnete Werte aller Mitglieder (community_stats(), supabase_community_stats.sql) – bewusst kein Vergleich
 // einzelner Personen. Bezieht sich immer auf die Community-Hallen, unabhängig von Hallen-, Zeitraum- und Gradfilter.
-const COMMUNITY_STATS_TTL = 60000;
+export const COMMUNITY_STATS_TTL = 60000;
 
-async function renderCommunityStats(force = false) {
+export async function renderCommunityStats(force = false) {
   const box = document.getElementById('gs-section-community');
   if (!box) return;
   // Nur in der Nutzer*innen-Ansicht – nicht in der Hallenadmin- oder Personal-Ansicht
@@ -1509,7 +1533,7 @@ async function renderCommunityStats(force = false) {
   if (!fresh || force) {
     if (!communityStatsCache.data) box.innerHTML = statSection(`<span class="inline-flex items-center gap-1.5">${communityIconHtml()} Gemeinsam stark</span>`, '', '<p class="text-xs text-slate-500 py-2">Wird geladen …</p>');
     const { data, error } = await supabaseClient.rpc('community_stats');
-    communityStatsCache = { at: Date.now(), data: error ? null : (Array.isArray(data) ? data : []), error: error ? error.message : null };
+    assignCommunityStatsCache({ at: Date.now(), data: error ? null : (Array.isArray(data) ? data : []), error: error ? error.message : null });
     if (currentTab !== 'stats') return;
   }
   if (communityStatsCache.error) {
@@ -1525,8 +1549,8 @@ async function renderCommunityStats(force = false) {
 
 // „Gemeinsam stark“ ausklappbar, standardmäßig eingeklappt (19.12.2026). Aufgeklappte Karten bleiben es nur
 // für diesen Besuch (Neuzeichnen nach Filterwechsel o. Ä. klappt sie nicht wieder zu).
-const communityStatsOpen = new Set();
-function communityStatsFold(key, title, sub, body) {
+export const communityStatsOpen = new Set();
+export function communityStatsFold(key, title, sub, body) {
   return `<details class="group bg-slate-800/40 border border-slate-700/50 rounded-2xl" data-key="${escapeHtmlText(key)}" ${communityStatsOpen.has(key) ? 'open' : ''}
           data-on-toggle="setCommunityStatsOpen(this.dataset.key, this.open)">
         <summary class="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
@@ -1540,7 +1564,7 @@ function communityStatsFold(key, title, sub, body) {
       </details>`;
 }
 
-function communityStatsHtml(c) {
+export function communityStatsHtml(c) {
   const key = String(c.id ?? c.name ?? '');
   const fmt = (n, d = 0) => Number(n).toLocaleString(uiLocale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   // Grad-Verteilung der Boulder-Durchstiege -> Ø und Höchstwert (Level-Zahl)
@@ -1593,24 +1617,24 @@ function communityStatsHtml(c) {
 }
 
 // ---------- Einstieg ----------
-function renderStatsAll() {
+export function renderStatsAll() {
   if (typeof currentTab === 'undefined' || currentTab !== 'stats') return;
   destroyStatCharts();
   renderStatsOverview();
   if (partnerUiRole === 'hall_admin') renderPartnerAdminStats();
 }
 
-function useStatCharts() {
+export function useStatCharts() {
   return statsDisplayMode === 'chart' && typeof Chart !== 'undefined';
 }
 
-function statChartFallbackNote() {
+export function statChartFallbackNote() {
   return (statsDisplayMode === 'chart' && typeof Chart === 'undefined')
     ? `<p class="text-[11px] text-slate-400 bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>` : '';
 }
 
 // ---------- PROJEKTE ----------
-function getProjectRecords(range, allGyms = false) {
+export function getProjectRecords(range, allGyms = false) {
   const out = [];
   (allGyms ? mapRoutes.concat(archivedRoutes).filter(r => !routeIsClimb(r) && routeCountsInStats(r)) : statsGymRoutes()).forEach(r => {
     const i = r.interaction || {};
@@ -1630,18 +1654,18 @@ function getProjectRecords(range, allGyms = false) {
 }
 
 // Timer: wann ein aktives Projekt voraussichtlich abläuft (Umschraubzyklus der Halle)
-function projectTimerBadge(r) {
+export function projectTimerBadge(r) {
   const days = r && r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
   if (days === null) return '<span class="block text-[10px] text-slate-600">⏳ Schraubdatum fehlt</span>';
   const cls = days <= 0 ? 'text-slate-400' : days <= 3 ? 'text-red-400' : days <= PROJECT_COUNTDOWN_DAYS ? 'text-blue-400' : 'text-slate-300';
   return `<span class="block text-[11px] font-bold ${cls}">⏳ ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
 }
 // Eigener Projektname (nur für dich sichtbar). Bewusst nur in eigenen Ansichten verwenden – nie in Feed, Challenges oder geteilten Daten.
-function ownProjectName(r) { return (r && privateRouteNames[String(r.id)]) || ''; }
-function ownRouteLabel(r) { return ownProjectName(r) || routeLabel(r); }
-function routeNamesTableMissing(err) { return /route_private_names|relation|schema cache|does not exist/i.test(err?.message || ''); }
+export function ownProjectName(r) { return (r && privateRouteNames[String(r.id)]) || ''; }
+export function ownRouteLabel(r) { return ownProjectName(r) || routeLabel(r); }
+export function routeNamesTableMissing(err) { return /route_private_names|relation|schema cache|does not exist/i.test(err?.message || ''); }
 
-function projectRowHtml(x) {
+export function projectRowHtml(x) {
   const colorHex = holdColorBg(x.r.holdColor);
   const isLight = holdColorIsLight(x.r.holdColor);
   const cleanGrade = x.r.grade ? String(x.r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
@@ -1680,26 +1704,26 @@ function projectRowHtml(x) {
           <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
         </div>`;
 }
-function editProjectName(id) {
-  projectNameEditId = String(id);
+export function editProjectName(id) {
+  assignProjectNameEditId(String(id));
   renderLogbookProjects();
   const el = document.getElementById('pn-input');
   if (el) { el.focus(); el.select(); }
 }
-function cancelProjectName() {
-  projectNameEditId = null;
+export function cancelProjectName() {
+  assignProjectNameEditId(null);
   renderLogbookProjects();
 }
-async function saveProjectName(id) {
+export async function saveProjectName(id) {
   const el = document.getElementById('pn-input');
   if (!el) return;
   if (!await setPrivateRouteName(id, el.value)) return;
-  projectNameEditId = null;
+  assignProjectNameEditId(null);
   renderLogbookProjects();
   renderHome();
 }
 // Eigener Name einer Route (jede Route, jede Rolle) – nur für dich; leer = offizieller Name gilt wieder
-async function setPrivateRouteName(id, raw) {
+export async function setPrivateRouteName(id, raw) {
   const name = String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   const key = String(id);
   if ((privateRouteNames[key] || '') === name) return true;
@@ -1709,7 +1733,7 @@ async function setPrivateRouteName(id, raw) {
       ? await tbl.upsert({ user_id: currentAuthUser.id, route_id: id, name, updated_at: new Date().toISOString() }, { onConflict: 'user_id,route_id' })
       : await tbl.delete().eq('user_id', currentAuthUser.id).eq('route_id', id);
     if (error) {
-      if (routeNamesTableMissing(error)) routeNamesDbMissing = true;
+      if (routeNamesTableMissing(error)) assignRouteNamesDbMissing(true);
       alert(routeNamesDbMissing ? 'Eigene Projektnamen brauchen noch eine Erweiterung der Datenbank. Bitte supabase_project_names.sql im Supabase SQL-Editor ausführen.' : 'Projektname konnte nicht gespeichert werden: ' + error.message);
       return false;
     }
@@ -1720,8 +1744,8 @@ async function setPrivateRouteName(id, raw) {
 }
 // Routen-Popup: Kopf = Grad + Grifffarbe (+ eigener Name groß) mit dezentem Stift zum Umbenennen;
 // der offizielle Name steht dann im Info-Kasten
-const MRI_PENCIL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
-function mriRenderOwnName(route) {
+export const MRI_PENCIL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
+export function mriRenderOwnName(route) {
   if (!route) return;
   const own = ownProjectName(route), id = escapeHtmlText(String(route.id));
   const colorName = holdColorLabel(route.holdColor);
@@ -1739,7 +1763,7 @@ function mriRenderOwnName(route) {
   const details = document.getElementById('mri-details-box');
   if (details) details.classList.toggle('hidden', !details.textContent.trim());
 }
-async function editOwnRouteName(id) {
+export async function editOwnRouteName(id) {
   const route = mapRoutes.concat(archivedRoutes).find(r => String(r.id) === String(id));
   if (!route) return;
   const v = await uiPrompt(`Eigener Name für „${routeLabel(route)}“ – nur für dich sichtbar, andere sehen weiter den offiziellen Namen. Leer lassen, um ihn zu entfernen.`, ownProjectName(route));
@@ -1754,7 +1778,7 @@ async function editOwnRouteName(id) {
 // ---------- Schraubzyklen ----------
 // Ein Zyklus = zusammenhängende Schraubphase einer Halle (Lücke zwischen Schraubdaten > 7 Tage).
 // Läuft die Halle rollierend um, wird nach der Umschraubdauer der Halle (Hallenprofil) in Zyklen geteilt.
-function computeRouteCycles(routes) {
+export function computeRouteCycles(routes) {
   const DAY = 86400000;
   const byGym = {};
   routes.forEach(r => { if (r.setDate) (byGym[r.gymName] = byGym[r.gymName] || []).push(r); });
@@ -1792,7 +1816,7 @@ function computeRouteCycles(routes) {
   return { cycles, avg, basisCount: basis.length, includesRunning: !done.length && cycles.length > 0, noDate };
 }
 
-function renderCyclesSection(cyc) {
+export function renderCyclesSection(cyc) {
   if (!cyc.cycles.length) {
     return statSection('Schraubzyklen', 'Routen pro Umschraubzyklus', `<p class="text-xs text-slate-500">Noch keine Auswertung möglich – Routen brauchen ein Schraubdatum („Geschraubt“ beim Routesetzen).</p>`);
   }
@@ -1813,7 +1837,7 @@ function renderCyclesSection(cyc) {
   return statSection('Schraubzyklen', 'Wie viele Routen du pro Umschraubzyklus bouldert', `<div class="space-y-3">${rows}</div>${note}`);
 }
 
-function countByField(items, fieldName) {
+export function countByField(items, fieldName) {
   const counts = {};
   items.forEach(item => {
     const val = item[fieldName] || 'Keine Angabe';
@@ -1822,7 +1846,7 @@ function countByField(items, fieldName) {
   return counts;
 }
 
-function countCombinedStyle(items) {
+export function countCombinedStyle(items) {
   const counts = {};
   items.forEach(p => {
     const incline = inclineList(p.incline).map(v => INCLINE_LABELS[v] || v).join(', ') || 'Unbekannt';
@@ -1836,17 +1860,17 @@ function countCombinedStyle(items) {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function gsToggleCruxInfo(btn) {
+export function gsToggleCruxInfo(btn) {
   const b = btn.closest('.gs-crux').querySelector('.gs-crux-info');
   b.classList.toggle('hidden');
   btn.setAttribute('aria-expanded', String(!b.classList.contains('hidden')));
 }
-function setGsPerfListOpen(open) { gsPerfListOpen = open; }
-function setGsProjListOpen(open) { gsProjListOpen = open; }
-function setGsBasisOpen(open) { gsBasisOpen = open; }
-function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }
+export function setGsPerfListOpen(open) { gsPerfListOpen = open; }
+export function setGsProjListOpen(open) { gsProjListOpen = open; }
+export function setGsBasisOpen(open) { gsBasisOpen = open; }
+export function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }
 // Projektname bearbeiten: Enter speichert, Escape bricht ab
-function projectNameKey(e, id) {
+export function projectNameKey(e, id) {
   if (e.key === 'Enter') { e.preventDefault(); saveProjectName(id); }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelProjectName(); }
 }

@@ -1,23 +1,36 @@
 /* Boulderlytics – Statistik: Filter, Aktivitätsdaten, aktive Zeiten, Chart.js-Stil.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './logbuch-hallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach logbuch-hallen.js
+import { supabaseClient } from './supabase-start.js';
+import { archivedRoutes, assignPrivacySettings, currentAuthUser, gymOptionsHtml, mapRoutes, privacySettings,
+  routeDisplayName, routeIsClimb, saveStorage, scales, sessions, weekStartOf } from './kern.js';
+import { escapeHtmlText } from './routen.js';
+import { showAppToast } from './anmeldung.js';
+import { getRouteStatusTimestamp } from './startseite.js';
+import { renderPartnerRoleUi } from './partnerhallen.js';
+import { DAY_MS } from './hallenstatistik.js';
+import { loadSessionExtras } from './projekte-sessions.js';
+import { renderGymScalesView } from './logbuch-hallen.js';
+import { renderStatsAll, routeHangStartTs } from './statistik.js';
+// ---------- Ende Importe ----------
 
 // --- RENDERING PROJEKTE & STATISTIK ---
 // =====================================================================
 // STATISTIK (basiert auf den über die Hallenkarte angelegten Routen)
 // =====================================================================
-let statCharts = {};
+export let statCharts = {};
 
-const HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
-const INCLINE_ORDER = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
+export const HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
+export const INCLINE_ORDER = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
 // Diagrammfarben folgen dem aktiven Theme (CSS-Variablen) – werden beim Theme-Wechsel neu gesetzt
-function statTok(name, a) {
+export function statTok(name, a) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/);
   return a == null ? `rgb(${v.join(',')})` : `rgba(${v.join(',')},${a})`;
 }
 // STAT_AMBER (Orange) nur für Warnungen/Schwächen; Flash-Begehungen in STAT_GOLD
-let STAT_EMERALD, STAT_EMERALD_SOFT, STAT_AMBER, STAT_GOLD, STAT_SKY, STAT_OPEN, STAT_GRID;
-function refreshStatTheme() {
+export let STAT_EMERALD, STAT_EMERALD_SOFT, STAT_AMBER, STAT_GOLD, STAT_SKY, STAT_OPEN, STAT_GRID;
+export function refreshStatTheme() {
   STAT_EMERALD = statTok('--ac-400'); STAT_EMERALD_SOFT = statTok('--ac-400', 0.35);
   STAT_AMBER = statTok('--or-400'); STAT_GOLD = statTok('--gold'); STAT_SKY = statTok('--bl-400');
   STAT_OPEN = statTok('--s-500', 0.28); STAT_GRID = statTok('--s-400', 0.08);
@@ -25,7 +38,7 @@ function refreshStatTheme() {
 refreshStatTheme();
 
 // ---------- Filter ----------
-function initStatsGymFilter() {
+export function initStatsGymFilter() {
   const select = document.getElementById('stats-gym-filter');
   if (!select) return;
   const prev = select.value || 'ALL';
@@ -34,7 +47,7 @@ function initStatsGymFilter() {
 }
 
 // Ohne Zeitstempel (ältere Einträge) zählt ein Datensatz nur im Zeitraum "Gesamt"
-function tsInRange(ts, range) {
+export function tsInRange(ts, range) {
   if (range.mode === 'ALL') return true;
   if (!ts || !Number.isFinite(ts)) return false;
   if (range.start && ts < range.start) return false;
@@ -42,11 +55,11 @@ function tsInRange(ts, range) {
   return true;
 }
 
-function getStatsGym() {
+export function getStatsGym() {
   return document.getElementById('stats-gym-filter')?.value || 'ALL';
 }
 
-function statsGymRoutes() {
+export function statsGymRoutes() {
   const gym = getStatsGym();
   return mapRoutes.concat(archivedRoutes).filter(r => !routeIsClimb(r) && (gym === 'ALL' || r.gymName === gym) && routeCountsInStats(r));   // Statistik bezieht sich auf Boulder (inkl. entfernter Routen, die in der Statistik bleiben sollen)
 }
@@ -54,14 +67,14 @@ function statsGymRoutes() {
 // ---------- Meine Aktivitätsdaten: was zählt in der eigenen Statistik? ----------
 // Ausgeblendete Routen/Sessions zählen nicht. Nach einem Aktivitätsreset (privacySettings.statsSince, je Halle oder
 // „ALL“) zählt eine Route nur, wenn sie danach geschraubt bzw. angelegt oder danach von dir geklettert wurde.
-function statsSinceFor(gym, settings = privacySettings) {
+export function statsSinceFor(gym, settings = privacySettings) {
   const s = (settings && settings.statsSince) || {};
   return Math.max(Date.parse(s.ALL) || 0, (gym && Date.parse(s[gym])) || 0);
 }
-const dayStartMs = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const dayStartMs = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 // Datum der Route selbst: Schraubdatum, sonst Anlegedatum, sonst Abbaudatum
 // Mit Schraubdatum: Beginn der Schraubwoche (die Route zählt für die ganze Woche als hängend)
-function routeBaseTs(r) {
+export function routeBaseTs(r) {
   if (r.setDate) { const w = weekStartOf(r.setDate); if (w) return w.getTime(); }
   const v = r.createdAt || r.archivedAt;
   const t = v ? Date.parse(v) : 0;
@@ -69,12 +82,12 @@ function routeBaseTs(r) {
 }
 // Community-Halle einer anderen Person: Routen, die schon vor deinem Beitritt abgebaut waren, konntest du nie klettern –
 // sie zählen nicht. Ausnahme: eigener Status an der Route (z. B. aus übernommenem Fortschritt der eigenen Fassung).
-function routeBeforeCommunityJoin(r) {
+export function routeBeforeCommunityJoin(r) {
   const joined = Date.parse(scales[r.gymName]?.communityJoinedAt || '');
   if (!joined || !r.archivedAt || routeStatusOf(r) !== 'open') return false;
   return Date.parse(r.archivedAt) < dayStartMs(joined);
 }
-function routeCountsInStats(r, settings = privacySettings) {
+export function routeCountsInStats(r, settings = privacySettings) {
   if (r.interaction && r.interaction.hiddenInStats) return false;
   if (settings === privacySettings && routeBeforeCommunityJoin(r)) return false;   // nur eigene Statistik (Freundesprofile: deren Beitritt ist unbekannt)
   const since = statsSinceFor(r.gymName, settings);
@@ -88,10 +101,10 @@ function routeCountsInStats(r, settings = privacySettings) {
 // Aktivität in dieser Halle (Session oder Status an einer Route), abzüglich selbst gesetzter Pausen.
 // Pausen liegen als Verlauf in privacySettings.statsPauses = { Hallenname: [{ from, to | null }] } – so bleibt auch
 // nach dem Fortsetzen bekannt, wann pausiert war. Eine neue Aktivität in der Halle beendet eine laufende Pause.
-const ACTIVE_WINDOW_DAYS = 14;   // DAY_MS ist weiter oben bereits definiert
-function gymPauses(gym, settings = privacySettings) { return ((settings && settings.statsPauses) || {})[gym] || []; }
-function gymPauseOpen(gym, settings = privacySettings) { return gymPauses(gym, settings).find(p => !p.to) || null; }
-function mergeIntervals(list) {
+export const ACTIVE_WINDOW_DAYS = 14;   // DAY_MS ist weiter oben bereits definiert
+export function gymPauses(gym, settings = privacySettings) { return ((settings && settings.statsPauses) || {})[gym] || []; }
+export function gymPauseOpen(gym, settings = privacySettings) { return gymPauses(gym, settings).find(p => !p.to) || null; }
+export function mergeIntervals(list) {
   const out = [];
   list.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]).forEach(([a, b]) => {
     const last = out[out.length - 1];
@@ -99,7 +112,7 @@ function mergeIntervals(list) {
   });
   return out;
 }
-function subtractIntervals(base, cuts) {
+export function subtractIntervals(base, cuts) {
   return cuts.reduce((res, [c0, c1]) => {
     if (!(c1 > c0)) return res;
     const next = [];
@@ -112,7 +125,7 @@ function subtractIntervals(base, cuts) {
   }, base);
 }
 // Aktive Zeiten je Halle: Map Hallenname -> [[von, bis], …]
-function buildActiveIndex(settings = privacySettings, routes = mapRoutes.concat(archivedRoutes), sess = sessions) {
+export function buildActiveIndex(settings = privacySettings, routes = mapRoutes.concat(archivedRoutes), sess = sessions) {
   const acts = new Map();
   const add = (g, ts) => { if (!g || !ts || !Number.isFinite(ts)) return; if (!acts.has(g)) acts.set(g, []); acts.get(g).push(ts); };
   routes.forEach(r => {
@@ -134,8 +147,8 @@ function buildActiveIndex(settings = privacySettings, routes = mapRoutes.concat(
 // Mindest-Überschneidung: Eine Route zählt erst, wenn sie mindestens 7 Tage deiner aktiven Zeit überschneidet –
 // bzw. ihre ganze Hängezeit, falls sie kürzer hing (sonst fehlten frisch geschraubte Routen eine Woche lang).
 // Beispiel: 7,5 Wochen während einer Pause, nur 3 Tage nach der Rückkehr -> zählt erst ab dem 7. Tag.
-const ACTIVE_MIN_OVERLAP_DAYS = 7;
-function routeInActiveTime(r, idx) {
+export const ACTIVE_MIN_OVERLAP_DAYS = 7;
+export function routeInActiveTime(r, idx) {
   const iv = idx.get(r.gymName);
   if (!iv || !iv.length) return false;
   const from = routeHangStartTs(r) || -Infinity;
@@ -146,16 +159,16 @@ function routeInActiveTime(r, idx) {
 }
 
 // Pause-Einstellungen sichern (lokal + Profil in der Datenbank, wie das Startdatum des Aktivitätsresets)
-async function persistPrivacySettings() {
+export async function persistPrivacySettings() {
   saveStorage('boulder_privacy', privacySettings);
   if (!currentAuthUser) return;
   const { error } = await supabaseClient.from('profiles').update({ privacy_settings: privacySettings }).eq('id', currentAuthUser.id);
   if (error) console.error('Fehler beim Speichern der Pause:', error);
 }
-function setGymPauses(gym, list) {
-  privacySettings = { ...privacySettings, statsPauses: { ...(privacySettings.statsPauses || {}), [gym]: list } };
+export function setGymPauses(gym, list) {
+  assignPrivacySettings({ ...privacySettings, statsPauses: { ...(privacySettings.statsPauses || {}), [gym]: list } });
 }
-async function toggleGymPause(gym) {
+export async function toggleGymPause(gym) {
   if (!gym) return;
   const list = gymPauses(gym).map(p => ({ ...p }));
   const open = list.find(p => !p.to);
@@ -173,7 +186,7 @@ async function toggleGymPause(gym) {
   showAppToast(open ? `Pause in „${gym}“ beendet` : `Statistik für „${gym}“ pausiert`);
 }
 // Neue Aktivität in einer pausierten Halle hebt die Pause auf (nachgetragene ältere Aktivität nicht)
-async function endGymPauseOnActivity(gym, ts = Date.now()) {
+export async function endGymPauseOnActivity(gym, ts = Date.now()) {
   const open = gymPauseOpen(gym);
   if (!open) return;
   const at = Math.min(Date.now(), ts);
@@ -187,21 +200,21 @@ async function endGymPauseOnActivity(gym, ts = Date.now()) {
 }
 
 // Lucide „pause“ / „play“ in der Akzentfarbe
-const PAUSE_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>';
-const PLAY_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+export const PAUSE_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>';
+export const PLAY_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
 
-function sessionCountsInStats(s, extras = null) {
+export function sessionCountsInStats(s, extras = null) {
   if (s.hiddenInStats || ((extras || loadSessionExtras())[String(s.id)] || {}).hiddenInStats) return false;
   const since = statsSinceFor(s.gym);
   return !since || (!!s.date && Date.parse(`${s.date}T12:00:00`) >= dayStartMs(since));
 }
 
-const routeStatusOf = r => r.interaction?.status || 'open';
-const isTopStatus = st => st === 'topped' || st === 'flashed';
-const routeLabel = r => routeDisplayName(r) || 'Route';
+export const routeStatusOf = r => r.interaction?.status || 'open';
+export const isTopStatus = st => st === 'topped' || st === 'flashed';
+export const routeLabel = r => routeDisplayName(r) || 'Route';
 
 // ---------- Bausteine ----------
-function statSection(title, subtitle, body) {
+export function statSection(title, subtitle, body) {
   return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
         <div>
           <h4 class="text-sm font-bold text-slate-100">${title}</h4>
@@ -211,7 +224,7 @@ function statSection(title, subtitle, body) {
       </section>`;
 }
 
-function statKpiTile(label, value, sub) {
+export function statKpiTile(label, value, sub) {
   return `<div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-3.5">
         <span class="block text-[10px] uppercase tracking-wide font-semibold text-slate-500">${label}</span>
         <span class="block text-2xl font-bold text-emerald-400 leading-tight mt-1">${value}</span>
@@ -219,19 +232,19 @@ function statKpiTile(label, value, sub) {
       </div>`;
 }
 
-function statKpiGrid(tiles) {
+export function statKpiGrid(tiles) {
   return `<div class="grid grid-cols-2 ${tiles.length > 3 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3">${tiles.join('')}</div>`;
 }
 
-function statEmpty(msg) {
+export function statEmpty(msg) {
   return `<p class="text-xs text-slate-500 text-center py-8 bg-slate-800/30 border border-slate-700/40 rounded-2xl">${msg}</p>`;
 }
 
-function statChartBox(id, height) {
+export function statChartBox(id, height) {
   return `<div class="relative" style="height:${height}px"><canvas id="${id}"></canvas></div>`;
 }
 
-function statRankRows(entries, base) {
+export function statRankRows(entries, base) {
   const max = Math.max(...entries.map(e => e.value), 1);
   return `<div class="space-y-2.5">${entries.map((e, i) => `
         <div>
@@ -246,16 +259,16 @@ function statRankRows(entries, base) {
 }
 
 // ---------- Chart.js: Stil & Konfigurationen ----------
-function destroyStatCharts() {
+export function destroyStatCharts() {
   Object.values(statCharts).forEach(c => { try { c.destroy(); } catch (e) { /* ignore */ } });
   statCharts = {};
 }
 
 // Einzelne Statistik-Karte in einen Container mit fester ID packen, damit sie sich allein neu zeichnen lässt
-const gsPart = (id, part) => ({ ...part, html: `<div id="${id}">${part.html}</div>` });
+export const gsPart = (id, part) => ({ ...part, html: `<div id="${id}">${part.html}</div>` });
 // Nur diese Karte neu zeichnen (z. B. nach einem Umschalter in der Karte): ihre Diagramme werden ersetzt,
 // alle übrigen Diagramme der Seite bleiben stehen und spannen sich nicht neu auf
-function gsRerenderPart(id, part) {
+export function gsRerenderPart(id, part) {
   const el = document.getElementById(id);
   if (!el) { renderStatsAll(); return; }
   Object.entries(statCharts).forEach(([key, chart]) => {
@@ -268,7 +281,7 @@ function gsRerenderPart(id, part) {
   if (part.draw) part.draw();
 }
 
-function applyStatChartDefaults() {
+export function applyStatChartDefaults() {
   if (typeof Chart === 'undefined') return;
   Chart.defaults.color = statTok('--s-400');
   Chart.defaults.font.family = '"Share Tech Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -286,7 +299,7 @@ function applyStatChartDefaults() {
   });
 }
 
-const statCenterTextPlugin = {
+export const statCenterTextPlugin = {
   id: 'centerText',
   afterDraw(chart, args, opts) {
     if (!opts || !opts.text) return;
@@ -305,7 +318,7 @@ const statCenterTextPlugin = {
   }
 };
 
-function makeStatChart(id, config) {
+export function makeStatChart(id, config) {
   const el = document.getElementById(id);
   if (!el || typeof Chart === 'undefined') return;
   applyStatChartDefaults();
@@ -321,7 +334,7 @@ function makeStatChart(id, config) {
 }
 
 
-function statBarConfig(labels, values, opts = {}) {
+export function statBarConfig(labels, values, opts = {}) {
   const horizontal = opts.horizontal !== false;
   const colors = opts.colors || values.map((_, i) => i === (opts.highlight ?? 0) ? STAT_EMERALD : STAT_EMERALD_SOFT);
   const valueAxis = { beginAtZero: true, grace: '6%', border: { display: false }, grid: { color: STAT_GRID }, ticks: { precision: 0, color: statTok('--s-500') } };
@@ -338,7 +351,7 @@ function statBarConfig(labels, values, opts = {}) {
   };
 }
 
-function statStackedConfig(labels, counts) {
+export function statStackedConfig(labels, counts) {
   const pct = (n, t) => t ? Math.round(n / t * 1000) / 10 : 0;
   const flash = counts.map(c => pct(c.flash, c.total));
   const top = counts.map(c => pct(c.top - c.flash, c.total));
@@ -363,7 +376,7 @@ function statStackedConfig(labels, counts) {
   };
 }
 
-function statLineConfig(labels, values) {
+export function statLineConfig(labels, values) {
   return {
     type: 'line',
     data: { labels, datasets: [{

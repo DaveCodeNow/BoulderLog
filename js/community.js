@@ -1,26 +1,44 @@
 /* Boulderlytics – Communities, Community-Feed.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './freunde.js'; // Ladereihenfolge: dieses Modul läuft direkt nach freunde.js
+import { supabaseClient } from './supabase-start.js';
+import { assignCommunityCopyNotices, assignCommunityFeed, assignCommunityMergeBusy, assignCommunityMergeOffers,
+  assignFeedMode, assignMyCommunities, assignPendingMapGym, communityCopyNotices, communityFeed, communityIconHtml,
+  communityMergeBusy, communityMergeOffers, communityStatsCache, currentAuthUser, ensureProfileExists, feedMode,
+  gymExtras, homeGym, localFriendsList, mapLayouts, myAvatarUrl, myCommunities, privacySettings, saveGymExtras,
+  saveStorage, scales, setHomeGym, socialFeed, todayLocalIso } from './kern.js';
+import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
+import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './navigation.js';
+import { saveMapLayouts } from './karte-bau.js';
+import { escapeHtmlText, jsAttrArg, safeImageUrl } from './routen.js';
+import { closeModal, getActiveUserName, openAuthModal, openModal, showAppToast } from './anmeldung.js';
+import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, renderSocial,
+  socialFeedExpanded } from './freunde.js';
+import { formatRelativeTime } from './startseite.js';
+import { partnerGymKeyById } from './partnerhallen.js';
+import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
+// ---------- Ende Importe ----------
 
 // =====================================================================
 // COMMUNITIES (supabase_community.sql): Übersicht, Gründen, Einladen, Rollen, Hallen
 // Alle Änderungen laufen über RPCs; danach wird neu geladen (Hallen & Rollen hängen an der Mitgliedschaft).
 // =====================================================================
-let cmView = { mode: 'list', cid: null };   // list | create | invite | addgym
-let cmDraft = null;                          // { name, gymMode: 'existing' | 'new', gymId, invites: Map(userId -> 'member' | 'routes' | 'admin') }
-let cmBusy = false;
-const cmOpen = new Set();                    // aufgeklappte Communities in der Übersicht
-let pendingCommunityGym = null;              // neue Halle über den Hallen-Dialog: { kind: 'create', name, invites } | { kind: 'attach', cid }
+export let cmView = { mode: 'list', cid: null };   // list | create | invite | addgym
+export let cmDraft = null;                          // { name, gymMode: 'existing' | 'new', gymId, invites: Map(userId -> 'member' | 'routes' | 'admin') }
+export let cmBusy = false;
+export const cmOpen = new Set();                    // aufgeklappte Communities in der Übersicht
+export let pendingCommunityGym = null;              // neue Halle über den Hallen-Dialog: { kind: 'create', name, invites } | { kind: 'attach', cid }
 
-const acceptedCommunities = () => myCommunities.filter(c => c.my_status === 'accepted');
-const pendingCommunityInvites = () => myCommunities.filter(c => c.my_status === 'pending');
+export const acceptedCommunities = () => myCommunities.filter(c => c.my_status === 'accepted');
+export const pendingCommunityInvites = () => myCommunities.filter(c => c.my_status === 'pending');
 // Eigene Hallen, die einer Community zugeordnet werden können (keine Partner-, keine Community-Hallen)
-const communityEligibleGyms = () => Object.keys(scales).filter(n => {
+export const communityEligibleGyms = () => Object.keys(scales).filter(n => {
   const s = scales[n];
   return s.isOwner && s.db_id && !s.isPartner && !s.isCommunity;
 }).sort((a, b) => a.localeCompare(b, 'de'));
 
-function cmMsg(text, ok = false) {
+export function cmMsg(text, ok = false) {
   const el = document.getElementById('cm-msg');
   if (!el) return;
   el.textContent = text || '';
@@ -29,7 +47,7 @@ function cmMsg(text, ok = false) {
     (ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-red-500/40 bg-red-500/10 text-red-300');
 }
 
-async function cmRpc(fn, args) {
+export async function cmRpc(fn, args) {
   const { data, error } = await supabaseClient.rpc(fn, args);
   if (error) {
     const m = error.message || '';
@@ -39,7 +57,7 @@ async function cmRpc(fn, args) {
   return data;
 }
 // Ältere Community-Funktionen melden noch „Admin“/„Ersteller*in“ – in der App heißt das Hallenrecht bzw. Gründung
-const CM_ERROR_TEXT = {
+export const CM_ERROR_TEXT = {
   'Bitte mache zuerst eine andere Person zum Admin': 'Bitte gib zuerst einer anderen Person das Hallenrecht',
   'Die Ersteller*in der Community bleibt immer Admin – übertrage die Rolle zuerst an eine andere Person': 'Wer die Community gegründet hat, behält das Hallenrecht – übertrage die Gründung zuerst an eine andere Person',
   'Mindestens eine Person muss Admin bleiben': 'Mindestens eine Person muss das Hallenrecht behalten',
@@ -49,19 +67,19 @@ const CM_ERROR_TEXT = {
   'Nur die Ersteller*in der Community kann Admins entfernen': 'Personen mit Hallenrecht kann nur entfernen, wer die Community gegründet hat',
   'Nur die Ersteller*in der Community kann anderen Admins die Rechte entziehen': 'Das Hallenrecht anderer kann nur die Person entziehen, die die Community gegründet hat'
 };
-function cmNeutralError(m) { return CM_ERROR_TEXT[m] || m; }
+export function cmNeutralError(m) { return CM_ERROR_TEXT[m] || m; }
 
 // Community-Rechte als Häkchen (supabase_community_rights.sql): alle sind Mitglied; role 'routes' = Routenrecht,
 // role 'admin' = Hallenrecht (schließt Routen ein). Keine Rollennamen wie Admin/Setter in der Oberfläche.
-function communityRightsLabel(role) { return role === 'admin' ? 'Halle & Routen' : role === 'routes' ? 'Routen' : ''; }
-function communityRightsText(role) { const r = communityRightsLabel(role); return r ? `deine Rechte: ${r}` : 'du bist Mitglied'; }
+export function communityRightsLabel(role) { return role === 'admin' ? 'Halle & Routen' : role === 'routes' ? 'Routen' : ''; }
+export function communityRightsText(role) { const r = communityRightsLabel(role); return r ? `deine Rechte: ${r}` : 'du bist Mitglied'; }
 
 // Nach einer Änderung neu laden: full = Hallen/Rollen betroffen (kompletter Abgleich), sonst nur die Community-Liste
-async function refreshCommunities(full) {
+export async function refreshCommunities(full) {
   if (full) await fetchAllUserDataFromSupabase();
   else {
     const { data, error } = await supabaseClient.rpc('my_communities');
-    if (!error) myCommunities = Array.isArray(data) ? data : [];
+    if (!error) assignMyCommunities(Array.isArray(data) ? data : []);
     await loadCommunityFeed(false);
     renderSocial();
   }
@@ -69,7 +87,7 @@ async function refreshCommunities(full) {
 }
 
 // Führt eine Aktion aus, sperrt dabei Doppelklicks und zeigt Fehler im Dialog
-async function cmRun(task, { full = false, ok = '' } = {}) {
+export async function cmRun(task, { full = false, ok = '' } = {}) {
   if (cmBusy) return false;
   cmBusy = true;
   cmMsg('');
@@ -86,7 +104,7 @@ async function cmRun(task, { full = false, ok = '' } = {}) {
   }
 }
 
-function openCommunitiesModal(view = 'list', cid = null) {
+export function openCommunitiesModal(view = 'list', cid = null) {
   if (!currentAuthUser) { openAuthModal('login'); return; }
   cmView = { mode: view, cid };
   if (view === 'list') cmDraft = null;
@@ -95,7 +113,7 @@ function openCommunitiesModal(view = 'list', cid = null) {
   openModal('communities-modal');
 }
 
-function cmShow(mode, cid = null) {
+export function cmShow(mode, cid = null) {
   cmView = { mode, cid };
   if (mode === 'create') cmDraft = { name: '', gymMode: communityEligibleGyms().length ? 'existing' : 'new', gymId: '', invites: new Map() };
   if (mode === 'invite') cmDraft = { invites: new Map() };
@@ -105,19 +123,19 @@ function cmShow(mode, cid = null) {
   renderCommunitiesModal();
 }
 
-const cmPill = (on, label, onclick, title = '', disabled = false) => `<button type="button" ${disabled ? 'disabled' : `data-on-click="${onclick}"`} title="${title}" aria-pressed="${on}"
+export const cmPill = (on, label, onclick, title = '', disabled = false) => `<button type="button" ${disabled ? 'disabled' : `data-on-click="${onclick}"`} title="${title}" aria-pressed="${on}"
       class="flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold transition ${on ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300' : 'border-slate-600 text-slate-400 hover:text-slate-200'}${disabled ? ' opacity-60 cursor-default' : ''}">${label}</button>`;
 // Zwei Häkchen je Person: Routen (Routen setzen/ändern, Umbau-Status) und Halle (zusätzlich Hallenprofil, Baumodus).
 // Halle schließt Routen ein – dann ist Routen an und gesperrt. onSet(role) liefert den onclick-Code für die neue Rolle.
-const CM_TIP_ROUTES = 'Routen: Routen setzen und ändern, Umbau-Status pflegen';
-const CM_TIP_HALL = 'Halle: zusätzlich Hallenprofil und Baumodus';
-function cmRightsPills(role, onSet) {
+export const CM_TIP_ROUTES = 'Routen: Routen setzen und ändern, Umbau-Status pflegen';
+export const CM_TIP_HALL = 'Halle: zusätzlich Hallenprofil und Baumodus';
+export function cmRightsPills(role, onSet) {
   const hall = role === 'admin', routes = hall || role === 'routes';
   return cmPill(routes, '✏️ Routen', onSet(routes ? 'member' : 'routes'), hall ? 'Mit dem Hallenrecht immer dabei' : CM_TIP_ROUTES, hall)
     + cmPill(hall, '⚙️ Halle', onSet(hall ? 'routes' : 'admin'), CM_TIP_HALL);
 }
 // Ansicht „Zuständigkeiten“: wer darf was, mit Hallenrecht hier auch ändern; Gründung übertragen; Einladen-Schalter
-function cmRightsViewHtml(c) {
+export function cmRightsViewHtml(c) {
   const me = String(currentAuthUser?.id || ''), isAdmin = c.my_role === 'admin';
   const ownerId = String(c.owner_id || c.created_by || ''), iAmOwner = !!me && ownerId === me;
   const rows = (c.members || []).map(m => {
@@ -149,14 +167,14 @@ function cmRightsViewHtml(c) {
           </label>`
       : `<p class="text-[11px] text-slate-500 border-t border-slate-700/50 pt-3">${invite ? 'Einladen dürfen alle Mitglieder.' : 'Einladen dürfen nur Personen mit Hallenrecht.'}</p>`}`;
 }
-function cmRightsBadges(role) {
+export function cmRightsBadges(role) {
   const b = (label, tip) => `<span class="flex-shrink-0 rounded-full border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300/90" title="${tip}">${label}</span>`;
   return (role === 'admin' || role === 'routes' ? b('✏️ Routen', CM_TIP_ROUTES) : '') + (role === 'admin' ? b('⚙️ Halle', CM_TIP_HALL) : '');
 }
 
 // Freund*innen-Auswahl (Gründen & Einladen); exclude = bereits Mitglied/eingeladen.
 // canGrant = Hallenrecht: dann je Person die Häkchen Routen/Halle, sonst kommen alle ohne Zusatzrechte dazu.
-function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
+export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
   const friends = localFriendsList.filter(f => !exclude.has(String(f.id)))
     .sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   if (!friends.length) {
@@ -174,17 +192,17 @@ function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
         </div>`;
   }).join('');
 }
-function cmToggleInvite(id, on) {
+export function cmToggleInvite(id, on) {
   if (on) cmDraft.invites.set(id, cmDraft.invites.get(id) || 'member'); else cmDraft.invites.delete(id);
   renderCommunitiesModal();
 }
-function cmSetInviteRole(id, role) {
+export function cmSetInviteRole(id, role) {
   if (cmDraft.invites.has(id)) cmDraft.invites.set(id, role);
   renderCommunitiesModal();
 }
 
 // Hallen-Auswahl: eigene Halle übernehmen oder neue anlegen (Gründen & Halle hinzufügen)
-function cmGymChoiceHtml() {
+export function cmGymChoiceHtml() {
   const own = communityEligibleGyms();
   if (!cmDraft.gymId && own.length) cmDraft.gymId = String(scales[own[0]].db_id);
   const radio = (mode, label, disabled) => `<label class="flex items-start gap-2.5 ${disabled ? 'opacity-50' : 'cursor-pointer'}">
@@ -201,7 +219,7 @@ function cmGymChoiceHtml() {
         </div>`;
 }
 
-function renderCommunitiesModal() {
+export function renderCommunitiesModal() {
   const body = document.getElementById('cm-body');
   const title = document.getElementById('cm-title');
   if (!body || !title) return;
@@ -313,7 +331,7 @@ function renderCommunitiesModal() {
         <button type="button" data-on-click="cmShow('create')" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Community gründen</button>`;
 }
 
-async function cmSendInvites(cid, invites) {
+export async function cmSendInvites(cid, invites) {
   const failed = [];
   for (const [userId, value] of invites) {
     const role = value === 'admin' || value === 'routes' ? value : value === true ? 'admin' : 'member';
@@ -323,7 +341,7 @@ async function cmSendInvites(cid, invites) {
   return failed;
 }
 
-async function cmCreate() {
+export async function cmCreate() {
   const name = (cmDraft.name || '').trim();
   if (!name) { cmMsg('Bitte gib der Community einen Namen.'); return; }
   const invites = [...cmDraft.invites.entries()];
@@ -347,7 +365,7 @@ async function cmCreate() {
 }
 
 // Nach dem Speichern einer neuen Halle im Hallen-Dialog (siehe saveCustomScale)
-async function finishCommunityGym(gymName, pending) {
+export async function finishCommunityGym(gymName, pending) {
   const gymId = scales[gymName]?.db_id;
   openCommunitiesModal();
   if (!gymId) { cmMsg('Die Halle wurde gespeichert, aber nicht gefunden – bitte über „＋ Halle hinzufügen“ zuordnen.'); return; }
@@ -367,7 +385,7 @@ async function finishCommunityGym(gymName, pending) {
     : `„${gymName}“ gehört jetzt zur Community.`, !failed.length);
 }
 
-async function cmInvite(cid) {
+export async function cmInvite(cid) {
   const invites = [...cmDraft.invites.entries()];
   if (!invites.length) { cmMsg('Bitte wähle mindestens eine Person aus.'); return; }
   let failed = [];
@@ -379,7 +397,7 @@ async function cmInvite(cid) {
   if (done) cmMsg(failed.length ? `Nicht eingeladen: ${failed.join(' · ')}` : (invites.length === 1 ? 'Einladung verschickt.' : 'Einladungen verschickt.'), !failed.length);
 }
 
-async function cmAddGym(cid) {
+export async function cmAddGym(cid) {
   if (cmDraft.gymMode === 'new') {
     closeModal('communities-modal');
     openCustomScaleModal();
@@ -396,19 +414,19 @@ async function cmAddGym(cid) {
 }
 
 // role: 'member' (keine Zusatzrechte) | 'routes' | 'admin' (Hallenrecht inkl. Routen)
-async function cmSetRole(cid, userId, role) {
+export async function cmSetRole(cid, userId, role) {
   const self = userId === String(currentAuthUser?.id);
   if (self && role !== 'admin' && !await uiConfirm('Dein Hallenrecht abgeben? Danach kannst du Hallenprofil und Baumodus nicht mehr ändern, Routen weiterhin.')) return;
   cmRun(() => cmRpc('community_set_role', { p_cid: cid, p_user_id: userId, p_role: role }), { full: self });
 }
 
-async function cmSetMembersCanInvite(cid, on) {
+export async function cmSetMembersCanInvite(cid, on) {
   if (!on && !await uiConfirm('Nur noch Personen mit Hallenrecht dürfen einladen? Links, die andere Mitglieder geteilt haben, gelten dann nicht mehr.')) { renderCommunitiesModal(); return; }
   cmRun(() => cmRpc('community_set_members_can_invite', { p_cid: cid, p_on: !!on }),
     { ok: on ? 'Alle Mitglieder dürfen jetzt einladen.' : 'Nur noch Personen mit Hallenrecht laden ein.' });
 }
 
-async function cmRemoveMember(cid, userId) {
+export async function cmRemoveMember(cid, userId) {
   const c = myCommunities.find(x => x.id === cid);
   const m = (c?.members || []).find(x => String(x.user_id) === userId);
   const pending = m?.status === 'pending';
@@ -416,7 +434,7 @@ async function cmRemoveMember(cid, userId) {
   cmRun(() => cmRpc('community_remove_member', { p_cid: cid, p_user_id: userId }));
 }
 
-async function cmLeave(cid) {
+export async function cmLeave(cid) {
   const c = myCommunities.find(x => x.id === cid);
   const alone = (c?.members || []).filter(m => m.status === 'accepted').length <= 1;
   const me = String(currentAuthUser?.id || '');
@@ -431,45 +449,45 @@ async function cmLeave(cid) {
   cmRun(() => cmRpc('community_leave', { p_cid: cid }), { full: true, ok: 'Community verlassen.' });
 }
 
-async function cmTransferOwner(cid, userId) {
+export async function cmTransferOwner(cid, userId) {
   const c = myCommunities.find(x => x.id === cid);
   const m = (c?.members || []).find(x => String(x.user_id) === userId);
   if (!await uiConfirm(`Die Gründung von „${c?.name || 'der Community'}“ an ${m?.username || 'diese Person'} übertragen?\n\nSie bekommt das Hallenrecht, ist geschützt und entscheidet ab dann über das Hallenrecht der anderen. Du behältst dein Hallenrecht, kannst die Gründung aber nicht zurücknehmen.`)) return;
   cmRun(() => cmRpc('community_transfer_owner', { p_cid: cid, p_user_id: userId }), { full: true, ok: 'Gründung übertragen.' });
 }
 
-async function cmDelete(cid) {
+export async function cmDelete(cid) {
   const c = myCommunities.find(x => x.id === cid);
   if (!await uiConfirm(`Community „${c?.name}“ für alle Mitglieder auflösen?\n\nDie Hallen fallen an die Personen zurück, die sie eingebracht haben. Alle anderen Mitglieder bekommen von jeder Halle eine eigene Kopie mit ihrem Fortschritt.`)) return;
   cmRun(() => cmRpc('community_delete', { p_cid: cid }), { full: true, ok: 'Community aufgelöst.' });
 }
 
-async function cmRename(cid) {
+export async function cmRename(cid) {
   const c = myCommunities.find(x => x.id === cid);
   const name = await uiPrompt('Neuer Name der Community:', c?.name || '');
   if (name == null || !name.trim() || name.trim() === c?.name) return;
   cmRun(() => cmRpc('community_rename', { p_cid: cid, p_name: name.trim() }), { full: true });
 }
 
-async function cmDetachGym(cid, gymId) {
+export async function cmDetachGym(cid, gymId) {
   const c = myCommunities.find(x => x.id === cid);
   const g = (c?.gyms || []).find(x => String(x.id) === String(gymId));
   if (!await uiConfirm(`„${g?.name || 'Halle'}“ aus „${c?.name}“ lösen?\n\nDie Halle fällt an die Person zurück, die sie eingebracht hat. Alle anderen Mitglieder bekommen eine eigene Kopie mit ihrem Fortschritt.`)) return;
   cmRun(() => cmRpc('community_detach_gym', { p_cid: cid, p_gym_id: gymId }), { full: true, ok: 'Halle gelöst.' });
 }
 
-function cmOpenGym(gymId) {
+export function cmOpenGym(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key) return;
   closeModal('communities-modal');
-  pendingMapGym = key;
+  assignPendingMapGym(key);
   initMapGymDropdown();
   populateFilterLevelDropdowns();
   switchView('map');
 }
 
 // Postfach: Community-Einladungen annehmen / ablehnen
-function renderInboxCommunityInvites() {
+export function renderInboxCommunityInvites() {
   const box = document.getElementById('inbox-community-list');
   if (!box) return;
   const list = pendingCommunityInvites();
@@ -485,7 +503,7 @@ function renderInboxCommunityInvites() {
     : '<p class="text-xs text-slate-500 py-2 text-center">Keine offenen Einladungen.</p>';
 }
 
-async function respondCommunityInvite(cid, accept) {
+export async function respondCommunityInvite(cid, accept) {
   const c = myCommunities.find(x => x.id === cid);
   try {
     await cmRpc('community_respond_invite', { p_cid: cid, p_accept: accept });
@@ -499,15 +517,15 @@ async function respondCommunityInvite(cid, accept) {
 }
 
 // Postfach: eigene Halle und Community-Halle stammen von derselben Halle – Fortschritt zusammenführen
-async function loadCommunityMergeOffers() {
-  if (!currentAuthUser) { communityMergeOffers = []; return; }
+export async function loadCommunityMergeOffers() {
+  if (!currentAuthUser) { assignCommunityMergeOffers([]); return; }
   const { data, error } = await supabaseClient.rpc('community_merge_candidates');
-  communityMergeOffers = error || !Array.isArray(data) ? [] : data;   // Funktion fehlt: Skript noch nicht ausgeführt
+  assignCommunityMergeOffers(error || !Array.isArray(data) ? [] : data);   // Funktion fehlt: Skript noch nicht ausgeführt
 }
 
-const mergeOfferKey = o => `${o.own_gym_id}|${o.community_gym_id}`;
+export const mergeOfferKey = o => `${o.own_gym_id}|${o.community_gym_id}`;
 
-function renderInboxCommunityMerges() {
+export function renderInboxCommunityMerges() {
   const wrap = document.getElementById('inbox-merge-wrap');
   const box = document.getElementById('inbox-merge-list');
   if (!wrap || !box) return;
@@ -533,7 +551,7 @@ function renderInboxCommunityMerges() {
   }).join('');
 }
 
-async function mergeCommunityCopy(key, keepArchive) {
+export async function mergeCommunityCopy(key, keepArchive) {
   const o = communityMergeOffers.find(x => mergeOfferKey(x) === key);
   if (!o || communityMergeBusy) return;
   const rest = (+o.entries || 0) - (+o.matched || 0);
@@ -543,7 +561,7 @@ async function mergeCommunityCopy(key, keepArchive) {
       ? `„${o.own_name}“ mit „${o.community_gym_name}“ zusammenführen und deine Halle löschen?\n\n${rest} Einträge ohne passende Route gehen dabei verloren. Das lässt sich nicht rückgängig machen.`
       : `„${o.own_name}“ mit „${o.community_gym_name}“ zusammenführen?\n\nDeine Einträge wandern in die gemeinsame Halle, deine eigene Halle wird danach gelöscht.`;
   if (!await uiConfirm(q)) return;
-  communityMergeBusy = true;
+  assignCommunityMergeBusy(true);
   renderInboxCommunityMerges();
   try {
     const { data: res, error } = await supabaseClient.rpc('community_merge_copy', { p_own: o.own_gym_id, p_target: o.community_gym_id, p_keep_archive: !!keepArchive });
@@ -565,32 +583,32 @@ async function mergeCommunityCopy(key, keepArchive) {
   } catch (err) {
     alert(`Zusammenführen fehlgeschlagen: ${err?.message || err}`);
   } finally {
-    communityMergeBusy = false;
+    assignCommunityMergeBusy(false);
     renderSocial();
   }
 }
 
-async function dismissCommunityMerge(key) {
+export async function dismissCommunityMerge(key) {
   const o = communityMergeOffers.find(x => mergeOfferKey(x) === key);
   if (!o) return;
   if (!await uiConfirm(`„${o.own_name}“ getrennt lassen?\n\nDeine Halle bleibt eigenständig. Das Angebot zum Zusammenführen erscheint danach nicht mehr.`)) return;
   const { error } = await supabaseClient.from('community_merge_dismissed')
     .insert({ user_id: currentAuthUser.id, own_gym_id: o.own_gym_id, community_gym_id: o.community_gym_id });
   if (error && !/duplicate/i.test(error.message || '')) { alert(error.message); return; }
-  communityMergeOffers = communityMergeOffers.filter(x => mergeOfferKey(x) !== key);
+  assignCommunityMergeOffers(communityMergeOffers.filter(x => mergeOfferKey(x) !== key));
   renderSocial();
 }
 
 // Postfach: eigene Kopie einer Community-Halle (Auflösen, Lösen, Löschen, Austreten, Entfernen)
-async function loadCommunityCopyNotices() {
-  if (!currentAuthUser) { communityCopyNotices = []; return; }
+export async function loadCommunityCopyNotices() {
+  if (!currentAuthUser) { assignCommunityCopyNotices([]); return; }
   const { data, error } = await supabaseClient.from('community_gym_copies')
     .select('id, gym_id, copy_name, source_name, community_name, reason, created_at')
     .eq('user_id', currentAuthUser.id).order('created_at', { ascending: false });
-  communityCopyNotices = error ? [] : (data || []);   // Tabelle fehlt: Skript noch nicht ausgeführt
+  assignCommunityCopyNotices(error ? [] : (data || []));   // Tabelle fehlt: Skript noch nicht ausgeführt
 }
 
-function renderInboxCommunityCopies() {
+export function renderInboxCommunityCopies() {
   const wrap = document.getElementById('inbox-copy-wrap');
   const box = document.getElementById('inbox-copy-list');
   if (!wrap || !box) return;
@@ -614,31 +632,31 @@ function renderInboxCommunityCopies() {
         </div>`).join('');
 }
 
-async function dismissCommunityCopy(id) {
+export async function dismissCommunityCopy(id) {
   const { error } = await supabaseClient.from('community_gym_copies').delete().eq('id', id);
   if (error) { alert(error.message); return; }
-  communityCopyNotices = communityCopyNotices.filter(n => String(n.id) !== String(id));
+  assignCommunityCopyNotices(communityCopyNotices.filter(n => String(n.id) !== String(id)));
   renderSocial();
 }
 
-async function openCommunityCopy(id) {
+export async function openCommunityCopy(id) {
   const n = communityCopyNotices.find(x => String(x.id) === String(id));
   const key = n && partnerGymKeyById(n.gym_id);
   await dismissCommunityCopy(id);
   if (!key) return;
   closeModal('friend-requests-modal');
-  pendingMapGym = key;
+  assignPendingMapGym(key);
   initMapGymDropdown();
   populateFilterLevelDropdowns();
   switchView('map');
 }
 
-function openFriendsListModal() {
+export function openFriendsListModal() {
   renderFriendsListModal();
   openModal('friends-list-modal');
 }
 
-function renderFriendsListModal() {
+export function renderFriendsListModal() {
   const body = document.getElementById('friends-list-body');
   if (!body) return;
   const cnt = document.getElementById('friends-list-count');
@@ -659,9 +677,9 @@ function renderFriendsListModal() {
 }
 
 // --- FEED: Darstellung ---
-const FEED_ICONS = { new_project: '🎯', ascend: '🏆', session: '⏱', friendship: '🫂', challenge: '🏅', goal: '🏁', community_routes: '📍', community_reset: '🏗️', community_build: '🗺️' };
+export const FEED_ICONS = { new_project: '🎯', ascend: '🏆', session: '⏱', friendship: '🫂', challenge: '🏅', goal: '🏁', community_routes: '📍', community_reset: '🏗️', community_build: '🗺️' };
 
-function feedAvatarFor(userId) {
+export function feedAvatarFor(userId) {
   if (currentAuthUser && String(userId) === String(currentAuthUser.id)) return { url: myAvatarUrl, name: getActiveUserName() };
   const f = localFriendsList.find(x => String(x.id) === String(userId));
   if (f) return { url: f.avatarUrl, name: f.username };
@@ -676,8 +694,8 @@ function feedAvatarFor(userId) {
 // ---------- Community-Feed: Routen gesetzt, Umbau, Hallenkarte (supabase_community.sql) ----------
 // Aktivität protokollieren – nur in Community-Hallen; ein Fehler blockiert nie die eigentliche Aktion,
 // wird aber einmal pro Sitzung kurz angezeigt (sonst bliebe ein leerer Community-Feed unerklärt)
-let communityLogWarned = false;
-async function logCommunityActivity(gymName, type, detail = null, status = null) {
+export let communityLogWarned = false;
+export async function logCommunityActivity(gymName, type, detail = null, status = null) {
   const sc = scales[gymName];
   if (!currentAuthUser || !sc?.isCommunity || !sc.db_id) return;
   let message = null;
@@ -693,31 +711,31 @@ async function logCommunityActivity(gymName, type, detail = null, status = null)
   }
 }
 
-async function loadCommunityFeed(render = true) {
+export async function loadCommunityFeed(render = true) {
   communityStatsCache.at = 0;   // Daten wurden neu geladen: gemeinsame Statistik beim nächsten Anzeigen frisch holen
   const ids = acceptedCommunities().map(c => c.id);
   if (!currentAuthUser || !ids.length) {
-    communityFeed = [];
+    assignCommunityFeed([]);
   } else {
     const { data, error } = await supabaseClient.from('social_feed').select('*')
       .in('community_id', ids).order('created_at', { ascending: false }).limit(80);
     if (error) console.warn('Community-Feed konnte nicht geladen werden:', error.message);
-    communityFeed = error ? [] : (data || []).map(sf => ({
+    assignCommunityFeed(error ? [] : (data || []).map(sf => ({
       id: sf.id, userId: sf.user_id, user: sf.username, type: sf.type, title: sf.title, text: sf.text,
       date: sf.date, createdAt: sf.created_at, imageUrl: null, communityId: sf.community_id, meta: sf.meta || {}
-    }));
+    })));
   }
   if (render) renderSocialFeed();
 }
 
-function setFeedMode(mode) {
-  feedMode = mode === 'community' ? 'community' : 'friends';
+export function setFeedMode(mode) {
+  assignFeedMode(mode === 'community' ? 'community' : 'friends');
   saveStorage('boulder_feed_mode', feedMode);
-  socialFeedExpanded = false;
+  assignSocialFeedExpanded(false);
   renderSocialFeed();
 }
 
-function feedTimeLabel(item) {
+export function feedTimeLabel(item) {
   const ts = item.createdAt ? Date.parse(item.createdAt) : NaN;
   if (Number.isFinite(ts)) {
     const rel = formatRelativeTime(ts);
@@ -727,7 +745,7 @@ function feedTimeLabel(item) {
   return item.date || '';
 }
 
-function renderSocialFeed() {
+export function renderSocialFeed() {
   const container = document.getElementById('social-feed-list');
   const toggleBtn = document.getElementById('social-feed-toggle');
   if (!container) return;
@@ -831,15 +849,15 @@ function renderSocialFeed() {
 
 // --- FEED: Meldungen aus den Hallen-Aktivitäten erzeugen ---
 // true = ein „Top“ wird nur gemeldet, wenn die Route vorher als Projekt markiert war
-const FEED_TOP_ONLY_PROJECTS = true;
+export const FEED_TOP_ONLY_PROJECTS = true;
 
-function feedSectorPhrase(route) {
+export function feedSectorPhrase(route) {
   const sector = String(route?.sectorName || '').trim();
   if (sector) return /^sektor\b/i.test(sector) ? `im ${sector}` : `im Sektor ${sector}`;
   return route?.gymName ? `in der Halle ${route.gymName}` : 'in der Halle';
 }
 
-async function postFeedEvent(type, title, text, dateStr) {
+export async function postFeedEvent(type, title, text, dateStr) {
   if (!currentAuthUser) return;
   const p = privacySettings || {};
   if (p.allOff) return;
@@ -862,7 +880,7 @@ async function postFeedEvent(type, title, text, dateStr) {
   }
 }
 
-async function postRouteFeedEvents(route, prevStatus, status) {
+export async function postRouteFeedEvents(route, prevStatus, status) {
   if (!route || prevStatus === status) return;
   const isTop = st => st === 'topped' || st === 'flashed';
   const me = getActiveUserName();
@@ -876,7 +894,10 @@ async function postRouteFeedEvents(route, prevStatus, status) {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function cmSetGymMode(mode) { cmDraft.gymMode = mode; renderCommunitiesModal(); }
-function cmSetDraftGym(gymId) { cmDraft.gymId = gymId; }
-function cmSetDraftName(name) { cmDraft.name = name; }
-function cmSetOpen(id, open) { if (open) cmOpen.add(id); else cmOpen.delete(id); }
+export function cmSetGymMode(mode) { cmDraft.gymMode = mode; renderCommunitiesModal(); }
+export function cmSetDraftGym(gymId) { cmDraft.gymId = gymId; }
+export function cmSetDraftName(name) { cmDraft.name = name; }
+export function cmSetOpen(id, open) { if (open) cmOpen.add(id); else cmOpen.delete(id); }
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignPendingCommunityGym(v) { pendingCommunityGym = v; }

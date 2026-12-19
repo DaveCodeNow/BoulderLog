@@ -1,9 +1,23 @@
 /* Boulderlytics – Anmeldung & Registrierung, Startseite für nicht Angemeldete, Passwort.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './konto.js'; // Ladereihenfolge: dieses Modul läuft direkt nach konto.js
+import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
+  supabaseClient } from './supabase-start.js';
+import { assignCurrentAuthUser, currentAuthUser, ensureProfileExists, myProfileName, onbCongratsPending,
+  resetMapGymChoice, resetToGuestData } from './kern.js';
+import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
+import { currentTab, initialView, switchView } from './navigation.js';
+import { renderMapView } from './karte-ansicht.js';
+import { escapeHtmlText } from './routen.js';
+import { accEmailChangeReturned, renderAccountSettings } from './konto.js';
+import { maybeShowWelcome, onbCongrats, renderHome, renderHomeGreeting } from './startseite.js';
+import { acceptPendingPartnerInvite, assignPartnerAccessKnown, getPendingPartnerInvite } from './partnerhallen.js';
+import { pendingCommunityLinkToken, pendingFriendInviteToken } from './einladungen.js';
+// ---------- Ende Importe ----------
 
 // --- AUTHENTIFIZIERUNG ---
-function openAuthModal(tab = 'login') {
+export function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
   // Auf der Startseite ist das Anmeldefenster schon sichtbar – nur das passende Formular zeigen
   if (document.body.classList.contains('guest-mode')) {
@@ -17,7 +31,7 @@ function openAuthModal(tab = 'login') {
 // Die Anmeldekarte wird zwischen Startseite und Dialog verschoben, damit es alle Formulare nur einmal gibt
 // Logo-Splash entfernen. Die Hallenkarte wurde im verborgenen Zustand ohne Breite eingepasst (Ersatzbreite) –
 // sofort, noch vor dem nächsten Bild, neu einpassen, sonst flackert sie beim Einblenden kurz
-function endSplash() {
+export function endSplash() {
   if (!document.body.classList.contains('auth-pending')) return;
   document.body.classList.remove('auth-pending');
   if (currentTab === 'map' && !document.body.classList.contains('guest-mode')) {
@@ -27,7 +41,7 @@ function endSplash() {
 
 // keepSplash: angemeldet, aber die eigenen Daten laden noch – Logo-Splash zeigen (beim Öffnen stehen lassen, nach dem
 // Anmelden über das Formular wieder einblenden) statt kurz die Startseite mit Gast- bzw. leeren Daten
-function setGuestMode(on, keepSplash) {
+export function setGuestMode(on, keepSplash) {
   document.body.classList.toggle('guest-mode', on);
   if (keepSplash) document.body.classList.add('auth-pending'); else endSplash();
   const card = document.getElementById('auth-card');
@@ -42,8 +56,8 @@ function setGuestMode(on, keepSplash) {
   showAuthInviteHint(on);
 }
 // Mit Einladungslink, aber ohne Anmeldung: Hinweis zeigen und einmal gleich die Registrierung öffnen
-let authInviteTabShown = false;
-function showAuthInviteHint(on) {
+export let authInviteTabShown = false;
+export function showAuthInviteHint(on) {
   const hint = document.getElementById('auth-invite-hint');
   if (!hint) return;
   const community = !!pendingCommunityLinkToken(), friend = !!pendingFriendInviteToken();
@@ -58,21 +72,21 @@ function showAuthInviteHint(on) {
 //  - Schlagzeile tippt die Wörter nacheinander und bleibt beim letzten („deine Halle.“) stehen
 //  - die Features werden dazu einmal nacheinander hervorgehoben
 // Bei "Bewegung reduzieren" steht sofort der Endzustand da.
-const LANDING_WORDS_BY_LANG = {
+export const LANDING_WORDS_BY_LANG = {
   de: ['deine Projekte.', 'deine Crew.', 'deine Challenges.', 'deine Halle.'],   // letztes = Endzustand
   en: ['your projects.', 'your crew.', 'your challenges.', 'your gym.']
 };
-let LANDING_WORDS = LANDING_WORDS_BY_LANG.de;
+export let LANDING_WORDS = LANDING_WORDS_BY_LANG.de;
 // Die Startseite kann vor dem Sprachmodul (getLang) laufen – dann dieselbe Regel wie dort: gespeichert, sonst Browsersprache
-function landingLang() {
+export function landingLang() {
   if (window.getLang) return getLang() === 'en' ? 'en' : 'de';
   let l = null;
   try { l = localStorage.getItem('boulder_lang'); } catch (e) {}
   if (!l) l = (navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
   return l === 'en' ? 'en' : 'de';
 }
-let landingHighlightTimer = null, landingTypeTimer = null;
-function stopLandingAnimations() {
+export let landingHighlightTimer = null, landingTypeTimer = null;
+export function stopLandingAnimations() {
   LANDING_WORDS = LANDING_WORDS_BY_LANG[landingLang()];
   clearTimeout(landingHighlightTimer); clearTimeout(landingTypeTimer);
   landingHighlightTimer = null; landingTypeTimer = null;
@@ -80,7 +94,7 @@ function stopLandingAnimations() {
   const el = document.getElementById('lp-rotate');
   if (el) { el.textContent = LANDING_WORDS[LANDING_WORDS.length - 1]; el.classList.remove('is-typing'); }
 }
-function startLandingAnimations() {
+export function startLandingAnimations() {
   stopLandingAnimations();
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -139,13 +153,13 @@ function startLandingAnimations() {
 })();
 
 // ---------- Hinweise im Anmeldekasten (statt alert/confirm) ----------
-const AUTH_NOTICE_ICONS = {
+export const AUTH_NOTICE_ICONS = {
   error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
   success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
   info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
 };
 // kind: 'error' | 'success' | 'info'; opts: { title, action: { label, run: async () => {} } }
-function showAuthNotice(kind, text, opts = {}) {
+export function showAuthNotice(kind, text, opts = {}) {
   const box = document.getElementById('auth-notice');
   if (!box) return;
   box.className = `auth-notice is-${kind}`;
@@ -158,15 +172,15 @@ function showAuthNotice(kind, text, opts = {}) {
   if (btn) btn.onclick = async () => { btn.disabled = true; try { await opts.action.run(); } finally { btn.disabled = false; } };
   try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* egal */ }
 }
-const looksLikeEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-function hideAuthNotice() {
+export const looksLikeEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+export function hideAuthNotice() {
   const box = document.getElementById('auth-notice');
   if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
 }
 // Kurze Einblendung oben am Bildschirm (verschwindet von selbst). kind: 'success' (Standard) | 'info' | 'error'
 // Einzige Definition – früher gab es eine zweite in der Statistik, die diese überschrieb und unsichtbar blieb.
-let appToastTimer = null;
-function showAppToast(text, kind = 'success') {
+export let appToastTimer = null;
+export function showAppToast(text, kind = 'success') {
   let el = document.getElementById('app-toast');
   if (!el) { el = document.createElement('div'); el.id = 'app-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.innerHTML = `${AUTH_NOTICE_ICONS[kind] || AUTH_NOTICE_ICONS.success}<span>${escapeHtmlText(text)}</span>`;
@@ -177,7 +191,7 @@ function showAppToast(text, kind = 'success') {
 
 // tab: 'login' | 'register' | 'forgot' (Link anfordern) | 'reset' (neues Passwort nach Klick auf den Mail-Link)
 // Passwort sichtbar/verborgen (Augen-Schalter neben jedem Passwortfeld)
-function setPasswordVisible(btn, on) {
+export function setPasswordVisible(btn, on) {
   const input = btn.parentElement.querySelector('input');
   input.type = on ? 'text' : 'password';
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -185,13 +199,13 @@ function setPasswordVisible(btn, on) {
   btn.querySelector('.pw-eye').classList.toggle('hidden', on);
   btn.querySelector('.pw-eye-off').classList.toggle('hidden', !on);
 }
-function togglePasswordVisible(btn) {
+export function togglePasswordVisible(btn) {
   setPasswordVisible(btn, btn.getAttribute('aria-pressed') !== 'true');
   btn.parentElement.querySelector('input').focus();
 }
 
 // Anmeldefenster leeren: nach erfolgreicher Anmeldung und beim Abmelden, damit keine Zugangsdaten stehen bleiben
-function clearAuthForms() {
+export function clearAuthForms() {
   ['auth-login-form', 'auth-register-form', 'auth-forgot-form', 'auth-reset-form'].forEach(id => {
     const f = document.getElementById(id);
     if (f) f.reset();
@@ -205,7 +219,7 @@ function clearAuthForms() {
   if (msg) msg.classList.add('hidden');
 }
 
-function switchAuthTab(tab) {
+export function switchAuthTab(tab) {
   hideAuthNotice();
   const forms = { login: 'auth-login-form', register: 'auth-register-form', forgot: 'auth-forgot-form', reset: 'auth-reset-form' };
   Object.entries(forms).forEach(([key, id]) => document.getElementById(id).classList.toggle('hidden', key !== tab));
@@ -225,8 +239,8 @@ function switchAuthTab(tab) {
 
 // ---------- Passwortstärke ----------
 // Bewertet Länge, Zeichenvielfalt und typische Schwachstellen. Ergebnis: 'weak' | 'medium' | 'strong'
-const COMMON_PASSWORD_PARTS = ['passwort', 'password', 'qwert', 'asdf', 'abc123', '123456', '111111', 'boulder', 'klettern', 'letmein', 'hallo', 'welcome', 'iloveyou', 'admin'];
-function passwordStrength(pw) {
+export const COMMON_PASSWORD_PARTS = ['passwort', 'password', 'qwert', 'asdf', 'abc123', '123456', '111111', 'boulder', 'klettern', 'letmein', 'hallo', 'welcome', 'iloveyou', 'admin'];
+export function passwordStrength(pw) {
   if (!pw) return null;
   const lower = pw.toLowerCase();
   const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(re => re.test(pw)).length;
@@ -246,7 +260,7 @@ function passwordStrength(pw) {
   return { level, issues };
 }
 
-function renderPasswordStrength(input, boxId) {
+export function renderPasswordStrength(input, boxId) {
   const box = document.getElementById(boxId);
   if (!box) return;
   const res = passwordStrength(input.value);
@@ -260,7 +274,7 @@ function renderPasswordStrength(input, boxId) {
 }
 
 // ---------- Passwort vergessen ----------
-async function handleForgotPasswordSubmit(e) {
+export async function handleForgotPasswordSubmit(e) {
   e.preventDefault();
   const email = document.getElementById('auth-forgot-email').value.trim();
   if (!looksLikeEmail(email)) return showAuthNotice('error', 'Bitte gib die E-Mail-Adresse deines Kontos ein.');
@@ -278,8 +292,8 @@ async function handleForgotPasswordSubmit(e) {
 }
 
 // Nach Klick auf den Link in der Mail ist man kurz angemeldet und legt hier das neue Passwort fest
-let authRecoveryShown = false;
-function openPasswordResetForm() {
+export let authRecoveryShown = false;
+export function openPasswordResetForm() {
   if (authRecoveryShown) return;
   authRecoveryShown = true;
   document.getElementById('auth-reset-form').reset();
@@ -288,7 +302,7 @@ function openPasswordResetForm() {
   openModal('auth-modal');
 }
 
-async function handleResetPasswordSubmit(e) {
+export async function handleResetPasswordSubmit(e) {
   e.preventDefault();
   const pw = document.getElementById('auth-reset-password').value;
   const pw2 = document.getElementById('auth-reset-password2').value;
@@ -312,7 +326,7 @@ async function handleResetPasswordSubmit(e) {
   showAppToast('Dein Passwort wurde geändert. Du bist jetzt angemeldet.');
 }
 
-async function handleLoginSubmit(e) {
+export async function handleLoginSubmit(e) {
   e.preventDefault();
   const login = document.getElementById('auth-login-email').value.trim();
   const password = document.getElementById('auth-login-password').value;
@@ -368,7 +382,7 @@ async function handleLoginSubmit(e) {
   }
 }
 
-async function handleRegisterSubmit(e) {
+export async function handleRegisterSubmit(e) {
   e.preventDefault();
   const email = document.getElementById('auth-reg-email').value.trim();
   const password = document.getElementById('auth-reg-password').value;
@@ -433,7 +447,7 @@ async function handleRegisterSubmit(e) {
 }
 
 // Verständliche Texte für häufige Supabase-Auth-Fehler
-function authErrorText(error) {
+export function authErrorText(error) {
   const m = String(error?.message || error || '');
   if (/rate limit/i.test(m)) return 'Gerade wurden zu viele E-Mails verschickt. Bitte versuche es in etwa einer Stunde erneut.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail-Adresse bzw. Benutzername oder Passwort ist falsch.';
@@ -472,13 +486,13 @@ function authErrorText(error) {
 })();
 
 // Rücksprung-Adresse für Bestätigungslinks: die aktuell geöffnete App-Seite (ohne Hash/Parameter)
-function authRedirectUrl() {
+export function authRedirectUrl() {
   return location.protocol.startsWith('http') ? location.origin + location.pathname : undefined;
 }
 
 // Nach dem Klick auf den Bestätigungslink: klar sagen, dass alles geklappt hat und man schon angemeldet ist
-let signupWelcomeShown = false;
-function showSignupWelcome() {
+export let signupWelcomeShown = false;
+export function showSignupWelcome() {
   if (signupWelcomeShown) return;
   signupWelcomeShown = true;
   const el = document.createElement('div');
@@ -495,18 +509,18 @@ function showSignupWelcome() {
   document.body.appendChild(el);
 }
 
-async function logoutUser() {
+export async function logoutUser() {
   // „Abmelden“ steht dort, wo vorher „Anmelden“ stand – ohne Rückfrage meldet man sich leicht versehentlich ab
   if (!await uiConfirm('Wirklich abmelden?')) return;
   resetMapGymChoice();   // nächste Anmeldung (auch eines anderen Kontos) beginnt mit der Stammhalle
   await supabaseClient.auth.signOut();
-  currentAuthUser = null;
+  assignCurrentAuthUser(null);
   resetToGuestData();
   renderAllViews();
 }
 
-let authLoadedUserId = null;   // für wen die Daten schon geladen sind (verhindert Neuladen bei Token-Erneuerung)
-let authLoadingUserId = null;  // für wen gerade geladen wird
+export let authLoadedUserId = null;   // für wen die Daten schon geladen sind (verhindert Neuladen bei Token-Erneuerung)
+export let authLoadingUserId = null;  // für wen gerade geladen wird
 supabaseClient.auth.onAuthStateChange(async (event, session) => {
   const mainBtn = document.getElementById('auth-main-btn');
   // Beim Öffnen mit gespeicherter Anmeldung den Splash erst nach dem Laden der eigenen Daten entfernen
@@ -525,7 +539,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     // verbrauchte den mitgebrachten Community-Link und öffnete die Begrüßung über dessen Rückfrage
     const alreadyLoaded = (authLoadedUserId === session.user.id || authLoadingUserId === session.user.id)
       && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED');
-    currentAuthUser = session.user;
+    assignCurrentAuthUser(session.user);
     mainBtn.innerText = 'Abmelden';
     mainBtn.onclick = logoutUser;
     mainBtn.className = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-1.5 px-3 rounded-lg text-xs transition';
@@ -565,8 +579,8 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
   } else {
     if (event === 'SIGNED_OUT') clearAuthForms();
     authLoadedUserId = null;
-    partnerAccessKnown = false;
-    currentAuthUser = null;
+    assignPartnerAccessKnown(false);
+    assignCurrentAuthUser(null);
     resetToGuestData();
     mainBtn.innerText = 'Anmelden';
     mainBtn.onclick = () => openAuthModal('login');
@@ -583,7 +597,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
   renderHome();
 });
 
-function getActiveUserName() {
+export function getActiveUserName() {
   if (currentAuthUser && myProfileName) return myProfileName;
   if (currentAuthUser && currentAuthUser.user_metadata?.username) {
     return currentAuthUser.user_metadata.username;
@@ -604,12 +618,12 @@ document.addEventListener("DOMContentLoaded", () => {
   switchView(initialView());
 });
 
-function openModal(id) {
+export function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
   document.getElementById(id).classList.add('flex');
 }
 
-function closeModal(id) {
+export function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
   document.getElementById(id).classList.remove('flex');
   // Glückwunsch, der hinter einem offenen Fenster wartete

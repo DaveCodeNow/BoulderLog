@@ -1,9 +1,28 @@
 /* Boulderlytics – Freund*innen, Freundesprofil, Avatare.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './anmeldung.js'; // Ladereihenfolge: dieses Modul läuft direkt nach anmeldung.js
+import { supabaseClient } from './supabase-start.js';
+import { activeFriendData, assignActiveFriendData, assignFpStatsGym, assignFpStatsSub, assignMyAvatarUrl,
+  assignPendingRequests, assignSocialFeed, chInboxInvites, communityCopyNotices, communityMergeOffers,
+  currentAuthUser, ensureProfileExists, fpStatsGym, fpStatsSub, friendsCount, gymSharesIn, holdColorBg,
+  holdColorIsLight, localFriendsList, myAvatarUrl, pendingRequests, routeIsClimb, saveStorage, socialFeed,
+  todayLocalIso, uiLocale } from './kern.js';
+import { loadFriendsAndSocialFeed } from './sync.js';
+import { parseLevelNumber } from './karte-bau.js';
+import { escapeHtmlText } from './routen.js';
+import { closeModal, getActiveUserName, openAuthModal, openModal } from './anmeldung.js';
+import { acceptedCommunities, pendingCommunityInvites, renderFriendsListModal, renderInboxCommunityCopies,
+  renderInboxCommunityInvites, renderInboxCommunityMerges, renderSocialFeed } from './community.js';
+import { renderHome } from './startseite.js';
+import { renderInboxGymShares } from './logbuch-hallen.js';
+import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
+  statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
+import { renderInboxChallengeInvites } from './challenges.js';
+// ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
-async function searchAndAddFriend(inputId = 'add-friend-input', statusId = 'social-search-status') {
+export async function searchAndAddFriend(inputId = 'add-friend-input', statusId = 'social-search-status') {
   const statusEl = document.getElementById(statusId);
   const input = document.getElementById(inputId);
   const searchUsername = input.value.trim();
@@ -73,7 +92,7 @@ async function searchAndAddFriend(inputId = 'add-friend-input', statusId = 'soci
   await loadFriendsAndSocialFeed();
 }
 
-async function acceptFriendRequest(reqId) {
+export async function acceptFriendRequest(reqId) {
   if (currentAuthUser) {
     const req = pendingRequests.find(r => r.id === reqId);
     const { error } = await supabaseClient
@@ -100,13 +119,13 @@ async function acceptFriendRequest(reqId) {
     }
     await loadFriendsAndSocialFeed();
   } else {
-    pendingRequests = pendingRequests.filter(r => r.id !== reqId);
+    assignPendingRequests(pendingRequests.filter(r => r.id !== reqId));
     saveStorage('boulder_pending_requests', pendingRequests);
     renderSocial();
   }
 }
 
-async function declineFriendRequest(reqId) {
+export async function declineFriendRequest(reqId) {
   if (currentAuthUser) {
     const { error } = await supabaseClient
       .from('friend_requests')
@@ -119,13 +138,13 @@ async function declineFriendRequest(reqId) {
     }
     await loadFriendsAndSocialFeed();
   } else {
-    pendingRequests = pendingRequests.filter(r => r.id !== reqId);
+    assignPendingRequests(pendingRequests.filter(r => r.id !== reqId));
     saveStorage('boulder_pending_requests', pendingRequests);
     renderSocial();
   }
 }
 
-async function deleteSocialFeedEntry(feedId) {
+export async function deleteSocialFeedEntry(feedId) {
   if (!await uiConfirm('Möchtest du diesen Beitrag aus dem Feed entfernen?')) return;
 
   if (currentAuthUser) {
@@ -136,20 +155,20 @@ async function deleteSocialFeedEntry(feedId) {
     }
     await loadFriendsAndSocialFeed();
   } else {
-    socialFeed = socialFeed.filter(item => item.id !== feedId && item.id !== Number(feedId));
+    assignSocialFeed(socialFeed.filter(item => item.id !== feedId && item.id !== Number(feedId)));
     renderSocialFeed();
   }
 }
 
 // --- FREUNDESPROFIL ANSICHT (READ-ONLY): Projekte + Statistiken ---
-const FP_LOCK = `<p class="text-xs text-slate-500 py-8 text-center italic">🔒 Dieser Bereich wurde vom Mitglied als privat markiert.</p>`;
+export const FP_LOCK = `<p class="text-xs text-slate-500 py-8 text-center italic">🔒 Dieser Bereich wurde vom Mitglied als privat markiert.</p>`;
 
-function fpIsHidden(key) {
+export function fpIsHidden(key) {
   const p = activeFriendData.privacy || {};
   return !!p.allOff || p[key] === false;
 }
 
-async function fetchFriendRoutes(friendId) {
+export async function fetchFriendRoutes(friendId) {
   const { data: gyms, error: gErr } = await supabaseClient.from('gyms').select('id, name').eq('user_id', friendId);
   if (gErr || !gyms || gyms.length === 0) return [];
   const gymName = new Map(gyms.map(g => [String(g.id), g.name]));
@@ -187,7 +206,7 @@ async function fetchFriendRoutes(friendId) {
   });
 }
 
-async function fetchFriendSessions(friendId) {
+export async function fetchFriendSessions(friendId) {
   const query = cols => supabaseClient.from('sessions').select(cols).eq('user_id', friendId);
   let { data, error } = await query('id, gym, date, time, duration_minutes, hidden_in_stats');
   if (error) ({ data, error } = await query('id, gym, date, time, duration_minutes'));   // Spalte hidden_in_stats noch nicht angelegt
@@ -196,7 +215,7 @@ async function fetchFriendSessions(friendId) {
 
 // Kontakt entfernen (aus dem Profil-Fenster): löscht die Freundschaft in beide Richtungen, ohne Benachrichtigung.
 // Braucht supabase/basis/supabase_friend_remove.sql
-async function removeFriendFromProfile() {
+export async function removeFriendFromProfile() {
   const f = activeFriendData;
   if (!f || !f.id || !currentAuthUser) return;
   const en = window.getLang && getLang() === 'en';
@@ -214,12 +233,13 @@ async function removeFriendFromProfile() {
   await loadFriendsAndSocialFeed();
 }
 
-async function viewFriendProfile(friendId, friendUsername) {
+export async function viewFriendProfile(friendId, friendUsername) {
   const f = localFriendsList.find(x => String(x.id) === String(friendId)) || {};
   const name = friendUsername || f.username || 'Freund*in';
-  const mine = activeFriendData = { id: friendId, username: name, avatar: f.avatarUrl || null, privacy: {}, routes: [], sessions: [], gyms: [] };
-  fpStatsSub = 'sessions';
-  fpStatsGym = 'ALL';
+  const mine = { id: friendId, username: name, avatar: f.avatarUrl || null, privacy: {}, routes: [], sessions: [], gyms: [] };
+  assignActiveFriendData(mine);
+  assignFpStatsSub('sessions');
+  assignFpStatsGym('ALL');
 
   document.getElementById('friend-profile-name').innerText = name;
   document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name);
@@ -261,7 +281,7 @@ async function viewFriendProfile(friendId, friendUsername) {
   }
 }
 
-function switchFriendProfileTab(tab) {
+export function switchFriendProfileTab(tab) {
   const on = 'flex-1 px-3 py-2 rounded-lg bg-emerald-600 text-white transition';
   const off = 'flex-1 px-3 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition';
   ['projects', 'stats'].forEach(t => {
@@ -272,7 +292,7 @@ function switchFriendProfileTab(tab) {
 }
 
 // ---------- Projekte (aktiv / abgeschlossen) ----------
-function fpProjectRecords() {
+export function fpProjectRecords() {
   const out = [];
   activeFriendData.routes.forEach(r => {
     const i = r.interaction || {};
@@ -289,7 +309,7 @@ function fpProjectRecords() {
   return out;
 }
 
-function fpProjectRow(x) {
+export function fpProjectRow(x) {
   const r = x.r;
   const colorHex = holdColorBg(r.holdColor);
   const isLight = holdColorIsLight(r.holdColor);
@@ -307,7 +327,7 @@ function fpProjectRow(x) {
       </div>`;
 }
 
-function renderFriendProjects() {
+export function renderFriendProjects() {
   const c = document.getElementById('fp-tab-content-projects');
   if (fpIsHidden('shareProjects')) { c.innerHTML = FP_LOCK; return; }
 
@@ -329,19 +349,19 @@ function renderFriendProjects() {
 }
 
 // ---------- Statistiken (Sessions · Routen · Halle) ----------
-function fpFilteredRoutes() {
+export function fpFilteredRoutes() {
   return activeFriendData.routes.filter(r => fpStatsGym === 'ALL' || r.gymName === fpStatsGym);
 }
-function fpFilteredSessions() {
+export function fpFilteredSessions() {
   return activeFriendData.sessions.filter(s => fpStatsGym === 'ALL' || s.gym === fpStatsGym);
 }
-function setFriendStatsSub(k) { fpStatsSub = k; renderFriendStats(); }
-function setFriendStatsGym(g) { fpStatsGym = g; renderFriendStats(); }
+export function setFriendStatsSub(k) { assignFpStatsSub(k); renderFriendStats(); }
+export function setFriendStatsGym(g) { assignFpStatsGym(g); renderFriendStats(); }
 
-function renderFriendStats() {
+export function renderFriendStats() {
   const c = document.getElementById('fp-tab-content-stats');
   if (fpIsHidden('shareStats')) { c.innerHTML = FP_LOCK; return; }
-  if (fpStatsSub !== 'sessions') fpStatsSub = 'routes';   // früherer Reiter „Halle“ ist in „Routen“ aufgegangen
+  if (fpStatsSub !== 'sessions') assignFpStatsSub('routes');   // früherer Reiter „Halle“ ist in „Routen“ aufgegangen
 
   const subs = [['sessions', '⏱ Sessions'], ['routes', '🧭 Routen']];
   const pills = `<div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">${subs.map(([k, l]) =>
@@ -360,8 +380,8 @@ function renderFriendStats() {
 
 // Statistik-Analyse 19.12.2026: Freundesprofil auf wenige robuste Werte reduziert. Häufigkeit über die letzten
 // 12 Wochen (vorher ab der allerersten Session – lange Pausen drückten den Wert), Ø Dauer nur über Sessions mit Dauer.
-const FP_FREQ_WEEKS = 12;
-function fpStatsSessionsHtml() {
+export const FP_FREQ_WEEKS = 12;
+export function fpStatsSessionsHtml() {
   const list = fpFilteredSessions();
   if (list.length === 0) return statEmpty('Noch keine Sessions eingetragen.');
 
@@ -390,7 +410,7 @@ function fpStatsSessionsHtml() {
 
 // Routen: Durchstiege, Flash-Begehungen, laufende Projekte; je Halle höchster Grad und Durchstiege je Grad
 // (Level sind je Halle definiert und werden deshalb nicht über Hallen hinweg gemischt)
-function fpStatsRoutesHtml() {
+export function fpStatsRoutesHtml() {
   const all = fpFilteredRoutes();
   if (all.length === 0) return statEmpty('Noch keine Routen auf der Hallenkarte angelegt.');
   const tops = all.filter(r => isTopStatus(routeStatusOf(r)));
@@ -434,7 +454,7 @@ function fpStatsRoutesHtml() {
   return kpis + cards.join('') + climbNote;
 }
 
-function renderSocial() {
+export function renderSocial() {
   const countEl = document.getElementById('friends-count-display');
   if (countEl) countEl.innerText = friendsCount;
   const commCountEl = document.getElementById('communities-count-display');
@@ -462,7 +482,7 @@ function renderSocial() {
   renderSocialFeed();
 }
 
-function renderFriendRequestsList() {
+export function renderFriendRequestsList() {
   const container = document.getElementById('friend-requests-list');
   if (!container) return;
 
@@ -486,15 +506,15 @@ function renderFriendRequestsList() {
 }
 
 // Feed: standardmäßig nur die letzten 3 Meldungen, Rest per Button
-const SOCIAL_FEED_PREVIEW_COUNT = 3;
-let socialFeedExpanded = false;
+export const SOCIAL_FEED_PREVIEW_COUNT = 3;
+export let socialFeedExpanded = false;
 
-function toggleSocialFeedExpanded() {
+export function toggleSocialFeedExpanded() {
   socialFeedExpanded = !socialFeedExpanded;
   renderSocialFeed();
 }
 
-function toggleAddFriendRow(forceShow) {
+export function toggleAddFriendRow(forceShow) {
   const row = document.getElementById('add-friend-row');
   if (!row) return;
   const show = forceShow === true ? true : row.classList.contains('hidden');
@@ -506,16 +526,16 @@ function toggleAddFriendRow(forceShow) {
 }
 
 // --- AVATARE ---
-function avatarInnerHtml(url, name) {
+export function avatarInnerHtml(url, name) {
   if (url) return `<img src="${escapeHtmlText(url)}" alt="" class="w-full h-full object-cover">`;
   return escapeHtmlText((name || '?').charAt(0).toUpperCase());
 }
 
-function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs') {
+export function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs') {
   return `<span class="${sizeCls} rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold flex items-center justify-center flex-shrink-0">${avatarInnerHtml(url, name)}</span>`;
 }
 
-function openAvatarModal() {
+export function openAvatarModal() {
   if (!currentAuthUser) { openAuthModal('login'); return; }
   renderAvatarModal();
   const st = document.getElementById('avatar-modal-status');
@@ -523,14 +543,14 @@ function openAvatarModal() {
   openModal('avatar-modal');
 }
 
-function renderAvatarModal() {
+export function renderAvatarModal() {
   const prev = document.getElementById('avatar-modal-preview');
   if (prev) prev.innerHTML = avatarInnerHtml(myAvatarUrl, getActiveUserName());
   const rm = document.getElementById('avatar-remove-btn');
   if (rm) rm.classList.toggle('hidden', !myAvatarUrl);
 }
 
-function setAvatarStatus(msg) {
+export function setAvatarStatus(msg) {
   const st = document.getElementById('avatar-modal-status');
   if (!st) return;
   st.innerText = msg || '';
@@ -538,7 +558,7 @@ function setAvatarStatus(msg) {
 }
 
 // Quadratischer Zuschnitt aus der Bildmitte, danach als kleines JPEG (Base64) – wie die übrigen Bilder der App
-function makeSquareAvatar(file, size, quality, callback) {
+export function makeSquareAvatar(file, size, quality, callback) {
   const reader = new FileReader();
   reader.onload = function (evt) {
     const img = new Image();
@@ -557,7 +577,7 @@ function makeSquareAvatar(file, size, quality, callback) {
   reader.readAsDataURL(file);
 }
 
-function handleAvatarFile(e) {
+export function handleAvatarFile(e) {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
@@ -566,11 +586,11 @@ function handleAvatarFile(e) {
   makeSquareAvatar(file, 256, 0.85, (dataUrl) => saveAvatar(dataUrl));
 }
 
-function removeAvatar() {
+export function removeAvatar() {
   saveAvatar(null);
 }
 
-async function saveAvatar(dataUrlOrNull) {
+export async function saveAvatar(dataUrlOrNull) {
   if (!currentAuthUser) { openAuthModal('login'); return; }
   setAvatarStatus('Speichere…');
   await ensureProfileExists(currentAuthUser);
@@ -590,7 +610,7 @@ async function saveAvatar(dataUrlOrNull) {
     setAvatarStatus('❌ Speichern nicht erlaubt (fehlende Änderungsberechtigung auf profiles – siehe SQL).');
     return;
   }
-  myAvatarUrl = dataUrlOrNull;
+  assignMyAvatarUrl(dataUrlOrNull);
   setAvatarStatus(dataUrlOrNull ? '✅ Profilbild gespeichert.' : 'Profilbild entfernt.');
   renderAvatarModal();
   renderHome();
@@ -598,3 +618,6 @@ async function saveAvatar(dataUrlOrNull) {
 }
 
 // --- FREUNDESLISTE (Popup) ---
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignSocialFeedExpanded(v) { socialFeedExpanded = v; }

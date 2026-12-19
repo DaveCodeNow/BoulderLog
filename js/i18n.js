@@ -1,6 +1,12 @@
 /* Boulderlytics – Übersetzung DE/EN (Wörterbuch und Umschalten).
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './installieren.js'; // Ladereihenfolge: dieses Modul läuft direkt nach installieren.js
+import { renderAllViews } from './sync.js';
+import { stopLandingAnimations } from './anmeldung.js';
+import { renderSocialFeed } from './community.js';
+import { renderHomeGreeting } from './startseite.js';
+// ---------- Ende Importe ----------
 
 /* ===== i18n DE/EN ===== Wörterbuch DE->EN. Ergänzen: einfach Einträge in I18N_EN hinzufügen.
    Debug: URL mit ?i18n-debug öffnen -> nicht übersetzte deutsche Texte erscheinen in der Konsole (window.__i18nMissing). */

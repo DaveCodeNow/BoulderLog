@@ -1,9 +1,37 @@
 /* Boulderlytics – Datenabgleich mit Supabase (Laden & Speichern).
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './kern.js'; // Ladereihenfolge: dieses Modul läuft direkt nach kern.js
+import { supabaseClient } from './supabase-start.js';
+import { tagArr } from './helfer.js';
+import { applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount, assignGoals,
+  assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities, assignMyProfileName,
+  assignPartnerGymMeta, assignPendingRequests, assignPrivacySettings, assignPrivateRouteNames, assignProjectEnds,
+  assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
+  assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, communityGymMeta, currentAuthUser,
+  goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps,
+  privacySettings, routeNamesDbMissing, saveStorage, scales } from './kern.js';
+import { initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
+import { renderMapView } from './karte-ansicht.js';
+import { ingestDbMapLayout } from './karte-bau.js';
+import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
+import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
+import { renderSocial } from './freunde.js';
+import { loadCommunityCopyNotices, loadCommunityFeed, loadCommunityMergeOffers } from './community.js';
+import { maybeShowNextStepsPrompt, maybeShowWelcome, renderHome } from './startseite.js';
+import { assignPartnerAccessKnown, loadPartnerAdminData, loadPartnerProfiles } from './partnerhallen.js';
+import { handlePendingCommunityLink, handlePendingFriendInvite, handlePendingPartnerCode } from './einladungen.js';
+import { actFromRow, loadSessionExtras, projEndFromRow, projectEndsTableMissing, renderActiveSession,
+  routeActsLinkImported, routeActsTableMissing } from './projekte-sessions.js';
+import { loadGymShares, renderEntries, renderGymScalesView } from './logbuch-hallen.js';
+import { initStatsGymFilter } from './statistik-basis.js';
+import { renderStatsAll, routeNamesTableMissing } from './statistik.js';
+import { chLoadInbox } from './challenges.js';
+import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.js';
+// ---------- Ende Importe ----------
 
 // --- SUPABASE DATA SYNC ---
-async function fetchAllUserDataFromSupabase() {
+export async function fetchAllUserDataFromSupabase() {
   if (!currentAuthUser) return;
 
   try {
@@ -12,10 +40,10 @@ async function fetchAllUserDataFromSupabase() {
       // Spalte avatar_url noch nicht vorhanden → ohne Profilbild laden, damit das Profil weiterhin gefunden wird
       ({ data: profData } = await supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single());
     }
-    myAvatarUrl = profData?.avatar_url || null;
-    myProfileName = profData?.username || null;   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
+    assignMyAvatarUrl(profData?.avatar_url || null);
+    assignMyProfileName(profData?.username || null);   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
     if (profData && profData.privacy_settings) {
-      privacySettings = profData.privacy_settings;
+      assignPrivacySettings(profData.privacy_settings);
       saveStorage('boulder_privacy', privacySettings);
     }
 
@@ -38,8 +66,8 @@ async function fetchAllUserDataFromSupabase() {
     if (commErr) console.warn('Communities konnten nicht geladen werden (supabase_community.sql ausgeführt?):', commErr.message);
 
     // Community-Hallen: Rolle je Halle; Hallen anderer Mitglieder zusätzlich laden
-    myCommunities = Array.isArray(commData) ? commData : [];
-    communityGymMeta = {};
+    assignMyCommunities(Array.isArray(commData) ? commData : []);
+    assignCommunityGymMeta({});
     myCommunities.filter(c => c.my_status === 'accepted').forEach(c => {
       const joinedAt = (c.members || []).find(m => m.user_id === currentAuthUser.id)?.joined_at || null;   // Basis der Statistik in fremden Hallen
       (c.gyms || []).forEach(g => {
@@ -59,7 +87,7 @@ async function fetchAllUserDataFromSupabase() {
     });
 
     const gymRecords = [...(gymsData || [])];
-    partnerGymMeta = {};
+    assignPartnerGymMeta({});
     (partnerRows || []).forEach(partner => {
       const gym = Array.isArray(partner.gyms) ? partner.gyms[0] : partner.gyms;
       if (!gym) return;
@@ -71,7 +99,7 @@ async function fetchAllUserDataFromSupabase() {
     Object.entries(sectorStatusByGym).forEach(([id, st]) => { if (partnerGymMeta[id]) partnerGymMeta[id].sectorStatus = st; });
     (commGymRows || []).forEach(g => { if (!gymRecords.some(existing => String(existing.id) === String(g.id))) gymRecords.push(g); });
 
-    scales = {};
+    assignScales({});
     gymRecords.forEach(g => {
       const isPartner = !!partnerGymMeta[String(g.id)];
       const comm = isPartner ? null : (communityGymMeta[String(g.id)] || null);
@@ -161,7 +189,7 @@ async function fetchAllUserDataFromSupabase() {
     const { data: videosData } = await supabaseClient.from('project_videos').select('*').eq('user_id', currentAuthUser.id);
 
     if (projectsData) {
-      projects = projectsData.map(p => ({
+      assignProjects(projectsData.map(p => ({
         id: p.id,
         gym: p.gym,
         zone: p.zone,
@@ -182,12 +210,12 @@ async function fetchAllUserDataFromSupabase() {
         pinY: p.pin_y !== null ? parseFloat(p.pin_y) : null,
         note: p.note,
         videos: (videosData || []).filter(v => v.project_id === p.id).map(v => ({ id: v.id, url: v.url, timestamp: v.timestamp }))
-      }));
+      })));
     }
 
     const { data: sessionsData } = await supabaseClient.from('sessions').select('*').eq('user_id', currentAuthUser.id);
     if (sessionsData) {
-      sessions = sessionsData.map(s => ({
+      assignSessions(sessionsData.map(s => ({
         id: s.id,
         gym: s.gym,
         date: s.date,
@@ -199,35 +227,35 @@ async function fetchAllUserDataFromSupabase() {
         disciplines: (Array.isArray(s.disciplines) && s.disciplines.length) ? s.disciplines
           : ((loadSessionExtras()[String(s.id)] || {}).disciplines || null),
         hiddenInStats: !!s.hidden_in_stats || !!(loadSessionExtras()[String(s.id)] || {}).hiddenInStats
-      }));
+      })));
     }
 
     // Routen-Aktivitäten (konto/supabase_route_activities.sql; fehlt die Tabelle, bleibt die Liste leer)
     const { data: actsData, error: actsErr } = await supabaseClient.from('route_activities').select('*').eq('user_id', currentAuthUser.id);
-    routeActsDbMissing = !!actsErr && routeActsTableMissing(actsErr);
-    routeActivities = actsData ? actsData.map(actFromRow) : [];
+    assignRouteActsDbMissing(!!actsErr && routeActsTableMissing(actsErr));
+    assignRouteActivities(actsData ? actsData.map(actFromRow) : []);
     await routeActsLinkImported();
 
     // Aufgegebene Projekte (konto/supabase_project_ends.sql; fehlt die Tabelle, zählen nur abgebaute Projekte)
     const { data: peData, error: peErr } = await supabaseClient.from('route_project_ends').select('*').eq('user_id', currentAuthUser.id);
-    projectEndsDbMissing = !!peErr && projectEndsTableMissing(peErr);
-    projectEnds = peData ? peData.map(projEndFromRow) : [];
+    assignProjectEndsDbMissing(!!peErr && projectEndsTableMissing(peErr));
+    assignProjectEnds(peData ? peData.map(projEndFromRow) : []);
 
     // Ziele (Tabelle aus supabase_goals.sql; fehlt sie noch, zeigt das Logbuch einen Hinweis)
     const { data: goalsData, error: goalsErr } = await supabaseClient.from('goals').select('*').eq('user_id', currentAuthUser.id);
-    goalsDbMissing = !!goalsErr && goalsTableMissing(goalsErr);
-    if (goalsData) goals = goalsData.map(goalFromRow);
-    else if (goalsDbMissing) goals = [];
+    assignGoalsDbMissing(!!goalsErr && goalsTableMissing(goalsErr));
+    if (goalsData) assignGoals(goalsData.map(goalFromRow));
+    else if (goalsDbMissing) assignGoals([]);
 
     // Eigene Projektnamen (Tabelle aus supabase_project_names.sql)
     const { data: namesData, error: namesErr } = await supabaseClient.from('route_private_names').select('route_id, name').eq('user_id', currentAuthUser.id);
-    routeNamesDbMissing = !!namesErr && routeNamesTableMissing(namesErr);
-    if (namesData) privateRouteNames = Object.fromEntries(namesData.map(x => [String(x.route_id), x.name]));
-    else if (routeNamesDbMissing) privateRouteNames = {};
+    assignRouteNamesDbMissing(!!namesErr && routeNamesTableMissing(namesErr));
+    if (namesData) assignPrivateRouteNames(Object.fromEntries(namesData.map(x => [String(x.route_id), x.name])));
+    else if (routeNamesDbMissing) assignPrivateRouteNames({});
 
     const { data: logData } = await supabaseClient.from('log_entries').select('*').eq('user_id', currentAuthUser.id);
     if (logData) {
-      entries = logData.map(e => ({
+      assignEntries(logData.map(e => ({
         id: e.id,
         type: e.type,
         title: e.title,
@@ -235,11 +263,11 @@ async function fetchAllUserDataFromSupabase() {
         date: e.date,
         gym: e.gym,
         refId: e.ref_id
-      }));
+      })));
     }
 
     await Promise.all([loadPartnerAdminData(), loadPartnerProfiles()]);
-    partnerAccessKnown = true;   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
+    assignPartnerAccessKnown(true);   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
     partnerOps.key = null;  // Hallenplan beim nächsten Zeichnen neu laden
     await loadFriendsAndSocialFeed();
 
@@ -253,7 +281,7 @@ async function fetchAllUserDataFromSupabase() {
   maybeShowNextStepsPrompt();
 }
 
-async function loadFriendsAndSocialFeed() {
+export async function loadFriendsAndSocialFeed() {
   if (!currentAuthUser) {
     renderSocial();
     return;
@@ -267,11 +295,11 @@ async function loadFriendsAndSocialFeed() {
       .eq('status', 'pending');
 
     if (reqsData) {
-      pendingRequests = reqsData.map(r => ({
+      assignPendingRequests(reqsData.map(r => ({
         id: r.id,
         senderId: r.sender_id,
         senderUsername: r.profiles?.username || 'Unbekannt'
-      }));
+      })));
     }
 
     // Freunde laden (mit Profilbild; fehlt die Spalte noch, wird ohne Bild geladen)
@@ -293,8 +321,8 @@ async function loadFriendsAndSocialFeed() {
           friendsMap.set(f.sender_profile.id, { id: f.sender_profile.id, username: f.sender_profile.username, avatarUrl: f.sender_profile.avatar_url || null });
         }
       });
-      localFriendsList = Array.from(friendsMap.values());
-      friendsCount = localFriendsList.length;
+      assignLocalFriendsList(Array.from(friendsMap.values()));
+      assignFriendsCount(localFriendsList.length);
     }
 
     // Feed: nur eigene Einträge und die von Freunden
@@ -306,7 +334,7 @@ async function loadFriendsAndSocialFeed() {
 
     if (feedData) {
       const allowedAuthors = new Set([String(currentAuthUser.id), ...localFriendsList.map(f => String(f.id))]);
-      socialFeed = feedData
+      assignSocialFeed(feedData
         .filter(sf => {
           if (sf.community_id) return false;   // Community-Einträge stehen im Community-Feed
           if (!allowedAuthors.has(String(sf.user_id))) return false;
@@ -329,7 +357,7 @@ async function loadFriendsAndSocialFeed() {
           date: sf.date,
           createdAt: sf.created_at,
           imageUrl: sf.image_url
-        }));
+        })));
     }
     await Promise.all([chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers(), loadCommunityFeed(false)]);
   } catch (e) {
@@ -340,7 +368,7 @@ async function loadFriendsAndSocialFeed() {
   renderHome();
 }
 
-function renderAllViews() {
+export function renderAllViews() {
   initMapGymDropdown();
   populateFilterLevelDropdowns();
   renderMapView();

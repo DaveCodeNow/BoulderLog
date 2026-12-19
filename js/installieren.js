@@ -1,6 +1,8 @@
 /* Boulderlytics – App installieren + Service Worker.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './dialoge.js'; // Ladereihenfolge: dieses Modul läuft direkt nach dialoge.js
+// ---------- Ende Importe ----------
 
 /* ===== App installieren + Service Worker =====
    installApp(): Bietet der Browser den Installationsdialog an (Android/Chrome/Edge: Ereignis beforeinstallprompt), öffnet ihn direkt;

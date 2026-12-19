@@ -1,6 +1,8 @@
 /* Boulderlytics – App-Dialoge (uiAlert/uiConfirm statt alert/confirm).
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './rechtstexte.js'; // Ladereihenfolge: dieses Modul läuft direkt nach rechtstexte.js
+// ---------- Ende Importe ----------
 
 /* ===== App-Dialoge =====
    uiAlert(text) · uiConfirm(text) → true/false · uiPrompt(text, vorgabe) → Text oder null – jeweils als Promise (mit await nutzen).

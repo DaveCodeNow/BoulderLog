@@ -1,6 +1,10 @@
 /* Boulderlytics – Auswahl-Komponenten: Neigungs-Bilder und Grifffarben.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './icons.js'; // Ladereihenfolge: dieses Modul läuft direkt nach icons.js
+import { HOLD_COLOR_MAP, gymHoldColors, holdColorBg, holdColorGymFor, holdColorLabel,
+  openHoldColorDialog } from './kern.js';
+// ---------- Ende Importe ----------
 
 /* Auswahl-Komponenten: Neigungs-Bilder (Mehrfachauswahl) und Grifffarben (Farbfelder).
    Die versteckten <input>-Felder behalten ihre IDs und .value – bestehender Code liest/setzt sie wie zuvor. */

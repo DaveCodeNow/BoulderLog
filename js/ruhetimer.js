@@ -1,18 +1,20 @@
 /* Boulderlytics – Ruhetimer (FAB auf der Hallenkarte).
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
+// ---------- Ende Importe ----------
 
 // --- RUHETIMER (FAB auf der Hallenkarte) ---
 // Endzeitpunkt-basiert: bleibt genau, auch wenn der Browser Intervalle drosselt. Alarm = Ton (auch bei stummgeschaltetem iPhone-Klingelschalter),
 // Vibration, Benachrichtigung (falls erlaubt) und Banner. Wake Lock hält den Bildschirm während des Laufens an.
-let timerInterval = null, timerSeconds = 120, timerDuration = 120, timerRunning = false, timerEndAt = 0;
-let timerWakeLock = null, timerAudio = null, timerAlarmStopTimeout = null;
+export let timerInterval = null, timerSeconds = 120, timerDuration = 120, timerRunning = false, timerEndAt = 0;
+export let timerWakeLock = null, timerAudio = null, timerAlarmStopTimeout = null;
 
 // Weckton im Stil gängiger Handy-Wecker: weicher Marimba-Klang statt harter Piepser, aufsteigender Dur-Dreiklang
 // (C–E–G–C, zweimal, dann Pause) und langsam ansteigende Lautstärke – setzt sich im Hallenlärm durch, ohne
 // Umstehende zu erschrecken. Die Datei deckt die ganze Alarmdauer ab, damit das Anschwellen nicht neu beginnt.
-const TIMER_ALARM_SECONDS = 45;
-function buildAlarmWavUrl() {
+export const TIMER_ALARM_SECONDS = 45;
+export function buildAlarmWavUrl() {
   const rate = 22050, total = Math.floor(rate * TIMER_ALARM_SECONDS);
   const notes = [523.25, 659.25, 783.99, 1046.5];          // C5 E5 G5 C6
   const step = 0.14, phrase = 0.95, cycle = 2.6, ring = 1.1;  // Abstand der Töne, 2. Durchgang, Musterlänge, Nachklang (s)
@@ -49,7 +51,7 @@ function buildAlarmWavUrl() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 // Muss durch eine Nutzer-Geste (Start-Klick) freigeschaltet werden, sonst blockieren iOS/Android späteres Abspielen
-function unlockTimerAudio() {
+export function unlockTimerAudio() {
   try {
     if (!timerAudio) { timerAudio = new Audio(buildAlarmWavUrl()); timerAudio.loop = true; timerAudio.preload = 'auto'; }
     timerAudio.muted = true;
@@ -57,20 +59,20 @@ function unlockTimerAudio() {
     if (p && p.then) p.then(() => { timerAudio.pause(); timerAudio.currentTime = 0; timerAudio.muted = false; }).catch(() => { timerAudio.muted = false; });
   } catch (e) { /* kein Audio verfügbar */ }
 }
-function playTimerAlarm() {
+export function playTimerAlarm() {
   try { if (timerAudio) { timerAudio.muted = false; timerAudio.currentTime = 0; const p = timerAudio.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 150, 800]); } catch (e) {}
   clearTimeout(timerAlarmStopTimeout);
   timerAlarmStopTimeout = setTimeout(dismissTimerAlarm, TIMER_ALARM_SECONDS * 1000);   // Alarm endet von selbst
 }
-function dismissTimerAlarm() {
+export function dismissTimerAlarm() {
   clearTimeout(timerAlarmStopTimeout);
   try { if (timerAudio) { timerAudio.pause(); timerAudio.currentTime = 0; } } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
   const b = document.getElementById('timer-alarm-banner');
   if (b) { b.classList.add('hidden'); b.classList.remove('flex'); }
 }
-function showTimerAlarmBanner() {
+export function showTimerAlarmBanner() {
   const b = document.getElementById('timer-alarm-banner');
   if (b) { b.classList.remove('hidden'); b.classList.add('flex'); }
   try {
@@ -80,21 +82,21 @@ function showTimerAlarmBanner() {
   } catch (e) { /* manche Mobil-Browser erlauben den Konstruktor nicht */ }
 }
 
-function requestTimerWakeLock() {
+export function requestTimerWakeLock() {
   try {
     if ('wakeLock' in navigator && !timerWakeLock) {
       navigator.wakeLock.request('screen').then(l => { timerWakeLock = l; l.addEventListener('release', () => { timerWakeLock = null; }); }).catch(() => {});
     }
   } catch (e) {}
 }
-function releaseTimerWakeLock() {
+export function releaseTimerWakeLock() {
   try { if (timerWakeLock) { timerWakeLock.release(); timerWakeLock = null; } } catch (e) {}
 }
 
-function fmtTimer(sec) {
+export function fmtTimer(sec) {
   return `${Math.floor(sec / 60).toString().padStart(2, '0')}:${(sec % 60).toString().padStart(2, '0')}`;
 }
-function updateTimerDisplay() {
+export function updateTimerDisplay() {
   const disp = document.getElementById('timer-display');
   if (disp) disp.innerText = fmtTimer(timerSeconds);
   const badge = document.getElementById('map-fab-timer-badge');
@@ -116,28 +118,28 @@ function updateTimerDisplay() {
   const clockBtn = document.getElementById('timer-clock-btn');
   if (clockBtn) clockBtn.classList.toggle('hidden', !/android/i.test(navigator.userAgent));
 }
-function stopTimerTicking() {
+export function stopTimerTicking() {
   clearInterval(timerInterval); timerInterval = null; timerRunning = false; releaseTimerWakeLock();
 }
-function timerTick() {
+export function timerTick() {
   if (!timerRunning) return;
   const rem = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
   timerSeconds = rem;
   if (rem <= 0) { finishTimer(); return; }
   updateTimerDisplay();
 }
-function finishTimer() {
+export function finishTimer() {
   stopTimerTicking();
   timerSeconds = timerDuration;     // bereit für die nächste Pause
   updateTimerDisplay();
   playTimerAlarm();
   showTimerAlarmBanner();
 }
-function setTimerSeconds(sec) {
+export function setTimerSeconds(sec) {
   stopTimerTicking(); dismissTimerAlarm();
   timerDuration = sec; timerSeconds = sec; updateTimerDisplay();
 }
-function toggleTimer() {
+export function toggleTimer() {
   dismissTimerAlarm();
   if (timerRunning) {
     timerTick(); if (!timerRunning) return;
@@ -153,12 +155,12 @@ function toggleTimer() {
   requestTimerWakeLock();
   updateTimerDisplay();
 }
-function resetTimer() {
+export function resetTimer() {
   stopTimerTicking(); dismissTimerAlarm();
   timerSeconds = timerDuration; updateTimerDisplay();
 }
 // Android: Timer zusätzlich in der System-Uhr-App anlegen (läuft dort auch bei gesperrtem Bildschirm)
-function openClockTimer() {
+export function openClockTimer() {
   const secs = Math.max(1, timerRunning ? Math.ceil((timerEndAt - Date.now()) / 1000) : timerSeconds);
   window.location.href = `intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=${secs};S.android.intent.extra.alarm.MESSAGE=Ruhetimer;B.android.intent.extra.alarm.SKIP_UI=false;end`;
 }

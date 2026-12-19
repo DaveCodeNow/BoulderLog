@@ -1,35 +1,57 @@
 /* Boulderlytics – Hallenbetrieb: Hallenplan, Aufträge, Vorlagen, Wunschliste, Sektorstatus.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './partnerhallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach partnerhallen.js
+import { supabaseClient } from './supabase-start.js';
+import { findRouteSector } from './helfer.js';
+import { CONSTRUCTION_ICON_SVG, PLAN_ENTRY_COLUMNS, PLAN_MONTHS_AHEAD, SECTOR_NEW_DAYS, assignPartnerOps,
+  assignPartnerPlanEditingId, assignPartnerPlanHighlightDay, assignPartnerPlanListOpen, assignPartnerPlanMonthOffset,
+  assignPartnerPlanSelectedDay, assignPartnerWishEditMode, currentAuthUser, gymAllSectors, gymHasLevels, gymLevels,
+  levelLayoutOf, mapLayouts, mapLevelName, partnerAdminData, partnerOps, partnerPlanEditingId,
+  partnerPlanHighlightDay, partnerPlanListOpen, partnerPlanMonthOffset, partnerPlanSelectedDay, partnerWishEditMode,
+  routeLevel, scales, uiLocale } from './kern.js';
+import { fetchAllUserDataFromSupabase } from './sync.js';
+import { closeMapEditMenu, partnerUiRole } from './navigation.js';
+import { getMapGymName, renderMapVector } from './karte-ansicht.js';
+import { renderMapPins } from './karte-bau.js';
+import { TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
+import { closeModal, openModal } from './anmeldung.js';
+import { loadCommunityFeed, logCommunityActivity } from './community.js';
+import { ptTipsStart } from './startseite.js';
+import { canSetSectorStatus, isPartnerSetter, renderPartnerAdminHome, renderPartnerSetterHome,
+  selectPartnerGym } from './partnerhallen.js';
+import { DAY_MS, PARTNER_STAT_HOLDS, PARTNER_STAT_STYLES, computePartnerStats, gymGradeLevels,
+  partnerDeviationListHtml, partnerStatDeviations, routeSectorName, routeSetTs } from './hallenstatistik.js';
+// ---------- Ende Importe ----------
 
 // ---------- Hallenbetrieb: Hallenplan ----------
 // Reine Kommunikation zwischen Hallenadmin und Routesettern – bewusst ohne Verknüpfung mit gesetzten Routen.
 // Geplant wird wie im Schichtplan: laufender und nächster Monat. Ein Monat wird erst nach Freigabe für das Team sichtbar.
-function partnerOpsGymName() {
+export function partnerOpsGymName() {
   if (partnerUiRole === 'hall_admin') return Object.keys(scales).find(n => scales[n].isPartner && scales[n].isOwner && scales[n].db_id) || null;
   if (partnerUiRole === 'routesetter') return Object.keys(scales).find(n => scales[n].isPartner && isPartnerSetter(n) && scales[n].db_id) || null;
   return null;
 }
-function partnerOpsIsAdmin() { return partnerUiRole === 'hall_admin'; }
-function partnerOpsMyName() { return currentAuthUser?.user_metadata?.username || String(currentAuthUser?.email || '').split('@')[0] || 'Unbekannt'; }
+export function partnerOpsIsAdmin() { return partnerUiRole === 'hall_admin'; }
+export function partnerOpsMyName() { return currentAuthUser?.user_metadata?.username || String(currentAuthUser?.email || '').split('@')[0] || 'Unbekannt'; }
 
-function planIsoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-function planParseDay(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); }
-function planMonthStart(offset) { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset, 1); }
-function planMonthKeyOf(day) { return `${String(day).slice(0, 7)}-01`; }
+export function planIsoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+export function planParseDay(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); }
+export function planMonthStart(offset) { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + offset, 1); }
+export function planMonthKeyOf(day) { return `${String(day).slice(0, 7)}-01`; }
 // Wie viele Monate liegt der Monat von `day` nach dem laufenden (0 = laufender Monat)
-function planMonthOffsetOf(day) {
+export function planMonthOffsetOf(day) {
   const [y, m] = String(day).slice(0, 7).split('-').map(Number), n = new Date();
   return (y * 12 + (m - 1)) - (n.getFullYear() * 12 + n.getMonth());
 }
-function planFmtDate(value) { return new Date(value).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' }); }
+export function planFmtDate(value) { return new Date(value).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' }); }
 
-async function loadPartnerOps(force = false) {
+export async function loadPartnerOps(force = false) {
   const name = partnerOpsGymName();
   const gymId = name && currentAuthUser ? String(scales[name].db_id) : null;
   const key = gymId ? `${gymId}|${currentAuthUser.id}` : null;
   if (!force && partnerOps.key === key) return;
-  partnerOps = { key, gymId, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: !!key };
+  assignPartnerOps({ key, gymId, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: !!key });
   if (!key) return;
   const from = planIsoDay(planMonthStart(0));
   const to = planIsoDay(planMonthStart(PLAN_MONTHS_AHEAD + 1));
@@ -63,7 +85,7 @@ async function loadPartnerOps(force = false) {
   renderPartnerOps();
 }
 
-function renderPartnerOps() {
+export function renderPartnerOps() {
   const section = document.getElementById('partner-ops');
   if (!section) return;
   const show = !!currentAuthUser && !!partnerOpsGymName();
@@ -88,41 +110,41 @@ function renderPartnerOps() {
 
 // ----- Hallenplan -----
 // Setter sehen nur freigegebene Monate (RLS erzwingt das; in der Setter-Vorschau des Admins filtert die App)
-function partnerPlanVisibleEntries() {
+export function partnerPlanVisibleEntries() {
   const admin = partnerOpsIsAdmin();
   return partnerOps.entries.filter(e => admin || partnerOps.months[planMonthKeyOf(e.day)]);
 }
 
-function partnerPlanIsMine(entry) { return (entry.setters || []).some(s => s.id === currentAuthUser?.id); }
+export function partnerPlanIsMine(entry) { return (entry.setters || []).some(s => s.id === currentAuthUser?.id); }
 
 // ----- Farben je Setter & Sichtbarkeit fremder Einsätze (partner_gyms.plan_settings) -----
 // Helle Farben mit dunkler Schrift: in hellem wie dunklem Design lesbar
-const PLAN_SETTER_COLORS = ['#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#a3e635', '#fb923c', '#e879f9', '#94a3b8', '#2dd4bf'];
+export const PLAN_SETTER_COLORS = ['#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#a3e635', '#fb923c', '#e879f9', '#94a3b8', '#2dd4bf'];
 // Feste Farbe aus plan_settings.setterColors (vom Admin vergeben); sonst aus der Nutzer-ID abgeleitet
-function partnerPlanSetterColor(id) {
+export function partnerPlanSetterColor(id) {
   let i = partnerOps.planSettings?.setterColors?.[id];
   if (!Number.isInteger(i)) { i = 0; for (const ch of String(id || '')) i = (i * 31 + ch.charCodeAt(0)) >>> 0; }
   return PLAN_SETTER_COLORS[i % PLAN_SETTER_COLORS.length];
 }
 // Hat der Hallenadmin das gegenseitige Sehen der Einsätze freigegeben? (ohne Angabe: ja)
-function partnerPlanSharing() { return partnerOps.planSettings?.shareShifts !== false; }
-function partnerPlanShowOthersKey() { return `boulder_plan_show_others_${partnerOps.gymId}`; }
+export function partnerPlanSharing() { return partnerOps.planSettings?.shareShifts !== false; }
+export function partnerPlanShowOthersKey() { return `boulder_plan_show_others_${partnerOps.gymId}`; }
 // Setter: fremde Einsätze nur, wenn der Admin sie freigibt und der Setter sie nicht selbst ausgeblendet hat
-function partnerPlanShowOthers() {
+export function partnerPlanShowOthers() {
   if (partnerOpsIsAdmin()) return true;
   return partnerPlanSharing() && localStorage.getItem(partnerPlanShowOthersKey()) !== '0';
 }
-function togglePartnerPlanShowOthers(on) {
+export function togglePartnerPlanShowOthers(on) {
   try { localStorage.setItem(partnerPlanShowOthersKey(), on ? '1' : '0'); } catch (_) {}
   renderPartnerPlan();
 }
-async function togglePartnerPlanSharing(on) {
+export async function togglePartnerPlanSharing(on) {
   if (!await savePartnerPlanSettings({ shareShifts: !!on })) alert('Die Einstellung konnte nicht gespeichert werden. Falls noch nicht geschehen: supabase_partner_board.sql im Supabase SQL-Editor ausführen.');
   renderPartnerPlan();
 }
 
-let partnerPlanSettingsSaving = false;
-async function savePartnerPlanSettings(patch) {
+export let partnerPlanSettingsSaving = false;
+export async function savePartnerPlanSettings(patch) {
   if (!partnerOps.gymId || partnerOps.planSettingsMissing) return false;
   const prev = partnerOps.planSettings || {};
   partnerOps.planSettings = { ...prev, ...patch };
@@ -135,7 +157,7 @@ async function savePartnerPlanSettings(patch) {
 
 // Hallenadmin: jedem Setter aus Team und Plan eine eigene, noch freie Farbe geben und dauerhaft speichern,
 // damit alle dieselben Farben sehen. Erst wenn die Palette voll ist, wiederholen sich Farben.
-function ensurePartnerPlanSetterColors() {
+export function ensurePartnerPlanSetterColors() {
   if (!partnerOpsIsAdmin() || !partnerOps.gymId || partnerOps.planSettingsMissing || partnerPlanSettingsSaving) return;
   const map = { ...(partnerOps.planSettings?.setterColors || {}) };
   const ids = new Set(partnerPlanSetterChoices().map(s => s.id));
@@ -156,7 +178,7 @@ function ensurePartnerPlanSetterColors() {
 }
 
 // Hintergrund eines Termins: Farbe des Setters, bei mehreren Settern in gleich breite Streifen geteilt
-function partnerPlanEntryBg(entry) {
+export function partnerPlanEntryBg(entry) {
   const colors = (entry.setters || []).map(s => partnerPlanSetterColor(s.id));
   if (!colors.length) return '';
   if (colors.length === 1) return `background:${colors[0]};color:#0f172a;`;
@@ -165,7 +187,7 @@ function partnerPlanEntryBg(entry) {
 }
 
 // Unter dem Kalender: wer welche Farbe hat, und die Schalter für die Sicht auf fremde Einsätze
-function partnerPlanLegendHtml(entries, admin) {
+export function partnerPlanLegendHtml(entries, admin) {
   const me = currentAuthUser?.id;
   const seen = new Map();
   entries.forEach(e => (e.setters || []).forEach(s => { if (s.id && !seen.has(s.id)) seen.set(s.id, s.id === me ? 'Du' : s.name); }));
@@ -189,30 +211,30 @@ function partnerPlanLegendHtml(entries, admin) {
         </div>`;
 }
 
-function setPartnerPlanMonth(offset) {
-  partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, offset));
-  partnerPlanSelectedDay = null;
+export function setPartnerPlanMonth(offset) {
+  assignPartnerPlanMonthOffset(Math.max(0, Math.min(PLAN_MONTHS_AHEAD, offset)));
+  assignPartnerPlanSelectedDay(null);
   renderPartnerPlan();
 }
 
-function selectPartnerPlanDay(iso) {
-  partnerPlanSelectedDay = iso;
-  partnerPlanHighlightDay = iso;
-  partnerPlanListOpen = true;   // Klick im Kalender klappt die Liste auf und hebt die Termine des Tages hervor
+export function selectPartnerPlanDay(iso) {
+  assignPartnerPlanSelectedDay(iso);
+  assignPartnerPlanHighlightDay(iso);
+  assignPartnerPlanListOpen(true);   // Klick im Kalender klappt die Liste auf und hebt die Termine des Tages hervor
   renderPartnerPlan();
   // Setter: zum hervorgehobenen Termin scrollen (Hallenadmin bekommt ohnehin den Auftrag im Dialog)
   if (!partnerOpsIsAdmin()) partnerPlanScrollToHighlight();
 }
-function partnerPlanScrollToHighlight() {
+export function partnerPlanScrollToHighlight() {
   const el = document.querySelector('#partner-plan-day [data-plan-hl="1"]') || document.getElementById('partner-plan-day');
   el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-function togglePartnerPlanList() {
-  partnerPlanListOpen = !partnerPlanListOpen;
+export function togglePartnerPlanList() {
+  assignPartnerPlanListOpen(!partnerPlanListOpen);
   renderPartnerPlanDay();
 }
 
-function renderPartnerPlan() {
+export function renderPartnerPlan() {
   const tabs = document.getElementById('partner-plan-month-tabs');
   const bar = document.getElementById('partner-plan-month-bar');
   const cal = document.getElementById('partner-plan-calendar');
@@ -221,7 +243,7 @@ function renderPartnerPlan() {
   const admin = partnerOpsIsAdmin();
 
   // Monatswähler: ‹ Monat › – zurück bis zum laufenden Monat, vor bis PLAN_MONTHS_AHEAD Monate
-  partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, partnerPlanMonthOffset));
+  assignPartnerPlanMonthOffset(Math.max(0, Math.min(PLAN_MONTHS_AHEAD, partnerPlanMonthOffset)));
   const shown = planMonthStart(partnerPlanMonthOffset);
   const shownName = shown.toLocaleDateString(uiLocale(), shown.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
   const arrow = (dir, disabled, label) => `<button type="button" data-on-click="setPartnerPlanMonth(${partnerPlanMonthOffset + dir})" ${disabled ? 'disabled' : ''} aria-label="${label}" title="${label}"
@@ -256,7 +278,7 @@ function renderPartnerPlan() {
   calEntries.forEach(e => { (byDay[e.day] = byDay[e.day] || []).push(e); });
   const today = planIsoDay(new Date());
   if (!partnerPlanSelectedDay || planMonthKeyOf(partnerPlanSelectedDay) !== monthKey) {
-    partnerPlanSelectedDay = partnerPlanMonthOffset === 0 ? today : monthKey;
+    assignPartnerPlanSelectedDay(partnerPlanMonthOffset === 0 ? today : monthKey);
   }
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const lead = (month.getDay() + 6) % 7;  // Woche beginnt am Montag
@@ -290,7 +312,7 @@ function renderPartnerPlan() {
 }
 
 // Ein Schraubtermin als Karte: Team · Vorgaben · Wünsche
-function partnerPlanEntryCardHtml(e, admin, highlighted) {
+export function partnerPlanEntryCardHtml(e, admin, highlighted) {
   if (!highlighted) {
     const others = (e.setters || []).filter(s => s.id !== currentAuthUser?.id).map(s => s.name);
     const who = partnerPlanIsMine(e) ? (others.length ? `Du mit ${others.join(', ')}` : 'Du') : (others.length ? others.join(', ') : 'noch niemand eingeteilt');
@@ -328,7 +350,7 @@ function partnerPlanEntryCardHtml(e, admin, highlighted) {
 // Unter dem Kalender: ausklappbare Liste aller Schraubtermine, nach Tag gruppiert.
 // Ein Klick auf einen Tag im Kalender klappt sie auf und hebt dessen Termine hervor.
 // Hallenadmin sieht alle Termine, Setter ihre eigenen (die Einsätze der anderen stehen nur im Kalender).
-function renderPartnerPlanDay() {
+export function renderPartnerPlanDay() {
   const box = document.getElementById('partner-plan-day');
   if (!box) return;
   const admin = partnerOpsIsAdmin();
@@ -364,7 +386,7 @@ function renderPartnerPlanDay() {
 }
 
 // Hallenadmin: nur die Werte der Live-Halle, die gerade außerhalb der Zielvorgaben liegen – als Planungshilfe unter dem Plan
-function renderPartnerAdminDeviations() {
+export function renderPartnerAdminDeviations() {
   const box = document.getElementById('partner-admin-deviations');
   if (!box) return;
   const gym = partnerOpsIsAdmin() && currentAuthUser ? partnerOpsGymName() : null;
@@ -392,7 +414,7 @@ function renderPartnerAdminDeviations() {
 }
 
 // Routesetter: „Deine Aufträge“ – die nächsten festgelegten Einsätze direkt unter dem Plan
-function renderPartnerSetterMine() {
+export function renderPartnerSetterMine() {
   const box = document.getElementById('partner-setter-mine');
   if (!box) return;
   const show = partnerUiRole === 'routesetter' && !!currentAuthUser && !!partnerOpsGymName();
@@ -413,24 +435,24 @@ function renderPartnerSetterMine() {
           </button>`).join('')}</div>` : `<p class="text-[11px] text-slate-500">${empty}</p>`}`;
 }
 
-function jumpToPartnerPlanDay(iso) {
-  partnerPlanMonthOffset = Math.max(0, Math.min(PLAN_MONTHS_AHEAD, planMonthOffsetOf(iso)));
-  partnerPlanSelectedDay = iso;
-  partnerPlanHighlightDay = iso;
-  partnerPlanListOpen = true;
+export function jumpToPartnerPlanDay(iso) {
+  assignPartnerPlanMonthOffset(Math.max(0, Math.min(PLAN_MONTHS_AHEAD, planMonthOffsetOf(iso))));
+  assignPartnerPlanSelectedDay(iso);
+  assignPartnerPlanHighlightDay(iso);
+  assignPartnerPlanListOpen(true);
   renderPartnerPlan();
   const el = document.querySelector('#partner-plan-day [data-plan-hl="1"]') || document.getElementById('partner-plan-day');
   el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function partnerPlanSetterChoices() {
+export function partnerPlanSetterChoices() {
   const invites = partnerAdminData[String(partnerOps.gymId)]?.invites || [];
   const team = invites.filter(i => i.accepted_at && i.accepted_by).map(i => ({ id: i.accepted_by, name: i.name || i.email }));
   return [{ id: currentAuthUser?.id, name: `${partnerOpsMyName()} (ich)` }, ...team].filter(s => s.id);
 }
 
 // Fehler beim Aufbau des Dialogs sichtbar machen statt den Klick still zu verschlucken
-function openPartnerPlanEntry(id, day) {
+export function openPartnerPlanEntry(id, day) {
   try {
     openPartnerPlanEntryUnsafe(id, day);
   } catch (error) {
@@ -439,7 +461,7 @@ function openPartnerPlanEntry(id, day) {
   }
 }
 
-function openPartnerPlanEntryUnsafe(id, day) {
+export function openPartnerPlanEntryUnsafe(id, day) {
   if (!partnerOpsIsAdmin() || !partnerOps.gymId) {
     alert(partnerOps.error
       ? `Der Hallenplan ist nicht geladen (${partnerOps.error}). Bitte supabase_partner_board.sql im Supabase SQL-Editor ausführen und die Seite neu laden.`
@@ -447,7 +469,7 @@ function openPartnerPlanEntryUnsafe(id, day) {
     return;
   }
   const entry = id ? partnerOps.entries.find(e => String(e.id) === String(id)) : null;
-  partnerPlanEditingId = entry ? entry.id : null;
+  assignPartnerPlanEditingId(entry ? entry.id : null);
   document.getElementById('partner-plan-modal-title').textContent = entry ? 'Planeintrag bearbeiten' : 'Wand einplanen';
 
   const dayInput = document.getElementById('partner-plan-day-input');
@@ -470,7 +492,7 @@ function openPartnerPlanEntryUnsafe(id, day) {
 
   const wishes = document.getElementById('partner-plan-wishes-input');
   wishes.value = (entry?.wishes || []).join('\n');
-  partnerWishEditMode = false;
+  assignPartnerWishEditMode(false);
   document.getElementById('partner-wish-new').value = '';
   renderPartnerPlanWishSuggestions();
   wishes.oninput = renderPartnerPlanWishSuggestions;
@@ -481,7 +503,7 @@ function openPartnerPlanEntryUnsafe(id, day) {
   openModal('partner-plan-modal');
 }
 
-function renderPartnerPlanSetterChips(selected) {
+export function renderPartnerPlanSetterChips(selected) {
   const assigned = new Set(selected.map(s => s.id));
   const choices = partnerPlanSetterChoices();
   // Bereits eingeteilte Setter, die nicht mehr im Team sind, bleiben sichtbar
@@ -495,20 +517,20 @@ function renderPartnerPlanSetterChips(selected) {
 
 // ----- Vorgaben eines Auftrags: Routen gesamt + Anzahl je Level, Stil und Grifftyp (alles optional) -----
 // Gespeichert als targets = { total: 10, grades: { "Level 3": 2 }, styles: { "Dyno": 1 }, holds: { "Sloper": 2 } }
-const PLAN_TARGET_GROUPS = {
+export const PLAN_TARGET_GROUPS = {
   grades: { options: () => gymGradeLevels(partnerOpsGymName()).map(l => [l, l]) },
   styles: { options: () => PARTNER_STAT_STYLES.map(s => [s, styleLabel(s)]) },
   holds: { options: () => PARTNER_STAT_HOLDS.map(h => [h, TAG_HOLD_LABELS[h] || h]) }
 };
 
-function planTargetLabel(group, key) {
+export function planTargetLabel(group, key) {
   if (group === 'styles') return styleLabel(key);
   if (group === 'holds') return TAG_HOLD_LABELS[key] || key;
   return key;
 }
 
 // Jedes Level, jeder Stil und jeder Grifftyp hat ein eigenes Zahlenfeld (wie bei den Zielvorgaben der Statistik)
-function planTargetRowHtml(group, key, count = '') {
+export function planTargetRowHtml(group, key, count = '') {
   const field = 'w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs text-slate-100 focus:border-emerald-500 focus:outline-none';
   const label = planTargetLabel(group, key);
   return `
@@ -519,7 +541,7 @@ function planTargetRowHtml(group, key, count = '') {
         </label>`;
 }
 
-function renderPartnerPlanTargetGroup(group, values) {
+export function renderPartnerPlanTargetGroup(group, values) {
   const box = document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`);
   if (!box) return;
   const opts = PLAN_TARGET_GROUPS[group].options();
@@ -530,13 +552,13 @@ function renderPartnerPlanTargetGroup(group, values) {
     : '<p class="col-span-full text-[11px] text-slate-500">Im Hallenprofil sind noch keine Level angelegt.</p>';
 }
 
-function fillPartnerPlanTargets(targets) {
+export function fillPartnerPlanTargets(targets) {
   document.getElementById('partner-plan-total').value = targets.total ?? '';
   Object.keys(PLAN_TARGET_GROUPS).forEach(g => renderPartnerPlanTargetGroup(g, targets[g]));
   onPartnerPlanTargetsChanged();
 }
 
-function readPartnerPlanTargets() {
+export function readPartnerPlanTargets() {
   const out = {};
   const toCount = v => { const n = Math.round(Number(v)); return v !== '' && Number.isFinite(n) && n > 0 ? Math.min(n, 200) : null; };
   const total = toCount(document.getElementById('partner-plan-total').value);
@@ -553,7 +575,7 @@ function readPartnerPlanTargets() {
   return out;
 }
 
-function updatePartnerPlanTargetHint() {
+export function updatePartnerPlanTargetHint() {
   const hint = document.getElementById('partner-plan-target-hint');
   if (!hint) return;
   const t = readPartnerPlanTargets();
@@ -564,8 +586,8 @@ function updatePartnerPlanTargetHint() {
 }
 
 // Vorgaben nach Thema: Gesamtzahl, dann Level, Stil, Grifftyp – je eine Zeile mit Kurztext
-const PLAN_TARGET_TITLES = { grades: 'Level', styles: 'Stil', holds: 'Grifftyp' };
-function planTargetsGrouped(targets) {
+export const PLAN_TARGET_TITLES = { grades: 'Level', styles: 'Stil', holds: 'Grifftyp' };
+export function planTargetsGrouped(targets) {
   const t = targets || {};
   const out = [];
   if (t.total) out.push({ label: '', text: `${t.total} Routen gesamt` });
@@ -576,7 +598,7 @@ function planTargetsGrouped(targets) {
   return out;
 }
 // Tagesdetail: große Gesamtzahl links, rechts je Thema eine Zeile mit Mengen-Pillen
-function planTargetsBlockHtml(targets) {
+export function planTargetsBlockHtml(targets) {
   const t = targets || {};
   const groups = Object.keys(PLAN_TARGET_GROUPS).map(g => [g, Object.entries(t[g] || {})]).filter(([, items]) => items.length);
   if (!t.total && !groups.length) return '';
@@ -599,7 +621,7 @@ function planTargetsBlockHtml(targets) {
 }
 
 // Kurzfassung der Vorgaben (eine Zeile)
-function planTargetsSummary(targets) {
+export function planTargetsSummary(targets) {
   const t = targets || {};
   const parts = [];
   if (t.total) parts.push(`${t.total} Routen gesamt`);
@@ -610,9 +632,9 @@ function planTargetsSummary(targets) {
 // ----- Ø-Auftragsprofil eines Sektors aus den bisherigen Schraubzyklen -----
 // Routen (aktiv + archiviert) mit Schraubdatum werden je Wand zu Zyklen gebündelt: liegen zwei Schraubdaten
 // höchstens PLAN_CYCLE_GAP_DAYS auseinander, gehören sie zum selben Umbau. Der Durchschnitt je Zyklus ergibt das Profil.
-const PLAN_CYCLE_GAP_DAYS = 3;
+export const PLAN_CYCLE_GAP_DAYS = 3;
 
-function sectorAverageProfile(gym, sector) {
+export function sectorAverageProfile(gym, sector) {
   const key = String(sector || '').trim().toLowerCase();
   if (!gym || !key) return null;
   const routes = computePartnerStats(gym).all
@@ -648,11 +670,11 @@ function sectorAverageProfile(gym, sector) {
 
 // Das Ø-Profil ist ein Auswahlmenü: angetippte Werte werden in die Vorgaben-Felder geschrieben und dort weiter
 // bearbeitbar. Markiert ist ein Wert, solange die Vorgaben ihn enthalten – der Zustand kommt also immer aus dem Formular.
-let partnerPlanAvgOpen = false;
-let partnerPlanAvgGroupOpen = {};  // aufgeklappte Kategorien im Ø-Profil (grades/styles/holds)
-let partnerPlanAvgCache = { gym: null, sector: null, profile: null };
+export let partnerPlanAvgOpen = false;
+export let partnerPlanAvgGroupOpen = {};  // aufgeklappte Kategorien im Ø-Profil (grades/styles/holds)
+export let partnerPlanAvgCache = { gym: null, sector: null, profile: null };
 
-function currentSectorAverageProfile() {
+export function currentSectorAverageProfile() {
   const gym = partnerOpsGymName();
   const sector = document.getElementById('partner-plan-sector-input').value.trim();
   if (partnerPlanAvgCache.gym !== gym || partnerPlanAvgCache.sector !== sector) {
@@ -661,14 +683,14 @@ function currentSectorAverageProfile() {
   return partnerPlanAvgCache.profile;
 }
 
-const PLAN_AVG_SECTIONS = [
+export const PLAN_AVG_SECTIONS = [
   { group: 'total', label: 'Gesamt' },
   { group: 'grades', label: 'Level' },
   { group: 'styles', label: 'Stile' },
   { group: 'holds', label: 'Grifftypen' }
 ];
 
-function renderPartnerPlanAverage() {
+export function renderPartnerPlanAverage() {
   const box = document.getElementById('partner-plan-avg');
   if (!box) return;
   const sector = document.getElementById('partner-plan-sector-input').value.trim();
@@ -732,7 +754,7 @@ function renderPartnerPlanAverage() {
         </details>`;
 }
 
-function togglePartnerPlanAverageChip(group, key, avg) {
+export function togglePartnerPlanAverageChip(group, key, avg) {
   const current = readPartnerPlanTargets();
   const on = group === 'total' ? current.total != null : current[group]?.[key] != null;
   if (group === 'total') {
@@ -747,7 +769,7 @@ function togglePartnerPlanAverageChip(group, key, avg) {
 
 // „Alle auswählen“ übernimmt jeden noch nicht markierten Ø-Wert der Kategorie (bereits angepasste Werte bleiben);
 // sind schon alle markiert, entfernt derselbe Chip sie wieder
-function togglePartnerPlanAverageGroup(group) {
+export function togglePartnerPlanAverageGroup(group) {
   const profile = currentSectorAverageProfile();
   const entries = Object.entries(profile?.targets?.[group] || {});
   if (!entries.length) return;
@@ -761,7 +783,7 @@ function togglePartnerPlanAverageGroup(group) {
 }
 
 // Ist jeder Ø-Wert des Profils (Gesamtanzahl, Level, Stile, Grifftypen) in den Vorgaben markiert?
-function partnerPlanAverageAllOn(profile, current) {
+export function partnerPlanAverageAllOn(profile, current) {
   if (current.total == null) return false;
   return PLAN_AVG_SECTIONS.filter(s => s.group !== 'total')
     .every(({ group }) => Object.keys(profile.targets[group] || {}).every(key => current[group]?.[key] != null));
@@ -769,7 +791,7 @@ function partnerPlanAverageAllOn(profile, current) {
 
 // „Gesamtes Profil übernehmen“ wie „Alle auswählen“, nur über alle Kategorien: fehlende Ø-Werte werden ergänzt,
 // bereits angepasste bleiben; ist schon alles markiert, entfernt derselbe Chip das gesamte Profil wieder
-function togglePartnerPlanAverageAll() {
+export function togglePartnerPlanAverageAll() {
   const profile = currentSectorAverageProfile();
   if (!profile) return;
   const current = readPartnerPlanTargets();
@@ -786,31 +808,31 @@ function togglePartnerPlanAverageAll() {
   onPartnerPlanTargetsChanged();
 }
 
-function partnerPlanTargetRows(group) {
+export function partnerPlanTargetRows(group) {
   return [...document.querySelectorAll(`#partner-plan-targets [data-target-group="${group}"] [data-target-row]`)];
 }
 
 // Wert ins Feld des Levels/Stils/Grifftyps schreiben; fehlt es (z. B. Level nicht mehr im Hallenprofil), wird es ergänzt
-function setPartnerPlanTargetValue(group, key, count) {
+export function setPartnerPlanTargetValue(group, key, count) {
   const same = partnerPlanTargetRows(group).find(r => r.querySelector('[data-target-key]').value === key);
   if (same) { same.querySelector('[data-target-count]').value = count; return; }
   document.querySelector(`#partner-plan-targets [data-target-group="${group}"]`)?.insertAdjacentHTML('beforeend', planTargetRowHtml(group, key, count));
 }
 
-function removePartnerPlanTargetValue(group, key) {
+export function removePartnerPlanTargetValue(group, key) {
   partnerPlanTargetRows(group).filter(r => r.querySelector('[data-target-key]').value === key)
     .forEach(row => { row.querySelector('[data-target-count]').value = ''; });
 }
 
 // Jede Änderung an den Vorgaben aktualisiert Hinweis und Markierungen im Ø-Profil
-function onPartnerPlanTargetsChanged() {
+export function onPartnerPlanTargetsChanged() {
   updatePartnerPlanTargetHint();
   updatePartnerPlanTargetSummaries();
   renderPartnerPlanAverage();
 }
 
 // Kurzfassung im Kopf der zugeklappten Vorgaben-Themen (wie bei den Zielvorgaben der Statistik)
-function updatePartnerPlanTargetSummaries() {
+export function updatePartnerPlanTargetSummaries() {
   const t = readPartnerPlanTargets();
   Object.keys(PLAN_TARGET_GROUPS).forEach(g => {
     const el = document.querySelector(`#partner-plan-targets [data-plan-sum="${g}"]`);
@@ -822,7 +844,7 @@ function updatePartnerPlanTargetSummaries() {
 }
 
 // ----- Vorlagen: komplette Auftragseinstellungen (ohne Datum) speichern und wieder übernehmen -----
-function readPartnerPlanForm() {
+export function readPartnerPlanForm() {
   return {
     sector_name: document.getElementById('partner-plan-sector-input').value.trim(),
     setters: [...document.querySelectorAll('#partner-plan-setter-options input:checked')]
@@ -832,7 +854,7 @@ function readPartnerPlanForm() {
   };
 }
 
-function renderPartnerPlanTemplateSelect() {
+export function renderPartnerPlanTemplateSelect() {
   const row = document.getElementById('partner-plan-template-row');
   const select = document.getElementById('partner-plan-template-select');
   if (!row || !select) return;
@@ -842,7 +864,7 @@ function renderPartnerPlanTemplateSelect() {
   document.getElementById('partner-plan-template-delete')?.classList.add('hidden');
 }
 
-function applyPartnerPlanTemplate(id) {
+export function applyPartnerPlanTemplate(id) {
   const tpl = (partnerOps.planTemplates || []).find(t => String(t.id) === String(id));
   document.getElementById('partner-plan-template-delete')?.classList.toggle('hidden', !tpl);
   if (!tpl) return;
@@ -855,7 +877,7 @@ function applyPartnerPlanTemplate(id) {
   renderPartnerPlanWishSuggestions();
 }
 
-async function savePartnerPlanTemplate() {
+export async function savePartnerPlanTemplate() {
   const data = readPartnerPlanForm();
   if (!data.sector_name && !data.wishes.length && !Object.keys(data.targets).length) {
     partnerPlanModalMsg('Fülle zuerst Sektor, Vorgaben oder Wünsche aus – die Vorlage wäre sonst leer.');
@@ -876,7 +898,7 @@ async function savePartnerPlanTemplate() {
   partnerPlanModalMsg(`Vorlage „${saved.name}“ gespeichert.`, true);
 }
 
-function partnerPlanModalMsg(text, ok = false) {
+export function partnerPlanModalMsg(text, ok = false) {
   const msg = document.getElementById('partner-plan-modal-msg');
   msg.textContent = text;
   msg.classList.toggle('text-red-300', !ok);
@@ -884,7 +906,7 @@ function partnerPlanModalMsg(text, ok = false) {
   msg.classList.remove('hidden');
 }
 
-async function deletePartnerPlanTemplate() {
+export async function deletePartnerPlanTemplate() {
   const id = document.getElementById('partner-plan-template-select').value;
   const tpl = (partnerOps.planTemplates || []).find(t => String(t.id) === String(id));
   if (!tpl || !await uiConfirm(`Vorlage „${tpl.name}“ löschen? Bereits geplante Aufträge bleiben unverändert.`)) return;
@@ -895,12 +917,12 @@ async function deletePartnerPlanTemplate() {
 }
 
 // ----- Wunschliste des Hallenadmins: wiederkehrende Wünsche, per Klick in die Auftragsbeschreibung -----
-const wishKey = w => String(w).trim().toLowerCase();
-function partnerPlanWishLines() {
+export const wishKey = w => String(w).trim().toLowerCase();
+export function partnerPlanWishLines() {
   return document.getElementById('partner-plan-wishes-input').value.split('\n').map(w => w.trim()).filter(Boolean);
 }
 
-function renderPartnerPlanWishSuggestions() {
+export function renderPartnerPlanWishSuggestions() {
   const box = document.getElementById('partner-plan-wish-suggestions');
   if (!box) return;
   const editBtn = document.getElementById('partner-wish-edit-btn');
@@ -929,7 +951,7 @@ function renderPartnerPlanWishSuggestions() {
 }
 
 // Antippen fügt den Wunsch als Zeile hinzu, erneutes Antippen entfernt ihn wieder
-function togglePartnerPlanWish(id) {
+export function togglePartnerPlanWish(id) {
   const t = (partnerOps.wishTemplates || []).find(x => String(x.id) === String(id));
   if (!t) return;
   const input = document.getElementById('partner-plan-wishes-input');
@@ -939,12 +961,12 @@ function togglePartnerPlanWish(id) {
   renderPartnerPlanWishSuggestions();
 }
 
-function togglePartnerWishEdit() {
-  partnerWishEditMode = !partnerWishEditMode;
+export function togglePartnerWishEdit() {
+  assignPartnerWishEditMode(!partnerWishEditMode);
   renderPartnerPlanWishSuggestions();
 }
 
-async function addPartnerWishTemplate() {
+export async function addPartnerWishTemplate() {
   const field = document.getElementById('partner-wish-new');
   const text = field.value.trim().slice(0, 300);
   if (!text || !partnerOps.gymId) return;
@@ -956,22 +978,22 @@ async function addPartnerWishTemplate() {
     partnerOps.wishTemplates = [...(partnerOps.wishTemplates || []), data];
   }
   field.value = '';
-  partnerWishEditMode = false;
+  assignPartnerWishEditMode(false);
   // Neuer Eintrag wird direkt auch für diesen Auftrag übernommen
   const lines = partnerPlanWishLines();
   if (!lines.some(l => wishKey(l) === wishKey(text))) document.getElementById('partner-plan-wishes-input').value = [...lines, existing ? existing.text : text].join('\n');
   renderPartnerPlanWishSuggestions();
 }
 
-async function deletePartnerWishTemplate(id) {
+export async function deletePartnerWishTemplate(id) {
   const { error } = await supabaseClient.from('partner_wish_templates').delete().eq('id', id);
   if (error) { alert(`Löschen fehlgeschlagen: ${error.message}`); return; }
   partnerOps.wishTemplates = (partnerOps.wishTemplates || []).filter(t => String(t.id) !== String(id));
-  if (!partnerOps.wishTemplates.length) partnerWishEditMode = false;
+  if (!partnerOps.wishTemplates.length) assignPartnerWishEditMode(false);
   renderPartnerPlanWishSuggestions();
 }
 
-async function savePartnerPlanEntry(e) {
+export async function savePartnerPlanEntry(e) {
   e.preventDefault();
   const fail = text => partnerPlanModalMsg(text);
   const dayInput = document.getElementById('partner-plan-day-input');
@@ -1009,17 +1031,17 @@ async function savePartnerPlanEntry(e) {
   jumpToPartnerPlanDay(data.day);
 }
 
-async function deletePartnerPlanEntry() {
+export async function deletePartnerPlanEntry() {
   if (!partnerPlanEditingId || !await uiConfirm('Diesen Planeintrag löschen?')) return;
   const { error } = await supabaseClient.from('partner_plan_entries').delete().eq('id', partnerPlanEditingId);
   if (error) { partnerPlanModalMsg(`Löschen fehlgeschlagen: ${error.message}`); return; }
   partnerOps.entries = partnerOps.entries.filter(x => String(x.id) !== String(partnerPlanEditingId));
-  partnerPlanEditingId = null;
+  assignPartnerPlanEditingId(null);
   closeModal('partner-plan-modal');
   renderPartnerPlan();
 }
 
-async function setPartnerPlanPublished(on) {
+export async function setPartnerPlanPublished(on) {
   if (!partnerOpsIsAdmin() || !partnerOps.gymId) return;
   const month = planMonthStart(partnerPlanMonthOffset);
   const monthKey = planIsoDay(month);
@@ -1039,7 +1061,7 @@ async function setPartnerPlanPublished(on) {
 
 // ---------- Sektorstatus: "wird umgeschraubt" / "diese Woche neu" ----------
 
-function getSectorStatus(gymName, sectorName) {
+export function getSectorStatus(gymName, sectorName) {
   const gym = scales[gymName];
   const entry = (gym?.isPartner || gym?.isCommunity) ? gym.sectorStatus?.[sectorName] : null;
   if (!entry) return null;
@@ -1048,7 +1070,7 @@ function getSectorStatus(gymName, sectorName) {
 }
 
 // Nutzer*innen sehen an Wänden im Umbau keine Routen; Admin & Setter sehen weiterhin alles
-function routeHiddenBySectorStatus(route, gymName) {
+export function routeHiddenBySectorStatus(route, gymName) {
   const gym = scales[gymName];
   if (!(gym?.isPartner || gym?.isCommunity) || canSetSectorStatus(gymName)) return false;
   if (!Object.values(gym.sectorStatus || {}).some(e => e.status === 'resetting')) return false;
@@ -1058,12 +1080,12 @@ function routeHiddenBySectorStatus(route, gymName) {
 }
 
 
-function sectorNamesForGym(gymName) {
+export function sectorNamesForGym(gymName) {
   const fromMap = gymAllSectors(gymName).map(e => e.sec.name).filter(Boolean);
   return [...new Set([...fromMap, ...(scales[gymName]?.zones || [])])];
 }
 
-function openSectorStatusModal() {
+export function openSectorStatusModal() {
   closeMapEditMenu();
   const gym = getMapGymName();
   if (!canSetSectorStatus(gym)) { alert(scales[gym]?.isCommunity ? 'Den Sektorstatus ändern nur Mitglieder mit Routenrecht.' : 'Den Sektorstatus können nur Hallenadmin und Routesetter ändern.'); return; }
@@ -1073,7 +1095,7 @@ function openSectorStatusModal() {
   openModal('sector-status-modal');
 }
 
-function renderSectorStatusList() {
+export function renderSectorStatusList() {
   const list = document.getElementById('sector-status-list');
   if (!list) return;
   const gym = getMapGymName();
@@ -1101,7 +1123,7 @@ function renderSectorStatusList() {
     `<p class="pt-3 pb-0.5 text-[10px] uppercase font-semibold tracking-wide text-slate-500">${escapeHtmlText(g.title)}</p>` + g.names.map(row).join('')).join('');
 }
 
-async function setSectorStatus(sectorName, status) {
+export async function setSectorStatus(sectorName, status) {
   const gym = getMapGymName();
   const scale = scales[gym];
   const msg = document.getElementById('sector-status-msg');
@@ -1126,7 +1148,7 @@ async function setSectorStatus(sectorName, status) {
   renderPartnerSetterHome();
 }
 
-function openPartnerGymModal() {
+export function openPartnerGymModal() {
   const input = document.getElementById('partner-gym-code');
   const status = document.getElementById('partner-gym-code-status');
   if (input) input.value = '';
@@ -1134,7 +1156,7 @@ function openPartnerGymModal() {
   openModal('partner-gym-modal');
 }
 
-async function activatePartnerGymCode() {
+export async function activatePartnerGymCode() {
   const code = document.getElementById('partner-gym-code')?.value.trim();
   const status = document.getElementById('partner-gym-code-status');
   if (!status) return;
@@ -1171,5 +1193,5 @@ async function activatePartnerGymCode() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function setPartnerPlanAvgGroupOpen(group, open) { partnerPlanAvgGroupOpen[group] = open; }
-function setPartnerPlanAvgOpen(open) { partnerPlanAvgOpen = open; }
+export function setPartnerPlanAvgGroupOpen(group, open) { partnerPlanAvgGroupOpen[group] = open; }
+export function setPartnerPlanAvgOpen(open) { partnerPlanAvgOpen = open; }

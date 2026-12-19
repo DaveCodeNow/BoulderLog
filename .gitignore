@@ -6,10 +6,7 @@
 # Stile: Quelle css/stile.css, ausgeliefert css/app.css (eigene Regeln + Tailwind, gebaut mit intern/tools/build.ps1)
 !css/
 !css/*.css
-# App-Code: Quelltexte in js/, ausgeliefert wird das daraus zusammengesetzte app.js (intern/tools/build.ps1)
-!app.js
-# Kopf-Skript (Design vor dem ersten Bild), gebaut aus js/kopf.js
-!kopf.js
+# App-Code: ES-Module in js/ (main.js = Einstieg, kopf.js = klassisches Skript im head; Importe erzeugt intern/tools/build.ps1)
 !js/
 !js/*.js
 # Web-App (Homescreen): Manifest und App-Icons

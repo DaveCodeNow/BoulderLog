@@ -1,6 +1,8 @@
 /* Boulderlytics – Lucide-Icons (inline SVG in Akzentfarbe) statt Emojis/Symbole.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruhetimer.js
+// ---------- Ende Importe ----------
 
 /* Lucide-Icons (inline SVG, Akzentfarbe) ersetzen Emojis/Symbole – auch in dynamisch erzeugten Inhalten */
 (function () {

@@ -1,37 +1,66 @@
 /* Boulderlytics – Ansichten & Reiter, Hallenkarte: Modul, Filter, FABs, Ebenen-Wechsel.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './sync.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sync.js
+import { supabaseClient } from './supabase-start.js';
+import { GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
+  assignBuilderLevelId, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter,
+  assignMapEditMode, assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft,
+  builderLayout, builderPanelOpen, builderTool, currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals,
+  gymHasLevels, gymHoldColors, gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter,
+  mapEditMode, mapFilters, mapGymManual, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
+  refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
+import { fitMapView, getMapGymName, mapEl, renderMapView, resetMapZoom } from './karte-ansicht.js';
+import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
+  renderMapPins } from './karte-bau.js';
+import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, renderMapRouteList,
+  updateMapSelectionUI } from './routen.js';
+import { AD, renderAccountSettings, renderActivityData } from './konto.js';
+import { closeModal, openModal } from './anmeldung.js';
+import { renderSocial } from './freunde.js';
+import { bTutRender, expTipRender, ptTipRender, renderHome, updateMapOnboarding } from './startseite.js';
+import { canCreatePartnerRoute, canEditPartnerGym, canSetSectorStatus, partnerProfileFor,
+  renderPartnerRoleUi } from './partnerhallen.js';
+import { routeHiddenBySectorStatus } from './hallenplan.js';
+import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
+import { endMapSessionView, fitMapSessionRoutes, renderMapSessionBox, renderMapSessionFilter,
+  updateMapSessionViewUI } from './projekte-sessions.js';
+import { routeCountsInStats } from './statistik-basis.js';
+import { renderStatsAll } from './statistik.js';
+import { chState } from './challenges.js';
+import { closeLogbook, goalRepeatGrades, goalTitle } from './ziele.js';
+// ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
-const ALL_VIEWS = ['home', 'map', 'stats-overview', 'settings', 'privacy', 'design', 'guide'];
+export const ALL_VIEWS = ['home', 'map', 'stats-overview', 'settings', 'privacy', 'design', 'guide'];
 
 // Welche Views gehören zu welchem Tab?
-const TAB_GROUPS = {
+export const TAB_GROUPS = {
   home:     { views: ['home'] },                                             // Profil, Social, letzte Aktivität, aktive Projekte
   map:      { views: ['map'] },                                              // Hallenkarte
   stats:    { views: ['stats-overview'] },                                   // Statistik: eine Seite mit drei Sektionen
   settings: { views: ['settings', 'privacy', 'design', 'guide'], sub: true } // Hallenprofil, Privatsphäre, Design, Anleitung
 };
-const lastSubView = { stats: 'stats-overview', settings: 'settings' };
-const VIEW_ALIASES = { projects: 'stats-overview', completed: 'stats-overview', sessions: 'stats-overview' };
-let currentTab = 'home';
+export const lastSubView = { stats: 'stats-overview', settings: 'settings' };
+export const VIEW_ALIASES = { projects: 'stats-overview', completed: 'stats-overview', sessions: 'stats-overview' };
+export let currentTab = 'home';
 // Zuletzt geöffnete Ansicht: beim Neuladen der Seite dorthin zurückkehren statt auf die Startseite
-const LAST_VIEW_KEY = 'boulder_last_view';
-function initialView() {
+export const LAST_VIEW_KEY = 'boulder_last_view';
+export function initialView() {
   let saved = null;
   try { saved = sessionStorage.getItem(LAST_VIEW_KEY); } catch (e) { /* Speicher nicht verfügbar */ }
   return ALL_VIEWS.includes(saved) ? saved : 'home';
 }
-const PARTNER_UI_ROLES = ['user', 'hall_admin', 'routesetter', 'counter_staff'];
-let partnerUiRole = loadStorage('boulder_partner_ui_preview', 'user');
+export const PARTNER_UI_ROLES = ['user', 'hall_admin', 'routesetter', 'counter_staff'];
+export let partnerUiRole = loadStorage('boulder_partner_ui_preview', 'user');
 if (!PARTNER_UI_ROLES.includes(partnerUiRole)) partnerUiRole = 'user';
 
-const NAV_ACTIVE = ['text-emerald-400'];
-const NAV_INACTIVE = ['text-slate-400'];
-const SUB_ACTIVE = ['bg-emerald-600', 'text-white'];
-const SUB_INACTIVE = ['text-slate-400', 'hover:text-slate-200'];
+export const NAV_ACTIVE = ['text-emerald-400'];
+export const NAV_INACTIVE = ['text-slate-400'];
+export const SUB_ACTIVE = ['bg-emerald-600', 'text-white'];
+export const SUB_INACTIVE = ['text-slate-400', 'hover:text-slate-200'];
 
-function switchView(viewName) {
+export function switchView(viewName) {
   // Abwärtskompatibilität: alte View-Namen (z.B. 'timer') öffnen den passenden Tab + Unter-Reiter
   let tab = viewName;
   if (VIEW_ALIASES[tab]) tab = viewName = VIEW_ALIASES[tab];
@@ -102,7 +131,7 @@ function switchView(viewName) {
 }
 
 // Wechsel zwischen den Unter-Reitern innerhalb von Statistik bzw. Einstellungen
-function switchSubView(viewName) {
+export function switchSubView(viewName) {
   const tab = Object.keys(TAB_GROUPS).find(t => TAB_GROUPS[t].sub && TAB_GROUPS[t].views.includes(viewName));
   if (!tab) return;
   lastSubView[tab] = viewName;
@@ -110,7 +139,7 @@ function switchSubView(viewName) {
 }
 
 // --- HALLENKARTE MODUL, FILTER & ZOOM LOGIK ---
-function initMapGymDropdown() {
+export function initMapGymDropdown() {
   const select = document.getElementById('map-gym-select');
   if (!select) return;
   const gymKeys = Object.keys(scales);
@@ -119,7 +148,7 @@ function initMapGymDropdown() {
   if (!gymKeys.length) {
     select.innerHTML = '<option value="">Kein Hallenprofil</option>';
     select.value = '';
-    pendingMapGym = null;
+    assignPendingMapGym(null);
     return;
   }
   select.innerHTML = gymOptionsHtml(gymKeys);
@@ -133,14 +162,14 @@ function initMapGymDropdown() {
   else if (homeGym && scales[homeGym]) target = homeGym;
   else target = gymKeys[0];
   select.value = target;
-  pendingMapGym = null;
+  assignPendingMapGym(null);
 }
 
 // Schwierigkeitsbereich als Doppel-Slider: zwei Pole auf der Skala der gewählten Halle
-let fltSlider = { levels: [], lo: 0, hi: 0 };
-let fltDrag = null;
+export let fltSlider = { levels: [], lo: 0, hi: 0 };
+export let fltDrag = null;
 
-function populateFilterLevelDropdowns() {
+export function populateFilterLevelDropdowns() {
   const selectGym = document.getElementById('map-gym-select');
   if (!selectGym || !document.getElementById('flt-level-track')) return;
   const gym = selectGym.value || Object.keys(scales)[0];
@@ -159,7 +188,7 @@ function populateFilterLevelDropdowns() {
   renderLevelSlider();
 }
 
-function renderLevelSlider() {
+export function renderLevelSlider() {
   const { levels, lo, hi } = fltSlider;
   const n = levels.length;
   const pct = i => n > 1 ? i / (n - 1) * 100 : 0;
@@ -177,14 +206,14 @@ function renderLevelSlider() {
   document.getElementById('flt-max-level').value = n && hi < n - 1 ? levels[hi] : '';
 }
 
-function levelIdxFromEvent(e) {
+export function levelIdxFromEvent(e) {
   const n = fltSlider.levels.length;
   const r = document.getElementById('flt-level-track').getBoundingClientRect();
   if (n < 2 || !r.width) return 0;
   return Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
 }
 
-function levelSliderSet(idx) {
+export function levelSliderSet(idx) {
   let { lo, hi } = fltSlider;
   const before = lo + ':' + hi;
   if (fltDrag === 'lo') { if (idx > hi) { lo = hi; hi = idx; fltDrag = 'hi'; } else lo = idx; }
@@ -195,7 +224,7 @@ function levelSliderSet(idx) {
   applyMapFilters();
 }
 
-function levelSliderDown(e) {
+export function levelSliderDown(e) {
   if (fltSlider.levels.length < 2) return;
   e.preventDefault();
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -204,10 +233,10 @@ function levelSliderDown(e) {
   fltDrag = dl < dh ? 'lo' : dh < dl ? 'hi' : (idx <= fltSlider.lo ? 'lo' : 'hi');
   levelSliderSet(idx);
 }
-function levelSliderMove(e) { if (fltDrag) levelSliderSet(levelIdxFromEvent(e)); }
-function levelSliderUp() { fltDrag = null; }
+export function levelSliderMove(e) { if (fltDrag) levelSliderSet(levelIdxFromEvent(e)); }
+export function levelSliderUp() { fltDrag = null; }
 
-function toggleMapFilterDrawer() {
+export function toggleMapFilterDrawer() {
   const drawer = document.getElementById('map-filter-drawer');
   const backdrop = document.getElementById('map-filter-drawer-backdrop');
 
@@ -227,7 +256,7 @@ function toggleMapFilterDrawer() {
   }
 }
 
-function applyMapFilters() {
+export function applyMapFilters() {
   const minLevel = document.getElementById('flt-min-level').value;
   const maxLevel = document.getElementById('flt-max-level').value;
   const holdColor = document.getElementById('flt-hold-color').value;
@@ -244,7 +273,7 @@ function applyMapFilters() {
   const repeatChip = document.querySelector('input.flt-repeat-check');
   const betaChip = document.querySelector('input.flt-beta-check');
 
-  mapFilters = {
+  assignMapFilters({
     challenges: selectedChallenges,
     goals: selectedGoals,
     minLevel: minLevel,
@@ -260,7 +289,7 @@ function applyMapFilters() {
     repeat: repeatChip ? (repeatChip.dataset.ex === '1' ? 'out' : repeatChip.checked ? 'in' : '') : '',
     beta: betaChip ? (betaChip.dataset.ex === '1' ? 'out' : betaChip.checked ? 'in' : '') : '',   // 'in' = nur mit Beta-Video, 'out' = nur ohne   // 'in' = nur wiederholte, 'out' = wiederholte ausblenden
     minRating: minRating
-  };
+  });
 
   updateFilterResetFabUI();
 
@@ -272,11 +301,11 @@ function applyMapFilters() {
 
 // Filter-Chips für Stil, Grifftyp und Neigung: Tippen = nur diese zeigen, Doppeltippen = diese ausblenden.
 // Der erste Tipp wirkt sofort; folgt schnell ein zweiter, wird daraus „ausblenden“ (bzw. ein Ausschluss wieder aufgehoben).
-const FLT_TRI_SEL = 'input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check';
-const FLT_DOUBLE_TAP_MS = 350;
-let fltLastTap = { input: null, t: 0, before: '' };
-const fltChipState = el => el.dataset.ex === '1' ? 'out' : el.checked ? 'in' : '';
-function setFltChipState(el, st) {
+export const FLT_TRI_SEL = 'input.flt-style-check, input.flt-hold-check, input.flt-incline-check, input.flt-repeat-check, input.flt-beta-check';
+export const FLT_DOUBLE_TAP_MS = 350;
+export let fltLastTap = { input: null, t: 0, before: '' };
+export const fltChipState = el => el.dataset.ex === '1' ? 'out' : el.checked ? 'in' : '';
+export function setFltChipState(el, st) {
   el.checked = st === 'in';
   if (st === 'out') el.dataset.ex = '1'; else delete el.dataset.ex;
 }
@@ -302,13 +331,13 @@ document.addEventListener('change', e => {
 }, true);
 
 // Mindestbewertung: Stern n wählt „mindestens n Sterne“, erneutes Tippen auf denselben Stern hebt den Filter auf
-function setFltMinRating(n) {
+export function setFltMinRating(n) {
   const input = document.getElementById('flt-min-rating');
   input.value = String((parseInt(input.value) || 0) === n ? 0 : n);
   syncFltRatingStars();
   applyMapFilters();
 }
-function syncFltRatingStars() {
+export function syncFltRatingStars() {
   const v = parseInt(document.getElementById('flt-min-rating')?.value) || 0;
   document.querySelectorAll('#flt-rating-stars .rt-star').forEach(b => {
     const on = Number(b.dataset.v) <= v;
@@ -319,9 +348,9 @@ function syncFltRatingStars() {
   if (cap) cap.innerText = !v ? 'Alle Bewertungen' : v === 5 ? 'Nur 5 Sterne' : v === 1 ? 'ab 1 Stern' : `ab ${v} Sternen`;
 }
 
-function resetMapFilters() {
+export function resetMapFilters() {
   endMapSessionView(true);
-  mapFilters = {
+  assignMapFilters({
     minLevel: '',
     maxLevel: '',
     status: [],
@@ -337,7 +366,7 @@ function resetMapFilters() {
     minRating: 0,
     challenges: [],
     goals: []
-  };
+  });
 
   document.getElementById('flt-min-level').value = '';
   document.getElementById('flt-max-level').value = '';
@@ -363,7 +392,7 @@ function resetMapFilters() {
   }
 }
 
-function hasActiveMapFilters() {
+export function hasActiveMapFilters() {
   return !!(
     mapFilters.minLevel ||
     mapFilters.maxLevel ||
@@ -386,7 +415,7 @@ function hasActiveMapFilters() {
 // ---------- Kartenfilter: beigetretene Challenges ----------
 // Spezifisch = feste Routenliste (challenge_routes; dazu gehören auch Challenges, die mit Merkmalen wie Platte/Überhang
 // angelegt wurden). Generisch = alle Routen im Level der Challenge – live aus der Hallenkarte.
-async function loadMapChallengeFilter(force = false) {
+export async function loadMapChallengeFilter(force = false) {
   const gymName = getMapGymName();
   const gymId = scales[gymName]?.db_id;
   const key = currentAuthUser && gymId ? `${currentAuthUser.id}|${gymId}` : null;
@@ -396,7 +425,7 @@ async function loadMapChallengeFilter(force = false) {
     mapFilters.challenges = [];
     updateFilterResetFabUI();
   }
-  mapChallengeFilter = { key, loading: !!key, items: key === mapChallengeFilter.key ? mapChallengeFilter.items : [] };
+  assignMapChallengeFilter({ key, loading: !!key, items: key === mapChallengeFilter.key ? mapChallengeFilter.items : [] });
   renderMapChallengeFilter();
   if (!key) return;
   const { data, error } = await supabaseClient.from('challenge_participants')
@@ -413,13 +442,13 @@ async function loadMapChallengeFilter(force = false) {
     (cr || []).forEach(r => { (routesByChallenge[r.challenge_id] = routesByChallenge[r.challenge_id] || new Set()).add(String(r.route_id)); });
   }
   if (mapChallengeFilter.key !== key) return;
-  mapChallengeFilter = {
+  assignMapChallengeFilter({
     key, loading: false,
     items: joined.map(({ x, state }) => ({
       id: String(x.challenge.id), title: x.challenge.title, type: x.challenge.type, gradeFilter: x.challenge.grade_filter,
       routeIds: routesByChallenge[x.challenge.id] || new Set(), state, progress: x.progress, target: x.target
     })).sort((a, b) => a.title.localeCompare(b.title, 'de'))
-  };
+  });
   // Auswahl von Challenges, die es hier nicht (mehr) gibt, verwerfen
   const valid = new Set(mapChallengeFilter.items.map(i => i.id));
   if ((mapFilters.challenges || []).some(id => !valid.has(id))) {
@@ -432,11 +461,11 @@ async function loadMapChallengeFilter(force = false) {
 
 // ---------- Kartenfilter: eigene Ziele ----------
 // Aktive, schon gestartete Ziele dieser Halle; Regular zählt Sessions und hat deshalb keine Routen
-function mapGoalFilterItems(gym) {
+export function mapGoalFilterItems(gym) {
   return (goals || []).filter(g => g.gym === gym && g.type !== 'regular' && !goalIsDone(g) && !goalNotStarted(g));
 }
 // Routen, mit denen man dem Ziel näherkommt (nur Boulder, die in der eigenen Statistik zählen)
-function routeMatchesMapGoal(route, g) {
+export function routeMatchesMapGoal(route, g) {
   if (routeIsClimb(route) || route.gymName !== g.gym || !routeCountsInStats(route)) return false;
   const st = route.interaction?.status || 'open';
   if (g.type === 'next_level') {                       // noch nicht getoppt, ab dem Zielgrad
@@ -448,15 +477,15 @@ function routeMatchesMapGoal(route, g) {
   if (g.type === 'repeat') return goalRepeatGrades(g).includes(route.grade) && goalIsTop(st) && !route.interaction?.repeatedAt;
   return false;
 }
-const MAP_GOAL_RULE = { next_level: 'noch nicht getoppt', any_percent: 'noch nicht getoppt', flash: 'noch unversucht', repeat: 'getoppt, noch nicht wiederholt' };
+export const MAP_GOAL_RULE = { next_level: 'noch nicht getoppt', any_percent: 'noch nicht getoppt', flash: 'noch unversucht', repeat: 'getoppt, noch nicht wiederholt' };
 // Auswahl, die in dieser Halle nicht (mehr) gilt, verwerfen
-function pruneMapGoalFilter(gym) {
+export function pruneMapGoalFilter(gym) {
   if (!mapFilters.goals?.length) return;
   const valid = new Set(mapGoalFilterItems(gym).map(g => String(g.id)));
   const keep = mapFilters.goals.filter(id => valid.has(id));
   if (keep.length !== mapFilters.goals.length) { mapFilters.goals = keep; updateFilterResetFabUI(); }
 }
-function renderMapGoalFilter() {
+export function renderMapGoalFilter() {
   const box = document.getElementById('flt-goal-list');
   if (!box) return;
   const gymName = getMapGymName();
@@ -485,12 +514,12 @@ function renderMapGoalFilter() {
   }).join('') + note;
 }
 
-function routeMatchesMapChallenge(route, item) {
+export function routeMatchesMapChallenge(route, item) {
   if (item.type === 'specific') return item.routeIds.has(String(route.id));
   return !routeIsClimb(route) && parseLevelNumber(route.grade) === Number(item.gradeFilter);
 }
 
-function renderMapChallengeFilter() {
+export function renderMapChallengeFilter() {
   const box = document.getElementById('flt-challenge-list');
   if (!box) return;
   const note = text => `<p class="px-0.5 text-[11px] text-slate-500">${text}</p>`;
@@ -518,7 +547,7 @@ function renderMapChallengeFilter() {
   }).join('');
 }
 
-function updateFilterResetFabUI() {
+export function updateFilterResetFabUI() {
   // Zähler am Klappmenü „Meine Challenges“
   const chCount = document.getElementById('flt-challenge-count');
   if (chCount) chCount.textContent = mapFilters.challenges?.length ? `${mapFilters.challenges.length} aktiv` : '';
@@ -538,7 +567,7 @@ function updateFilterResetFabUI() {
   }
 }
 
-function onMapGymChange() {
+export function onMapGymChange() {
   if (mapSessionView && mapSessionView.gym !== getMapGymName()) endMapSessionView(true);
   mapSelectedRoutes.clear();
   updateMapSelectionUI();
@@ -556,11 +585,11 @@ function onMapGymChange() {
 }
 
 // "Bearbeiten": öffnet ein Auswahlmenü (Routen setzen / Hallenkarte bauen); aktiver Modus wird per Klick beendet
-function toggleMapEditModeFAB() {
+export function toggleMapEditModeFAB() {
   if (builderActive) return;
   if (mapSessionView) endMapSessionView();
   if (mapEditMode) {
-    mapEditMode = false;
+    assignMapEditMode(false);
     updateMapEditModeUI();
     return;
   }
@@ -573,9 +602,9 @@ function toggleMapEditModeFAB() {
 }
 
 // ---------- FABs oben links (Hallenprofil, Routenliste) & Baumenü-FAB ----------
-const MAP_POPOVERS = ['map-gym-popover', 'map-route-list-panel', 'map-timer-popover', 'map-level-popover'];
+export const MAP_POPOVERS = ['map-gym-popover', 'map-route-list-panel', 'map-timer-popover', 'map-level-popover'];
 
-function setMapTopFabsVisible(show) {
+export function setMapTopFabsVisible(show) {
   const g = document.getElementById('map-fab-top');
   if (!g) return;
   const levelOnly = !show && builderActive && gymHasLevels(getMapGymName());
@@ -593,7 +622,7 @@ function setMapTopFabsVisible(show) {
 // Logo der Partnerhalle oben rechts: nur zusammen mit den FABs oben links (also auf der Hallenkarte), nicht im Baumodus
 // Eigene (von Nutzer*innen angelegte) Hallen: an derselben Stelle das Boulderlytics-Zeichen. Es ist ein Klon des
 // Website-Logos (ohne Schriftzug) und folgt deshalb automatisch Akzentfarbe und Hell-/Dunkelmodus.
-function mapAppLogoEl(box) {
+export function mapAppLogoEl(box) {
   let el = box.querySelector('.map-app-logo');
   if (el) return el;
   const src = document.querySelector('main .gl-logo');
@@ -607,7 +636,7 @@ function mapAppLogoEl(box) {
   return el;
 }
 
-function updateMapPartnerLogo() {
+export function updateMapPartnerLogo() {
   const box = document.getElementById('map-partner-logo');
   if (!box) return;
   const gym = getMapGymName();
@@ -637,16 +666,16 @@ function updateMapPartnerLogo() {
 // ---------- Anleitungs-Hinweis unter dem Hallenlogo ----------
 // Erscheint beim Öffnen der Karte, verschwindet bei der ersten Bedienung und kommt nach 10 s ohne Bedienung wieder.
 // Nur auf der Karte (nicht im Baumodus), nicht über offenen Dialogen/Popovers; abschaltbar im Popup, wieder an in der Anleitung.
-const MAP_HELP_OFF_KEY = 'boulder_map_help_hint_off', MAP_HELP_IDLE_MS = 10000;
-let mapHelpTimer = null;
-const mapHelpHintOff = () => !!loadStorage(MAP_HELP_OFF_KEY, false);
-function mapHelpHintAllowed() {
+export const MAP_HELP_OFF_KEY = 'boulder_map_help_hint_off', MAP_HELP_IDLE_MS = 10000;
+export let mapHelpTimer = null;
+export const mapHelpHintOff = () => !!loadStorage(MAP_HELP_OFF_KEY, false);
+export function mapHelpHintAllowed() {
   if (mapHelpHintOff() || currentTab !== 'map' || builderActive) return false;
   if (document.getElementById('map-fab-top')?.classList.contains('hidden')) return false;
   if (document.querySelector('body > div.fixed.inset-0.flex, #logbook-drawer[aria-hidden="false"]')) return false;   // Dialog/Logbuch offen
   return !MAP_POPOVERS.some(id => !document.getElementById(id)?.classList.contains('hidden'));
 }
-function mapHelpHintShow(on) {
+export function mapHelpHintShow(on) {
   const el = document.getElementById('map-help-hint');
   if (!el) return;
   on = on && mapHelpHintAllowed();
@@ -654,12 +683,12 @@ function mapHelpHintShow(on) {
   el.setAttribute('aria-hidden', on ? 'false' : 'true');
   el.tabIndex = on ? 0 : -1;
 }
-function mapHelpHintArm() {
+export function mapHelpHintArm() {
   clearTimeout(mapHelpTimer);
   mapHelpTimer = setTimeout(() => { mapHelpHintShow(true); if (!mapHelpHintAllowed()) mapHelpHintArm(); }, MAP_HELP_IDLE_MS);
 }
 // Karte geöffnet bzw. verlassen (setMapTopFabsVisible)
-function mapHelpHintOnMapShown(show) {
+export function mapHelpHintOnMapShown(show) {
   clearTimeout(mapHelpTimer);
   mapHelpHintShow(!!show);
   if (show && !mapHelpHintOff()) mapHelpHintArm();
@@ -670,40 +699,40 @@ function mapHelpHintOnMapShown(show) {
   mapHelpHintShow(false);
   mapHelpHintArm();
 }, { capture: true, passive: true }));
-function openMapHelpModal() {
+export function openMapHelpModal() {
   clearTimeout(mapHelpTimer);
   mapHelpHintShow(false);
   document.getElementById('map-help-off').checked = mapHelpHintOff();
   openModal('map-help-modal');
 }
-function setMapHelpHintOff(off) {
+export function setMapHelpHintOff(off) {
   saveStorage(MAP_HELP_OFF_KEY, !!off);
   if (off) { clearTimeout(mapHelpTimer); mapHelpHintShow(false); }
   renderGuideMapHelpRow();
 }
-function renderGuideMapHelpRow() {
+export function renderGuideMapHelpRow() {
   const row = document.getElementById('guide-map-help-row');
   if (!row) return;
   const off = mapHelpHintOff();
   row.classList.toggle('hidden', !off);
   row.classList.toggle('flex', off);
 }
-function openGuideFromMap() {
+export function openGuideFromMap() {
   closeModal('map-help-modal');
   switchView('guide');
 }
 
-function closeMapPopovers(exceptId) {
+export function closeMapPopovers(exceptId) {
   MAP_POPOVERS.forEach(id => { if (id !== exceptId) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); } });
 }
 
-function toggleMapPopover(id) {
+export function toggleMapPopover(id) {
   const el = document.getElementById(id);
   if (!el) return;
   const open = el.classList.contains('hidden');
   closeMapPopovers(id);
   el.classList.toggle('hidden', !open);
-  if (open && id === 'map-route-list-panel') { mapRouteListOpen = true; mapRouteListSignature = ''; renderMapRouteList(); }
+  if (open && id === 'map-route-list-panel') { assignMapRouteListOpen(true); assignMapRouteListSignature(''); renderMapRouteList(); }
   if (open && id === 'map-timer-popover') renderMapSessionBox();
 }
 
@@ -719,15 +748,15 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- Ebenen-FAB (oben rechts): Ebene wechseln, Zähler gefilterter Routen je Ebene ----------
-let mapLevelCounts = {};   // Ebene -> Anzahl sichtbarer (ggf. gefilterter) Routen
+export let mapLevelCounts = {};   // Ebene -> Anzahl sichtbarer (ggf. gefilterter) Routen
 
-function updateMapLevelCounts(routes) {
+export function updateMapLevelCounts(routes) {
   mapLevelCounts = {};
   routes.forEach(r => { const id = routeLevel(r); mapLevelCounts[id] = (mapLevelCounts[id] || 0) + 1; });
   updateMapLevelUI();
 }
 
-function updateMapLevelUI() {
+export function updateMapLevelUI() {
   const fab = mapEl('map-level-fab');
   if (!fab) return;
   const gym = getMapGymName();
@@ -747,7 +776,7 @@ function updateMapLevelUI() {
   renderMapLevelList();
 }
 
-function renderMapLevelList() {
+export function renderMapLevelList() {
   const list = mapEl('map-level-list');
   if (!list) return;
   const gym = getMapGymName();
@@ -763,54 +792,54 @@ function renderMapLevelList() {
   }).join('');
 }
 
-function setMapLevel(levelId) {
+export function setMapLevel(levelId) {
   const gym = getMapGymName();
   mapEl('map-level-popover')?.classList.add('hidden');
   if (!gymLevels(gym).some(l => l.id === levelId) || levelId === activeMapLevel(gym)) return;
   if (builderActive) {
     if (builderDraft && builderDraft.points.length >= 3) builderFinishDraft();
-    builderDraft = null; builderSel = null; builderSelVertex = null;
-    builderLevelId = levelId;
-    builderLayout = builderLevelLayout(levelId);
+    assignBuilderDraft(null); assignBuilderSel(null); assignBuilderSelVertex(null);
+    assignBuilderLevelId(levelId);
+    assignBuilderLayout(builderLevelLayout(levelId));
     if (!builderLayout.aspect && !activeLevelPlan(gym)) builderLayout.aspect = 0.75;   // mit Plan: beim Laden des Bildes
     mapEl('bld-plan-wrap').classList.toggle('hidden', !activeLevelPlan(gym));
   }
   mapActiveLevels[gym] = levelId;
   saveStorage('boulder_map_levels', mapActiveLevels);
   mapSelectedRoutes.clear();
-  mapHighlightRouteId = null;
+  assignMapHighlightRouteId(null);
   resetMapZoom();
   renderMapView();
   if (builderActive) { fitMapView(); renderBuilderUI(); }
   if (mapSessionView) setTimeout(fitMapSessionRoutes, 60);
 }
 
-function toggleBuilderPanel() {
-  builderPanelOpen = !builderPanelOpen;
+export function toggleBuilderPanel() {
+  assignBuilderPanelOpen(!builderPanelOpen);
   updateBuilderPanelUI();
 }
 
 // Baumenü einklappen, damit die Zeichenfläche frei bleibt
-function closeBuilderPanel() {
+export function closeBuilderPanel() {
   if (!builderPanelOpen) return;
-  builderPanelOpen = false;
+  assignBuilderPanelOpen(false);
   updateBuilderPanelUI();
 }
-function openBuilderPanel() {
+export function openBuilderPanel() {
   if (builderPanelOpen) return;
-  builderPanelOpen = true;
+  assignBuilderPanelOpen(true);
   updateBuilderPanelUI();
 }
 
 // Info-Text zum Werkzeug (mobil hinter dem i-Icon)
-let builderHintOpen = false;
-function toggleBuilderHint() {
+export let builderHintOpen = false;
+export function toggleBuilderHint() {
   builderHintOpen = !builderHintOpen;
   renderBuilderMini();
 }
 
-const BUILDER_TOOL_LABELS = { mat: '▭ Matte', sector: '◩ Sektor', edit: '✎ Ecken', viewport: '⤢ Fenster', view: '👀 Ansicht' };
-function renderBuilderMini() {
+export const BUILDER_TOOL_LABELS = { mat: '▭ Matte', sector: '◩ Sektor', edit: '✎ Ecken', viewport: '⤢ Fenster', view: '👀 Ansicht' };
+export function renderBuilderMini() {
   const mini = document.getElementById('map-builder-mini');
   const panel = document.getElementById('map-builder-panel');
   const show = !!(builderActive && !builderPanelOpen);
@@ -828,7 +857,7 @@ function renderBuilderMini() {
   if (dr) { dr.classList.toggle('hidden', !hasDraft); dr.classList.toggle('flex', hasDraft); }
 }
 
-function updateBuilderPanelUI() {
+export function updateBuilderPanelUI() {
   const panel = document.getElementById('map-builder-panel');
   const fab = document.getElementById('map-builder-fab');
   const icon = document.getElementById('map-builder-fab-icon');
@@ -838,15 +867,15 @@ function updateBuilderPanelUI() {
   renderBuilderMini();
 }
 
-function closeMapEditMenu() {
+export function closeMapEditMenu() {
   const menu = document.getElementById('map-edit-menu');
   if (menu) menu.classList.add('hidden');
 }
 
-function startRouteEditMode() {
+export function startRouteEditMode() {
   closeMapEditMenu();
   if (!canCreatePartnerRoute(getMapGymName())) { alert('Dieses Partnerhallenprofil ist schreibgeschützt.'); return; }
-  mapEditMode = true;
+  assignMapEditMode(true);
   updateMapEditModeUI();
 }
 
@@ -856,7 +885,7 @@ document.addEventListener('click', (e) => {
   if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !(fab && fab.contains(e.target))) menu.classList.add('hidden');
 });
 
-function updateMapEditModeUI() {
+export function updateMapEditModeUI() {
   updateMapOnboarding();   // Einrichtungs-Leiste nicht im Routen-setzen-Modus
   bTutRender();
   if (!mapEditMode && mapSelectedRoutes.size) {
@@ -888,3 +917,7 @@ function updateMapEditModeUI() {
   const selectedGym = getMapGymName();
   if (fabBtn) fabBtn.classList.toggle('hidden', !canCreatePartnerRoute(selectedGym));
 }
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignBuilderHintOpen(v) { builderHintOpen = v; }
+export function assignPartnerUiRole(v) { partnerUiRole = v; }

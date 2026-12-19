@@ -1,30 +1,44 @@
 /* Boulderlytics – Hallenadmin: statistische Zielvorgaben & Hallenstatistik.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './einladungen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach einladungen.js
+import { supabaseClient } from './supabase-start.js';
+import { hitSector } from './helfer.js';
+import { adminStatsGym, archivedRoutes, assignAdminStatsGym, currentAuthUser, levelLayoutOf, mapLayouts, mapRoutes,
+  routeDisplayName, routeIsClimb, routeLevel, scales, uiLocale } from './kern.js';
+import { currentTab, switchView } from './navigation.js';
+import { parseLevelNumber } from './karte-bau.js';
+import { INCLINE_LABELS, INCLINE_SORT, TAG_HOLD_LABELS, escapeHtmlText, styleLabel } from './routen.js';
+import { closeModal, openModal } from './anmeldung.js';
+import { partnerGymKeyById } from './partnerhallen.js';
+import { sectorNamesForGym } from './hallenplan.js';
+import { renderGymScalesView } from './logbuch-hallen.js';
+import { gsCard } from './statistik.js';
+// ---------- Ende Importe ----------
 
 // =====================================================================
 // HALLENADMIN: STATISTISCHE ZIELVORGABEN & HALLENSTATISTIK
 // Ziele sind optional (partner_gyms.stat_targets). Ohne Ziele zeigt die Statistik Live-Werte
 // und den historischen Durchschnitt (aktive + archivierte Routen der Halle).
 // =====================================================================
-const PARTNER_STAT_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut'];
-const PARTNER_STAT_HOLDS = ['Crimps', 'Sloper', 'Jugs', 'Pinch', 'Pockets', 'Volumes', 'Crack', 'Edge', 'Footchips'];
-const PARTNER_DEFAULT_TOL = { pct: 5, grade: 0.5, days: 7 };
-const DAY_MS = 86400000;
+export const PARTNER_STAT_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut'];
+export const PARTNER_STAT_HOLDS = ['Crimps', 'Sloper', 'Jugs', 'Pinch', 'Pockets', 'Volumes', 'Crack', 'Edge', 'Footchips'];
+export const PARTNER_DEFAULT_TOL = { pct: 5, grade: 0.5, days: 7 };
+export const DAY_MS = 86400000;
 
-const pasNum = v => (v === '' || v == null || !isFinite(Number(v))) ? null : Number(v);
-const pasFmt = (v, digits = 0) => Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const pasPct = v => `${pasFmt(v, v > 0 && v < 10 ? 1 : 0)} %`;
+export const pasNum = v => (v === '' || v == null || !isFinite(Number(v))) ? null : Number(v);
+export const pasFmt = (v, digits = 0) => Number(v).toLocaleString(uiLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const pasPct = v => `${pasFmt(v, v > 0 && v < 10 ? 1 : 0)} %`;
 
-function ownPartnerGymNames() {
+export function ownPartnerGymNames() {
   return Object.keys(scales).filter(n => scales[n].isPartner && scales[n].isOwner);
 }
 
-function partnerTargets(gym) {
+export function partnerTargets(gym) {
   return scales[gym]?.statTargets || {};
 }
 
-function partnerTolerances(gym) {
+export function partnerTolerances(gym) {
   const t = partnerTargets(gym).tolerances || {};
   return {
     pct: pasNum(t.pct) ?? PARTNER_DEFAULT_TOL.pct,
@@ -35,42 +49,42 @@ function partnerTolerances(gym) {
   };
 }
 
-function gymGradeLevels(gym) {
+export function gymGradeLevels(gym) {
   return Object.keys(scales[gym]?.mapping || {});
 }
 
 // Grad als Position auf der Hallenskala (1 … n); unbekannte Grade über die Zahl im Namen
-function routeGradeValue(gym, route) {
+export function routeGradeValue(gym, route) {
   const idx = gymGradeLevels(gym).indexOf(route.grade);
   if (idx >= 0) return idx + 1;
   return parseLevelNumber(route.grade) || null;
 }
 
-function routeSectorName(gym, route) {
+export function routeSectorName(gym, route) {
   if (route.sectorName) return route.sectorName;
   const layout = levelLayoutOf(mapLayouts[gym], routeLevel(route));
   const hit = layout ? hitSector({ x: Number(route.posX), y: Number(route.posY) }, layout) : null;
   return hit?.name || null;
 }
 
-const routeSetTs = r => (r.setDate ? Date.parse(r.setDate) : NaN);
+export const routeSetTs = r => (r.setDate ? Date.parse(r.setDate) : NaN);
 
 // Soll-Ist-Prüfung: 'range' = Ziel ± Toleranz, 'min' = mindestens Ziel − Toleranz, 'max' = höchstens Ziel + Toleranz
-function targetCheck(value, target, tol, mode = 'range') {
+export function targetCheck(value, target, tol, mode = 'range') {
   if (target == null || value == null) return null;
   const diff = value - target;
   const ok = mode === 'min' ? diff >= -tol : mode === 'max' ? diff <= tol : Math.abs(diff) <= tol;
   return { ok, diff };
 }
 
-function targetBadge(check) {
+export function targetBadge(check) {
   if (!check) return '';
   return check.ok
     ? '<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-px text-[10px] font-semibold text-emerald-300">✓ im Ziel</span>'
     : '<span class="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-gold">⚠️ Abweichung</span>';
 }
 
-function computePartnerStats(gym) {
+export function computePartnerStats(gym) {
   const active = mapRoutes.filter(r => r.gymName === gym);
   const archived = archivedRoutes.filter(r => r.gymName === gym);
   const all = active.concat(archived);
@@ -81,11 +95,11 @@ function computePartnerStats(gym) {
   };
 }
 
-const shareOf = (routes, pred) => routes.length ? routes.filter(pred).length / routes.length * 100 : null;
+export const shareOf = (routes, pred) => routes.length ? routes.filter(pred).length / routes.length * 100 : null;
 
 // Soll-Ist-Abgleich der Live-Halle: alle Werte außerhalb der Zielvorgaben (Hallenstatistik & Hallenbetrieb)
 // hint sagt, in welche Richtung beim nächsten Schrauben korrigiert werden muss.
-function partnerStatDeviations(gym) {
+export function partnerStatDeviations(gym) {
   const S = computePartnerStats(gym);
   const T = partnerTargets(gym);
   const tol = partnerTolerances(gym);
@@ -141,7 +155,7 @@ function partnerStatDeviations(gym) {
 }
 
 // Kategorien der Abweichungen in fester Reihenfolge – Überschrift einmal je Gruppe, darunter die einzelnen Werte
-const PARTNER_DEVIATION_GROUPS = [
+export const PARTNER_DEVIATION_GROUPS = [
   ['grades', 'Schwierigkeitsgrade', 'Anteil am Bestand'],
   ['sectors', 'Ø-Grad je Sektor', 'Position auf der Hallenskala'],
   ['styles', 'Kletterstile', 'Mindestanteil'],
@@ -149,7 +163,7 @@ const PARTNER_DEVIATION_GROUPS = [
 ];
 
 // Gruppierte Liste der Abweichungen (Hallenstatistik und „Offene Zielvorgaben“ im Hallenbetrieb)
-function partnerDeviationListHtml(deviations) {
+export function partnerDeviationListHtml(deviations) {
   return PARTNER_DEVIATION_GROUPS.map(([key, title, note]) => {
     const items = deviations.filter(d => d.group === key);
     if (!items.length) return '';
@@ -169,7 +183,7 @@ function partnerDeviationListHtml(deviations) {
 }
 
 // Eine Balkenzeile: Ist-Wert als Balken, historischer Ø als Strich, Ziel ± Toleranz als Band mit Ziellinie
-function pasBarRow({ label, sub, value, valueText, hist, histText, target, targetText, band, max, check, count }) {
+export function pasBarRow({ label, sub, value, valueText, hist, histText, target, targetText, band, max, check, count }) {
   const pos = v => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
   const warn = check && !check.ok;
   const bandHtml = band ? `<span class="absolute inset-y-0 rounded-sm" style="left:${pos(band[0])};width:calc(${pos(band[1])} - ${pos(band[0])});background:rgb(var(--ac-500) / .16);border:1px dashed rgb(var(--ac-400) / .55);"></span>` : '';
@@ -194,7 +208,7 @@ function pasBarRow({ label, sub, value, valueText, hist, histText, target, targe
         </div>`;
 }
 
-function pasLegend(withTarget) {
+export function pasLegend(withTarget) {
   return `<div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
         <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-3 rounded-sm" style="background:rgb(var(--ac-500));"></span>Aktuell</span>
         <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-0.5 rounded bg-slate-300"></span>Historischer Ø</span>
@@ -203,23 +217,23 @@ function pasLegend(withTarget) {
       </div>`;
 }
 
-const pasAxisMax = (vals, floor = 10) => {
+export const pasAxisMax = (vals, floor = 10) => {
   const m = Math.max(floor, ...vals.filter(v => v != null && isFinite(v)));
   return Math.ceil(m / 10) * 10;
 };
 
-function openPartnerAdminStats(gymId) {
+export function openPartnerAdminStats(gymId) {
   const key = partnerGymKeyById(gymId);
-  if (key) adminStatsGym = key;
+  if (key) assignAdminStatsGym(key);
   switchView('stats');
 }
 
-function renderPartnerAdminStats() {
+export function renderPartnerAdminStats() {
   const body = document.getElementById('pas-body');
   const select = document.getElementById('pas-gym-select');
   if (!body || !select) return;
   const gyms = ownPartnerGymNames();
-  if (!gyms.includes(adminStatsGym)) adminStatsGym = gyms[0] || null;
+  if (!gyms.includes(adminStatsGym)) assignAdminStatsGym(gyms[0] || null);
   select.innerHTML = gyms.map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
   select.value = adminStatsGym || '';
   select.classList.toggle('hidden', gyms.length < 2);
@@ -392,9 +406,9 @@ function renderPartnerAdminStats() {
 }
 
 // ---------- Zielvorgaben-Dialog ----------
-let targetsModalGym = null;
+export let targetsModalGym = null;
 
-function openPartnerTargetsModal(gymId) {
+export function openPartnerTargetsModal(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key || !scales[key]?.isOwner) return;
   targetsModalGym = key;
@@ -440,10 +454,10 @@ function openPartnerTargetsModal(gymId) {
 }
 
 // ---------- Zielvorgaben-Bereiche: aufklappbar, entfernbar ----------
-const PT_SECTIONS = ['grades', 'sectors', 'styles', 'age'];
-let ptOff = new Set();
+export const PT_SECTIONS = ['grades', 'sectors', 'styles', 'age'];
+export let ptOff = new Set();
 // Aktive Bereiche in fester Reihenfolge oben, entfernte als Platzhalter mit „+“ darunter
-function ptLayoutSections() {
+export function ptLayoutSections() {
   const on = PT_SECTIONS.filter(k => !ptOff.has(k)), off = PT_SECTIONS.filter(k => ptOff.has(k));
   PT_SECTIONS.forEach(k => {
     const sec = document.querySelector(`#pt-sections details[data-sec="${k}"]`);
@@ -456,7 +470,7 @@ function ptLayoutSections() {
   });
   ptUpdateSummaries();
 }
-function ptSetSection(key, enabled) {
+export function ptSetSection(key, enabled) {
   if (!PT_SECTIONS.includes(key)) return;
   if (enabled) ptOff.delete(key); else ptOff.add(key);
   ptLayoutSections();
@@ -464,7 +478,7 @@ function ptSetSection(key, enabled) {
   if (enabled) { const d = document.querySelector(`#pt-sections details[data-sec="${key}"]`); if (d) d.open = true; }
 }
 // Kurzfassung im Kopf: wie viele Ziele eingetragen sind
-function ptUpdateSummaries() {
+export function ptUpdateSummaries() {
   const filled = sel => [...document.querySelectorAll(sel)].filter(i => pasNum(i.value) != null).length;
   const counts = {
     grades: filled('#pt-grade-dist input'), sectors: filled('#pt-sector-grade input'),
@@ -479,7 +493,7 @@ function ptUpdateSummaries() {
   });
 }
 
-function updateTargetGradeSum() {
+export function updateTargetGradeSum() {
   const el = document.getElementById('pt-grade-sum');
   if (!el) return;
   const vals = [...document.querySelectorAll('#pt-grade-dist input')].map(i => pasNum(i.value)).filter(v => v != null);
@@ -489,7 +503,7 @@ function updateTargetGradeSum() {
   el.innerHTML = `Summe: <b class="${off ? 'text-red-300' : 'text-emerald-300'}">${pasFmt(sum, 1)} %</b>${off ? ' – die Ziel-Anteile sollten zusammen etwa 100 % ergeben' : ''}`;
 }
 
-async function savePartnerTargets(e) {
+export async function savePartnerTargets(e) {
   e.preventDefault();
   const gym = targetsModalGym;
   const scale = scales[gym];
@@ -533,5 +547,5 @@ async function savePartnerTargets(e) {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function setAdminStatsGym(gym) { adminStatsGym = gym; renderPartnerAdminStats(); }
-function openAdminStatsTargets() { openPartnerTargetsModal(scales[adminStatsGym]?.db_id); }
+export function setAdminStatsGym(gym) { assignAdminStatsGym(gym); renderPartnerAdminStats(); }
+export function openAdminStatsTargets() { openPartnerTargetsModal(scales[adminStatsGym]?.db_id); }

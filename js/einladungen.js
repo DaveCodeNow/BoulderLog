@@ -1,17 +1,28 @@
 /* Boulderlytics – Partnerhalle per QR-Code, Freund*innen- und Community-Links.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './hallenplan.js'; // Ladereihenfolge: dieses Modul läuft direkt nach hallenplan.js
+import { supabaseClient } from './supabase-start.js';
+import { communityMergeOffers, currentAuthUser, myCommunities, partnerAdminData, todayLocalIso,
+  uiLocale } from './kern.js';
+import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed } from './sync.js';
+import { escapeHtmlText } from './routen.js';
+import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
+import { maybeShowWelcome } from './startseite.js';
+import { partnerGymKeyById } from './partnerhallen.js';
+import { activatePartnerGymCode, openPartnerGymModal } from './hallenplan.js';
+// ---------- Ende Importe ----------
 
 // ---------- Partnerhalle per QR-Code ----------
 // Der QR-Code enthält einen Link zur App mit dem Wochen-Code (…/?partner_code=CODE). So funktioniert er mit der
 // normalen Handykamera (Link öffnet die App, nach dem Anmelden wird freigeschaltet) und mit „QR-Code scannen“ in der App.
 // Bibliotheken werden erst bei Bedarf geladen: qrcode-generator (MIT) erzeugt, jsQR (Apache-2.0) erkennt –
 // wo der Browser selbst QR-Codes erkennt (BarcodeDetector), wird jsQR gar nicht gebraucht.
-const QRGEN_SRC = 'vendor/qrcode-generator-1.4.4.min.js';
-const JSQR_SRC = 'vendor/jsqr-1.4.0.min.js';
-const PENDING_PARTNER_CODE_KEY = 'boulder_pending_partner_code';
-const scriptLoads = {};
-function loadScriptOnce(src, globalName) {
+export const QRGEN_SRC = 'vendor/qrcode-generator-1.4.4.min.js';
+export const JSQR_SRC = 'vendor/jsqr-1.4.0.min.js';
+export const PENDING_PARTNER_CODE_KEY = 'boulder_pending_partner_code';
+export const scriptLoads = {};
+export function loadScriptOnce(src, globalName) {
   if (window[globalName]) return Promise.resolve(window[globalName]);
   if (!scriptLoads[src]) {
     scriptLoads[src] = new Promise((resolve, reject) => {
@@ -40,11 +51,11 @@ function loadScriptOnce(src, globalName) {
 // „X hat dich eingeladen – vernetzen?“ und verbindet sofort (accept_friend_invite). Bei der Registrierung wird der Token
 // zusätzlich in den Konto-Metadaten abgelegt, falls der Bestätigungslink in einem anderen Browser aufgeht.
 // Braucht supabase/basis/supabase_friend_invites.sql.
-const PENDING_FRIEND_INVITE_KEY = 'boulder_pending_friend_invite';
-const DONE_FRIEND_INVITE_KEY = 'boulder_done_friend_invite';
+export const PENDING_FRIEND_INVITE_KEY = 'boulder_pending_friend_invite';
+export const DONE_FRIEND_INVITE_KEY = 'boulder_done_friend_invite';
 // Community-Link …/?join=TOKEN (siehe unten „Community per Link“)
-const PENDING_COMMUNITY_LINK_KEY = 'boulder_pending_community_link';
-const DONE_COMMUNITY_LINK_KEY = 'boulder_done_community_link';
+export const PENDING_COMMUNITY_LINK_KEY = 'boulder_pending_community_link';
+export const DONE_COMMUNITY_LINK_KEY = 'boulder_done_community_link';
 (function captureFriendInviteFromUrl() {
   try {
     const params = new URLSearchParams(location.search);
@@ -58,26 +69,26 @@ const DONE_COMMUNITY_LINK_KEY = 'boulder_done_community_link';
     history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
   } catch (e) { /* Speicher nicht verfügbar */ }
 })();
-function pendingFriendInviteToken() {
+export function pendingFriendInviteToken() {
   try { return localStorage.getItem(PENDING_FRIEND_INVITE_KEY) || null; } catch (e) { return null; }
 }
-function pendingCommunityLinkToken() {
+export function pendingCommunityLinkToken() {
   try { return localStorage.getItem(PENDING_COMMUNITY_LINK_KEY) || null; } catch (e) { return null; }
 }
 // Geteilte Links zeigen immer auf die öffentliche App – auch wenn lokal (Live Server, 127.0.0.1/index.html) erzeugt
-const APP_PUBLIC_URL = 'https://boulderlytics.de/';
-function friendInviteUrl(token) {
+export const APP_PUBLIC_URL = 'https://boulderlytics.de/';
+export function friendInviteUrl(token) {
   return APP_PUBLIC_URL + (inviteLinkCommunity ? '?join=' : '?invite=') + encodeURIComponent(token);
 }
-let friendInviteToken = null;   // eigener Link (Freund*innen bzw. die gerade gezeigte Community)
-let inviteLinkCommunity = null; // null = Freundes-Link, sonst { cid, name } (Community-Link, nur Admins)
-function openFriendInviteModal() { inviteLinkCommunity = null; return loadInviteLink(false); }
-function openCommunityLinkModal(cid) {
+export let friendInviteToken = null;   // eigener Link (Freund*innen bzw. die gerade gezeigte Community)
+export let inviteLinkCommunity = null; // null = Freundes-Link, sonst { cid, name } (Community-Link, nur Admins)
+export function openFriendInviteModal() { inviteLinkCommunity = null; return loadInviteLink(false); }
+export function openCommunityLinkModal(cid) {
   const c = myCommunities.find(x => x.id === cid);
   inviteLinkCommunity = { cid, name: c?.name || '' };
   return loadInviteLink(false);
 }
-async function loadInviteLink(renew) {
+export async function loadInviteLink(renew) {
   const loading = document.getElementById('fi-loading'), body = document.getElementById('fi-body'), err = document.getElementById('fi-error');
   const comm = inviteLinkCommunity;
   document.querySelectorAll('#friend-invite-modal .fi-friend').forEach(el => el.classList.toggle('hidden', !!comm));
@@ -109,21 +120,21 @@ async function loadInviteLink(renew) {
   try { await loadScriptOnce(QRGEN_SRC, 'qrcode'); qr.innerHTML = qrSvg(url); qr.classList.remove('hidden'); }
   catch (e) { qr.classList.add('hidden'); }
 }
-async function renewFriendInvite() {
+export async function renewFriendInvite() {
   if (!await uiConfirm('Neuen Einladungslink erzeugen? Der bisherige Link funktioniert dann nicht mehr – auch dort, wo du ihn schon geteilt hast.')) return;
   await loadInviteLink(true);
 }
-function friendInviteShareText() {
+export function friendInviteShareText() {
   if (inviteLinkCommunity) return `${t('Komm in unsere Boulderlytics-Community')} „${inviteLinkCommunity.name}“! ${t('Über diesen Link bist du direkt dabei und mit mir vernetzt:')}`;
   return t('Komm zu Boulderlytics, meinem Boulder-Logbuch! Über diesen Link sind wir direkt vernetzt:');
 }
-async function shareFriendInvite() {
+export async function shareFriendInvite() {
   if (!friendInviteToken) return;
   const url = friendInviteUrl(friendInviteToken);
   try { await navigator.share({ title: 'Boulderlytics', text: friendInviteShareText(), url }); }
   catch (e) { if (e && e.name !== 'AbortError') copyFriendInvite(); }
 }
-async function copyFriendInvite() {
+export async function copyFriendInvite() {
   if (!friendInviteToken) return;
   const url = friendInviteUrl(friendInviteToken), btn = document.getElementById('fi-copy');
   let ok = false;
@@ -133,8 +144,8 @@ async function copyFriendInvite() {
   setTimeout(() => { btn.textContent = t('Link kopieren'); }, 2500);
 }
 // Nach dem Anmelden: mitgebrachte Einladung anbieten. true = Fenster geöffnet (Begrüßung kommt danach)
-let friendInviteAcceptToken = null;
-async function handlePendingFriendInvite() {
+export let friendInviteAcceptToken = null;
+export async function handlePendingFriendInvite() {
   if (!currentAuthUser) return false;
   let token = null, done = null;
   try {
@@ -168,13 +179,13 @@ async function handlePendingFriendInvite() {
   openModal('friend-invite-accept-modal');
   return true;
 }
-let friendInviteAcceptName = '';
-function closeFriendInviteAccept() {
+export let friendInviteAcceptName = '';
+export function closeFriendInviteAccept() {
   friendInviteAcceptToken = null;
   closeModal('friend-invite-accept-modal');
   maybeShowWelcome();   // neue Konten: danach wie gewohnt die Begrüßung
 }
-async function confirmFriendInvite() {
+export async function confirmFriendInvite() {
   const token = friendInviteAcceptToken, okBtn = document.getElementById('fia-ok'), status = document.getElementById('fia-status');
   if (!token || !currentAuthUser) return;
   okBtn.disabled = true;
@@ -208,8 +219,8 @@ async function confirmFriendInvite() {
 // vernetzt (accept_community_link). Schon befreundet: einfache Einladung in die Community. Schon Mitglied, aber nicht
 // befreundet: nur vernetzen. Token liegt bei der Registrierung zusätzlich in user_metadata.community_link_token.
 // Braucht supabase/community/supabase_community_links.sql.
-let communityLinkAccept = null;   // { token, info }
-async function handlePendingCommunityLink() {
+export let communityLinkAccept = null;   // { token, info }
+export async function handlePendingCommunityLink() {
   if (!currentAuthUser) return false;
   let token = null, done = null;
   try {
@@ -256,12 +267,12 @@ async function handlePendingCommunityLink() {
   openModal('community-link-accept-modal');
   return true;
 }
-function closeCommunityLinkAccept() {
+export function closeCommunityLinkAccept() {
   communityLinkAccept = null;
   closeModal('community-link-accept-modal');
   maybeShowWelcome();   // neue Konten ohne Halle: danach wie gewohnt die Begrüßung
 }
-async function confirmCommunityLink() {
+export async function confirmCommunityLink() {
   const ctx = communityLinkAccept, okBtn = document.getElementById('cla-ok'), status = document.getElementById('cla-status');
   if (!ctx || !currentAuthUser) return;
   okBtn.disabled = true;
@@ -300,15 +311,15 @@ async function confirmCommunityLink() {
       : `Willkommen in „${res.community_name || 'der Community'}“! Die gemeinsame Halle findest du in der Hallenkarte.`);
   }, 1400);
 }
-function partnerQrUrl(code) { return APP_PUBLIC_URL + '?partner_code=' + encodeURIComponent(code); }
+export function partnerQrUrl(code) { return APP_PUBLIC_URL + '?partner_code=' + encodeURIComponent(code); }
 // Code aus dem gescannten Text: Link mit partner_code oder der nackte Code
-function partnerCodeFromText(text) {
+export function partnerCodeFromText(text) {
   const t = String(text || '').trim();
   try { const c = new URL(t).searchParams.get('partner_code'); if (c) return c.trim(); } catch (e) { /* kein Link */ }
   return /^[A-Za-z0-9-]{3,32}$/.test(t) ? t : null;
 }
 // Nach dem Anmelden: per QR-Link mitgebrachten Code einlösen (zeigt Ergebnis bzw. Fehler im Freischalt-Fenster)
-async function handlePendingPartnerCode() {
+export async function handlePendingPartnerCode() {
   if (!currentAuthUser) return false;
   let code = null;
   try { code = localStorage.getItem(PENDING_PARTNER_CODE_KEY); localStorage.removeItem(PENDING_PARTNER_CODE_KEY); } catch (e) { /* egal */ }
@@ -321,10 +332,10 @@ async function handlePendingPartnerCode() {
 }
 
 // Scannen mit der Kamera
-let qrScan = null;
-let qrScanToken = 0;
-function qrScanStatus(msg) { const el = document.getElementById('qr-scan-status'); if (el) el.innerText = msg; }
-async function startQrScan() {
+export let qrScan = null;
+export let qrScanToken = 0;
+export function qrScanStatus(msg) { const el = document.getElementById('qr-scan-status'); if (el) el.innerText = msg; }
+export async function startQrScan() {
   const token = ++qrScanToken;
   openModal('qr-scan-modal');
   qrScanStatus('Kamera wird gestartet …');
@@ -378,14 +389,14 @@ async function startQrScan() {
   };
   tick();
 }
-function stopQrScan() {
+export function stopQrScan() {
   qrScanToken++;
   if (qrScan) { clearTimeout(qrScan.timer); qrScan.stream.getTracks().forEach(t => t.stop()); qrScan = null; }
   const video = document.getElementById('qr-video');
   if (video) video.srcObject = null;
   closeModal('qr-scan-modal');
 }
-function qrScanFound(code) {
+export function qrScanFound(code) {
   stopQrScan();
   const input = document.getElementById('partner-gym-code');
   if (input) input.value = code;
@@ -393,7 +404,7 @@ function qrScanFound(code) {
 }
 
 // Hallenadmin: QR-Code zum Wochen-Code anzeigen und drucken
-function qrSvg(text) {
+export function qrSvg(text) {
   const q = window.qrcode(0, 'M');
   q.addData(text);
   q.make();
@@ -403,14 +414,14 @@ function qrSvg(text) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 // Gültigkeit für die Anzeige: null (kein Code), 'forever' (bis ein neuer erzeugt wird) oder Datum
-function partnerCodeUntil(validUntil, withYear) {
+export function partnerCodeUntil(validUntil, withYear) {
   if (!validUntil) return null;
   const t = Date.parse(validUntil);
   if (/infinity/i.test(String(validUntil)) || !Number.isFinite(t) || new Date(t).getFullYear() > 9000) return 'forever';
   return new Date(t).toLocaleDateString(uiLocale(), withYear ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' });
 }
-let partnerQrPrintHtml = '';
-async function openPartnerQrModal(gymId) {
+export let partnerQrPrintHtml = '';
+export async function openPartnerQrModal(gymId) {
   const d = partnerAdminData[String(gymId)] || {};
   const gymName = partnerGymKeyById(gymId) || '';
   if (!d.code) return;
@@ -434,7 +445,7 @@ async function openPartnerQrModal(gymId) {
   openModal('partner-qr-modal');
 }
 // Drucken über einen unsichtbaren Rahmen (funktioniert auch in der App vom Startbildschirm)
-function printPartnerQr() {
+export function printPartnerQr() {
   if (!partnerQrPrintHtml) return;
   const f = document.createElement('iframe');
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';

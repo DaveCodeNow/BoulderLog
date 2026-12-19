@@ -1,10 +1,29 @@
 /* Boulderlytics – Logbuch-Seitenleiste, Ziele, Flamme.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './challenges.js'; // Ladereihenfolge: dieses Modul läuft direkt nach challenges.js
+import { supabaseClient } from './supabase-start.js';
+import { GOAL_DB_MISSING_MSG, GOAL_FLASH_MIN, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes,
+  assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
+  getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNotStarted, goalNum, goalStartMs,
+  goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym, levelLabel, mapRoutes,
+  pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale,
+  weekStartIso, weekStartOf } from './kern.js';
+import { SUB_ACTIVE, SUB_INACTIVE } from './navigation.js';
+import { getMapGymName } from './karte-ansicht.js';
+import { celebrateWithConfetti, escapeHtmlText, showProjectToppedModal } from './routen.js';
+import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
+import { postFeedEvent } from './community.js';
+import { getRouteStatusTimestamp, renderHomeOnboarding } from './startseite.js';
+import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
+import { openEntryModal, renderEntries } from './logbuch-hallen.js';
+import { routeBaseTs, routeCountsInStats } from './statistik-basis.js';
+import { getProjectRecords, ownRouteLabel, projectRowHtml } from './statistik.js';
+// ---------- Ende Importe ----------
 
 // --- LOGBUCH-SEITENLEISTE (Einträge, Sessions, Projekte) ---
-let logbookTab = 'entries';
-function openLogbook(tab) {
+export let logbookTab = 'entries';
+export function openLogbook(tab) {
   if (tab === 'sessions') tab = 'entries';   // Sessions stehen jetzt bei den Einträgen
   if (tab) logbookTab = tab;
   renderEntries(); renderLogbookProjects(); renderLogbookGoals();
@@ -13,14 +32,14 @@ function openLogbook(tab) {
   document.getElementById('logbook-drawer').setAttribute('aria-hidden', 'false');
   document.getElementById('logbook-backdrop').classList.remove('hidden');
 }
-function closeLogbook() {
+export function closeLogbook() {
   const d = document.getElementById('logbook-drawer'), bd = document.getElementById('logbook-backdrop');
   if (!d || !bd) return;
   d.classList.add('translate-x-full');
   d.setAttribute('aria-hidden', 'true');
   bd.classList.add('hidden');
 }
-function setLogbookTab(tab) {
+export function setLogbookTab(tab) {
   logbookTab = tab;
   ['entries', 'projects', 'goals'].forEach(t => {
     const pane = document.getElementById(`lb-pane-${t}`), btn = document.getElementById(`lb-tab-${t}`);
@@ -31,7 +50,7 @@ function setLogbookTab(tab) {
     }
   });
 }
-function renderLogbookProjects() {
+export function renderLogbookProjects() {
   const container = document.getElementById('logbook-projects-list');
   if (!container) return;
   const records = getProjectRecords(null, true);
@@ -51,14 +70,14 @@ function renderLogbookProjects() {
 // --- ZIELE (Logbuch › Ziele) ---
 // Next Level ist einmalig; Any Percent, Flash und Regular sind kontinuierlich und lassen sich über einen Zeitraum auswerten.
 // Ausgewertet werden nur Boulder; in der eigenen Statistik ausgeblendete Routen und Sessions zählen nicht.
-function goalTopTs(r) {
+export function goalTopTs(r) {
   const i = r.interaction || {};
   if (!goalIsTop(i.status)) return 0;
   const t = i.toppedAt ? Date.parse(i.toppedAt) : getRouteStatusTimestamp(r);
   return Number.isFinite(t) ? t : 0;
 }
 
-function goalTitle(g) {
+export function goalTitle(g) {
   if (g.type === 'next_level') return `Next Level ${g.grade || ''}`.trim();
   if (g.type === 'regular') return `Regular ${goalNum(g.target, 1)}× pro Woche`;
   if (g.type === 'repeat') return `Doppelt hält besser ${goalNum(g.target)} % · ${goalRepeatSpanLabel(g)}`;
@@ -66,7 +85,7 @@ function goalTitle(g) {
 }
 
 // Boulder einer Halle (ohne Kletterrouten und in der Statistik ausgeblendete), optional samt abgeschraubten
-function goalRoutes(gym, withArchived) {
+export function goalRoutes(gym, withArchived) {
   const seen = new Set();
   return (withArchived ? mapRoutes.concat(archivedRoutes) : mapRoutes).filter(r => {
     if (r.gymName !== gym || routeIsClimb(r) || (r.archivedAt && !withArchived) || !routeCountsInStats(r)) return false;
@@ -76,7 +95,7 @@ function goalRoutes(gym, withArchived) {
     return true;
   });
 }
-function goalSessionsBetween(from, to) {
+export function goalSessionsBetween(from, to) {
   return sessions.filter(s => {
     if (s.hiddenInStats || !s.date) return false;
     const t = Date.parse(String(s.date).slice(0, 10) + 'T12:00:00');
@@ -85,19 +104,19 @@ function goalSessionsBetween(from, to) {
 }
 
 // Doppelt hält besser: Grade der Levelspanne (Reihenfolge der Hallenskala; von/bis dürfen vertauscht sein)
-function goalRepeatGrades(g) {
+export function goalRepeatGrades(g) {
   const lv = gymGradeLevels(g.gym);
   let a = lv.indexOf(g.grade), b = lv.indexOf(g.gradeTo || g.grade);
   if (a < 0 || b < 0) return [];
   if (a > b) [a, b] = [b, a];
   return lv.slice(a, b + 1);
 }
-function goalRepeatSpanLabel(g) {
+export function goalRepeatSpanLabel(g) {
   const to = g.gradeTo || g.grade || '';
   return g.grade && to !== g.grade ? `${g.grade} – ${to}` : (g.grade || '');
 }
 // Pro Grad: Tops und davon wiederholte; erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht (mind. einer)
-function goalRepeatStats(grades, routes, target) {
+export function goalRepeatStats(grades, routes, target) {
   const rows = grades.map(grade => {
     const tops = routes.filter(r => r.grade === grade);
     const done = tops.filter(r => r.interaction?.repeatedAt).length;
@@ -109,7 +128,7 @@ function goalRepeatStats(grades, routes, target) {
 }
 
 // Aktueller Stand eines Ziels
-function goalEval(g) {
+export function goalEval(g) {
   if (g.type === 'repeat') {
     const grades = goalRepeatGrades(g);
     const tops = goalRoutes(g.gym, false).filter(r => grades.includes(r.grade) && goalIsTop(r.interaction?.status));
@@ -146,12 +165,12 @@ function goalEval(g) {
     avg: weeks.length ? weeks.reduce((a, b) => a + b.n, 0) / weeks.length : null, weeks: weeks.length };
 }
 // Regular: Sessions einer Kalenderwoche (Mo–So, `monday` = Wochenbeginn), erst ab dem Startdatum
-function goalRegularWeek(g, monday) {
+export function goalRegularWeek(g, monday) {
   return goalSessionsBetween(Math.max(monday, goalStartMs(g)), goalAddDays(monday, 7) - 1).length;
 }
 // Sessions je Woche ({ n, t } mit dem damals gültigen Zielwert t) von der Woche von `from` bis zur Woche von `to`;
 // die laufende Woche erst, wenn sie erfüllt ist (sonst zöge eine halbe Woche den Schnitt herunter), pausierte nur, wenn erfüllt
-function goalRegularWeeks(g, from, to) {
+export function goalRegularWeeks(g, from, to) {
   const thisWeek = weekStartOf(Date.now()).getTime(), out = [];
   for (let w = weekStartOf(Math.max(from, goalStartMs(g))).getTime(); w <= to; w = goalAddDays(w, 7)) {
     const n = goalRegularWeek(g, w), t = goalRegularTargetAt(g, w);
@@ -161,7 +180,7 @@ function goalRegularWeeks(g, from, to) {
   return out;
 }
 // Zielwert einer Woche: nach einer Änderung gilt für frühere Wochen der damalige Wert (targets: [{ from: Montag, target }])
-function goalRegularTargetAt(g, monday) {
+export function goalRegularTargetAt(g, monday) {
   const hist = Array.isArray(g.targets) ? g.targets : [];
   let t = hist.length ? hist[0].target : g.target;
   hist.forEach(h => { if (Date.parse(h.from + 'T00:00:00') <= monday) t = h.target; });
@@ -169,13 +188,13 @@ function goalRegularTargetAt(g, monday) {
 }
 // Flamme pausiert (pauses: [{ from: Montag, to: Montag der Woche, in der die Pause endete | null }]):
 // eine verpasste Woche lässt sie dann nicht erlöschen; erfüllte Wochen zählen trotzdem
-function goalRegularPausedAt(g, monday) {
+export function goalRegularPausedAt(g, monday) {
   return (g.pauses || []).some(p => Date.parse(p.from + 'T00:00:00') <= monday && (!p.to || monday < Date.parse(p.to + 'T00:00:00')));
 }
-const goalRegularPauseOpen = g => (g.pauses || []).find(p => !p.to) || null;
-const goalRegularWeekMet = (g, w) => goalRegularWeek(g, w) >= goalRegularTargetAt(g, w);
+export const goalRegularPauseOpen = g => (g.pauses || []).find(p => !p.to) || null;
+export const goalRegularWeekMet = (g, w) => goalRegularWeek(g, w) >= goalRegularTargetAt(g, w);
 // Erfüllte Wochen in Folge bis einschließlich der Woche `monday` (pausierte, verpasste Wochen überspringen)
-function goalRegularStreak(g, monday) {
+export function goalRegularStreak(g, monday) {
   const first = weekStartOf(goalStartMs(g) || Date.now()).getTime();
   let k = 0;
   for (let w = monday; w >= first; w = goalAddDays(w, -7)) {
@@ -185,7 +204,7 @@ function goalRegularStreak(g, monday) {
   return k;
 }
 // Längste Serie seit dem Start (die laufende Woche bricht sie nicht, solange sie läuft)
-function goalRegularBest(g) {
+export function goalRegularBest(g) {
   const first = weekStartOf(goalStartMs(g) || Date.now()).getTime(), thisWeek = weekStartOf(Date.now()).getTime();
   let best = 0, k = 0;
   for (let w = first; w <= thisWeek; w = goalAddDays(w, 7)) {
@@ -196,7 +215,7 @@ function goalRegularBest(g) {
 }
 
 // Any Percent rückblickend: Anteil an Tag d = getoppt bis d ÷ an d hängend (Schraubdatum ≤ d < Abbaudatum)
-function goalAnyPercentSeries(g, from, to) {
+export function goalAnyPercentSeries(g, from, to) {
   const pool = goalRoutes(g.gym, true).filter(r => r.grade === g.grade);
   const out = [];
   for (let d = from; d <= to; d = goalAddDays(d, 1)) {
@@ -215,7 +234,7 @@ function goalAnyPercentSeries(g, from, to) {
 }
 
 // Doppelt hält besser rückblickend: an Tag d hängende Boulder, bis d getoppt, davon bis d wiederholt
-function goalRepeatSeries(g, from, to) {
+export function goalRepeatSeries(g, from, to) {
   const grades = goalRepeatGrades(g);
   const pool = goalRoutes(g.gym, true).filter(r => grades.includes(r.grade));
   const out = [];
@@ -235,7 +254,7 @@ function goalRepeatSeries(g, from, to) {
   return out;
 }
 
-function goalSparkHtml(vals, target, max) {
+export function goalSparkHtml(vals, target, max) {
   if (vals.length < 2 || !(max > 0)) return '';
   const y = v => (28 - Math.min(Math.max(v, 0), max) / max * 26 - 1).toFixed(2);
   const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 100).toFixed(2)},${y(v)}`).join(' ');
@@ -246,7 +265,7 @@ function goalSparkHtml(vals, target, max) {
 }
 
 // Auswertung über den gewählten Zeitraum (kontinuierliche Ziele)
-function goalPeriodHtml(g) {
+export function goalPeriodHtml(g) {
   const today = goalDay(Date.now());
   const start = goalDay(goalStartMs(g) || today);
   const len = GOAL_PERIODS[goalsPeriod][1];
@@ -299,7 +318,7 @@ function goalPeriodHtml(g) {
         </div>`;
 }
 
-function goalStatusHtml(g, ev) {
+export function goalStatusHtml(g, ev) {
   let label, cls;
   if (g.endedAt) { label = 'Beendet'; cls = 'text-slate-500'; }
   else if (g.type === 'next_level' && g.achievedAt) { label = '🏆 Erreicht'; cls = 'text-emerald-400'; }
@@ -310,7 +329,7 @@ function goalStatusHtml(g, ev) {
   return `<span class="text-[11px] font-semibold flex-shrink-0 max-w-[6.5rem] text-right leading-tight ${cls}">${label}</span>`;
 }
 
-function goalProgressHtml(g, ev) {
+export function goalProgressHtml(g, ev) {
   const bar = (fill, mark, met) => `<div class="relative h-1.5 rounded-full bg-slate-700/70">
           <div class="absolute inset-y-0 left-0 rounded-full" style="width:${Math.max(0, Math.min(100, fill)).toFixed(1)}%;background:${met ? 'var(--accent)' : 'rgb(var(--ac-500) / .5)'}"></div>
           ${mark != null ? `<div class="absolute -top-0.5 -bottom-0.5 w-0.5 rounded bg-slate-300" style="left:calc(${Math.min(100, mark).toFixed(1)}% - 1px)"></div>` : ''}
@@ -346,7 +365,7 @@ function goalProgressHtml(g, ev) {
     + (pause ? `<p class="text-[11px] text-sky-300">${escapeHtmlText(`⏸ Flamme pausiert seit ${goalDate(Date.parse(pause.from + 'T00:00:00'))}`)}</p>` : '');
 }
 
-function goalCardHtml(g) {
+export function goalCardHtml(g) {
   const id = escapeHtmlText(String(g.id));
   const open = goalsOpenId === String(g.id);
   const ev = goalEval(g);
@@ -385,7 +404,7 @@ function goalCardHtml(g) {
         </div>`;
 }
 
-function renderLogbookGoals() {
+export function renderLogbookGoals() {
   renderStatsGoals();   // Kurzübersicht in der Statistik bleibt mit jeder Änderung aktuell
   renderHomeStreak();   // ebenso die Flamme auf der Startseite
   const box = document.getElementById('logbook-goals-list');
@@ -405,8 +424,8 @@ function renderLogbookGoals() {
 // Statistik: aktive Ziele als aufklappbare Karte in Sektion 1 (unter den globalen Filtern, die für Ziele nicht gelten);
 // ohne Ziele eine Einladung mit Beispielen.
 // Aufgeklappt-Zustand je Gerät; ohne Gemerktes: zu, sobald es Ziele gibt.
-const STATS_GOALS_OPEN_KEY = 'boulder_stats_goals_open';
-function renderStatsGoals() {
+export const STATS_GOALS_OPEN_KEY = 'boulder_stats_goals_open';
+export function renderStatsGoals() {
   const box = document.getElementById('stats-goals');
   if (!box) return;
   const active = goals.filter(g => !goalIsDone(g));
@@ -456,24 +475,24 @@ function renderStatsGoals() {
           <svg class="w-4 h-4 mt-0.5 flex-shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </button>${body}`;
 }
-function toggleStatsGoals() {
+export function toggleStatsGoals() {
   const open = document.querySelector('#stats-goals > button')?.getAttribute('aria-expanded') === 'true';
   try { localStorage.setItem(STATS_GOALS_OPEN_KEY, open ? '0' : '1'); } catch (e) { /* egal */ }
   renderStatsGoals();
 }
-function toggleGoalCard(id) {
-  goalsOpenId = goalsOpenId === String(id) ? null : String(id);
+export function toggleGoalCard(id) {
+  assignGoalsOpenId(goalsOpenId === String(id) ? null : String(id));
   renderLogbookGoals();
 }
-function setGoalsPeriod(k) {
+export function setGoalsPeriod(k) {
   if (!GOAL_PERIODS[k]) return;
-  goalsPeriod = k;
+  assignGoalsPeriod(k);
   saveStorage('boulder_goals_period', k);
   renderLogbookGoals();
 }
 
 // ---------- Speichern ----------
-function goalFromRow(row) {
+export function goalFromRow(row) {
   const p = row.params || {};
   return { id: row.id, type: row.type, gym: row.gym || null, grade: p.grade || null, gradeTo: p.gradeTo || null, target: p.target != null ? Number(p.target) : null,
     weekDone: p.weekDone || null,   // Regular: Montag der zuletzt gefeierten Woche
@@ -482,7 +501,7 @@ function goalFromRow(row) {
     startDate: row.start_date, achievedAt: row.achieved_at || null, endedAt: row.ended_at || null, createdAt: row.created_at || null };
 }
 // Angemeldet: in die Datenbank; als Gast nur auf diesem Gerät (saveGoalsLocal)
-async function goalPersist(g, silent) {
+export async function goalPersist(g, silent) {
   if (!currentAuthUser) {
     if (!g.id) g.id = 'local-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     return true;
@@ -503,20 +522,20 @@ async function goalPersist(g, silent) {
     return false;
   }
   if (error) {
-    if (goalsTableMissing(error)) goalsDbMissing = true;
+    if (goalsTableMissing(error)) assignGoalsDbMissing(true);
     if (silent) console.warn('Ziel konnte nicht gespeichert werden:', error.message);
     else alert(goalsDbMissing ? GOAL_DB_MISSING_MSG : 'Ziel konnte nicht gespeichert werden: ' + error.message);
     return false;
   }
-  goalsDbMissing = false;
+  assignGoalsDbMissing(false);
   g.id = data.id;
   return true;
 }
-function saveGoalsLocal() { if (!currentAuthUser) saveStorage('boulder_goals', goals); }
+export function saveGoalsLocal() { if (!currentAuthUser) saveStorage('boulder_goals', goals); }
 
 // ---------- Ziel setzen / bearbeiten ----------
-function goalGymLevels(gym) { return gymGradeLevels(gym); }
-function goalFormFill(type) {
+export function goalGymLevels(gym) { return gymGradeLevels(gym); }
+export function goalFormFill(type) {
   document.getElementById('g-type').value = type;
   const editing = !!document.getElementById('g-edit-id').value;
   document.getElementById('g-type-grid').innerHTML = Object.entries(GOAL_TYPES).map(([k, t]) => {
@@ -541,7 +560,7 @@ function goalFormFill(type) {
   document.getElementById('g-error').classList.add('hidden');
 }
 // Grad-Auswahl aus der Skala der Halle; Next Level schlägt den Grad über dem besten bisherigen Top vor
-function goalFormGymChanged(keepGrade) {
+export function goalFormGymChanged(keepGrade) {
   const gym = document.getElementById('g-gym').value;
   const sel = document.getElementById('g-grade');
   const prev = keepGrade ? sel.value : '';
@@ -562,8 +581,8 @@ function goalFormGymChanged(keepGrade) {
   }
 }
 // Schieberegler mit zwei Griffen: Indizes in gymGradeLevels der gewählten Halle
-let goalRangeReady = false;
-function goalRangeSet(a, b) {
+export let goalRangeReady = false;
+export function goalRangeSet(a, b) {
   const levels = goalGymLevels(document.getElementById('g-gym').value);
   const max = Math.max(0, levels.length - 1);
   const from = document.getElementById('g-range-from'), to = document.getElementById('g-range-to');
@@ -573,7 +592,7 @@ function goalRangeSet(a, b) {
   goalRangeReady = levels.length > 0;
   goalRangeInput();
 }
-function goalRangeInput(which) {
+export function goalRangeInput(which) {
   const from = document.getElementById('g-range-from'), to = document.getElementById('g-range-to');
   let a = +from.value, b = +to.value;
   if (a > b) { if (which === 'from') { b = a; to.value = String(b); } else { a = b; from.value = String(a); } }   // Griffe schieben sich gegenseitig
@@ -589,7 +608,7 @@ function goalRangeInput(which) {
   document.getElementById('g-range-label').innerText = !levels.length ? '–'
     : a === b ? levels[a] : `${levels[a]} – ${levels[b]}`;
 }
-function openGoalModal(editId, presetType) {
+export function openGoalModal(editId, presetType) {
   const g = editId ? goals.find(x => String(x.id) === String(editId)) : null;
   document.getElementById('goal-modal-title').innerText = g ? 'Ziel bearbeiten' : 'Ziel setzen';
   document.getElementById('g-edit-id').value = g ? g.id : '';
@@ -613,12 +632,12 @@ function openGoalModal(editId, presetType) {
   }
   openModal('goal-modal');
 }
-function goalFormError(msg) {
+export function goalFormError(msg) {
   const el = document.getElementById('g-error');
   el.innerText = msg;
   el.classList.remove('hidden');
 }
-async function saveGoal(e) {
+export async function saveGoal(e) {
   e.preventDefault();
   const id = document.getElementById('g-edit-id').value;
   const type = document.getElementById('g-type').value;
@@ -656,13 +675,13 @@ async function saveGoal(e) {
   if (!await goalPersist(g)) return;
   if (prev) goals[goals.indexOf(prev)] = g; else goals.push(g);
   saveGoalsLocal();
-  goalsOpenId = String(g.id);
+  assignGoalsOpenId(String(g.id));
   closeModal('goal-modal');
   renderLogbookGoals();
   renderHomeOnboarding();   // Nächste Schritte: „Ziel festlegen“
 }
 // Flamme pausieren (Urlaub, Verletzung): verpasste Wochen lassen sie nicht erlöschen; Pause gilt ab der laufenden Woche
-async function toggleRegularPause(id) {
+export async function toggleRegularPause(id) {
   const g = goals.find(x => String(x.id) === String(id));
   if (!g || g.type !== 'regular') return;
   const wk = weekStartIso(Date.now());
@@ -683,11 +702,11 @@ async function toggleRegularPause(id) {
 
 // ---------- Flamme auf der Startseite ----------
 // Erfüllte Wochen des Ziels „Regular“ in Folge. Ohne aktives Regular-Ziel: Einladung, eines anzulegen.
-function homeRegularGoal() {
+export function homeRegularGoal() {
   const ts = v => (v ? Date.parse(v) : 0) || 0;
   return goals.filter(g => g.type === 'regular' && !goalIsDone(g)).sort((a, b) => ts(b.createdAt) - ts(a.createdAt))[0] || null;
 }
-function renderHomeStreak() {
+export function renderHomeStreak() {
   const el = document.getElementById('home-streak');
   if (!el) return;
   if (!currentAuthUser) { el.className = 'hidden'; el.innerHTML = ''; return; }
@@ -720,14 +739,14 @@ function renderHomeStreak() {
     el.innerHTML = `${flameOff}<span>Entfache deine Flamme</span><span class="streak-sub">· ${escapeHtmlText(thisWeek)}</span>`;
   }
 }
-function homeStreakClick() {
+export function homeStreakClick() {
   const g = homeRegularGoal();
   if (!g) { openGoalModal(null, 'regular'); return; }
-  goalsOpenId = String(g.id);
+  assignGoalsOpenId(String(g.id));
   openLogbook('goals');
 }
 
-async function endGoal(id) {
+export async function endGoal(id) {
   const g = goals.find(x => String(x.id) === String(id));
   if (!g || !await uiConfirm('Ziel beenden? Es wandert zu „Erreicht & beendet“.')) return;
   const upd = { ...g, endedAt: new Date().toISOString() };
@@ -736,23 +755,23 @@ async function endGoal(id) {
   saveGoalsLocal();
   renderLogbookGoals();
 }
-async function deleteGoal(id) {
+export async function deleteGoal(id) {
   const g = goals.find(x => String(x.id) === String(id));
   if (!g || !await uiConfirm('Dieses Ziel wirklich löschen?')) return;
   if (currentAuthUser && !String(g.id).startsWith('local-')) {
     const { error } = await supabaseClient.from('goals').delete().eq('id', g.id);
     if (error) { alert('Ziel konnte nicht gelöscht werden: ' + error.message); return; }
   }
-  goals = goals.filter(x => x !== g);
+  assignGoals(goals.filter(x => x !== g));
   saveGoalsLocal();
-  if (goalsOpenId === String(id)) goalsOpenId = null;
+  if (goalsOpenId === String(id)) assignGoalsOpenId(null);
   renderLogbookGoals();
 }
 
 // ---------- Erreicht: Gratulation & Feed ----------
 // Nach einem Top bzw. einer Session: Ziele, die jetzt zum ersten Mal erfüllt sind (kontinuierliche nur einmal).
 // Regular: jede Woche, in der das Ziel erfüllt wird (weekDone), mit Serie für die Gratulation; Feed nur beim ersten Mal.
-async function goalsCheckReached() {
+export async function goalsCheckReached() {
   const reached = [];
   for (const g of goals) {
     if (g.endedAt || goalNotStarted(g)) continue;
@@ -780,14 +799,14 @@ async function goalsCheckReached() {
   renderLogbookGoals();
   return reached;
 }
-function goalReachedListHtml(list) {
+export function goalReachedListHtml(list) {
   return list.map(g => `<div><p class="text-sm font-bold" style="color: var(--accent)"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</p>
         <p class="text-[11px] text-slate-500">${escapeHtmlText(goalRegularMilestone(g) ? `🔥 ${g.streak} Wochen in Folge geschafft!` : g.type === 'regular' && g.streak ? 'Wochenziel geschafft' : (g.gym || 'Alle Hallen'))}</p></div>`).join('');
 }
 // Regular: Serie erreicht eine volle Runde (4, 8, 12 … Wochen in Folge)
-const goalRegularMilestone = g => g.type === 'regular' && g.streak >= GOAL_REGULAR_STREAK && g.streak % GOAL_REGULAR_STREAK === 0;
-function showGoalReachedModal(list) {
-  pendingGoalReached = list;
+export const goalRegularMilestone = g => g.type === 'regular' && g.streak >= GOAL_REGULAR_STREAK && g.streak % GOAL_REGULAR_STREAK === 0;
+export function showGoalReachedModal(list) {
+  assignPendingGoalReached(list);
   const nl = list.find(g => g.type === 'next_level');
   document.getElementById('grm-list').innerHTML = goalReachedListHtml(list);
   const streak = list.find(goalRegularMilestone);
@@ -799,7 +818,7 @@ function showGoalReachedModal(list) {
   openModal('goal-reached-modal');
   celebrateWithConfetti();
 }
-function startGoalInsightEntry() {
+export function startGoalInsightEntry() {
   const g = (pendingGoalReached || []).find(x => x.type === 'next_level');
   closeModal('goal-reached-modal');
   openEntryModal();
@@ -814,7 +833,7 @@ function startGoalInsightEntry() {
   c.focus();
 }
 // Gratulation nach einer Aktivität: Projekt-Top (dann mit Ziel-Zeile) oder nur Ziel
-function celebrateActivity(projectInfo, reachedGoals) {
+export function celebrateActivity(projectInfo, reachedGoals) {
   if (projectInfo) showProjectToppedModal({ ...projectInfo, goals: reachedGoals || [] });
   else if (reachedGoals && reachedGoals.length) showGoalReachedModal(reachedGoals);
 }

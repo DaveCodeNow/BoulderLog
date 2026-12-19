@@ -1,6 +1,30 @@
 /* Boulderlytics – Partnerhallen: Zugang, Rechte, Hallenadmin, Hallenprofil, Routesetter.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './startseite.js'; // Ladereihenfolge: dieses Modul läuft direkt nach startseite.js
+import { supabaseClient } from './supabase-start.js';
+import { CONSTRUCTION_ICON_SVG, PARTNER_MAX_SETTERS, PARTNER_ROLE_RANK, PARTNER_VIEW_CAP, assignMapEditMode,
+  assignPartnerAdminData, assignPartnerOfficialChallenges, assignPartnerProfiles, assignPendingMapGym,
+  assignPendingPartnerCreate, currentAuthUser, fillPartnerIcons, gymLevelLayouts, loadStorage, mapEditMode,
+  partnerAdminData, partnerIconHtml, partnerOfficialChallenges, partnerProfiles, saveStorage, scales,
+  uiLocale } from './kern.js';
+import { fetchAllUserDataFromSupabase } from './sync.js';
+import { PARTNER_UI_ROLES, assignPartnerUiRole, closeMapEditMenu, currentTab, initMapGymDropdown, partnerUiRole,
+  populateFilterLevelDropdowns, switchView, updateMapEditModeUI, updateMapPartnerLogo } from './navigation.js';
+import { getMapGymName, layoutHasShapes, renderMapView } from './karte-ansicht.js';
+import { openMapBuilder } from './karte-bau.js';
+import { escapeHtmlText, jsAttrArg } from './routen.js';
+import { closeModal, openAuthModal, openModal } from './anmeldung.js';
+import { communityRightsText } from './community.js';
+import { PARTNER_ROLE_LABELS, renderHome, renderHomeOnboarding } from './startseite.js';
+import { getSectorStatus, partnerOpsGymName, partnerPlanSetterColor, renderPartnerOps } from './hallenplan.js';
+import { partnerCodeUntil } from './einladungen.js';
+import { compressImageFile, openCustomScaleModal, renderGymScalesView } from './logbuch-hallen.js';
+import { gymPauseOpen } from './statistik-basis.js';
+import { renderStatsAll } from './statistik.js';
+import { chCountdown, chFmtDate, chFmtMinutes, chIsRelative, chState, chSwitchTab,
+  openChallengesModal } from './challenges.js';
+// ---------- Ende Importe ----------
 
 // ---------- Zugang zur Testübersicht (Hallenadmin / Routesetter / Theke) ----------
 // Normale Nutzer*innen sehen nur die Nutzeransicht. Den Umschalter bekommen:
@@ -8,8 +32,8 @@
 //  - wer in einer Partnerhalle Routesetter- oder Thekenrolle hat,
 //  - Tester*innen, die die App einmal mit ?testui=1 öffnen (zurücknehmen mit ?testui=0).
 // Das ist nur die Oberfläche – was jemand wirklich darf, prüft weiterhin die Datenbank (RLS).
-const TEST_UI_KEY = 'boulder_test_ui';
-let partnerAccessKnown = false;   // erst nach dem Laden der Partnerhallen wissen wir, wer Personal ist
+export const TEST_UI_KEY = 'boulder_test_ui';
+export let partnerAccessKnown = false;   // erst nach dem Laden der Partnerhallen wissen wir, wer Personal ist
 (function captureTestUiFlag() {
   try {
     const params = new URLSearchParams(location.search);
@@ -21,7 +45,7 @@ let partnerAccessKnown = false;   // erst nach dem Laden der Partnerhallen wisse
   } catch (e) { /* egal */ }
 })();
 
-function partnerStaffAccess() {
+export function partnerStaffAccess() {
   const gyms = Object.values(scales).filter(s => s.isPartner);
   return {
     admin: gyms.some(s => s.isOwner),
@@ -30,19 +54,19 @@ function partnerStaffAccess() {
     testUi: !!loadStorage(TEST_UI_KEY, false)
   };
 }
-function canUseTestOverview() {
+export function canUseTestOverview() {
   if (!currentAuthUser) return false;
   const a = partnerStaffAccess();
   return a.admin || a.setter || a.counter || a.testUi;
 }
 
-function setPartnerUiRole(role) {
+export function setPartnerUiRole(role) {
   if (!PARTNER_UI_ROLES.includes(role)) return;
   if (role !== 'user' && partnerAccessKnown && !canUseTestOverview()) role = 'user';   // kein Personal: nur Nutzeransicht
-  partnerUiRole = role;
+  assignPartnerUiRole(role);
   saveStorage('boulder_partner_ui_preview', role);
   if (mapEditMode) {
-    mapEditMode = false;
+    assignMapEditMode(false);
     updateMapEditModeUI();
   }
   closeMapEditMenu();
@@ -54,17 +78,17 @@ function setPartnerUiRole(role) {
   renderPartnerRoleUi();
 }
 
-function openMissionModal() {
+export function openMissionModal() {
   if (partnerUiRole !== 'user') return;
   openModal('mission-modal');
 }
 
-function renderPartnerRoleUi() {
+export function renderPartnerRoleUi() {
   // Testübersicht nur für Hallenpersonal; alle anderen werden (sobald die Partnerhallen geladen sind) auf die Nutzeransicht gesetzt
   const staff = canUseTestOverview();
   document.getElementById('partner-role-switcher')?.classList.toggle('hidden', !staff);
   if (!staff && partnerUiRole !== 'user' && partnerAccessKnown) {
-    partnerUiRole = 'user';
+    assignPartnerUiRole('user');
     saveStorage('boulder_partner_ui_preview', 'user');
     renderGymScalesView();   // ruft renderPartnerRoleUi erneut auf – jetzt mit Nutzeransicht
     if (currentTab === 'map') renderMapView();
@@ -116,7 +140,7 @@ function renderPartnerRoleUi() {
   const selectedGym = document.getElementById('map-gym-select')?.value;
   const selectedPartner = !!scales[selectedGym]?.isPartner;
   if (isReadOnlyPartnerGym(selectedGym) && mapEditMode) {
-    mapEditMode = false;
+    assignMapEditMode(false);
     updateMapEditModeUI();
   }
   document.getElementById('map-fab-edit-btn')?.classList.toggle('hidden', !canCreatePartnerRoute(selectedGym));
@@ -141,7 +165,7 @@ function renderPartnerRoleUi() {
   renderPartnerOps();
 }
 
-function renderPartnerAdminGymOptions() {
+export function renderPartnerAdminGymOptions() {
   const select = document.getElementById('partner-admin-gym-select');
   if (!select) return;
   const current = select.value;
@@ -171,7 +195,7 @@ function renderPartnerAdminGymOptions() {
 // in Community-Texten taucht das Wort nie auf.
 // null = eigene Halle ohne Einschränkung. Für Communities gilt die echte Rolle – die Vorschau-Ansicht
 // für Partner-Personal (partnerUiRole) deckelt nur Partnerhallen.
-function partnerRoleFor(gymName) {
+export function partnerRoleFor(gymName) {
   const gym = scales[gymName];
   if (gym?.isCommunity) return gym.communityRole === 'admin' ? 'admin' : gym.communityRole === 'routes' ? 'setter' : 'guest';
   if (!gym?.isPartner) return null;
@@ -180,45 +204,45 @@ function partnerRoleFor(gymName) {
   return PARTNER_ROLE_RANK[actual] <= PARTNER_ROLE_RANK[cap] ? actual : cap;
 }
 
-function isPartnerSetter(gymName) {
+export function isPartnerSetter(gymName) {
   return partnerRoleFor(gymName) === 'setter';
 }
 
 // Gast-Zugang (Code): nur ansehen
-function isReadOnlyPartnerGym(gymName) {
+export function isReadOnlyPartnerGym(gymName) {
   return partnerRoleFor(gymName) === 'guest';
 }
 
 // Hallenprofil bearbeiten & Hallenkarte bauen: nur der Hallenadmin
-function canEditPartnerGym(gymName) {
+export function canEditPartnerGym(gymName) {
   const role = partnerRoleFor(gymName);
   return role === null || role === 'admin';
 }
 
 // Routen setzen, bearbeiten, verschieben: Hallenadmin und Routesetter
-function canCreatePartnerRoute(gymName) {
+export function canCreatePartnerRoute(gymName) {
   return partnerRoleFor(gymName) !== 'guest';
 }
 
-function canSetSectorStatus(gymName) {
+export function canSetSectorStatus(gymName) {
   const role = partnerRoleFor(gymName);
   return role === 'admin' || role === 'setter';
 }
 
-function partnerGymKeyById(gymId) {
+export function partnerGymKeyById(gymId) {
   return Object.keys(scales).find(name => String(scales[name].db_id) === String(gymId)) || null;
 }
 
-function selectPartnerGym(gymName) {
+export function selectPartnerGym(gymName) {
   if (!scales[gymName]?.isPartner) return;
-  pendingMapGym = gymName;
+  assignPendingMapGym(gymName);
   initMapGymDropdown();
   populateFilterLevelDropdowns();
   switchView('map');
 }
 
 // Rückmeldung in den Einstellungen und in der Setter-Team-Box des Hallenbetriebs
-function showPartnerAdminResult(text) {
+export function showPartnerAdminResult(text) {
   ['partner-admin-code-result', 'partner-admin-team-result'].forEach(id => {
     const result = document.getElementById(id);
     if (!result) return;
@@ -228,7 +252,7 @@ function showPartnerAdminResult(text) {
 }
 
 // Halle als Partnerhalle freigeben bzw. neuen Zugangscode erzeugen (alter Code läuft sofort ab)
-async function partnerEnableGymById(gymId, validDays = null) {
+export async function partnerEnableGymById(gymId, validDays = null) {
   let { data, error } = await supabaseClient.rpc('partner_enable_gym', validDays ? { p_gym_id: gymId, p_valid_days: validDays } : { p_gym_id: gymId });
   if (error && validDays && /p_valid_days|function|schema cache/i.test(error.message || '')) {
     // supabase_partner_code_validity.sql fehlt noch: Code wie bisher (7 Tage)
@@ -240,7 +264,7 @@ async function partnerEnableGymById(gymId, validDays = null) {
   return row;
 }
 
-async function enablePartnerGym() {
+export async function enablePartnerGym() {
   const gymId = document.getElementById('partner-admin-gym-select')?.value;
   if (!currentAuthUser) { showPartnerAdminResult('Bitte melde dich mit dem Hallenadmin-Konto an.'); return; }
   if (!gymId) { showPartnerAdminResult('Wähle zuerst ein eigenes Hallenprofil.'); return; }
@@ -254,8 +278,8 @@ async function enablePartnerGym() {
 }
 
 // Gültigkeit des Codes wählen: Standard „bis ich einen neuen erzeuge“
-let partnerCodeDialogGym = null;
-function regeneratePartnerCode(gymId) {
+export let partnerCodeDialogGym = null;
+export function regeneratePartnerCode(gymId) {
   partnerCodeDialogGym = String(gymId);
   const hasCode = !!partnerAdminData[partnerCodeDialogGym]?.code;
   document.querySelectorAll('input[name="pcv-days"]').forEach(r => { r.checked = r.value === ''; });
@@ -263,13 +287,13 @@ function regeneratePartnerCode(gymId) {
   document.getElementById('pcv-title').innerText = hasCode ? 'Neuen Code erzeugen' : 'Code erzeugen';
   openModal('partner-code-modal');
 }
-async function confirmPartnerCode() {
+export async function confirmPartnerCode() {
   const gymId = partnerCodeDialogGym;
   const val = document.querySelector('input[name="pcv-days"]:checked')?.value || '';
   closeModal('partner-code-modal');
   if (gymId) await createPartnerCode(gymId, val ? parseInt(val, 10) : null);
 }
-async function createPartnerCode(gymId, validDays) {
+export async function createPartnerCode(gymId, validDays) {
   try {
     const row = await partnerEnableGymById(gymId, validDays);
     partnerAdminData[String(gymId)] = { ...(partnerAdminData[String(gymId)] || { invites: [] }), code: row.code, validUntil: row.valid_until };
@@ -279,7 +303,7 @@ async function createPartnerCode(gymId, validDays) {
   }
 }
 
-async function copyPartnerText(text, label) {
+export async function copyPartnerText(text, label) {
   try {
     await navigator.clipboard.writeText(text);
     showPartnerAdminResult(`${label} kopiert.`);
@@ -291,22 +315,22 @@ async function copyPartnerText(text, label) {
 // ---------- Hallenadmin: Partnerhalle anlegen ----------
 // Nutzt den normalen Dialog "Neue Halle anlegen"; nach dem Speichern wird die Halle als Partnerhalle freigegeben.
 
-function startPartnerGymCreation() {
+export function startPartnerGymCreation() {
   if (!currentAuthUser) { alert('Bitte melde dich mit dem Hallenadmin-Konto an.'); openAuthModal('login'); return; }
   openCustomScaleModal();
-  pendingPartnerCreate = true;
+  assignPendingPartnerCreate(true);
   setCustomScalePartnerMode(true);
   document.getElementById('custom-scale-modal-title').innerText = 'Neue Partnerhalle anlegen';
 }
 
-function setCustomScalePartnerMode(on) {
+export function setCustomScalePartnerMode(on) {
   document.getElementById('cs-partner-banner')?.classList.toggle('hidden', !on);
   document.getElementById('cs-partner-icon')?.classList.toggle('hidden', !on);
   fillPartnerIcons();
 }
 
-async function finishPartnerGymCreation(gymName) {
-  pendingPartnerCreate = false;
+export async function finishPartnerGymCreation(gymName) {
+  assignPendingPartnerCreate(false);
   const key = Object.keys(scales).find(n => scales[n].isOwner && n === gymName);
   if (!key || !scales[key].db_id) { showPartnerAdminResult('Halle gespeichert, aber nicht gefunden – bitte unten unter „Bestehendes Profil freigeben“ freigeben.'); return; }
   try {
@@ -318,12 +342,12 @@ async function finishPartnerGymCreation(gymName) {
   }
 }
 
-function openPartnerGymProfile(gymId) {
+export function openPartnerGymProfile(gymId) {
   const key = partnerGymKeyById(gymId);
   if (key) openCustomScaleModal(key);
 }
 
-function openPartnerGymMapBuilder(gymId) {
+export function openPartnerGymMapBuilder(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key) return;
   if (partnerUiRole === 'routesetter') setPartnerUiRole('hall_admin');
@@ -333,8 +357,8 @@ function openPartnerGymMapBuilder(gymId) {
 }
 
 // ---------- Hallenadmin: Codes & Routesetter laden und anzeigen ----------
-async function loadPartnerAdminData() {
-  partnerAdminData = {};
+export async function loadPartnerAdminData() {
+  assignPartnerAdminData({});
   const ids = Object.values(scales).filter(s => s.isPartner && s.isOwner && s.db_id).map(s => s.db_id);
   if (!currentAuthUser || !ids.length) return;
   ids.forEach(id => { partnerAdminData[String(id)] = { code: null, validUntil: null, invites: [] }; });
@@ -361,12 +385,12 @@ async function loadPartnerAdminData() {
   });
 }
 
-function partnerInviteLink(token) {
+export function partnerInviteLink(token) {
   return `${location.origin}${location.pathname}?setter_invite=${encodeURIComponent(token)}`;
 }
 
 // Partner-Verwaltung innerhalb der Hallenprofilkarte (Hallenadmin-Ansicht): Karte, Zugangscode, Routesetter
-function partnerAdminSectionHtml(name) {
+export function partnerAdminSectionHtml(name) {
   const s = scales[name];
   if (!s?.isPartner || !s.isOwner) return '';
   const btn = 'rounded-lg border border-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition';
@@ -425,11 +449,11 @@ function partnerAdminSectionHtml(name) {
 
 // ---------- Hallenprofil für Nutzer*innen: Logo, Bildergalerie, offizielle Challenges, Infos & Events ----------
 // Liegt in partner_gyms.profile (supabase_partner_profile.sql). Fehlt die Spalte, bleibt die Hallenkarte wie bisher.
-const PARTNER_GALLERY_MAX = 8;
+export const PARTNER_GALLERY_MAX = 8;
 
-async function loadPartnerProfiles() {
-  partnerProfiles = {};
-  partnerOfficialChallenges = {};
+export async function loadPartnerProfiles() {
+  assignPartnerProfiles({});
+  assignPartnerOfficialChallenges({});
   const ids = Object.values(scales).filter(s => s.isPartner && s.db_id).map(s => s.db_id);
   if (!currentAuthUser || !ids.length) return;
   const [{ data: rows, error: profErr }, { data: chRows, error: chErr }] = await Promise.all([
@@ -449,7 +473,7 @@ async function loadPartnerProfiles() {
     (chIsRelative(a) ? Infinity : new Date(a.start_date).getTime()) - (chIsRelative(b) ? Infinity : new Date(b.start_date).getTime())));
 }
 
-function normalizePartnerProfile(p) {
+export function normalizePartnerProfile(p) {
   p = p && typeof p === 'object' ? p : {};
   return {
     logo: typeof p.logo === 'string' && p.logo ? p.logo : null,
@@ -458,28 +482,28 @@ function normalizePartnerProfile(p) {
   };
 }
 
-function partnerHasProfileContent(gymId) {
+export function partnerHasProfileContent(gymId) {
   const p = partnerProfiles[String(gymId)];
   return !!(p && (p.logo || p.gallery.length || p.news.length));
 }
 
-function partnerProfileFor(gymName) {
+export function partnerProfileFor(gymName) {
   const s = scales[gymName];
   return s?.isPartner ? (partnerProfiles[String(s.db_id)] || null) : null;
 }
 
-const todayIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
-const fmtNewsDate = iso => new Date(`${iso}T00:00`).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+export const todayIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+export const fmtNewsDate = iso => new Date(`${iso}T00:00`).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 // Abgelaufene Infos ("anzeigen bis" überschritten) werden ausgeblendet; datierte Einträge chronologisch zuerst
-function visiblePartnerNews(profile) {
+export function visiblePartnerNews(profile) {
   const today = todayIso();
   return (profile?.news || [])
     .filter(n => !n.until || n.until >= today)
     .sort((a, b) => (a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : 0);
 }
 
-function partnerGymTileHtml(gymName) {
+export function partnerGymTileHtml(gymName) {
   const logo = partnerProfileFor(gymName)?.logo;
   return logo
     ? `<div class="gc-tile gc-logo"><img src="${escapeHtmlText(logo)}" alt="Logo ${escapeHtmlText(gymName)}"></div>`
@@ -487,7 +511,7 @@ function partnerGymTileHtml(gymName) {
 }
 
 // Inhalte für die Hallenkarte – leer, solange der Hallenadmin nichts hinterlegt hat
-function partnerProfileHtml(gymName) {
+export function partnerProfileHtml(gymName) {
   const s = scales[gymName];
   if (!s?.isPartner) return '';
   const id = escapeHtmlText(String(s.db_id));
@@ -533,14 +557,14 @@ function partnerProfileHtml(gymName) {
   return html;
 }
 
-function openPartnerGalleryImage(gymId, index) {
+export function openPartnerGalleryImage(gymId, index) {
   const src = partnerProfiles[String(gymId)]?.gallery?.[index];
   if (!src) return;
   document.getElementById('iv-img').src = src;
   openModal('image-viewer-modal');
 }
 
-function openPartnerGymChallenges(gymId) {
+export function openPartnerGymChallenges(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key) return;
   selectPartnerGym(key);
@@ -548,10 +572,10 @@ function openPartnerGymChallenges(gymId) {
 }
 
 // ---------- Hallenadmin: Hallenprofil bearbeiten ----------
-let profileModalGym = null;
-let profileDraft = null;
+export let profileModalGym = null;
+export let profileDraft = null;
 
-function openPartnerProfileModal(gymId) {
+export function openPartnerProfileModal(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key || !scales[key]?.isOwner) return;
   profileModalGym = key;
@@ -562,7 +586,7 @@ function openPartnerProfileModal(gymId) {
   openModal('partner-profile-modal');
 }
 
-function renderPartnerProfileEditor() {
+export function renderPartnerProfileEditor() {
   const d = profileDraft;
   const logoBox = document.getElementById('pp-logo-preview');
   logoBox.innerHTML = d.logo ? `<img src="${escapeHtmlText(d.logo)}" alt="Logo" class="h-full w-full object-contain">` : '<span class="text-2xl">🏢</span>';
@@ -605,19 +629,19 @@ function renderPartnerProfileEditor() {
     : 'Aktuell keine laufende oder kommende offizielle Challenge.';
 }
 
-function handlePartnerLogoUpload(e) {
+export function handlePartnerLogoUpload(e) {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
   compressImageFile(file, 400, 0.9, src => { profileDraft.logo = src; renderPartnerProfileEditor(); }, 'image/png');
 }
 
-function removePartnerLogo() {
+export function removePartnerLogo() {
   profileDraft.logo = null;
   renderPartnerProfileEditor();
 }
 
-function handlePartnerGalleryUpload(e) {
+export function handlePartnerGalleryUpload(e) {
   const files = [...e.target.files].slice(0, PARTNER_GALLERY_MAX - profileDraft.gallery.length);
   e.target.value = '';
   files.forEach(file => compressImageFile(file, 1000, 0.72, src => {
@@ -627,37 +651,37 @@ function handlePartnerGalleryUpload(e) {
   }));
 }
 
-function movePartnerGalleryImage(i, dir) {
+export function movePartnerGalleryImage(i, dir) {
   const g = profileDraft.gallery, j = i + dir;
   if (j < 0 || j >= g.length) return;
   [g[i], g[j]] = [g[j], g[i]];
   renderPartnerProfileEditor();
 }
 
-function removePartnerGalleryImage(i) {
+export function removePartnerGalleryImage(i) {
   profileDraft.gallery.splice(i, 1);
   renderPartnerProfileEditor();
 }
 
-function addPartnerNews() {
+export function addPartnerNews() {
   profileDraft.news.push({ id: `n${Date.now().toString(36)}`, title: '', text: '', date: '', until: '' });
   renderPartnerProfileEditor();
   document.querySelector('#pp-news > div:last-child input')?.focus();
 }
 
-function removePartnerNews(i) {
+export function removePartnerNews(i) {
   profileDraft.news.splice(i, 1);
   renderPartnerProfileEditor();
 }
 
-function openPartnerOfficialChallengeCreate() {
+export function openPartnerOfficialChallengeCreate() {
   const key = profileModalGym;
   closeModal('partner-profile-modal');
   selectPartnerGym(key);
   openChallengesModal().then(() => chSwitchTab('create'));
 }
 
-async function savePartnerProfile() {
+export async function savePartnerProfile() {
   const scale = scales[profileModalGym];
   const msg = document.getElementById('pp-msg');
   if (!scale?.db_id || !scale.isOwner) return;
@@ -689,12 +713,12 @@ async function savePartnerProfile() {
 }
 
 // Hallenkarten neu zeichnen (enthalten in der Admin-Ansicht die Partner-Verwaltung)
-function renderPartnerAdminGymList() {
+export function renderPartnerAdminGymList() {
   if (partnerUiRole === 'hall_admin') renderGymScalesView();
 }
 
 // Hallenbetrieb: Setter-Team mit Farbe aus dem Hallenplan, Einladen, Link kopieren und Entfernen direkt hier
-function renderPartnerAdminHome() {
+export function renderPartnerAdminHome() {
   const cards = document.getElementById('partner-admin-setters');
   const count = document.getElementById('partner-admin-setter-count');
   if (!cards) return;
@@ -731,7 +755,7 @@ function renderPartnerAdminHome() {
 }
 
 // ---------- Hallenadmin: Routesetter per E-Mail-Link einladen ----------
-async function invitePartnerSetter(e, gymId) {
+export async function invitePartnerSetter(e, gymId) {
   e.preventDefault();
   const form = e.target;
   const email = form.email.value.trim().toLowerCase();
@@ -758,7 +782,7 @@ async function invitePartnerSetter(e, gymId) {
   }
 }
 
-async function removePartnerSetter(inviteId, gymId) {
+export async function removePartnerSetter(inviteId, gymId) {
   if (!await uiConfirm('Diesen Routesetter aus dem Team entfernen? Der Zugang wird sofort entzogen.')) return;
   const { error } = await supabaseClient.rpc('partner_remove_setter', { p_invite_id: inviteId });
   if (error) { showPartnerAdminResult(`Entfernen fehlgeschlagen: ${error.message}`); return; }
@@ -771,7 +795,7 @@ async function removePartnerSetter(inviteId, gymId) {
 
 // ---------- Routesetter: Einladung annehmen ----------
 // Der Link enthält ?setter_invite=TOKEN. Das Token wird gemerkt, damit es Login/Registrierung übersteht.
-const PENDING_INVITE_KEY = 'boulder_pending_setter_invite';
+export const PENDING_INVITE_KEY = 'boulder_pending_setter_invite';
 (function capturePartnerInviteFromUrl() {
   try {
     const params = new URLSearchParams(location.search);
@@ -784,12 +808,12 @@ const PENDING_INVITE_KEY = 'boulder_pending_setter_invite';
   } catch (e) { /* Speicher nicht verfügbar */ }
 })();
 
-function getPendingPartnerInvite() {
+export function getPendingPartnerInvite() {
   try { return localStorage.getItem(PENDING_INVITE_KEY); } catch (e) { return null; }
 }
 
-let partnerInviteBusy = false;
-async function acceptPendingPartnerInvite() {
+export let partnerInviteBusy = false;
+export async function acceptPendingPartnerInvite() {
   const token = getPendingPartnerInvite();
   if (!token || !currentAuthUser || partnerInviteBusy) return;
   partnerInviteBusy = true;
@@ -811,7 +835,7 @@ async function acceptPendingPartnerInvite() {
   }
 }
 
-function renderPartnerSetterHome() {
+export function renderPartnerSetterHome() {
   const container = document.getElementById('partner-setter-gym-list');
   if (!container) return;
   const gyms = Object.keys(scales).filter(isPartnerSetter);
@@ -836,4 +860,7 @@ function renderPartnerSetterHome() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function setProfileNewsField(i, field, value) { profileDraft.news[i][field] = value; }
+export function setProfileNewsField(i, field, value) { profileDraft.news[i][field] = value; }
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignPartnerAccessKnown(v) { partnerAccessKnown = v; }

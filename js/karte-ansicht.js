@@ -1,26 +1,49 @@
 /* Boulderlytics – Hallenkarte: Zoom & Pan, Eingabe (Maus/Touch/Stift), Drag & Drop, Fenster-Zuschnitt, Zeichnen.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './navigation.js'; // Ladereihenfolge: dieses Modul läuft direkt nach navigation.js
+import { supabaseClient } from './supabase-start.js';
+import { hitSector, polygonCentroid, snapRoutePosition } from './helfer.js';
+import { DEFAULT_SECTOR_FILL, MAP_LONGPRESS_MS, MAP_SIDE_MARGIN, MAP_WIN_MAX, MAP_WIN_MIN, MAP_WIN_PX_MIN,
+  MAP_ZOOM_THRESHOLD, SECTOR_STATUS_LABELS, activeLevelPlan, activeMapLevel, assignBuilderOverlayZoom,
+  assignMapAnimId, assignMapAnimating, assignMapFocusedSectorId, assignMapFrameDrag, assignMapGesture,
+  assignMapGestureMoved, assignMapLastDetailed, assignMapLongPressTimer, assignMapRouteDrag, assignMapSpaceDown,
+  assignMapStageSize, assignMapView, assignMapViewGym, assignMapWin, assignMapZoomScale, builderActive, builderDraft,
+  builderLayout, builderOverlayZoom, builderSel, builderShowPlan, builderTool, currentAuthUser, getMapSettingsLayout,
+  levelLayoutOf, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag, mapGesture, mapLastDetailed, mapLayouts,
+  mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes, mapSpaceDown, mapStageSize, mapView,
+  mapWin, matFill, saveStorage, scales, sectorDiscipline, themedFill } from './kern.js';
+import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
+import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
+  builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon, builderUpdatePreview,
+  onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins, scheduleBuilderRender,
+  updateMapPinTapMode } from './karte-bau.js';
+import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
+  vibrateShort } from './routen.js';
+import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
+import { getSectorStatus } from './hallenplan.js';
+import { statTok } from './statistik-basis.js';
+// ---------- Ende Importe ----------
 
 // =====================================================================
 // HALLENKARTE: ANSICHT, ZOOM & PAN
 // Die "Bühne" (map-transform-layer) wird per translate/scale um einen frei wählbaren Punkt gezoomt.
 // Es gibt keine harten Ränder mehr: die Karte lässt sich weit über ihre Kanten hinaus schieben und zoomen.
 // =====================================================================
-const mapEl = id => document.getElementById(id);
-const round1 = v => Math.round(v * 10) / 10;
-const clampPt = p => ({ x: Math.min(100, Math.max(0, p.x)), y: Math.min(100, Math.max(0, p.y)) });
+export const mapEl = id => document.getElementById(id);
+export const round1 = v => Math.round(v * 10) / 10;
+export const clampPt = p => ({ x: Math.min(100, Math.max(0, p.x)), y: Math.min(100, Math.max(0, p.y)) });
 
-function getMapGymName() {
+export function getMapGymName() {
   return mapEl('map-gym-select')?.value || Object.keys(scales)[0] || '';
 }
 
-function getMapContainerSize() {
+export function getMapContainerSize() {
   const c = mapEl('map-container');
   return { w: c ? c.clientWidth : 0, h: c ? c.clientHeight : 0 };
 }
 
-function getPlanAspect(gym) {
+export function getPlanAspect(gym) {
   const img = mapEl('map-img-display');
   if (activeLevelPlan(gym) && img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
     return img.naturalWidth / img.naturalHeight;
@@ -28,7 +51,7 @@ function getPlanAspect(gym) {
   return 0.75;
 }
 
-function getStageAspect(gym) {
+export function getStageAspect(gym) {
   if (builderActive && builderLayout && builderLayout.aspect) return builderLayout.aspect;
   const saved = getMapLayout(gym);
   if (saved && saved.aspect) return saved.aspect;
@@ -36,7 +59,7 @@ function getStageAspect(gym) {
 }
 
 // Standard-Fenstergröße (unabhängig von einer eigenen Zuschnitt-Größe): schmal genug für freie Ränder links/rechts
-function getDefaultMapWin() {
+export function getDefaultMapWin() {
   const wrap = mapEl('map-container-wrap');
   const P = wrap ? wrap.clientWidth : 0;
   const w = Math.round(Math.min(Math.max(P - 2 * MAP_SIDE_MARGIN, 200), 420));
@@ -45,7 +68,7 @@ function getDefaultMapWin() {
 }
 
 // Lage der eingepassten Karte im Standardfenster (px) – wie in getMapFit
-function mapContentBox(D, gym) {
+export function mapContentBox(D, gym) {
   const aspect = getStageAspect(gym || getMapGymName()) || 0.75;
   const Sw = D.w, Sh = D.w / aspect;
   const k0 = Math.min(D.w / Sw, D.h / Sh);
@@ -57,7 +80,7 @@ function mapContentBox(D, gym) {
 // Gespeichert wird er relativ zur Karte selbst (viewport.c = [links, rechts, oben, unten] als Anteil der Kartenbreite/-höhe),
 // damit jedes Gerät – egal welches Seitenverhältnis – denselben Kartenausschnitt zeigt.
 // Ältere Zuschnitte (viewport.l/r/t/b relativ zum Standardfenster) werden weiter gelesen und beim nächsten Speichern umgewandelt.
-function getMapFrameInsets(gym) {
+export function getMapFrameInsets(gym) {
   const D = getDefaultMapWin();
   const L = getMapLayout(gym);
   const v = (L && L.viewport) || {};
@@ -70,19 +93,19 @@ function getMapFrameInsets(gym) {
 }
 
 // Abstände (px) -> gespeicherter Zuschnitt relativ zur Karte; null = Standardfenster
-function viewportFromInsets(f, D, gym) {
+export function viewportFromInsets(f, D, gym) {
   if ([f.l, f.r, f.t, f.b].every(x => Math.abs(x) < 0.5)) return null;
   const C = mapContentBox(D, gym);
   const r4 = x => Math.round(x * 10000) / 10000;
   return { c: [r4((-f.l - C.x) / C.w), r4((D.w + f.r - C.x) / C.w), r4((-f.t - C.y) / C.h), r4((D.h + f.b - C.y) / C.h)] };
 }
 
-function frameLimits(D) {
+export function frameLimits(D) {
   return { maxW: Math.max(D.P, D.w), maxH: Math.max(Math.round(window.innerHeight * 1.5), D.h) };
 }
 
 // Clamp: Fensterbreite/-höhe in erlaubten Grenzen halten
-function clampFrameInsets(f, D) {
+export function clampFrameInsets(f, D) {
   const lim = frameLimits(D);
   const fixAxis = (a, b, base, min, max, key) => {
     let size = base + a + b;
@@ -95,7 +118,7 @@ function clampFrameInsets(f, D) {
   return f;
 }
 
-function setMapFrameInsets(f) {
+export function setMapFrameInsets(f) {
   if (!builderLayout) return;
   const D = getDefaultMapWin();
   f = clampFrameInsets({ ...f }, D);
@@ -104,14 +127,14 @@ function setMapFrameInsets(f) {
   refreshMapFrame();
 }
 
-function viewportIsDefault(v) {
+export function viewportIsDefault(v) {
   if (!v) return true;
   if (Array.isArray(v.c)) return false;
   return !v.l && !v.r && !v.t && !v.b;
 }
 
 // Größe/Position des Containers setzen (Zuschnittmaske)
-function applyMapFrame() {
+export function applyMapFrame() {
   const c = mapEl('map-container');
   if (!c) return false;
   const D = getDefaultMapWin();
@@ -135,21 +158,21 @@ function applyMapFrame() {
 }
 
 // Nach Änderung des Zuschnitts: Inhalt bleibt exakt wo er ist, nur der sichtbare Ausschnitt ändert sich
-function refreshMapFrame() {
+export function refreshMapFrame() {
   if (!layoutMapStage()) return;
   fitMapView();
   setWin(mapWin.s, mapWin.tx, mapWin.ty);
   updateFrameInfo();
 }
 
-function layoutMapStage() {
+export function layoutMapStage() {
   const stage = mapEl('map-transform-layer');
   if (!applyMapFrame()) return false;
   const D = getDefaultMapWin();
   const w = D.w;
   if (!stage || !w) return false;
   const aspect = getStageAspect(getMapGymName());
-  mapStageSize = { w, h: w / aspect };
+  assignMapStageSize({ w, h: w / aspect });
   stage.style.width = mapStageSize.w + 'px';
   stage.style.height = mapStageSize.h + 'px';
   const lst = mapEl('map-labels-stage');
@@ -161,7 +184,7 @@ function layoutMapStage() {
 
 // Ausgangsansicht: Karte komplett sichtbar und zentriert
 // Die Einpassung richtet sich nach dem STANDARD-Fenster – ein beschnittenes/vergrößertes Fenster skaliert den Inhalt nicht.
-function getMapFit() {
+export function getMapFit() {
   const D = getDefaultMapWin();
   const f = getMapFrameInsets();
   const { w: Sw, h: Sh } = mapStageSize;
@@ -172,7 +195,7 @@ function getMapFit() {
 
 // Die Karte selbst ist fest in ihr Fenster eingepasst. Zoom und Verschieben wirken auf das GANZE Kartenfenster
 // (Container samt Inhalt) auf der Seite – mit festen Grenzen für Größe und Position.
-function applyMapTransform() {
+export function applyMapTransform() {
   const stage = mapEl('map-transform-layer');
   const container = mapEl('map-container');
   if (!stage || !container) return;
@@ -182,7 +205,7 @@ function applyMapTransform() {
   const { s, tx, ty } = mapWin;
   container.style.transformOrigin = '0 0';
   container.style.transform = (s === 1 && tx === 0 && ty === 0) ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
-  mapZoomScale = s;
+  assignMapZoomScale(s);
 
   // Routen-Pins behalten ihre bisherige Bildschirmgröße; Sektor-Namen, Griffe und Zoom-Buttons bleiben immer gleich groß
   const total = k * s;
@@ -226,11 +249,11 @@ function applyMapTransform() {
   if (display) display.innerText = `${Math.round(s * 100)}%`;
 
   // Ecken-Werkzeug: Griffe hängen von der Bildschirmgröße der Kanten ab (○ erst bei langen Kanten)
-  if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { builderOverlayZoom = total; scheduleBuilderRender(); }
+  if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
 
   const detailed = s >= getPinZoomThreshold();
   if (detailed !== mapLastDetailed && !mapAnimating) {
-    mapLastDetailed = detailed;
+    assignMapLastDetailed(detailed);
     renderMapPins(getMapGymName());
   }
   updateMapPinTapMode();
@@ -238,8 +261,8 @@ function applyMapTransform() {
 
 // Pins liegen außerhalb der Zuschnittmaske: Pins, deren Mittelpunkt außerhalb des Kartenfensters liegt (beschnittenes
 // Fenster), ausblenden. Pins am Rand bleiben ganz sichtbar und ragen über den Rand hinaus.
-let mapPinsClipKey = '';
-function mapPinsClipUpdate(force) {
+export let mapPinsClipKey = '';
+export function mapPinsClipUpdate(force) {
   const layer = mapEl('map-pins-layer'), c = mapEl('map-container');
   if (!layer || !c) return;
   const W = c.offsetWidth, H = c.offsetHeight, { w: Sw, h: Sh } = mapStageSize, { k, x, y } = mapView;
@@ -258,22 +281,22 @@ function mapPinsClipUpdate(force) {
 }
 
 // Karteninhalt: immer komplett eingepasst im Fenster
-function fitMapView() {
+export function fitMapView() {
   if (!layoutMapStage()) return;
   const f = getMapFit();
-  mapView = { k: f.k0, x: f.x0, y: f.y0 };
+  assignMapView({ k: f.k0, x: f.x0, y: f.y0 });
   applyMapTransform();
 }
 
 // Ausgangsposition des Fensters im Seitenfluss (ohne Zoom/Verschiebung), in Bildschirmkoordinaten
-function getWinBase() {
+export function getWinBase() {
   const c = mapEl('map-container');
   const r = c.getBoundingClientRect();
   return { x: r.left - mapWin.tx, y: r.top - mapWin.ty, w: c.offsetWidth, h: c.offsetHeight };
 }
 
 // Sichtbarer Bildschirmbereich (ohne die untere Navigationsleiste)
-function getVisibleArea() {
+export function getVisibleArea() {
   const nav = document.getElementById('bottom-nav');
   return { w: document.documentElement.clientWidth, h: window.innerHeight - (nav ? nav.offsetHeight : 0) };
 }
@@ -281,7 +304,7 @@ function getVisibleArea() {
 // Setzt Größe (s) und Verschiebung (tx, ty) des Fensters – mit strikten Grenzen:
 //  - Größe zwischen MAP_WIN_MIN und MAP_WIN_MAX
 //  - Fenster bleibt im sichtbaren Bereich: kleiner als der Bildschirm => komplett darin, größer => frei verschiebbar, jeder Randpunkt lässt sich mittig zeigen
-function clampWin(s, tx, ty) {
+export function clampWin(s, tx, ty) {
   s = Math.min(Math.max(s, MAP_WIN_MIN), MAP_WIN_MAX);
   const base = getWinBase();
   const A = getVisibleArea();
@@ -293,10 +316,10 @@ function clampWin(s, tx, ty) {
   const cy = H <= A.h ? Math.min(Math.max(py, 0), A.h - H) : Math.min(Math.max(py, A.h / 2 - H), A.h / 2);
   return { s, tx: cx - base.x, ty: cy - base.y };
 }
-function setWin(s, tx, ty) {
+export function setWin(s, tx, ty) {
   const c = mapEl('map-container');
   if (!c || !c.offsetWidth) return;
-  mapWin = clampWin(s, tx, ty);
+  assignMapWin(clampWin(s, tx, ty));
   applyMapTransform();
 }
 
@@ -307,11 +330,11 @@ function setWin(s, tx, ty) {
 // der Zoom logarithmisch (gleichmäßig empfunden) wächst. Würde man stattdessen die Verschiebung linear
 // mitlaufen lassen, schösse der Punkt zum Ende hin hinein (der Maßstab wächst dort am schnellsten).
 // Die Routenpunkte wechseln (klein ↔ groß) erst nach der Fahrt (mapAnimating), damit nichts ruckelt.
-const MAP_EASE = {
+export const MAP_EASE = {
   out: t => 1 - Math.pow(1 - t, 3),
   inOut: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 };
-function animateWin(s, tx, ty, ms = 460, ease = 'inOut') {
+export function animateWin(s, tx, ty, ms = 460, ease = 'inOut') {
   stopMapAnim(true);
   const c = mapEl('map-container');
   if (!c || !c.offsetWidth) return;
@@ -328,32 +351,32 @@ function animateWin(s, tx, ty, ms = 460, ease = 'inOut') {
   const p1x = to.tx + to.s * lx, p1y = to.ty + to.s * ly;           // … und am Ziel
   const fn = MAP_EASE[ease] || MAP_EASE.inOut;
   const t0 = performance.now();
-  mapAnimating = true;
+  assignMapAnimating(true);
   const step = (now) => {
     const t = Math.min(1, (now - t0) / ms);
-    if (t >= 1) { mapAnimating = false; mapAnimId = null; mapWin = to; applyMapTransform(); return; }
+    if (t >= 1) { assignMapAnimating(false); assignMapAnimId(null); assignMapWin(to); applyMapTransform(); return; }
     const e = fn(t);
     const sc = from.s * Math.pow(to.s / from.s, e);
-    mapWin = { s: sc, tx: p0x + (p1x - p0x) * e - sc * lx, ty: p0y + (p1y - p0y) * e - sc * ly };
+    assignMapWin({ s: sc, tx: p0x + (p1x - p0x) * e - sc * lx, ty: p0y + (p1y - p0y) * e - sc * ly });
     applyMapTransform();
-    mapAnimId = requestAnimationFrame(step);
+    assignMapAnimId(requestAnimationFrame(step));
   };
-  mapAnimId = requestAnimationFrame(step);
+  assignMapAnimId(requestAnimationFrame(step));
 }
 // Laufende Kamerafahrt abbrechen (z. B. weil der Finger die Karte greift). Die Karte bleibt, wo sie gerade ist,
 // wird aber wieder in die Grenzen gesetzt und die Routenpunkte passen sich der Zoomstufe an.
-function stopMapAnim(keepUnclamped = false) {
+export function stopMapAnim(keepUnclamped = false) {
   if (mapAnimId != null) cancelAnimationFrame(mapAnimId);
-  mapAnimId = null;
+  assignMapAnimId(null);
   if (!mapAnimating) return;
-  mapAnimating = false;
+  assignMapAnimating(false);
   if (!keepUnclamped) setWin(mapWin.s, mapWin.tx, mapWin.ty);
 }
 
 // Fenster um einen Bildschirmpunkt (Mauszeiger / Mitte der zwei Finger) vergrößern bzw. verkleinern
-function zoomWinAt(factor, fx, fy) {
+export function zoomWinAt(factor, fx, fy) {
   stopMapAnim();
-  mapFocusedSectorId = null;
+  assignMapFocusedSectorId(null);
   const base = getWinBase();
   const sx = fx - base.x, sy = fy - base.y;
   const ns = Math.min(Math.max(mapWin.s * factor, MAP_WIN_MIN), MAP_WIN_MAX);
@@ -361,30 +384,30 @@ function zoomWinAt(factor, fx, fy) {
   setWin(ns, sx - (sx - mapWin.tx) * f, sy - (sy - mapWin.ty) * f);
 }
 
-function zoomMap(delta) {
+export function zoomMap(delta) {
   const base = getWinBase();
   // Zoom um die Mitte des Fensters
   const sx = (mapWin.tx + mapWin.s * base.w / 2), sy = (mapWin.ty + mapWin.s * base.h / 2);
   const ns = Math.min(Math.max(mapWin.s * (delta > 0 ? 1.35 : 1 / 1.35), MAP_WIN_MIN), MAP_WIN_MAX);
   const f = ns / mapWin.s;
-  mapFocusedSectorId = null;
+  assignMapFocusedSectorId(null);
   animateWin(ns, sx - (sx - mapWin.tx) * f, sy - (sy - mapWin.ty) * f, 220, 'out');
 }
 
-function resetMapZoom() {
-  mapFocusedSectorId = null;
+export function resetMapZoom() {
+  assignMapFocusedSectorId(null);
   animateWin(1, 0, 0);
 }
 
 // Bildschirmposition -> Pixel im Container (ohne Fensterskalierung) -> Karten-Prozent
-function clientToLocal(cx, cy) {
+export function clientToLocal(cx, cy) {
   const c = mapEl('map-container');
   const r = c.getBoundingClientRect();
   const s = c.offsetWidth ? r.width / c.offsetWidth : 1;
   return { x: (cx - r.left) / s - c.clientLeft, y: (cy - r.top) / s - c.clientTop };
 }
 
-function clientToMap(cx, cy) {
+export function clientToMap(cx, cy) {
   const l = clientToLocal(cx, cy);
   const px = (l.x - mapView.x) / mapView.k;
   const py = (l.y - mapView.y) / mapView.k;
@@ -392,12 +415,12 @@ function clientToMap(cx, cy) {
 }
 
 // Karten-Prozent -> Pixel im Container (ohne Fensterskalierung)
-function mapToScreen(x, y) {
+export function mapToScreen(x, y) {
   return { x: mapView.x + x / 100 * mapStageSize.w * mapView.k, y: mapView.y + y / 100 * mapStageSize.h * mapView.k };
 }
 
 // ---------- Eingabe: Maus, Touch, Stift (Pointer Events) ----------
-function setupMapZoomAndPan() {
+export function setupMapZoomAndPan() {
   const container = mapEl('map-container');
   if (!container || container.dataset.zoomInitialized) return;
   container.dataset.zoomInitialized = 'true';
@@ -420,7 +443,7 @@ function setupMapZoomAndPan() {
   if (handles) handles.addEventListener('pointerdown', onBuilderHandleDown);
 
   window.addEventListener('keydown', onMapKeyDown);
-  window.addEventListener('keyup', (e) => { if (e.code === 'Space') mapSpaceDown = false; });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') assignMapSpaceDown(false); });
 
   window.addEventListener('resize', () => {
     if (!container.offsetWidth) return;
@@ -431,17 +454,17 @@ function setupMapZoomAndPan() {
   });
 }
 
-function onMapKeyDown(e) {
+export function onMapKeyDown(e) {
   const tag = (e.target && e.target.tagName) || '';
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-  if (e.code === 'Space' && !typing && builderActive) { mapSpaceDown = true; e.preventDefault(); }
+  if (e.code === 'Space' && !typing && builderActive) { assignMapSpaceDown(true); e.preventDefault(); }
   if (!builderActive || typing) return;
   if (e.key === 'Escape') { builderCancelDraft(); }
   else if (e.key === 'Enter') { builderFinishDraft(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { builderDeleteVertex(); e.preventDefault(); }
 }
 
-function onMapPointerDown(e) {
+export function onMapPointerDown(e) {
   if (mapRouteDrag) return;
   if (mapEditMode && !builderActive && mapPointers.size === 0 && !(e.target.closest && e.target.closest('[data-map-ui]'))) {
     const pinEl = (e.target.closest && e.target.closest('[data-route-id]')) || findPinNear(e.clientX, e.clientY, 16);
@@ -451,50 +474,50 @@ function onMapPointerDown(e) {
   if (fh && builderActive && builderTool === 'viewport') { startFrameDrag(e, fh.dataset.frameHandle); e.stopPropagation(); return; }
   if (e.target.closest('[data-map-ui]')) return;
   stopMapAnim();
-  mapGestureMoved = false;
+  assignMapGestureMoved(false);
   mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
   if (mapPointers.size === 2) {
     const pts = [...mapPointers.values()];
-    mapGesture = {
+    assignMapGesture({
       type: 'pinch', id: null,
       dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
       mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2
-    };
+    });
     builderClearPreview();
     clearTimeout(mapLongPressTimer);
-    mapGestureMoved = true;
+    assignMapGestureMoved(true);
     return;
   }
   if (mapPointers.size > 2) return;
 
   const panByButton = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || mapSpaceDown);
   const drawTool = builderActive && (builderTool === 'mat' || builderTool === 'sector');
-  mapGesture = {
+  assignMapGesture({
     type: (drawTool && !panByButton) ? 'draw' : 'pan',
     id: e.pointerId, startX: e.clientX, startY: e.clientY,
     tx0: mapWin.tx, ty0: mapWin.ty, moved: false
-  };
+  });
   if (e.button === 1) e.preventDefault();
 
   // Baumodus: langes Drücken auf einen Sektor -> alle Routen dieses Sektors löschen
   clearTimeout(mapLongPressTimer);
   if (inRouteBuildMode() && mapGesture.type === 'pan' && mapPointers.size === 1) {
     const px = e.clientX, py = e.clientY, pid = e.pointerId;
-    mapLongPressTimer = setTimeout(() => {
+    assignMapLongPressTimer(setTimeout(() => {
       const g = mapGesture;
       if (!g || g.id !== pid || g.moved || mapPointers.size !== 1) return;
       const gym = getMapGymName();
       const sec = hitSector(clientToMap(px, py), getMapLayout(gym));
       if (!sec) return;
-      g.moved = true; mapGestureMoved = true;   // danach kein Tipp-Klick (sonst würde eine Route angelegt)
+      g.moved = true; assignMapGestureMoved(true);   // danach kein Tipp-Klick (sonst würde eine Route angelegt)
       vibrateShort();
       askDeleteSectorRoutes(sec);
-    }, MAP_LONGPRESS_MS);
+    }, MAP_LONGPRESS_MS));
   }
 }
 
-function onMapPointerMove(e) {
+export function onMapPointerMove(e) {
   if (mapRouteDrag && mapRouteDrag.id === e.pointerId) { moveRouteDrag(e); return; }
   if (mapFrameDrag && mapFrameDrag.id === e.pointerId) { moveFrameDrag(e); return; }
   const p = mapPointers.get(e.pointerId);
@@ -516,7 +539,7 @@ function onMapPointerMove(e) {
     setWin(mapWin.s, mapWin.tx + (mx - mapGesture.mx), mapWin.ty + (my - mapGesture.my));
     if (mapGesture.dist > 0) zoomWinAt(d / mapGesture.dist, mx, my);
     mapGesture.dist = d; mapGesture.mx = mx; mapGesture.my = my;
-    mapGestureMoved = true;
+    assignMapGestureMoved(true);
     return;
   }
 
@@ -528,8 +551,8 @@ function onMapPointerMove(e) {
   if (g.moved) clearTimeout(mapLongPressTimer);
 
   if (g.type === 'pan' && g.moved) {
-    mapFocusedSectorId = null;
-    mapGestureMoved = true;
+    assignMapFocusedSectorId(null);
+    assignMapGestureMoved(true);
     setWin(mapWin.s, g.tx0 + dx, g.ty0 + dy);
   } else if (g.type === 'draw') {
     builderUpdatePreview(e.clientX, e.clientY);
@@ -538,9 +561,9 @@ function onMapPointerMove(e) {
   }
 }
 
-function onMapPointerUp(e) {
+export function onMapPointerUp(e) {
   if (mapRouteDrag && mapRouteDrag.id === e.pointerId) { endRouteDrag(e, e.type === 'pointercancel'); return; }
-  if (mapFrameDrag && mapFrameDrag.id === e.pointerId) { mapFrameDrag = null; mapGestureMoved = true; renderBuilderContext(); return; }
+  if (mapFrameDrag && mapFrameDrag.id === e.pointerId) { assignMapFrameDrag(null); assignMapGestureMoved(true); renderBuilderContext(); return; }
   clearTimeout(mapLongPressTimer);
   if (!mapPointers.has(e.pointerId)) return;
   mapPointers.delete(e.pointerId);
@@ -548,17 +571,17 @@ function onMapPointerUp(e) {
 
   if (g && g.type === 'pinch') {
     if (mapPointers.size < 2) {
-      mapGesture = null;
-      mapGestureMoved = true;
+      assignMapGesture(null);
+      assignMapGestureMoved(true);
       if (mapPointers.size === 1) {
         const [id, pt] = [...mapPointers][0];
-        mapGesture = { type: 'pan', id, startX: pt.x, startY: pt.y, tx0: mapWin.tx, ty0: mapWin.ty, moved: true };
+        assignMapGesture({ type: 'pan', id, startX: pt.x, startY: pt.y, tx0: mapWin.tx, ty0: mapWin.ty, moved: true });
       }
     }
     return;
   }
   if (!g || g.id !== e.pointerId) return;
-  mapGesture = null;
+  assignMapGesture(null);
 
   if (g.type === 'vertex') { builderEndVertexDrag(g); return; }
   if (g.type === 'draw') { builderPlacePoint(e.clientX, e.clientY); return; }
@@ -567,7 +590,7 @@ function onMapPointerUp(e) {
 
 // ---------- Routen per Drag & Drop verschieben (Routen-Setzen-Modus) ----------
 // Auch ein Finger knapp neben einem kleinen Punkt greift die Route (nächste Route im Umkreis)
-function findPinNear(cx, cy, radius) {
+export function findPinNear(cx, cy, radius) {
   const layer = mapEl('map-pins-layer');
   if (!layer) return null;
   let best = null, bestD = radius;
@@ -579,11 +602,11 @@ function findPinNear(cx, cy, radius) {
   return best;
 }
 
-function startRouteDrag(e, pinEl) {
+export function startRouteDrag(e, pinEl) {
   stopMapAnim();
-  mapGestureMoved = false;
-  mapRouteDrag = { id: e.pointerId, el: pinEl, routeId: pinEl.dataset.routeId, x0: e.clientX, y0: e.clientY, moved: false, pending: null, left: pinEl.style.left, top: pinEl.style.top, tf: pinEl.style.transform,
-                   noDrag: mapSelectedRoutes.size > 0, longPressed: false, lp: null };
+  assignMapGestureMoved(false);
+  assignMapRouteDrag({ id: e.pointerId, el: pinEl, routeId: pinEl.dataset.routeId, x0: e.clientX, y0: e.clientY, moved: false, pending: null, left: pinEl.style.left, top: pinEl.style.top, tf: pinEl.style.transform,
+                   noDrag: mapSelectedRoutes.size > 0, longPressed: false, lp: null });
   const d = mapRouteDrag;
   d.lp = setTimeout(() => {                         // langes Drücken: Route markieren
     if (mapRouteDrag !== d || d.moved) return;
@@ -593,7 +616,7 @@ function startRouteDrag(e, pinEl) {
   }, MAP_LONGPRESS_MS);
 }
 
-function moveRouteDrag(e) {
+export function moveRouteDrag(e) {
   const d = mapRouteDrag;
   if (d.longPressed) return;                         // markiert: kein Verschieben mehr
   if (d.noDrag) {                                    // Auswahl aktiv: Tippen wählt aus, kein Verschieben
@@ -608,7 +631,7 @@ function moveRouteDrag(e) {
     d.el.style.zIndex = '5';
     d.el.style.filter = 'drop-shadow(0 0 6px rgba(255,255,255,0.55))';
   }
-  mapGestureMoved = true;
+  assignMapGestureMoved(true);
   const pos = clampPt(clientToMap(e.clientX, e.clientY));
   const s = snapRoutePosition(pos, getMapLayout(getMapGymName()));
   d.pending = { x: round1(s.x), y: round1(s.y), sector: s.sector };
@@ -616,18 +639,18 @@ function moveRouteDrag(e) {
   d.el.style.top = d.pending.y + '%';
 }
 
-async function endRouteDrag(e, cancelled) {
+export async function endRouteDrag(e, cancelled) {
   const d = mapRouteDrag;
-  mapRouteDrag = null;
+  assignMapRouteDrag(null);
   if (d) clearTimeout(d.lp);
   if (d && d.longPressed) {                         // Langdruck hat markiert: folgenden Klick unterdrücken
-    mapGestureMoved = true;
-    setTimeout(() => { mapGestureMoved = false; }, 350);
+    assignMapGestureMoved(true);
+    setTimeout(() => { assignMapGestureMoved(false); }, 350);
     return;
   }
   if (!d || !d.moved) return;                       // nur getippt: normaler Klick öffnet die Route
-  mapGestureMoved = true;
-  setTimeout(() => { mapGestureMoved = false; }, 80);
+  assignMapGestureMoved(true);
+  setTimeout(() => { assignMapGestureMoved(false); }, 80);
   const gym = getMapGymName();
   const route = mapRoutes.find(r => String(r.id) === String(d.routeId));
   if (cancelled || !route || !d.pending) { renderMapPins(gym); return; }
@@ -652,14 +675,14 @@ async function endRouteDrag(e, cancelled) {
 }
 
 // ---------- Fenster-Zuschnitt (Baumodus, Werkzeug "Fenster") ----------
-function startFrameDrag(e, edge) {
+export function startFrameDrag(e, edge) {
   e.preventDefault();
   stopMapAnim();
-  mapGestureMoved = true;
-  mapFrameDrag = { id: e.pointerId, edge, x0: e.clientX, y0: e.clientY, f0: getMapFrameInsets(), s: mapWin.s || 1 };
+  assignMapGestureMoved(true);
+  assignMapFrameDrag({ id: e.pointerId, edge, x0: e.clientX, y0: e.clientY, f0: getMapFrameInsets(), s: mapWin.s || 1 });
 }
 
-function moveFrameDrag(e) {
+export function moveFrameDrag(e) {
   const d = mapFrameDrag;
   const dx = (e.clientX - d.x0) / d.s, dy = (e.clientY - d.y0) / d.s;
   const f = { ...d.f0 };
@@ -667,16 +690,16 @@ function moveFrameDrag(e) {
   else if (d.edge === 'l') f.l -= dx;
   else if (d.edge === 'b') f.b += dy;
   else if (d.edge === 't') f.t -= dy;
-  mapGestureMoved = true;
+  assignMapGestureMoved(true);
   setMapFrameInsets(f);
 }
 
-function frameSizePx() {
+export function frameSizePx() {
   const D = getDefaultMapWin(), f = getMapFrameInsets();
   return { D, w: Math.round(D.w + f.l + f.r), h: Math.round(D.h + f.t + f.b) };
 }
 
-function updateFrameInfo() {
+export function updateFrameInfo() {
   const info = mapEl('bld-frame-info');
   if (!info) return;
   const { D, w, h } = frameSizePx();
@@ -687,7 +710,7 @@ function updateFrameInfo() {
 }
 
 // Slider: Breite wächst symmetrisch um die Mitte, Höhe nach unten
-function builderSetFrameSize(axis, pct) {
+export function builderSetFrameSize(axis, pct) {
   const D = getDefaultMapWin(), f = getMapFrameInsets();
   pct = Number(pct) / 100;
   if (axis === 'w') {
@@ -700,14 +723,14 @@ function builderSetFrameSize(axis, pct) {
   setMapFrameInsets(f);
 }
 
-function builderResetFrame() {
+export function builderResetFrame() {
   if (!builderLayout) return;
   delete builderLayout.viewport;
   refreshMapFrame();
   renderBuilderContext();
 }
 
-function updateFrameHandlesVisibility() {
+export function updateFrameHandlesVisibility() {
   const h = mapEl('map-frame-handles');
   if (!h) return;
   const show = builderActive && builderTool === 'viewport';
@@ -716,48 +739,48 @@ function updateFrameHandlesVisibility() {
 
 
 // ---------- Zeichnen der Hallenkarte (Mattenbereiche unten, Sektoren darüber, Namen mittig) ----------
-function getMapLayout(gym) {
+export function getMapLayout(gym) {
   return builderActive ? builderLayout : levelLayoutOf(mapLayouts[gym || getMapGymName()], activeMapLevel(gym || getMapGymName()));
 }
 
-function layoutHasShapes(layout) {
+export function layoutHasShapes(layout) {
   return !!(layout && ((layout.mats && layout.mats.length) || (layout.sectors && layout.sectors.length)));
 }
 
 // Ab welchem Fenster-Zoom die Routen als große Punkte mit Gradzahl erscheinen (pro Halle einstellbar)
-const MAP_PIN_ZOOM_PRESETS = { early: 1.6, late: 3.0 };
+export const MAP_PIN_ZOOM_PRESETS = { early: 1.6, late: 3.0 };
 // Größe der Routenpunkte (pro Halle): Faktor auf die Standardgröße (klein 5 px, groß 28 px).
 // Grenzen so gewählt, dass Punkte weder unsichtbar noch unförmig groß werden.
-const MAP_PIN_SIZE = {
+export const MAP_PIN_SIZE = {
   small: { min: 0.6, max: 2.4, step: 0.1, presets: [['Standard', 1], ['Groß', 1.6]] },
   large: { min: 0.7, max: 1.5, step: 0.05, presets: [['Standard', 1], ['Groß', 1.25]] }
 };
-function getPinSize(kind) {
+export function getPinSize(kind) {
   const L = getMapSettingsLayout();
   const v = L ? Number(kind === 'large' ? L.pinSizeLarge : L.pinSizeSmall) : 0;
   const c = MAP_PIN_SIZE[kind];
   return v > 0 ? Math.min(c.max, Math.max(c.min, v)) : 1;
 }
 // Faktor für die gerade gezeigte Punktart als CSS-Variable – Regler wirken live, ohne Pins neu zu zeichnen
-function applyPinSizeVar(isDetailed) {
+export function applyPinSizeVar(isDetailed) {
   const layer = document.getElementById('map-pins-layer');
   if (layer) layer.style.setProperty('--pin-f', String(getPinSize(isDetailed ? 'large' : 'small')));
 }
-function getPinZoomThreshold() {
+export function getPinZoomThreshold() {
   const L = getMapSettingsLayout();
   const v = L ? Number(L.pinZoom) : 0;
   return v > 0 ? v : MAP_ZOOM_THRESHOLD;
 }
 
 // Ab welchem Fenster-Zoom die Wandnamen eingeblendet werden (pro Halle einstellbar, 0 = immer sichtbar)
-const MAP_LABEL_FADE_BAND = 1.25;   // Einblenden beginnt bei Schwelle / 1.25 und ist an der Schwelle abgeschlossen
-function getLabelZoomThreshold() {
+export const MAP_LABEL_FADE_BAND = 1.25;   // Einblenden beginnt bei Schwelle / 1.25 und ist an der Schwelle abgeschlossen
+export function getLabelZoomThreshold() {
   const L = getMapSettingsLayout();
   const v = L ? Number(L.labelZoom) : 0;
   return v > 0 ? v : 0;
 }
 
-function renderMapVector() {
+export function renderMapVector() {
   const svg = mapEl('map-vector-svg');
   const labels = mapEl('map-labels-layer');
   if (!svg || !labels) return;
@@ -798,7 +821,7 @@ function renderMapVector() {
   }).join('');
 }
 
-function renderMapView() {
+export function renderMapView() {
   setupMapZoomAndPan();
   updateMapEditModeUI();
   updateFilterResetFabUI();
@@ -841,7 +864,7 @@ function renderMapView() {
   if (lstage) lstage.classList.toggle('hidden', !stageVisible);
   mapEl('map-pins-stage')?.classList.toggle('hidden', !stageVisible);
 
-  if (layoutMapStage()) { mapViewGym = selectedGym; fitMapView(); }
+  if (layoutMapStage()) { assignMapViewGym(selectedGym); fitMapView(); }
 
   renderMapVector();
   renderBuilderOverlay();

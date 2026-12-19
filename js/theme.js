@@ -1,6 +1,10 @@
 /* Boulderlytics – Design: Dark Grey / Light, Akzentfarbe, Schwarz-Variante.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus js/*.js in fester Reihenfolge
-   zusammensetzt. Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './auswahl.js'; // Ladereihenfolge: dieses Modul läuft direkt nach auswahl.js
+import { renderAllViews } from './sync.js';
+import { refreshStatTheme } from './statistik-basis.js';
+// ---------- Ende Importe ----------
 
 /* THEME: Dark Grey (Neon-Akzente) / Light (gebrochenes Weiß, abgedunkelte Pastell-Akzente) */
 (function () {

@@ -1,14 +1,40 @@
 /* Boulderlytics – Home, Erste Schritte, Willkommen, Tutorials, Nächste Schritte.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
+import { tagArr } from './helfer.js';
+import { archivedRoutes, assignCurrentUploadedPlan, assignExpOpen, assignMapOnbOpen, assignOnbCongratsCrew,
+  assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
+  builderDraft, builderLayout, builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan,
+  expOpen, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode,
+  mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
+  privacySettings, projects, renderProjectCountdownChip, routeDisplayName, routeExtras, saveRouteExtras, saveStorage,
+  scales, sessions, todayLocalIso } from './kern.js';
+import { currentTab, initMapGymDropdown, onMapGymChange, partnerUiRole, populateFilterLevelDropdowns,
+  startRouteEditMode, switchView } from './navigation.js';
+import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
+import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
+  setBuilderTool } from './karte-bau.js';
+import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, styleLabel } from './routen.js';
+import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
+import { avatarInnerHtml, toggleAddFriendRow } from './freunde.js';
+import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, renderCommunitiesModal } from './community.js';
+import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
+import { openPartnerGymModal } from './hallenplan.js';
+import { loadActiveSession, openSessionModal, openSessionStart } from './projekte-sessions.js';
+import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
+import { persistPrivacySettings } from './statistik-basis.js';
+import { ownProjectName } from './statistik.js';
+import { openGoalModal, openLogbook, renderHomeStreak } from './ziele.js';
+// ---------- Ende Importe ----------
 
 // --- HOME: BEGRÜSSUNG, LETZTE AKTIVITÄT, AKTIVE PROJEKTE (nur Routen der Hallenkarte) ---
 // Zeitpunkte, wann der Status einer Karten-Route zuletzt geändert wurde (Fallback, falls die Datenbank keinen Zeitstempel liefert)
-let routeStatusTimes = loadStorage('boulder_route_status_times', {});
+export let routeStatusTimes = loadStorage('boulder_route_status_times', {});
 
 // Hält Projektstart, Durchstieg und Versuche fest, sobald sich der Status einer Route ändert
 // toppedDate (YYYY-MM-DD, optional): selbst gewählter Tag des Durchstiegs; heute = jetzt, sonst Mittag des Tages
-function recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate) {
+export function recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate) {
   const id = String(routeId);
   const x = routeExtras[id] || {};
   const nowIso = new Date().toISOString();
@@ -40,7 +66,7 @@ function recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate) 
   return x;
 }
 
-function getRouteStatusTimestamp(route) {
+export function getRouteStatusTimestamp(route) {
   const i = route.interaction || {};
   const st = i.status || 'open';
   let ts = 0;
@@ -56,7 +82,7 @@ function getRouteStatusTimestamp(route) {
   return Number.isFinite(best) ? best : 0;
 }
 
-function formatRelativeTime(ts) {
+export function formatRelativeTime(ts) {
   if (!ts) return '';
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
   if (days <= 0) return 'heute';
@@ -67,7 +93,7 @@ function formatRelativeTime(ts) {
   return `vor ${Math.floor(days / 30)} Monaten`;
 }
 
-const HOME_SUBLINES = [
+export const HOME_SUBLINES = [
   'Bereit für den nächsten Boulder?',
   'Heute ist ein guter Tag zum Topspielen.',
   'Deine Projekte warten schon auf dich.',
@@ -76,7 +102,7 @@ const HOME_SUBLINES = [
   'Die Wand ruft – was ist dein Plan?'
 ];
 
-function renderHomeGreeting() {
+export function renderHomeGreeting() {
   const greetingEl = document.getElementById('home-greeting');
   if (!greetingEl) return;
   const sublineEl = document.getElementById('home-subline');
@@ -100,7 +126,7 @@ function renderHomeGreeting() {
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name);
 }
 
-function homeRouteChip(r, ts) {
+export function homeRouteChip(r, ts) {
   const colorHex = holdColorBg(r.holdColor);
   const isLight = holdColorIsLight(r.holdColor);
   const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
@@ -118,7 +144,7 @@ function homeRouteChip(r, ts) {
       </button>`;
 }
 
-function renderHomeActivity() {
+export function renderHomeActivity() {
   const container = document.getElementById('home-activity');
   if (!container) return;
 
@@ -160,7 +186,7 @@ function renderHomeActivity() {
     row('📅', 'Letzte Session', sessionHtml);
 }
 
-function renderHomeActiveProjects() {
+export function renderHomeActiveProjects() {
   const container = document.getElementById('home-active-projects');
   if (!container) return;
 
@@ -206,10 +232,10 @@ function renderHomeActiveProjects() {
 // Nachbauen der Halle steht im Vordergrund, „Halle von der Crew bekommen“ ist der zweite Weg.
 // Der Fortschritt wird aus den vorhandenen Daten abgelesen; lokal gemerkt werden nur „ausgeblendet“ und „geteilt“.
 // Die Checkliste erscheint, solange „Nachbauen“ oder „Erste Route“ fehlt – fertige Hallen bestehender Nutzer*innen bleiben ruhig.
-function saveOnboarding() { saveStorage('boulder_onboarding', onboardingState); }
-const ONB_CHECK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+export function saveOnboarding() { saveStorage('boulder_onboarding', onboardingState); }
+export const ONB_CHECK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-function onbSteps(gym) {
+export function onbSteps(gym) {
   const sc = scales[gym] || {};
   const built = layoutHasShapes(mapLayouts[gym]);
   const hasPlan = gymLevels(gym).some(l => l.plan) || !!sc.planUrl;
@@ -223,22 +249,22 @@ function onbSteps(gym) {
   return steps;
 }
 // „Erste Route setzen“ soll das Vorgehen vermitteln: zählt für alle Hallen, sobald man irgendwo selbst eine Route gesetzt hat (als Gast: jede lokale Route)
-function onbRouteSetAnywhere() {
+export function onbRouteSetAnywhere() {
   const me = currentAuthUser?.id;
   return mapRoutes.concat(archivedRoutes).some(r => me ? r.createdBy === me : true);
 }
-function onbCanShare(gym) { const sc = scales[gym]; return !!(currentAuthUser && sc?.db_id && sc.isOwner && !sc.isPartner && !sc.isCommunity); }
+export function onbCanShare(gym) { const sc = scales[gym]; return !!(currentAuthUser && sc?.db_id && sc.isOwner && !sc.isPartner && !sc.isCommunity); }
 // Halle braucht noch Einrichtung: selbst baubar, nicht ausgeblendet, Nachbauen oder erste Route fehlt
-function onbNeedsSetup(gym) {
+export function onbNeedsSetup(gym) {
   if (!gym || !scales[gym] || onboardingState.dismissed[gym] || !canEditPartnerGym(gym)) return false;
   return onbSteps(gym).some(s => !s.done && (s.key === 'build' || s.key === 'route'));
 }
-function onbHomeGym() {
+export function onbHomeGym() {
   const list = Object.keys(scales).filter(onbNeedsSetup);
   return [homeGym, getMapGymName()].find(g => g && list.includes(g)) || list[0] || null;
 }
 
-function onbChecklistHtml(gym) {
+export function onbChecklistHtml(gym) {
   if (!onboardingState.setupSeen[gym]) { onboardingState.setupSeen[gym] = 'open'; saveOnboarding(); }
   const steps = onbSteps(gym);
   const done = steps.filter(s => s.done).length;
@@ -265,7 +291,7 @@ function onbChecklistHtml(gym) {
 }
 
 // Lucide-Symbole (ISC-Lizenz) für Willkommen & Erste Schritte – färben sich über currentColor
-const ONB_ICONS = {
+export const ONB_ICONS = {
   map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
@@ -273,9 +299,9 @@ const ONB_ICONS = {
   chevron: '<path d="m6 9 6 6 6-6"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
 };
-const onbIcon = (k, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ONB_ICONS[k]}</svg>`;
+export const onbIcon = (k, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ONB_ICONS[k]}</svg>`;
 
-function onbStartHtml() {
+export function onbStartHtml() {
   const crewRow = (icon, title, text, btn) => `<li class="flex items-start gap-3 py-2.5">
           <span class="mt-0.5 w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-slate-900/70 text-slate-300">${onbIcon(icon, 16)}</span>
           <span class="flex-1 min-w-0">
@@ -319,14 +345,14 @@ function onbStartHtml() {
 }
 
 // ---------- WILLKOMMEN: Wozu bist du hier? (einmal pro Konto, gemerkt in privacySettings.welcome) ----------
-const WELCOME_OPTIONS = [
+export const WELCOME_OPTIONS = [
   { key: 'build', icon: 'map', title: 'Meine Halle digitalisieren', text: 'Du willst die Hallen, in denen du boulderst oder kletterst, als Karte nachbauen.' },
   { key: 'crew', icon: 'users', title: 'Der Community meiner Crew beitreten', text: 'Freund*innen haben deine Halle schon digitalisiert und du willst dazukommen.' },
   { key: 'partner', icon: 'qr', title: 'In eine Partnerhalle einloggen', text: 'Du bist Kund*in einer Partnerhalle und willst ihr Hallenprofil nutzen.' }
 ];
-let welcomeAnswer = null;
-let welcomeShownThisSession = false;
-function maybeShowWelcome() {
+export let welcomeAnswer = null;
+export let welcomeShownThisSession = false;
+export function maybeShowWelcome() {
   if (!currentAuthUser || welcomeShownThisSession || partnerUiRole !== 'user') return;
   if (privacySettings && privacySettings.welcome) return;
   if (Object.keys(scales).length) return;   // wer schon Hallen hat, wird nicht mehr gefragt
@@ -338,7 +364,7 @@ function maybeShowWelcome() {
   renderWelcome();
   openModal('welcome-modal');
 }
-function renderWelcome() {
+export function renderWelcome() {
   const list = document.getElementById('welcome-options');
   if (!list) return;
   list.innerHTML = WELCOME_OPTIONS.map(o => {
@@ -359,20 +385,20 @@ function renderWelcome() {
   const btn = document.getElementById('welcome-submit');
   if (btn) btn.disabled = !welcomeAnswer;
 }
-function welcomePick(key) { welcomeAnswer = key; renderWelcome(); }
+export function welcomePick(key) { welcomeAnswer = key; renderWelcome(); }
 // Aus der Anleitung: Willkommen jederzeit erneut zeigen (auch für ältere bzw. aktive Konten)
-function startWelcomeAgain() {
+export function startWelcomeAgain() {
   if (csTut) csTutEnd();
   if (bTut) bTutEnd();
   welcomeAnswer = null;
   renderWelcome();
   openModal('welcome-modal');
 }
-function welcomeSubmit(skip) {
+export function welcomeSubmit(skip) {
   const answer = skip ? 'skip' : welcomeAnswer;
   if (!answer) return;
   closeModal('welcome-modal');
-  privacySettings = { ...privacySettings, welcome: { answer, at: new Date().toISOString() } };
+  assignPrivacySettings({ ...privacySettings, welcome: { answer, at: new Date().toISOString() } });
   persistPrivacySettings();
   if (answer === 'build') startGymTutorial();
   else if (answer === 'crew') openCrewJoinModal();
@@ -382,10 +408,10 @@ function welcomeSubmit(skip) {
 // ---------- Weg 3: Partnerhalle – Hinweise nach dem Freischalten ----------
 // Zwei kurze Hinweise oben auf der Hallenkarte, nacheinander mit „Verstanden“. Kommen über Weg 3 der Begrüßung
 // bzw. beim ersten Freischalten einer Partnerhalle auf diesem Gerät.
-const PT_TIPS_KEY = 'boulder_partner_tips_seen';
-let ptTip = 0;              // 0 = aus, 1/2 = angezeigter Hinweis
-let ptTipsForce = false;    // über Weg 3 gestartet: auch zeigen, wenn schon einmal gesehen
-function ptTipsStart() {
+export const PT_TIPS_KEY = 'boulder_partner_tips_seen';
+export let ptTip = 0;              // 0 = aus, 1/2 = angezeigter Hinweis
+export let ptTipsForce = false;    // über Weg 3 gestartet: auch zeigen, wenn schon einmal gesehen
+export function ptTipsStart() {
   let seen = false;
   try { seen = localStorage.getItem(PT_TIPS_KEY) === '1'; } catch (e) { /* egal */ }
   if (seen && !ptTipsForce) return;
@@ -393,12 +419,12 @@ function ptTipsStart() {
   ptTip = 1;
   ptTipRender();
 }
-function ptTipNext() {
+export function ptTipNext() {
   ptTip = ptTip === 1 ? 2 : 0;
   if (!ptTip) { try { localStorage.setItem(PT_TIPS_KEY, '1'); } catch (e) { /* egal */ } }
   ptTipRender();
 }
-function ptTipRender() {
+export function ptTipRender() {
   let box = document.getElementById('ptip');
   if (!ptTip || currentTab !== 'map') { box?.remove(); return; }
   if (!box) {
@@ -424,7 +450,7 @@ function ptTipRender() {
 
 // ---------- Weg 2: Community der Crew beitreten ----------
 // Communities gehen nur über Einladungen von Freund*innen: Freundschaftsanfrage per exaktem Benutzernamen (ohne Vorschläge)
-function openCrewJoinModal() {
+export function openCrewJoinModal() {
   const me = document.getElementById('cj-me');
   const name = currentAuthUser ? getActiveUserName() : '';
   if (me) { me.textContent = name; me.closest('[data-cj-me]')?.classList.toggle('hidden', !name); }
@@ -439,7 +465,7 @@ function openCrewJoinModal() {
 // ---------- TUTORIAL „Halle digitalisieren“, Teil 1: Hallenprofil ----------
 // Nur die essenziellen Felder (Name, Hallenplan, Schwierigkeitsgrade) – der Rest ist ausgeblendet und lässt sich später ergänzen.
 // „Hallenprofil abschließen“ speichert und öffnet direkt den Baumodus.
-const CS_TUT_STEPS = [
+export const CS_TUT_STEPS = [
   { id: 'name', title: 'Wie heißt deine Halle?', text: 'Trag den Namen deiner Halle ein. Du kannst ihn später jederzeit ändern.',
     target: () => document.getElementById('cs-gym-name')?.parentElement?.parentElement,
     ready: () => !!document.getElementById('cs-gym-name')?.value.trim() },
@@ -451,9 +477,9 @@ const CS_TUT_STEPS = [
     target: () => document.getElementById('cs-boulder-details'),
     ready: () => document.querySelectorAll('.cs-level-row .cs-lvl-name').length > 0 }
 ];
-let csTut = null;   // { step } während des Tutorials
+export let csTut = null;   // { step } während des Tutorials
 // Felder, die im Tutorial ausgeblendet sind (vorbelegt bzw. optional)
-function csTutHiddenEls() {
+export function csTutHiddenEls() {
   const form = document.getElementById('custom-scale-form');
   return [
     document.getElementById('cs-gym-zones')?.parentElement,          // Sektorenliste (Sektoren werden beim Nachzeichnen benannt)
@@ -464,13 +490,13 @@ function csTutHiddenEls() {
     form?.querySelector(':scope > .flex.justify-end')                // normales Abbrechen/Speichern
   ].filter(Boolean);
 }
-function startGymTutorial(rec) {
+export function startGymTutorial(rec) {
   openCustomScaleModal();
   if (!rec) tutClear();   // frischer Start: alten pausierten Stand verwerfen
   const f = rec && rec.form;
   if (f) {   // Fortsetzen: Eingaben wiederherstellen
     document.getElementById('cs-gym-name').value = f.name || '';
-    if (f.plan) { currentUploadedPlan = f.plan; updatePlanPreview(); }
+    if (f.plan) { assignCurrentUploadedPlan(f.plan); updatePlanPreview(); }
     if (Array.isArray(f.levels) && f.levels.length) {
       document.getElementById('cs-levels-container').innerHTML = '';
       f.levels.forEach(l => addLevelRowToForm(l[0], l[1], l[2]));
@@ -485,7 +511,7 @@ function startGymTutorial(rec) {
   csTutRender();
   setTimeout(() => document.getElementById('cs-gym-name')?.focus(), 120);
 }
-function csTutRender() {
+export function csTutRender() {
   if (!csTut) return;
   csTutHiddenEls().forEach(el => { el.style.display = 'none'; el.dataset.csTutHidden = '1'; });
   document.getElementById('cs-tut-hint')?.remove();
@@ -537,7 +563,7 @@ function csTutRender() {
   setTimeout(() => hint.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 40);
   tutSnapshot(false);
 }
-function csTutNext() {
+export function csTutNext() {
   if (!csTut || csTut.step >= CS_TUT_STEPS.length - 1) return;
   csTut.step++;
   csTutRender();
@@ -545,7 +571,7 @@ function csTutNext() {
   setTimeout(() => t?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
 }
 // Tutorial beenden: Formular wieder vollständig zeigen (das Anlegen geht normal weiter)
-function csTutEnd() {
+export function csTutEnd() {
   if (!csTut) return;
   csTut = null;
   document.getElementById('cs-tut-hint')?.remove();
@@ -556,7 +582,7 @@ function csTutEnd() {
   if (title && title.innerText === 'Deine Halle anlegen') title.innerText = 'Neue Halle anlegen';
 }
 // Nach „Hallenprofil abschließen“: direkt in den Baumodus, erster Schritt sind die Sektoren
-function csTutFinished(gym) {
+export function csTutFinished(gym) {
   csTutEnd();
   if (!gym || !scales[gym]) return;
   onbGoToGym(gym);
@@ -567,24 +593,24 @@ function csTutFinished(gym) {
 // ---------- Tutorial pausieren & fortsetzen ----------
 // Der Stand liegt auf dem Gerät (boulder_tutorial) – auch beim Verlassen der App, damit es nach einem Neuladen weitergeht.
 // Pausiert = gespeicherter Stand, aber gerade kein Tutorial aktiv.
-const TUT_KEY = 'boulder_tutorial';
-let tutPausing = false;   // Pausieren im Baumodus speichert die Karte, ohne Gratulation/Weiterschalten
-function tutSave(rec) {
+export const TUT_KEY = 'boulder_tutorial';
+export let tutPausing = false;   // Pausieren im Baumodus speichert die Karte, ohne Gratulation/Weiterschalten
+export function tutSave(rec) {
   try { localStorage.setItem(TUT_KEY, JSON.stringify(rec)); }
   catch (e) {   // Planbild zu groß für den Speicher: ohne Bild merken
     try { if (rec.form) { rec.form.plan = null; localStorage.setItem(TUT_KEY, JSON.stringify(rec)); } } catch (_) { /* egal */ }
   }
 }
-function tutLoad() {
+export function tutLoad() {
   let rec = null;
   try { rec = JSON.parse(localStorage.getItem(TUT_KEY) || 'null'); } catch (e) { rec = null; }
   if (!rec || (rec.phase !== 'profile' && rec.phase !== 'build')) return null;
   if (rec.phase === 'build' && !scales[rec.gym]) return null;   // Halle gibt es (hier) nicht mehr
   return rec;
 }
-function tutClear() { try { localStorage.removeItem(TUT_KEY); } catch (e) { /* egal */ } }
-function tutPaused() { return (!csTut && !bTut) ? tutLoad() : null; }
-function tutSnapshot(withPlan) {
+export function tutClear() { try { localStorage.removeItem(TUT_KEY); } catch (e) { /* egal */ } }
+export function tutPaused() { return (!csTut && !bTut) ? tutLoad() : null; }
+export function tutSnapshot(withPlan) {
   if (csTut) {
     const prev = tutLoad();
     const levels = [...document.querySelectorAll('.cs-level-row')].map(r => [r.querySelector('.cs-lvl-name')?.value || '', r.querySelector('.cs-lvl-fb')?.value || '', r.querySelector('.cs-lvl-v')?.value || '']);
@@ -595,7 +621,7 @@ function tutSnapshot(withPlan) {
     tutSave({ phase: 'build', stage: bTut.stage, gym: bTut.gym || getMapGymName(), cornersSeen: !!bTut.cornersSeen });
   }
 }
-async function tutPause() {
+export async function tutPause() {
   if (csTut) {
     tutSnapshot(true);
     csTutEnd();
@@ -612,14 +638,14 @@ async function tutPause() {
   renderHomeOnboarding();
   updateMapOnboarding();
 }
-function tutQuit() {
+export function tutQuit() {
   csTutEnd();
   bTutEnd();
   tutClear();
   renderHomeOnboarding();
   updateMapOnboarding();
 }
-function tutResume() {
+export function tutResume() {
   const rec = tutLoad();
   if (!rec) { tutClear(); renderHomeOnboarding(); updateMapOnboarding(); return; }
   if (rec.phase === 'profile') { startGymTutorial(rec); return; }
@@ -634,11 +660,11 @@ function tutResume() {
   updateMapOnboarding();
   renderHomeOnboarding();
 }
-function tutStepLabel(rec) {
+export function tutStepLabel(rec) {
   if (rec.phase === 'profile') return CS_TUT_STEPS[rec.step]?.title || 'Hallenprofil';
   return { sectors: 'Sektoren nachzeichnen', mats: 'Mattenbereiche nachzeichnen', built: 'Deine Hallenkarte steht!', route: 'Erste Route setzen', done: 'Erste Route setzen' }[rec.stage] || '';
 }
-function tutResumeCardHtml(rec) {
+export function tutResumeCardHtml(rec) {
   return `<div class="relative overflow-hidden rounded-2xl border p-4 shadow-lg" style="border-color: rgb(var(--ac-500) / .45); background: rgb(var(--ac-500) / .07);">
           <div class="flex items-center gap-3.5">
             <span class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background: rgb(var(--ac-500) / .16); color: var(--accent);">${onbIcon('map', 22)}</span>
@@ -659,22 +685,22 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------- TUTORIAL „Halle digitalisieren“, Teil 2: Hallenkarte nachbauen & erste Route ----------
 // Blase oben auf der Karte (das Baumenü sitzt unten). Stufen: sectors → mats → route → done.
 // Innerhalb einer Stufe ergibt sich der Text aus dem Stand (zeichnet gerade, Sektor unbenannt, schon Sektoren da …).
-let bTut = null;   // { stage, collapsed }
-function bTutStart() {
+export let bTut = null;   // { stage, collapsed }
+export function bTutStart() {
   bTut = { stage: 'sectors', collapsed: false, gym: getMapGymName() };
   if (builderActive && builderTool !== 'sector') setBuilderTool('sector');
   bTutRender();
   updateMapOnboarding();
 }
-function bTutEnd() {
+export function bTutEnd() {
   bTut = null;
   document.getElementById('btut')?.remove();
   document.getElementById('mr-tut-hint')?.remove();
   mrTutHighlight(false);
   updateMapOnboarding();
 }
-function bTutToggle() { if (bTut) { bTut.collapsed = !bTut.collapsed; bTutRender(); } }
-function bTutContent() {
+export function bTutToggle() { if (bTut) { bTut.collapsed = !bTut.collapsed; bTutRender(); } }
+export function bTutContent() {
   const L = builderLayout, nSec = L ? L.sectors.length : 0, nMat = L ? L.mats.length : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
   const sel = builderActive ? builderSelectedPolygon() : null;
@@ -705,7 +731,7 @@ function bTutContent() {
   }
   return null;
 }
-function bTutRender() {
+export function bTutRender() {
   if (bTut) tutSnapshot(false);   // Stand sichern (Fortsetzen nach Pause/Neuladen)
   let box = document.getElementById('btut');
   const c = bTut && currentTab === 'map' ? bTutContent() : null;
@@ -738,20 +764,20 @@ function bTutRender() {
             </div>
           </div>`;
 }
-function bTutToMats() {
+export function bTutToMats() {
   if (!bTut) return;
   bTut.stage = 'mats';
   bTut.collapsed = false;
   setBuilderTool('mat');
 }
-function bTutSave() { if (builderActive) builderSave(); }
-function bTutCornersTry() { if (builderActive) setBuilderTool('edit'); }
-function bTutCornersSeen() {
+export function bTutSave() { if (builderActive) builderSave(); }
+export function bTutCornersTry() { if (builderActive) setBuilderTool('edit'); }
+export function bTutCornersSeen() {
   if (!bTut) return;
   bTut.cornersSeen = true;
   if (builderActive && builderTool !== 'mat') setBuilderTool('mat'); else bTutRender();
 }
-function bTutToRoute() {
+export function bTutToRoute() {
   if (!bTut) return;
   bTut.stage = 'route';
   bTut.collapsed = false;
@@ -759,7 +785,7 @@ function bTutToRoute() {
   bTutRender();
 }
 // Baumodus gespeichert: weiter mit der ersten Route (die Gratulation „Deine Halle steht!“ bietet sie auch an)
-function bTutAfterSave() {
+export function bTutAfterSave() {
   if (!bTut || (bTut.stage !== 'sectors' && bTut.stage !== 'mats')) return;
   bTut.stage = 'built';
   bTut.collapsed = false;
@@ -767,7 +793,7 @@ function bTutAfterSave() {
   celebrateWithConfetti();
 }
 // Routendialog: Grad und Grifffarbe hervorheben, kurzer Hinweis oben
-function mrTutHighlight(on) {
+export function mrTutHighlight(on) {
   ['mr-level', 'mr-hold-color'].forEach(id => {
     const el = document.getElementById(id)?.parentElement;
     if (!el) return;
@@ -776,7 +802,7 @@ function mrTutHighlight(on) {
     el.style.borderRadius = on ? '0.5rem' : '';
   });
 }
-function bTutRouteModal(isNew) {
+export function bTutRouteModal(isNew) {
   document.getElementById('mr-tut-hint')?.remove();
   const on = !!(bTut && bTut.stage === 'route' && isNew);
   mrTutHighlight(on);
@@ -789,7 +815,7 @@ function bTutRouteModal(isNew) {
         <p class="text-xs text-slate-300 leading-relaxed">Wähle Schwierigkeitsgrad und Grifffarbe – alles andere ist optional. Dann speichern.</p>`;
   document.getElementById('map-route-form')?.prepend(hint);
 }
-function bTutRouteSaved() {
+export function bTutRouteSaved() {
   document.getElementById('mr-tut-hint')?.remove();
   mrTutHighlight(false);
   if (!bTut || bTut.stage !== 'route') return;
@@ -803,7 +829,7 @@ function bTutRouteSaved() {
 }
 
 
-function renderHomeOnboarding() {
+export function renderHomeOnboarding() {
   const box = document.getElementById('home-onboarding');
   if (!box) return;
   let html = '';
@@ -827,7 +853,7 @@ function renderHomeOnboarding() {
 }
 
 // Hallenkarte: leere Karte mit echten Knöpfen statt reinem Text
-function updateMapEmptyState(gym) {
+export function updateMapEmptyState(gym) {
   const body = document.getElementById('map-no-plan-body');
   if (!body) return;
   if (!Object.keys(scales).length) { body.innerHTML = `<div data-map-ui class="pointer-events-auto w-full max-w-xs">${onbStartHtml()}</div>`; return; }
@@ -842,7 +868,7 @@ function updateMapEmptyState(gym) {
 }
 
 // Hallenkarte: kleine Leiste „Halle einrichten · 2 von 5“ oben in der Mitte, klappt die Checkliste auf
-function updateMapOnboarding() {
+export function updateMapOnboarding() {
   const box = document.getElementById('map-onboarding');
   if (!box) return;
   const gym = getMapGymName();
@@ -864,21 +890,21 @@ function updateMapOnboarding() {
           ${mapOnbOpen ? `<div class="w-[min(20rem,calc(100vw-7rem))] rounded-2xl border border-slate-600 bg-slate-800 p-3.5 shadow-2xl">${onbChecklistHtml(gym)}</div>` : ''}
         </div>`;
 }
-function toggleMapOnb() { mapOnbOpen = !mapOnbOpen; updateMapOnboarding(); }
-function toggleOnbCrew() { onbCrewOpen = !onbCrewOpen; renderHomeOnboarding(); updateMapEmptyState(getMapGymName()); }
+export function toggleMapOnb() { assignMapOnbOpen(!mapOnbOpen); updateMapOnboarding(); }
+export function toggleOnbCrew() { assignOnbCrewOpen(!onbCrewOpen); renderHomeOnboarding(); updateMapEmptyState(getMapGymName()); }
 
-function onbGoToGym(gym) {
+export function onbGoToGym(gym) {
   if (getMapGymName() === gym && currentTab === 'map') return;
   const changed = getMapGymName() !== gym;
-  pendingMapGym = gym;
+  assignPendingMapGym(gym);
   initMapGymDropdown();
   populateFilterLevelDropdowns();
   switchView('map');
   if (changed) onMapGymChange();
 }
-function onbAction(key, gym) {
+export function onbAction(key, gym) {
   if (!gym || !scales[gym]) return;
-  mapOnbOpen = false;
+  assignMapOnbOpen(false);
   if (key === 'plan') {
     openCustomScaleModal(gym);
     setTimeout(() => document.getElementById('cs-plan-label')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
@@ -890,14 +916,14 @@ function onbAction(key, gym) {
   else if (key === 'route') startRouteEditMode();
   updateMapOnboarding();
 }
-function onbDismiss(gym) {
+export function onbDismiss(gym) {
   onboardingState.dismissed[gym] = true;
   saveOnboarding();
-  mapOnbOpen = false;
+  assignMapOnbOpen(false);
   renderHomeOnboarding();
   updateMapOnboarding();
 }
-function onbAddFriend() {
+export function onbAddFriend() {
   if (currentTab !== 'home') switchView('home');
   const row = document.getElementById('add-friend-row');
   if (row && row.classList.contains('hidden')) toggleAddFriendRow();
@@ -906,8 +932,8 @@ function onbAddFriend() {
 }
 
 // Nach dem ersten „Fertig“ im Baumodus: Gratulation, erste Route und Teilen anbieten
-let onbBuiltGym = null;
-function onbAfterFirstBuild(gym) {
+export let onbBuiltGym = null;
+export function onbAfterFirstBuild(gym) {
   onbBuiltGym = gym;
   const share = onbCanShare(gym);
   document.getElementById('obm-text').innerText = share
@@ -917,16 +943,16 @@ function onbAfterFirstBuild(gym) {
   openModal('onb-built-modal');
   celebrateWithConfetti();
 }
-function onbBuiltAction(key) {
+export function onbBuiltAction(key) {
   closeModal('onb-built-modal');
   if (onbBuiltGym) onbAction(key, onbBuiltGym);
 }
 
 // ---------- GLÜCKWUNSCH beim Abschluss einer Liste (Einrichtung, Nächste Schritte) ----------
 // Liegt gerade ein anderes Fenster offen (z. B. Routendialog), kommt der Glückwunsch, sobald es geschlossen wird (closeModal).
-function onbCongrats(c) {
-  if (document.querySelector('[id$="-modal"].flex')) { onbCongratsPending = c; return; }
-  onbCongratsPending = null;
+export function onbCongrats(c) {
+  if (document.querySelector('[id$="-modal"].flex')) { assignOnbCongratsPending(c); return; }
+  assignOnbCongratsPending(null);
   document.getElementById('occ-title').innerText = c.title;
   const sub = document.getElementById('occ-sub');
   sub.innerText = c.sub || '';
@@ -937,17 +963,17 @@ function onbCongrats(c) {
   const box = document.getElementById('occ-crew');
   box.innerHTML = crew ? onbCrewInfoBody(crew, true) : '';
   box.classList.toggle('hidden', !crew);
-  onbCongratsCrew = !!crew;
+  assignOnbCongratsCrew(!!crew);
   openModal('onb-congrats-modal');
   celebrateWithConfetti();
 }
 // Wer die Info im Fenster gesehen hat, braucht die Karte auf der Startseite nicht mehr
-function onbCongratsClose() {
+export function onbCongratsClose() {
   closeModal('onb-congrats-modal');
-  if (onbCongratsCrew) { onbCongratsCrew = false; onbCrewHide(); }
+  if (onbCongratsCrew) { assignOnbCongratsCrew(false); onbCrewHide(); }
 }
 // Einrichtung abgeschlossen: nur für Hallen, deren Checkliste auch angezeigt wurde (ältere Hallen bleiben ruhig)
-function onbCheckSetupDone() {
+export function onbCheckSetupDone() {
   Object.keys(onboardingState.setupSeen).forEach(gym => {
     if (onboardingState.setupSeen[gym] !== 'open' || !scales[gym]) return;
     if (onbSteps(gym).some(s => !s.done && !s.optional)) return;
@@ -962,14 +988,14 @@ function onbCheckSetupDone() {
 // ---------- GEMEINSAM BOULDERN: Info-Karte nach der Einrichtung ----------
 // Keine Checkliste, sondern ein Hinweis mit Möglichkeiten (Link teilen, vernetzen, Community gründen); mit ✕ bzw. „Verstanden“ weg.
 // Halle eingerichtet und teilbar (eigene, nicht geteilte Halle, angemeldet)
-function onbCrewShareable(g) {
+export function onbCrewShareable(g) {
   return !!(currentAuthUser && partnerUiRole === 'user' && g && onbCanShare(g) && onbSteps(g).every(s => s.done || s.optional));
 }
 // Startseiten-Karte: zusätzlich nicht ausgeblendet. Das Pop-up nach der Einrichtung kommt unabhängig davon (je Halle ein Ereignis)
-function onbCrewOk(g) { return !onboardingState.crewInfoHidden && onbCrewShareable(g); }
-function onbCrewGym() { return [homeGym, getMapGymName(), ...Object.keys(scales)].find(onbCrewOk) || null; }
+export function onbCrewOk(g) { return !onboardingState.crewInfoHidden && onbCrewShareable(g); }
+export function onbCrewGym() { return [homeGym, getMapGymName(), ...Object.keys(scales)].find(onbCrewOk) || null; }
 // Kopf und Möglichkeiten – auf der Startseite als Karte, nach der Einrichtung im Glückwunsch-Fenster (dort schließt jede Aktion erst das Fenster)
-function onbCrewInfoBody(gym, inPopup) {
+export function onbCrewInfoBody(gym, inPopup) {
   const g = escapeHtmlText(gym);
   const pre = inPopup ? 'onbCongratsClose(); ' : '';
   const row = (icon, title, text, action, label) => `<li class="flex items-start gap-3 py-2.5">
@@ -993,7 +1019,7 @@ function onbCrewInfoBody(gym, inPopup) {
             ${row('map', 'Community für diese Halle gründen', 'Lade deine Freund*innen direkt in die Halle ein – wer mag, bekommt Rechte zum Mitbauen und Routensetzen, alle haken ab. Weitere Leute kommen später auch per Link dazu.', 'onbCreateCommunity(this.dataset.gym)', 'Community gründen')}
           </ul>`;
 }
-function onbCrewInfoHtml(gym) {
+export function onbCrewInfoHtml(gym) {
   const body = onbCrewInfoBody(gym, false).replace('<div class="space-y-1.5">', '<div class="p-4 pr-12 space-y-1.5">');
   return `<div class="relative rounded-2xl border border-slate-700/70 bg-slate-800/70 shadow-lg">
           <button type="button" data-on-click="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
@@ -1003,8 +1029,8 @@ function onbCrewInfoHtml(gym) {
           </div>
         </div>`;
 }
-function onbCrewHide() { onboardingState.crewInfoHidden = true; saveOnboarding(); renderHomeOnboarding(); }
-function onbCreateCommunity(gym) {
+export function onbCrewHide() { onboardingState.crewInfoHidden = true; saveOnboarding(); renderHomeOnboarding(); }
+export function onbCreateCommunity(gym) {
   openCommunitiesModal('list');
   cmShow('create');
   if (cmDraft && communityEligibleGyms().includes(gym)) {
@@ -1018,14 +1044,14 @@ function onbCreateCommunity(gym) {
 // Für alle mit einer nutzbaren Hallenkarte (selbst gebaut, Community oder Partnerhalle), sobald keine Einrichtungs-Checkliste mehr offen ist.
 // Fortschritt aus den Daten; lokal gemerkt werden nur gesehen, letzter Stand, ausgeblendet und abgeschlossen.
 // Klappt beim ersten Mal und nach jedem neu erledigten Schritt von selbst auf.
-let expTip = false;   // Hinweis „Projekt starten“ auf der Hallenkarte
-function expState() { return onboardingState.explore || (onboardingState.explore = {}); }
+export let expTip = false;   // Hinweis „Projekt starten“ auf der Hallenkarte
+export function expState() { return onboardingState.explore || (onboardingState.explore = {}); }
 // Halle mit Karte und Routen – bevorzugt Heimhalle bzw. die gerade gewählte
-function expGym() {
+export function expGym() {
   const ok = g => g && scales[g] && layoutHasShapes(mapLayouts[g]) && mapRoutes.some(r => r.gymName === g && !r.archivedAt);
   return [homeGym, getMapGymName(), ...Object.keys(scales)].find(ok) || null;
 }
-function expSteps() {
+export function expSteps() {
   return [
     { key: 'goal', label: 'Ziel festlegen', btn: 'Ziel setzen', done: goals.length > 0,
       text: 'Nächster Grad, Flash-Quote oder regelmäßig bouldern – im Logbuch siehst du, wie nah du dran bist.' },
@@ -1037,16 +1063,16 @@ function expSteps() {
       text: 'Eine Route, an der du dranbleiben willst? Setz sie auf der Hallenkarte auf „🎯 Projekt“ – Versuche und Tage zählen mit.' }
   ];
 }
-function expVisible() {
+export function expVisible() {
   const st = expState();
   if (partnerUiRole !== 'user' || st.dismissed || st.finished || !expGym()) return false;
   // Wer alles schon kennt und die Liste nie gesehen hat (ältere Konten), bekommt sie gar nicht erst
   return st.seen || expSteps().some(s => !s.done);
 }
-function expHtml() {
+export function expHtml() {
   const st = expState(), steps = expSteps();
   const done = steps.filter(s => s.done).length, next = steps.find(s => !s.done);
-  if (!st.seen || (st.lastDone ?? done) < done) expOpen = true;
+  if (!st.seen || (st.lastDone ?? done) < done) assignExpOpen(true);
   if (!st.seen || st.lastDone !== done) { st.seen = true; st.lastDone = done; saveOnboarding(); }
   const box = inner => `<div class="rounded-2xl border bg-slate-800/70 shadow-lg" style="border-color: rgb(var(--ac-500) / .4);">${inner}</div>`;
   if (!next) {
@@ -1073,7 +1099,7 @@ function expHtml() {
         </div>` : ''}`);
 }
 // Zeilen der Liste – Karte (expAction) und Fenster (nextStepsAction) teilen sich dasselbe Markup
-function expRowsHtml(steps, fn = 'expAction') {
+export function expRowsHtml(steps, fn = 'expAction') {
   const next = steps.find(s => !s.done);
   return steps.map(s => `<li class="flex items-start gap-2.5 py-2.5">
           <span class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${s.done ? 'bg-emerald-600 text-white' : 'border-2 border-slate-600'}">${s.done ? ONB_CHECK_SVG : ''}</span>
@@ -1088,8 +1114,8 @@ function expRowsHtml(steps, fn = 'expAction') {
 
 // Fenster „Nächste Schritte“: einmal pro App-Start, bis alles erledigt ist; „Später“ = frühestens morgen wieder,
 // „Nicht mehr fragen“ = nie wieder (beides im Konto gemerkt, privacySettings.nextSteps). Die Karte auf der Startseite bleibt davon unberührt.
-let nextStepsShownThisSession = false;
-function maybeShowNextStepsPrompt() {
+export let nextStepsShownThisSession = false;
+export function maybeShowNextStepsPrompt() {
   if (!currentAuthUser || nextStepsShownThisSession || partnerUiRole !== 'user') return;
   const ns = privacySettings?.nextSteps || {};
   if (ns.never || (ns.snoozeUntil && Date.parse(ns.snoozeUntil) > Date.now())) return;
@@ -1099,28 +1125,28 @@ function maybeShowNextStepsPrompt() {
   document.getElementById('next-steps-list').innerHTML = expRowsHtml(expSteps(), 'nextStepsAction');
   openModal('next-steps-modal');
 }
-function nextStepsSave(patch) {
-  privacySettings = { ...privacySettings, nextSteps: { ...(privacySettings.nextSteps || {}), ...patch } };
+export function nextStepsSave(patch) {
+  assignPrivacySettings({ ...privacySettings, nextSteps: { ...(privacySettings.nextSteps || {}), ...patch } });
   persistPrivacySettings();
 }
-function nextStepsLater() {
+export function nextStepsLater() {
   const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + 1);   // frühestens morgen
   closeModal('next-steps-modal');
   nextStepsSave({ snoozeUntil: t.toISOString() });
 }
-function nextStepsNever() {
+export function nextStepsNever() {
   closeModal('next-steps-modal');
   nextStepsSave({ never: true });
 }
 // Direkt loslegen zählt wie „später“: heute nicht noch einmal fragen
-function nextStepsAction(key) {
+export function nextStepsAction(key) {
   nextStepsLater();
   expAction(key);
 }
 
-function expToggle() { expOpen = !expOpen; renderHomeOnboarding(); }
-function expDismiss() { expState().dismissed = true; saveOnboarding(); expOpen = false; renderHomeOnboarding(); }
-function expAction(key) {
+export function expToggle() { assignExpOpen(!expOpen); renderHomeOnboarding(); }
+export function expDismiss() { expState().dismissed = true; saveOnboarding(); assignExpOpen(false); renderHomeOnboarding(); }
+export function expAction(key) {
   if (key === 'goal') { openLogbook('goals'); openGoalModal(); }
   else if (key === 'session') openSessionStart();
   else if (key === 'session-log') openSessionModal();
@@ -1132,7 +1158,7 @@ function expAction(key) {
     expTipRender();
   }
 }
-function expTipRender() {
+export function expTipRender() {
   let box = document.getElementById('exptip');
   if (expTip && expSteps()[2].done) expTip = false;
   if (!expTip || currentTab !== 'map' || builderActive || mapEditMode || ptTip) { box?.remove(); return; }
@@ -1153,7 +1179,7 @@ function expTipRender() {
         </div>`;
 }
 
-function renderHome() {
+export function renderHome() {
   renderHomeGreeting();
   renderHomeStreak();
   renderHomeOnboarding();
@@ -1162,7 +1188,7 @@ function renderHome() {
   renderPartnerRoleUi();
 }
 
-const PARTNER_ROLE_LABELS = {
+export const PARTNER_ROLE_LABELS = {
   user: 'Nutzeransicht',
   hall_admin: 'Hallenadmin-Ansicht',
   routesetter: 'Routesetter-Ansicht',
@@ -1170,4 +1196,4 @@ const PARTNER_ROLE_LABELS = {
 };
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function expTipClose() { expTip = false; expTipRender(); }
+export function expTipClose() { expTip = false; expTipRender(); }

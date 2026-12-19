@@ -1,9 +1,15 @@
 /* Boulderlytics – Reine Hilfsfunktionen, die schon beim Laden gebraucht werden (Geometrie, Tags, Wandneigung) – deshalb zuerst geladen.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './supabase-start.js'; // Ladereihenfolge: dieses Modul läuft direkt nach supabase-start.js
+import { BASE_LEVEL, MAP_WIN_MAX, MAP_WIN_MIN, assignMapFocusedSectorId, gymAllSectors, levelLayoutOf,
+  mapFocusedSectorId, mapLayouts, mapRoutes, mapStageSize, mapView, mapWin, routeExtras,
+  routeLevel } from './kern.js';
+import { animateWin, getVisibleArea, getWinBase, mapEl, resetMapZoom, round1 } from './karte-ansicht.js';
+// ---------- Ende Importe ----------
 
 // ---------- Geometrie ----------
-function pointInPolygon(pt, pts) {
+export function pointInPolygon(pt, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
@@ -12,12 +18,12 @@ function pointInPolygon(pt, pts) {
   return inside;
 }
 
-function polygonBBox(pts) {
+export function polygonBBox(pts) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 }
 
-function polygonCentroid(pts) {
+export function polygonCentroid(pts) {
   let a = 0, cx = 0, cy = 0;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const f = pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1];
@@ -29,7 +35,7 @@ function polygonCentroid(pts) {
 }
 
 // Nächster Punkt auf einer Strecke – Abstand in Bühnen-Pixeln (Prozent sind in x/y unterschiedlich lang)
-function closestOnSegment(pt, a, b) {
+export function closestOnSegment(pt, a, b) {
   const { w: Sw, h: Sh } = mapStageSize;
   const P = [pt.x * Sw / 100, pt.y * Sh / 100], A = [a[0] * Sw / 100, a[1] * Sh / 100], B = [b[0] * Sw / 100, b[1] * Sh / 100];
   const abx = B[0] - A[0], aby = B[1] - A[1];
@@ -40,7 +46,7 @@ function closestOnSegment(pt, a, b) {
   return { x: q[0] / Sw * 100, y: q[1] / Sh * 100, d: Math.hypot(P[0] - q[0], P[1] - q[1]), t };
 }
 
-function nearestEdgeOfPolygon(pts, pt) {
+export function nearestEdgeOfPolygon(pts, pt) {
   let best = null;
   for (let i = 0; i < pts.length; i++) {
     const q = closestOnSegment(pt, pts[i], pts[(i + 1) % pts.length]);
@@ -49,7 +55,7 @@ function nearestEdgeOfPolygon(pts, pt) {
   return best;
 }
 
-function hitSector(pos, layout) {
+export function hitSector(pos, layout) {
   if (!layout || !layout.sectors) return null;
   for (let i = layout.sectors.length - 1; i >= 0; i--) {
     if (pointInPolygon(pos, layout.sectors[i].points)) return layout.sectors[i];
@@ -58,7 +64,7 @@ function hitSector(pos, layout) {
 }
 
 // Beim Setzen einer Route: automatisch an die nächste Wand (Sektorkante) einrasten
-function snapRoutePosition(pos, layout) {
+export function snapRoutePosition(pos, layout) {
   if (!layout || !layout.sectors || layout.sectors.length === 0) return { x: pos.x, y: pos.y, sector: null };
   const hit = hitSector(pos, layout);
   const candidates = hit ? [hit] : layout.sectors;
@@ -73,7 +79,7 @@ function snapRoutePosition(pos, layout) {
 }
 
 // Tipp auf einen Sektor: das ganze Kartenfenster wird so vergrößert und verschoben, dass der Sektor den sichtbaren Bereich füllt
-function focusMapSector(sec) {
+export function focusMapSector(sec) {
   if (mapFocusedSectorId === sec.id) { resetMapZoom(); return; }
   const bb = polygonBBox(sec.points);
   const c = mapEl('map-container');
@@ -86,10 +92,10 @@ function focusMapSector(sec) {
   const s2 = Math.min(Math.max(Math.min(A.w * 0.85 / bw, A.h * 0.85 / bh), MAP_WIN_MIN), MAP_WIN_MAX);
   const base = getWinBase();
   animateWin(s2, A.w / 2 - base.x - s2 * lcx, A.h / 2 - base.y - s2 * lcy);
-  mapFocusedSectorId = sec.id;
+  assignMapFocusedSectorId(sec.id);
 }
 
-function textColorForFill(hex) {
+export function textColorForFill(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return '#27272a';
   const n = parseInt(m[1], 16);
@@ -98,7 +104,7 @@ function textColorForFill(hex) {
 }
 
 // Arrays, JSON-Strings, Postgres-Arrays "{a,b}" und "a, b" werden einheitlich zu einem Array
-function tagArr(v) {
+export function tagArr(v) {
   if (Array.isArray(v)) return v.filter(Boolean);
   if (typeof v !== 'string' || !v.trim()) return [];
   const s = v.trim();
@@ -109,7 +115,7 @@ function tagArr(v) {
 
 // ---------- Wandneigung je Sektor (im Baumodus vergeben) ----------
 // Sektor einer Route: per Name, sonst über die Lage auf der Karte
-function findRouteSector(gymName, sectorName, x, y, levelId) {
+export function findRouteSector(gymName, sectorName, x, y, levelId) {
   if (!mapLayouts[gymName]) return null;
   if (sectorName) { const byName = gymAllSectors(gymName).find(e => e.sec.name === sectorName); if (byName) return byName.sec; }   // Namen sind über alle Ebenen eindeutig
   const layout = levelLayoutOf(mapLayouts[gymName], levelId || BASE_LEVEL);
@@ -119,13 +125,13 @@ function findRouteSector(gymName, sectorName, x, y, levelId) {
   if (hit) return hit;
   return mapStageSize.w > 0 ? snapRoutePosition({ x, y }, layout).sector : null;
 }
-function sectorInclineOf(gymName, sectorName, x, y, levelId) {
+export function sectorInclineOf(gymName, sectorName, x, y, levelId) {
   const sec = findRouteSector(gymName, sectorName, Number(x), Number(y), levelId);
   return (sec && sec.incline) || '';
 }
 // Routen ohne eigene Neigung übernehmen die Neigung ihres Sektors (r.inclineAuto markiert die Übernahme).
 // Eine bewusst gewählte Neigung (routeExtras.inclineManual) wird nie überschrieben.
-function applySectorInclines() {
+export function applySectorInclines() {
   try {
     mapRoutes.forEach(r => {
       if (routeExtras[String(r.id)]?.inclineManual) return;

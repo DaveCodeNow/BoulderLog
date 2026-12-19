@@ -1,9 +1,12 @@
 /* Boulderlytics – Ereignis-Verteiler: ersetzt Inline-Handler (onclick & Co.) durch data-on-click="…".
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './helfer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach helfer.js
+import { closeModal } from './anmeldung.js';
+// ---------- Ende Importe ----------
 
 // ---------- Schreibweise ----------
-//   data-on-click="fn('text', 12, this.value)"          Aufruf einer globalen Funktion
+//   data-on-click="fn('text', 12, this.value)"          Aufruf einer exportierten Funktion eines App-Moduls
 //   data-on-click="closeTerms(); openPrivacy()"           mehrere Aufrufe nacheinander
 //   data-on-click="event.stopPropagation(); fn(this)"     stopPropagation / preventDefault als eigene Schritte
 //   data-on-click="selectGym(gymKeyById('17'))"           Aufrufe als Argument (z. B. Number(this.dataset.avg))
@@ -19,14 +22,28 @@
 // das ein passendes data-on-…-Attribut hat, einmalig einen normalen Listener. Der läuft dann genau dort, wo
 // früher der on…-Handler lief (gleiche Reihenfolge beim Aufsteigen, stopPropagation wirkt wie gewohnt).
 // Das Attribut wird bei jedem Ereignis neu gelesen – Änderungen per setAttribute wirken sofort.
+// Welche Funktionen aufrufbar sind: alle exportierten Funktionen der App-Module (main.js meldet sie mit
+// uiRegisterActions an) plus die wenigen unten in UI_GLOBAL_ACTIONS genannten – nicht beliebige window-Funktionen.
 
-const UI_EVENTS = ['click', 'change', 'input', 'submit', 'toggle', 'keydown', 'contextmenu', 'mousedown',
+export const UI_EVENTS = ['click', 'change', 'input', 'submit', 'toggle', 'keydown', 'contextmenu', 'mousedown',
   'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerleave'];
-const UI_KEY_MODS = { enter: 'Enter', space: ' ', escape: 'Escape' };
-const uiHandlerCache = new Map();
-const uiBound = new WeakMap();
+export const UI_KEY_MODS = { enter: 'Enter', space: ' ', escape: 'Escape' };
+export const uiHandlerCache = new Map();
+export const uiBound = new WeakMap();
+export const uiActions = Object.create(null);
+// Außerhalb der Module: Zahl/Text-Umwandlung und Funktionen, die IIFE-Dateien an window hängen (installieren, i18n, theme)
+export const UI_GLOBAL_ACTIONS = new Set(['Number', 'String', 'installApp', 'openInstallHelp', 'closeInstallHelp', 'setLang',
+  'setThemeMode', 'setThemeAccent', 'setThemeDark']);
 
-function uiParseHandler(src) {
+export function uiRegisterActions(...modules) {
+  for (const m of modules) for (const [name, v] of Object.entries(m)) if (typeof v === 'function') uiActions[name] = v;
+}
+export function uiAction(name) {
+  if (uiActions[name]) return uiActions[name];
+  return UI_GLOBAL_ACTIONS.has(name) && typeof window[name] === 'function' ? window[name] : undefined;
+}
+
+export function uiParseHandler(src) {
   if (uiHandlerCache.has(src)) return uiHandlerCache.get(src);
   let i = 0;
   const n = src.length;
@@ -112,21 +129,21 @@ function uiParseHandler(src) {
   return steps;
 }
 
-function uiEvalArg(a, el, e) {
+export function uiEvalArg(a, el, e) {
   if (a.k === 'lit') return a.v;
   if (a.k === 'call') return uiCall(a.call, el, e);
   let v = a.k === 'this' ? el : e;
   for (const p of a.path) v = v == null ? undefined : v[p];
   return v;
 }
-function uiCall(c, el, e) {
-  const fn = window[c.fn];
+export function uiCall(c, el, e) {
+  const fn = uiAction(c.fn);
   if (typeof fn !== 'function') throw new ReferenceError(`data-on: Funktion „${c.fn}“ gibt es nicht`);
   return fn(...c.args.map(a => uiEvalArg(a, el, e)));
 }
 
 // Attribut data-on-<type> (ggf. mit .modifiern) am Element finden
-function uiHandlerAttr(el, type) {
+export function uiHandlerAttr(el, type) {
   if (!el.attributes) return null;
   const base = 'data-on-' + type;
   for (const at of el.attributes) {
@@ -135,7 +152,7 @@ function uiHandlerAttr(el, type) {
   return null;
 }
 
-function uiDispatch(e) {
+export function uiDispatch(e) {
   const el = e.currentTarget;
   const at = uiHandlerAttr(el, e.type);
   if (!at) return;
@@ -152,7 +169,7 @@ function uiDispatch(e) {
   }
 }
 
-function uiBindPath(e) {
+export function uiBindPath(e) {
   const type = e.type;
   for (const node of e.composedPath()) {
     if (!(node instanceof Element)) continue;
@@ -167,7 +184,7 @@ function uiBindPath(e) {
 UI_EVENTS.forEach(t => document.addEventListener(t, uiBindPath, true));
 
 // Prüfhilfe (Konsole / Tests): alle data-on-…-Attribute unter root parsen und Funktionsnamen prüfen
-function uiCheckHandlers(root = document) {
+export function uiCheckHandlers(root = document) {
   const problems = [];
   const names = (steps, out) => steps.forEach(s => {
     if (s.call) { out.push(s.call.fn); names(s.call.args.filter(a => a.k === 'call').map(a => ({ call: a.call })), out); }
@@ -178,7 +195,7 @@ function uiCheckHandlers(root = document) {
       try {
         const fns = [];
         names(uiParseHandler(at.value), fns);
-        fns.filter(f => typeof window[f] !== 'function').forEach(f => problems.push(`${at.name}="${at.value}": ${f} fehlt`));
+        fns.filter(f => !uiAction(f)).forEach(f => problems.push(`${at.name}="${at.value}": ${f} fehlt`));
       } catch (err) { problems.push(err.message); }
     }
     for (const at of el.attributes) if (/^on[a-z]+$/.test(at.name)) problems.push(`altes ${at.name}="${at.value}"`);
@@ -187,11 +204,11 @@ function uiCheckHandlers(root = document) {
 }
 
 // ---------- Kleine Helfer für frühere Einzeiler in on…-Attributen ----------
-function uiSelectText(el) { el.select(); }
-function uiClickById(id) { document.getElementById(id)?.click(); }
-function uiRemoveParent(el) { el.parentElement?.remove(); }
-function uiMarkTouched(el) { el.dataset.touched = '1'; }
+export function uiSelectText(el) { el.select(); }
+export function uiClickById(id) { document.getElementById(id)?.click(); }
+export function uiRemoveParent(el) { el.parentElement?.remove(); }
+export function uiMarkTouched(el) { el.dataset.touched = '1'; }
 // Dialog-Hintergrund: nur schließen, wenn Drücken UND Loslassen auf dem Hintergrund waren (nicht beim
 // Markieren von Text im Dialog, das außerhalb endet). Paar: data-on-mousedown + data-on-click.self
-function uiNotePress(e, el) { el.dataset.downOutside = e.target === el; }
-function closeModalIfPressedOnBackdrop(el, id) { if (el.dataset.downOutside === 'true') closeModal(id); }
+export function uiNotePress(e, el) { el.dataset.downOutside = e.target === el; }
+export function closeModalIfPressedOnBackdrop(el, id) { if (el.dataset.downOutside === 'true') closeModal(id); }

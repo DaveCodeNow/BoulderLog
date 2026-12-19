@@ -1,0 +1,48 @@
+/* Boulderlytics – Einstieg der App: index.html lädt nur diese Datei (als Modul, am Ende des body).
+   Erzeugt von intern/tools/build.ps1 aus der Modul-Liste dort – nicht von Hand ändern.
+   1) import der letzten Datei startet die Kette: jedes Modul importiert als Erstes sein voriges, so laufen alle
+      in fester Reihenfolge:
+        supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
+        anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+        projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, ruhetimer, icons, auswahl,
+        theme, rechtstexte, dialoge, installieren, i18n.
+   2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js). */
+import './i18n.js';
+import { uiRegisterActions } from './ereignisse.js';
+import * as supabaseStart from './supabase-start.js';
+import * as helfer from './helfer.js';
+import * as ereignisse from './ereignisse.js';
+import * as kern from './kern.js';
+import * as sync from './sync.js';
+import * as navigation from './navigation.js';
+import * as karteAnsicht from './karte-ansicht.js';
+import * as karteBau from './karte-bau.js';
+import * as routen from './routen.js';
+import * as konto from './konto.js';
+import * as anmeldung from './anmeldung.js';
+import * as freunde from './freunde.js';
+import * as community from './community.js';
+import * as startseite from './startseite.js';
+import * as partnerhallen from './partnerhallen.js';
+import * as hallenplan from './hallenplan.js';
+import * as einladungen from './einladungen.js';
+import * as hallenstatistik from './hallenstatistik.js';
+import * as projekteSessions from './projekte-sessions.js';
+import * as logbuchHallen from './logbuch-hallen.js';
+import * as statistikBasis from './statistik-basis.js';
+import * as statistik from './statistik.js';
+import * as challenges from './challenges.js';
+import * as ziele from './ziele.js';
+import * as ruhetimer from './ruhetimer.js';
+import * as icons from './icons.js';
+import * as auswahl from './auswahl.js';
+import * as theme from './theme.js';
+import * as rechtstexte from './rechtstexte.js';
+import * as dialoge from './dialoge.js';
+import * as installieren from './installieren.js';
+import * as i18n from './i18n.js';
+
+uiRegisterActions(supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen, konto,
+  anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+  projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, ruhetimer, icons, auswahl, theme,
+  rechtstexte, dialoge, installieren, i18n);

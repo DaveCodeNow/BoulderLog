@@ -1,23 +1,31 @@
 /* Boulderlytics – Globaler Zustand, Skalen & Grade, Hallenprofile, Kletterfelder, Hallenkarte-Daten, Ebenen, Schraubwochen.
-   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
-   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+   ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './ereignisse.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ereignisse.js
+import { supabaseClient } from './supabase-start.js';
+import { applySectorInclines, hitSector, pointInPolygon, polygonBBox, polygonCentroid, tagArr } from './helfer.js';
+import { getMapGymName } from './karte-ansicht.js';
+import { escapeHtmlText, jsAttrArg } from './routen.js';
+import { closeModal, openModal, showAppToast } from './anmeldung.js';
+import { renderGymScalesView } from './logbuch-hallen.js';
+// ---------- Ende Importe ----------
 
-let currentAuthUser = null;
+export let currentAuthUser = null;
 
 // GLOBALER STATE
 // Neue Nutzer*innen starten ohne Hallenprofil
-const defaultScales = {};
+export const defaultScales = {};
 
 // --- Defaults für neue Hallenprofile ---
-const DEFAULT_ZONES = ['Sektor A','Sektor B','Sektor C','Sektor D','Sektor E','Sektor F','Sektor G','Sektor H','Sektor I','Sektor J','Sektor K','Sektor L'];
-const DEFAULT_HALL_TO_FB = [
+export const DEFAULT_ZONES = ['Sektor A','Sektor B','Sektor C','Sektor D','Sektor E','Sektor F','Sektor G','Sektor H','Sektor I','Sektor J','Sektor K','Sektor L'];
+export const DEFAULT_HALL_TO_FB = [
   { hall_scale: 1, fb: "2a - 3b" }, { hall_scale: 2, fb: "3c - 4b" }, { hall_scale: 3, fb: "4c - 5a" },
   { hall_scale: 4, fb: "5b - 5c" }, { hall_scale: 5, fb: "6a - 6a+" }, { hall_scale: 6, fb: "6b - 6b+" },
   { hall_scale: 7, fb: "6c - 6c+" }, { hall_scale: 8, fb: "7a - 7b" }, { hall_scale: 9, fb: "7b+ - 8b" }
 ];
 
 // --- Lookup-Tabelle FB <-> V-Skala ---
-const FB_V_TABLE = [
+export const FB_V_TABLE = [
   { fb: "1", v: "VB" }, { fb: "2", v: "VB" }, { fb: "3", v: "VB" },
   { fb: "4A", v: "V0" }, { fb: "4B", v: "V0" }, { fb: "4C", v: "V0" },
   { fb: "5A", v: "V1" }, { fb: "5B", v: "V1" }, { fb: "5C", v: "V2" },
@@ -28,21 +36,21 @@ const FB_V_TABLE = [
   { fb: "8C", v: "V15" }, { fb: "8C+", v: "V16" }, { fb: "9A", v: "V17" }
 ];
 
-function normFbGrade(s) {
+export function normFbGrade(s) {
   let g = String(s || '').trim().toUpperCase().replace(/\s+/g, '');
   if (/^[123][ABC]\+?$/.test(g)) g = g[0];          // 1–3 kennen in der Tabelle keine Buchstaben
   return FB_V_TABLE.some(r => r.fb === g) ? g : null;
 }
-function normVGrade(s) {
+export function normVGrade(s) {
   const g = String(s || '').trim().toUpperCase().replace(/\s+/g, '');
   return FB_V_TABLE.some(r => r.v === g) ? g : null;
 }
-const fbToDisplay = g => g.toLowerCase();
-function splitRange(s) {
+export const fbToDisplay = g => g.toLowerCase();
+export function splitRange(s) {
   return String(s || '').split(/\s*[-–—]\s*/).map(x => x.trim()).filter(Boolean);
 }
 // "6a - 6a+" -> "V2 - V3"; gibt null zurück, wenn etwas nicht erkennbar ist
-function convertFbToV(str) {
+export function convertFbToV(str) {
   const parts = splitRange(str);
   if (!parts.length || parts.length > 2) return null;
   const vs = [];
@@ -53,7 +61,7 @@ function convertFbToV(str) {
   return vs.length === 2 && vs[0] !== vs[1] ? `${vs[0]} - ${vs[1]}` : vs[0];
 }
 // "V2 - V3" -> "5c - 6b+" (untere Grenze = erster FB-Grad der unteren V-Stufe, obere = letzter FB-Grad der oberen V-Stufe)
-function convertVToFb(str) {
+export function convertVToFb(str) {
   const parts = splitRange(str);
   if (!parts.length || parts.length > 2) return null;
   const gs = parts.map(normVGrade);
@@ -65,41 +73,41 @@ function convertVToFb(str) {
 }
 
 // --- Stammhalle (lokal gespeichert) & Zusatzdaten pro Halle (V-Skala, Auto-Umrechnung) ---
-let homeGym = loadStorage('boulder_home_gym', '') || '';
-let gymExtras = loadStorage('boulder_gym_extras', {});   // { hallenName: { mappingV: {...}, autoConvert: true } }
-let pendingMapGym = null;                                // z. B. nach Umbenennen einer Halle
+export let homeGym = loadStorage('boulder_home_gym', '') || '';
+export let gymExtras = loadStorage('boulder_gym_extras', {});   // { hallenName: { mappingV: {...}, autoConvert: true } }
+export let pendingMapGym = null;                                // z. B. nach Umbenennen einer Halle
 // Hat die Person die Halle in der Karte selbst gewählt? Solange nicht, gewinnt die Stammhalle –
 // auch wenn sie (z. B. als Partnerhalle aus Supabase) erst nach dem ersten Zeichnen geladen wird.
 // Die Wahl wird gespeichert und übersteht das Neuladen; bei An- und Abmeldung wird sie verworfen,
 // damit nach einer neuen Anmeldung wieder die Stammhalle erscheint.
-const MAP_GYM_KEY = 'boulder_map_gym';
-let savedMapGym = loadStorage(MAP_GYM_KEY, '') || '';
-let mapGymManual = !!savedMapGym;
+export const MAP_GYM_KEY = 'boulder_map_gym';
+export let savedMapGym = loadStorage(MAP_GYM_KEY, '') || '';
+export let mapGymManual = !!savedMapGym;
 
-function rememberMapGym(name) {
+export function rememberMapGym(name) {
   savedMapGym = name || '';
   mapGymManual = !!savedMapGym;
   saveStorage(MAP_GYM_KEY, savedMapGym);
 }
-function resetMapGymChoice() {
+export function resetMapGymChoice() {
   rememberMapGym('');
   const select = document.getElementById('map-gym-select');
   if (select) select.value = '';
 }
 
-function setHomeGym(name) {
+export function setHomeGym(name) {
   if (name && name !== homeGym) rememberMapGym('');   // neue Stammhalle: beim nächsten Zeichnen anzeigen
   homeGym = name || '';
   saveStorage('boulder_home_gym', homeGym);
 }
-function toggleHomeGym(name) {
+export function toggleHomeGym(name) {
   setHomeGym(homeGym === name ? '' : name);
   renderGymScalesView();
 }
-function saveGymExtras() { saveStorage('boulder_gym_extras', gymExtras); }
+export function saveGymExtras() { saveStorage('boulder_gym_extras', gymExtras); }
 
 // Level-Beschriftung mit FB- und V-Skala
-function levelLabel(scale, lvl, fb) {
+export function levelLabel(scale, lvl, fb) {
   if (!scale || !scale.hasFB) return lvl;
   const v = scale.mappingV && scale.mappingV[lvl];
   const bits = [];
@@ -111,7 +119,7 @@ function levelLabel(scale, lvl, fb) {
 // =====================================================================
 // KLETTERN (Seil): Skalen, Mattentypen, Sektor-Zuordnung, Kletterfelder
 // =====================================================================
-const CLIMB_GRADE_TABLE = [
+export const CLIMB_GRADE_TABLE = [
   { uiaa: "1-3", french: "1-3" }, { uiaa: "4", french: "4" }, { uiaa: "4+", french: "4" },
   { uiaa: "5-", french: "5a" }, { uiaa: "5", french: "5a/5b" }, { uiaa: "5+", french: "5b" },
   { uiaa: "6-", french: "5b/5c" }, { uiaa: "6", french: "5c" }, { uiaa: "6+", french: "6a" },
@@ -122,26 +130,26 @@ const CLIMB_GRADE_TABLE = [
   { uiaa: "10+", french: "8b+/8c" }, { uiaa: "11-", french: "8c+" }, { uiaa: "11", french: "9a" },
   { uiaa: "11+", french: "9a+/9b" }, { uiaa: "12-", french: "9b+" }, { uiaa: "12", french: "9c" }
 ];
-const CLIMB_BELAY_LABELS = { toprope: 'Toprope', lead: 'Vorstieg (Lead)', autobelay: 'Autobelay (Selbstsicherung)' };
-const DEFAULT_CLIMB_MAT_FILL = '#30343a';   // neutrales Anthrazit (etwas heller als Boulder-Matte)
-const LEGACY_CLIMB_MAT_FILL = '#26323d';    // früherer Blau-Ton: wird automatisch durch den neutralen ersetzt
-let tempMapDiscipline = 'boulder';
-let mrClimbOptions = [];
-let builderMatType = 'boulder';
+export const CLIMB_BELAY_LABELS = { toprope: 'Toprope', lead: 'Vorstieg (Lead)', autobelay: 'Autobelay (Selbstsicherung)' };
+export const DEFAULT_CLIMB_MAT_FILL = '#30343a';   // neutrales Anthrazit (etwas heller als Boulder-Matte)
+export const LEGACY_CLIMB_MAT_FILL = '#26323d';    // früherer Blau-Ton: wird automatisch durch den neutralen ersetzt
+export let tempMapDiscipline = 'boulder';
+export let mrClimbOptions = [];
+export let builderMatType = 'boulder';
 
-const normClimb = v => String(v || '').trim().toLowerCase().replace(/\s+/g, '');
-function climbUiaaToFr(u) {
+export const normClimb = v => String(v || '').trim().toLowerCase().replace(/\s+/g, '');
+export function climbUiaaToFr(u) {
   const k = normClimb(u); if (!k) return null;
   const r = CLIMB_GRADE_TABLE.find(x => normClimb(x.uiaa) === k) || CLIMB_GRADE_TABLE.find(x => normClimb(x.uiaa).split('/').includes(k));
   return r ? r.french : null;
 }
-function climbFrToUiaa(f) {
+export function climbFrToUiaa(f) {
   const k = normClimb(f); if (!k) return null;
   const r = CLIMB_GRADE_TABLE.find(x => normClimb(x.french) === k) || CLIMB_GRADE_TABLE.find(x => normClimb(x.french).split('/').includes(k));
   return r ? r.uiaa : null;
 }
 // Einzelgrad ODER Bereich („7+ bis 8-“) umrechnen; dir: 'uiaa2fr' | 'fr2uiaa'
-function climbConvert(str, dir) {
+export function climbConvert(str, dir) {
   const t = String(str || '').trim(); if (!t) return null;
   const one = dir === 'uiaa2fr' ? climbUiaaToFr : climbFrToUiaa;
   const whole = one(t); if (whole) return whole;
@@ -152,15 +160,15 @@ function climbConvert(str, dir) {
   return lo === hi ? lo : `${lo} bis ${hi}`;
 }
 
-function getClimbCfg(scale) { const c = scale && scale.climb; return c && typeof c === 'object' ? c : null; }
-function climbRowsOf(scale) { const c = getClimbCfg(scale); return c && Array.isArray(c.rows) && c.rows.length ? c.rows : CLIMB_GRADE_TABLE; }
-function climbUses(scale) {
+export function getClimbCfg(scale) { const c = scale && scale.climb; return c && typeof c === 'object' ? c : null; }
+export function climbRowsOf(scale) { const c = getClimbCfg(scale); return c && Array.isArray(c.rows) && c.rows.length ? c.rows : CLIMB_GRADE_TABLE; }
+export function climbUses(scale) {
   const c = getClimbCfg(scale);
   let u = !c || c.uiaa !== false, f = !c || c.french !== false;
   if (!u && !f) { u = true; f = true; }
   return { uiaa: u, french: f, hall: !!(c && c.hall === true) };
 }
-function climbRowLabel(scale, row) {
+export function climbRowLabel(scale, row) {
   const u = climbUses(scale);
   const h = u.hall && row.hall ? row.hall : '';
   const a = u.uiaa && row.uiaa ? row.uiaa : '', b = u.french && row.french ? row.french : '';
@@ -168,19 +176,19 @@ function climbRowLabel(scale, row) {
   if (a && b) g = `UIAA ${a} · Fr. ${b}`;
   return h && g ? `${h} · ${g}` : (h || g);
 }
-function climbPrimaryGrade(scale, row) {
+export function climbPrimaryGrade(scale, row) {
   const u = climbUses(scale);
   if (u.hall && row.hall) return row.hall;
   return u.uiaa ? (row.uiaa || row.french) : (row.french || row.uiaa);
 }
 // Hallenlevel einer Route: über die Zeile der Hallenskala (UIAA+Franz.) ermittelt, sonst gespeicherter Wert
-function climbHallOf(route, scale) {
+export function climbHallOf(route, scale) {
   const u = climbUses(scale); if (!u.hall) return '';
   const c = route.climb || {};
   const row = climbRowsOf(scale).find(r => r.hall && (r.uiaa || '') === (c.uiaa || '') && (r.french || '') === (c.french || ''));
   return (row && row.hall) || c.hall || '';
 }
-function climbOptionRows(scale) {
+export function climbOptionRows(scale) {
   const out = []; let prev = null;
   climbRowsOf(scale).forEach(row => {
     const label = climbRowLabel(scale, row);
@@ -189,8 +197,8 @@ function climbOptionRows(scale) {
   });
   return out;
 }
-const routeIsClimb = r => !!(r && (r.discipline === 'climb' || r.climb));
-function climbGradeShort(route) {
+export const routeIsClimb = r => !!(r && (r.discipline === 'climb' || r.climb));
+export function climbGradeShort(route) {
   const c = route.climb || {}, u = climbUses(scales[route.gymName]);
   const bits = [], hall = climbHallOf(route, scales[route.gymName]);
   if (c.uiaa && u.uiaa) bits.push(`UIAA ${c.uiaa}`);
@@ -200,7 +208,7 @@ function climbGradeShort(route) {
   return g || climbGradeWithScale(route) || '?';
 }
 // Grad mit Skalen-Kürzel bei Kletterrouten („UIAA 6+“, „Fr. 6a“); Hallenlevel und Boulder bleiben unverändert
-function climbGradeWithScale(route) {
+export function climbGradeWithScale(route) {
   const g = String((route && route.grade) || '').trim();
   if (!g || !routeIsClimb(route)) return g;
   const c = route.climb || {}, k = normClimb(g);
@@ -211,14 +219,14 @@ function climbGradeWithScale(route) {
   if (climbUiaaToFr(g)) return `UIAA ${g}`;
   return g;
 }
-const routeDisplayName = r => r.name || `${climbGradeWithScale(r)} ${holdColorLabel(r.holdColor)}`.trim();
+export const routeDisplayName = r => r.name || `${climbGradeWithScale(r)} ${holdColorLabel(r.holdColor)}`.trim();
 
 // --- Mattentyp & Sektor-Zuordnung ---
-const matType = m => (m && m.type === 'climb') ? 'climb' : 'boulder';
-const matDefaultFill = t => t === 'climb' ? DEFAULT_CLIMB_MAT_FILL : DEFAULT_MAT_FILL;
-const matFill = m => (m.fill && m.fill !== LEGACY_CLIMB_MAT_FILL) ? m.fill : matDefaultFill(matType(m));
+export const matType = m => (m && m.type === 'climb') ? 'climb' : 'boulder';
+export const matDefaultFill = t => t === 'climb' ? DEFAULT_CLIMB_MAT_FILL : DEFAULT_MAT_FILL;
+export const matFill = m => (m.fill && m.fill !== LEGACY_CLIMB_MAT_FILL) ? m.fill : matDefaultFill(matType(m));
 // Ein Sektor gehört zu dem Bereich, auf dessen Mattenflächen mehrheitlich seine Fläche liegt (Raster-Abtastung)
-function sectorDiscipline(layout, sec) {
+export function sectorDiscipline(layout, sec) {
   if (!layout || !sec || !sec.points) return 'boulder';
   const mats = layout.mats || [];
   if (!mats.some(m => matType(m) === 'climb')) return 'boulder';
@@ -238,7 +246,7 @@ function sectorDiscipline(layout, sec) {
   }
   return climb > boulder ? 'climb' : 'boulder';
 }
-function disciplineAtPoint(layout, pos) {
+export function disciplineAtPoint(layout, pos) {
   if (!layout) return 'boulder';
   const sec = hitSector(pos, layout);
   if (sec) return sectorDiscipline(layout, sec);
@@ -248,7 +256,7 @@ function disciplineAtPoint(layout, pos) {
 }
 
 // --- Kletterfelder (gemeinsam für Anlegen "mr" und Routenkarte "mri") ---
-function climbFieldsHtml(p) {
+export function climbFieldsHtml(p) {
   const inp = 'w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100';
   return `<div class="bg-sky-500/5 border border-sky-500/30 rounded-lg p-3 space-y-3">
         <p class="text-[11px] font-bold uppercase tracking-wide text-sky-300">🧗 Seilklettern</p>
@@ -282,7 +290,7 @@ function climbFieldsHtml(p) {
         </div>
       </div>`;
 }
-function initClimbFieldPlaceholders() {
+export function initClimbFieldPlaceholders() {
   ['mr', 'mri'].forEach(p => { const el = document.getElementById(`${p}-climb-fields`); if (el && !el.dataset.ready) { el.innerHTML = climbFieldsHtml(p); el.dataset.ready = '1'; } });
   const ul = document.getElementById('climb-uiaa-list'), fl = document.getElementById('climb-fr-list');
   if (ul && !ul.children.length) {
@@ -291,19 +299,19 @@ function initClimbFieldPlaceholders() {
   }
 }
 // Autobelay: kein Seil -> keine Exen/Seillänge/Umlenker; Toprope: keine Exen
-function onClimbBelayChange(p) {
+export function onClimbBelayChange(p) {
   const b = document.getElementById(`${p}-belay`).value;
   document.getElementById(`${p}-exen-wrap`).classList.toggle('hidden', b !== 'lead');
   document.getElementById(`${p}-minrope-wrap`).classList.toggle('hidden', b === 'autobelay');
   document.getElementById(`${p}-anchor-wrap`).classList.toggle('hidden', b === 'autobelay');
 }
 // Mindestseillänge: Vorschlag 2 × Wandhöhe (Ablassen), solange nicht manuell geändert
-function onClimbHeightInput(p) {
+export function onClimbHeightInput(p) {
   const h = parseFloat(document.getElementById(`${p}-height`).value);
   const ml = document.getElementById(`${p}-minrope`);
   if (!ml.dataset.touched) ml.value = h > 0 ? Math.ceil(h * 2) : '';
 }
-function setClimbFields(p, c) {
+export function setClimbFields(p, c) {
   c = c || {};
   document.getElementById(`${p}-belay`).value = c.belay || 'toprope';
   document.getElementById(`${p}-height`).value = c.height || '';
@@ -314,7 +322,7 @@ function setClimbFields(p, c) {
   document.getElementById(`${p}-anchor`).value = c.anchor || '';
   onClimbBelayChange(p);
 }
-function readClimbFields(p) {
+export function readClimbFields(p) {
   const num = id => { const v = parseFloat(document.getElementById(`${p}-${id}`).value); return isFinite(v) && v > 0 ? v : null; };
   const belay = document.getElementById(`${p}-belay`).value;
   return {
@@ -325,7 +333,7 @@ function readClimbFields(p) {
     anchor: belay === 'autobelay' ? null : (document.getElementById(`${p}-anchor`).value.trim() || null)
   };
 }
-function renderClimbDetailsHtml(route) {
+export function renderClimbDetailsHtml(route) {
   const c = route && route.climb; if (!c) return '';
   const row = (k, v) => `<p class="text-slate-400">${k}: <span class="text-slate-200 font-medium">${v}</span></p>`;
   const u = climbUses(scales[route.gymName]);
@@ -343,119 +351,119 @@ function renderClimbDetailsHtml(route) {
   return h;
 }
 
-let scales = loadStorage('boulder_scales', defaultScales);
-let partnerGymMeta = {};
-let myCommunities = [];        // Communities aus my_communities(): { id, name, my_role, my_status, members[], gyms[] }
-let communityGymMeta = {};     // gymId -> { communityId, communityName, role: 'admin' | 'member' }
-let communityFeed = [];        // Community-Aktivitäten (Routen gesetzt, Umbau, Hallenkarte)
-let communityStatsCache = { at: 0, data: null, error: null };   // gemeinsame Statistik (community_stats())
-let feedMode = loadStorage('boulder_feed_mode', 'friends') === 'community' ? 'community' : 'friends';   // Feed-Umschalter
-let partnerAdminData = {};        // Hallenadmin: gymId -> { code, validUntil, invites: [] }
-let partnerProfiles = {};         // Partnerhalle: gymId -> { logo, gallery: [], news: [] }
-let partnerOfficialChallenges = {}; // Partnerhalle: gymId -> laufende/kommende offizielle Challenges
-let partnerOps = { key: null, gymId: null, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: false };  // Hallenplan
-const PLAN_ENTRY_COLUMNS = 'id, day, sector_name, setters, wishes, targets, updated_at';
-let partnerWishEditMode = false;  // Wunschliste im Planungsdialog: Einträge entfernen
-let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat … bis PLAN_MONTHS_AHEAD
-const PLAN_MONTHS_AHEAD = 12;     // so viele Monate im Voraus lässt sich planen (Pfeil am Monatswähler)
-let partnerPlanSelectedDay = null;
-let partnerPlanHighlightDay = null;   // im Kalender angeklickter Tag: seine Termine werden in der Liste hervorgehoben
-let partnerPlanListOpen = false;      // Liste „Alle Schraubtermine“ unter dem Kalender aufgeklappt
-let partnerPlanEditingId = null;
-let adminStatsGym = null;         // in der Hallenadmin-Statistik gewählte Partnerhalle
-let pendingPartnerCreate = false; // "Neue Partnerhalle" läuft gerade über den Hallen-Dialog
-const PARTNER_MAX_SETTERS = 5;
-const SECTOR_NEW_DAYS = 7;
-const PARTNER_ROLE_RANK = { guest: 0, setter: 1, admin: 2 };
-const PARTNER_VIEW_CAP = { user: 'guest', counter_staff: 'guest', routesetter: 'setter', hall_admin: 'admin' };
+export let scales = loadStorage('boulder_scales', defaultScales);
+export let partnerGymMeta = {};
+export let myCommunities = [];        // Communities aus my_communities(): { id, name, my_role, my_status, members[], gyms[] }
+export let communityGymMeta = {};     // gymId -> { communityId, communityName, role: 'admin' | 'member' }
+export let communityFeed = [];        // Community-Aktivitäten (Routen gesetzt, Umbau, Hallenkarte)
+export let communityStatsCache = { at: 0, data: null, error: null };   // gemeinsame Statistik (community_stats())
+export let feedMode = loadStorage('boulder_feed_mode', 'friends') === 'community' ? 'community' : 'friends';   // Feed-Umschalter
+export let partnerAdminData = {};        // Hallenadmin: gymId -> { code, validUntil, invites: [] }
+export let partnerProfiles = {};         // Partnerhalle: gymId -> { logo, gallery: [], news: [] }
+export let partnerOfficialChallenges = {}; // Partnerhalle: gymId -> laufende/kommende offizielle Challenges
+export let partnerOps = { key: null, gymId: null, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: false };  // Hallenplan
+export const PLAN_ENTRY_COLUMNS = 'id, day, sector_name, setters, wishes, targets, updated_at';
+export let partnerWishEditMode = false;  // Wunschliste im Planungsdialog: Einträge entfernen
+export let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat … bis PLAN_MONTHS_AHEAD
+export const PLAN_MONTHS_AHEAD = 12;     // so viele Monate im Voraus lässt sich planen (Pfeil am Monatswähler)
+export let partnerPlanSelectedDay = null;
+export let partnerPlanHighlightDay = null;   // im Kalender angeklickter Tag: seine Termine werden in der Liste hervorgehoben
+export let partnerPlanListOpen = false;      // Liste „Alle Schraubtermine“ unter dem Kalender aufgeklappt
+export let partnerPlanEditingId = null;
+export let adminStatsGym = null;         // in der Hallenadmin-Statistik gewählte Partnerhalle
+export let pendingPartnerCreate = false; // "Neue Partnerhalle" läuft gerade über den Hallen-Dialog
+export const PARTNER_MAX_SETTERS = 5;
+export const SECTOR_NEW_DAYS = 7;
+export const PARTNER_ROLE_RANK = { guest: 0, setter: 1, admin: 2 };
+export const PARTNER_VIEW_CAP = { user: 'guest', counter_staff: 'guest', routesetter: 'setter', hall_admin: 'admin' };
 // Baustellen-Icon „construction“ aus Lucide (ISC-Lizenz), inline – färbt sich über currentColor
-const CONSTRUCTION_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg>';
-const SECTOR_STATUS_LABELS = { resetting: CONSTRUCTION_ICON_SVG + ' Wird umgeschraubt', new: '✨ Diese Woche neu' };
+export const CONSTRUCTION_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg>';
+export const SECTOR_STATUS_LABELS = { resetting: CONSTRUCTION_ICON_SVG + ' Wird umgeschraubt', new: '✨ Diese Woche neu' };
 
 // Handschlag-Symbol für Partnerhallen (Linienicon, färbt sich über currentColor in der Akzentfarbe)
-const PARTNER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>';
-function partnerIconHtml(extraCls = '') {
+export const PARTNER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>';
+export function partnerIconHtml(extraCls = '') {
   return `<span class="partner-icon ${extraCls}" title="Partnerhalle" aria-label="Partnerhalle">${PARTNER_ICON_SVG}</span>`;
 }
 // Community-Symbol (Lucide „users-round“, ISC-Lizenz) – wie das Partnersymbol in der Akzentfarbe
-const COMMUNITY_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg>';
-function communityIconHtml(extraCls = '') {
+export const COMMUNITY_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg>';
+export function communityIconHtml(extraCls = '') {
   return `<span class="community-icon ${extraCls}" title="Community-Halle" aria-label="Community-Halle">${COMMUNITY_ICON_SVG}</span>`;
 }
-function fillPartnerIcons(root = document) {
+export function fillPartnerIcons(root = document) {
   root.querySelectorAll('.partner-icon:empty').forEach(el => { el.innerHTML = PARTNER_ICON_SVG; });
   root.querySelectorAll('.community-icon:empty').forEach(el => { el.innerHTML = COMMUNITY_ICON_SVG; });
 }
 // <option>-Liste der Hallen: alle Hallen in einer Liste – wie bei Partnerhallen kennzeichnet das Symbol
 // neben der Auswahl bzw. am Hallen-Button die gewählte Halle (Symbole sind in Auswahllisten nicht möglich)
-function gymOptionsHtml(keys = Object.keys(scales)) {
+export function gymOptionsHtml(keys = Object.keys(scales)) {
   return keys.map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
 }
-let projects = loadStorage('boulder_projects', []);
-let sessions = loadStorage('boulder_sessions', []);
-let entries = loadStorage('boulder_entries', []);
-let goals = loadStorage('boulder_goals', []);   // Ziele (Logbuch › Ziele); angemeldet aus der Tabelle goals
+export let projects = loadStorage('boulder_projects', []);
+export let sessions = loadStorage('boulder_sessions', []);
+export let entries = loadStorage('boulder_entries', []);
+export let goals = loadStorage('boulder_goals', []);   // Ziele (Logbuch › Ziele); angemeldet aus der Tabelle goals
 // Eigene Projektnamen { routeId: Name } – privat; angemeldet aus route_private_names, als Gast nur auf diesem Gerät
-let privateRouteNames = loadStorage('boulder_route_names', {});
-let routeNamesDbMissing = false;
+export let privateRouteNames = loadStorage('boulder_route_names', {});
+export let routeNamesDbMissing = false;
 // Routen-Aktivitäten (Sessions ↔ Hallenkarte): { id, routeId, kind, attempts, total, at, sessionId, origin } –
 // angemeldet aus route_activities (privat), als Gast nur auf diesem Gerät
-let routeActivities = loadStorage('boulder_route_activities', []);
-let routeActsDbMissing = false;
+export let routeActivities = loadStorage('boulder_route_activities', []);
+export let routeActsDbMissing = false;
 // Aufgegebene Projekte (Projekt-Konversion): { id, routeId, kind, startedAt, endedAt, excluded } –
 // angemeldet aus route_project_ends (privat), als Gast nur auf diesem Gerät
-let projectEnds = loadStorage('boulder_project_ends', []);
-let projectEndsDbMissing = false;
-let projectNameEditId = null;
+export let projectEnds = loadStorage('boulder_project_ends', []);
+export let projectEndsDbMissing = false;
+export let projectNameEditId = null;
 // Erste Schritte (Startseite & Hallenkarte): lokal gemerkt, welche Checklisten ausgeblendet und welche Hallen geteilt wurden
-let onboardingState = loadStorage('boulder_onboarding', { dismissed: {}, shared: {} });
+export let onboardingState = loadStorage('boulder_onboarding', { dismissed: {}, shared: {} });
 if (!onboardingState || typeof onboardingState !== 'object') onboardingState = { dismissed: {}, shared: {} };
 onboardingState.dismissed = onboardingState.dismissed || {}; onboardingState.shared = onboardingState.shared || {};
 onboardingState.setupSeen = onboardingState.setupSeen || {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
-let onbCrewOpen = false;
-let mapOnbOpen = false;
-let expOpen = false;                // Karte „Nächste Schritte“ aufgeklappt
-let onbCongratsPending = null;      // Glückwunsch wartet, bis das offene Fenster geschlossen ist (closeModal)
-let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade die Info „Gemeinsam bouldern“
+export let onbCrewOpen = false;
+export let mapOnbOpen = false;
+export let expOpen = false;                // Karte „Nächste Schritte“ aufgeklappt
+export let onbCongratsPending = null;      // Glückwunsch wartet, bis das offene Fenster geschlossen ist (closeModal)
+export let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade die Info „Gemeinsam bouldern“
 // Ziele: Typen, Zustand und kleine Helfer hier oben (vor dem ersten Rendern); die Logik steht bei „ZIELE (Logbuch › Ziele)“
-const GOAL_TYPES = {
+export const GOAL_TYPES = {
   next_level: { icon: '🚀', name: 'Next Level', desc: 'Lege den nächsten Grad fest, den du in einer Halle schaffen willst. Beim ersten Top in diesem Grad (oder höher) gibt es eine Gratulation.' },
   any_percent: { icon: '📊', name: 'Any Percent', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du getoppt haben? Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
   flash: { icon: '⚡', name: 'Flash', desc: 'Welchen Anteil deiner Begehungen in einem Grad willst du flashen? Es zählen alle Begehungen ab dem Startdatum, auch an inzwischen abgeschraubten Bouldern.' },
   regular: { icon: '📅', name: 'Regular', desc: 'Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
   repeat: { icon: '🔁', name: 'Doppelt hält besser', desc: 'Wie viel Prozent deiner Tops willst du wiederholt haben? Für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.' }
 };
-const GOAL_FLASH_MIN = 5;          // Flash-Quote wird erst ab so vielen Begehungen bewertet
-const GOAL_REGULAR_STREAK = 4;     // Regular: Extra-Gratulation je 4 erfüllte Wochen in Folge; Ø über so viele Wochen
-const GOAL_PERIODS = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '12m': ['12 Monate', 365], all: ['Seit Start', null] };
-const GOAL_DB_MISSING_MSG = 'Die Tabelle für Ziele fehlt noch in der Datenbank. Bitte supabase_goals.sql im Supabase SQL-Editor ausführen.';
-let goalsDbMissing = false;        // angemeldet, aber Tabelle goals fehlt (Skript noch nicht ausgeführt)
-let goalsOpenId = null;            // aufgeklappte Zielkarte
-let goalsPeriod = loadStorage('boulder_goals_period', '4w');
+export const GOAL_FLASH_MIN = 5;          // Flash-Quote wird erst ab so vielen Begehungen bewertet
+export const GOAL_REGULAR_STREAK = 4;     // Regular: Extra-Gratulation je 4 erfüllte Wochen in Folge; Ø über so viele Wochen
+export const GOAL_PERIODS = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '12m': ['12 Monate', 365], all: ['Seit Start', null] };
+export const GOAL_DB_MISSING_MSG = 'Die Tabelle für Ziele fehlt noch in der Datenbank. Bitte supabase_goals.sql im Supabase SQL-Editor ausführen.';
+export let goalsDbMissing = false;        // angemeldet, aber Tabelle goals fehlt (Skript noch nicht ausgeführt)
+export let goalsOpenId = null;            // aufgeklappte Zielkarte
+export let goalsPeriod = loadStorage('boulder_goals_period', '4w');
 if (!GOAL_PERIODS[goalsPeriod]) goalsPeriod = '4w';
-let pendingGoalReached = null;
+export let pendingGoalReached = null;
 
-const goalIsTop = st => st === 'topped' || st === 'flashed';
-const goalNum = (v, d = 0) => Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d });
-const goalDate = ts => new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
-function goalDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
-function goalAddDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
-function goalStartMs(g) { const t = g.startDate ? Date.parse(String(g.startDate).slice(0, 10) + 'T00:00:00') : NaN; return Number.isFinite(t) ? t : 0; }
-const goalNotStarted = g => goalStartMs(g) > Date.now();
-const goalIsDone = g => !!g.endedAt || (g.type === 'next_level' && !!g.achievedAt);
-const goalsTableMissing = err => /goals|relation|schema cache|does not exist/i.test(err?.message || '');
+export const goalIsTop = st => st === 'topped' || st === 'flashed';
+export const goalNum = (v, d = 0) => Number(v).toLocaleString(uiLocale(), { maximumFractionDigits: d });
+export const goalDate = ts => new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+export function goalDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
+export function goalAddDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
+export function goalStartMs(g) { const t = g.startDate ? Date.parse(String(g.startDate).slice(0, 10) + 'T00:00:00') : NaN; return Number.isFinite(t) ? t : 0; }
+export const goalNotStarted = g => goalStartMs(g) > Date.now();
+export const goalIsDone = g => !!g.endedAt || (g.type === 'next_level' && !!g.achievedAt);
+export const goalsTableMissing = err => /goals|relation|schema cache|does not exist/i.test(err?.message || '');
 // Formatierung von Datum/Zahlen in der gewählten Sprache (DE/EN-Umschalter)
-const uiLocale = () => (window.getLang && getLang() === 'en') ? 'en-GB' : 'de-DE';
+export const uiLocale = () => (window.getLang && getLang() === 'en') ? 'en-GB' : 'de-DE';
 // Früh verfügbar machen: der Supabase-Login-Callback kann rendern, bevor die Auswahl-Komponente am Seitenende dieselbe Funktion setzt
 if (typeof window.inclineList !== 'function') window.inclineList = v => String(v || '').split(',').map(s => s.trim()).filter(Boolean);
-let mapRoutes = loadStorage('boulder_map_routes', []);
+export let mapRoutes = loadStorage('boulder_map_routes', []);
 // Entfernte Routen, die weiter in der Statistik zählen sollen (nicht mehr auf Karte/Liste sichtbar)
-let archivedRoutes = loadStorage('boulder_archived_routes', []);
+export let archivedRoutes = loadStorage('boulder_archived_routes', []);
 
 // Zusatzdaten pro Route (Neigung, Versuche, Projektstart, Durchstieg) – lokal gespeichert, DB-Spalten werden zusätzlich genutzt, falls vorhanden
-let routeExtras = loadStorage('boulder_route_extras', {});
-function saveRouteExtras() { saveStorage('boulder_route_extras', routeExtras); }
-function applyRouteExtras() {
+export let routeExtras = loadStorage('boulder_route_extras', {});
+export function saveRouteExtras() { saveStorage('boulder_route_extras', routeExtras); }
+export function applyRouteExtras() {
   mapRoutes.concat(archivedRoutes).forEach(r => {
     const x = routeExtras[String(r.id)];
     if (!x) return;
@@ -480,7 +488,7 @@ function applyRouteExtras() {
   applySectorInclines();
 }
 applyRouteExtras();
-let privacySettings = loadStorage('boulder_privacy', {
+export let privacySettings = loadStorage('boulder_privacy', {
   allOff: false,
   shareProjects: true,
   shareSessions: true,
@@ -490,33 +498,33 @@ let privacySettings = loadStorage('boulder_privacy', {
   disableRequests: false
 });
 
-let friendsCount = 0;
-let localFriendsList = []; 
-let pendingRequests = [];
-let socialFeed = [];
+export let friendsCount = 0;
+export let localFriendsList = []; 
+export let pendingRequests = [];
+export let socialFeed = [];
 // --- CHALLENGES: State ---
-let chInboxInvites = [];
-let communityMergeOffers = [];    // Postfach: eigene Halle + Community-Halle gleicher Herkunft (supabase_community_merge.sql)
-let communityMergeBusy = false;
-let communityCopyNotices = [];    // Postfach: Hallenkopien nach Auflösen/Lösen/Austreten (supabase_community_copies.sql)
-let gymSharesIn = [];             // Postfach: an mich gesendete Hallenprofil-Kopien (ohne Inhalt, der wird erst beim Übernehmen geladen)
-const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false };
-let statsDisplayMode = 'text';
-let currentEntryFilter = 'ALL';
-let chartInstances = {};
+export let chInboxInvites = [];
+export let communityMergeOffers = [];    // Postfach: eigene Halle + Community-Halle gleicher Herkunft (supabase_community_merge.sql)
+export let communityMergeBusy = false;
+export let communityCopyNotices = [];    // Postfach: Hallenkopien nach Auflösen/Lösen/Austreten (supabase_community_copies.sql)
+export let gymSharesIn = [];             // Postfach: an mich gesendete Hallenprofil-Kopien (ohne Inhalt, der wird erst beim Übernehmen geladen)
+export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false };
+export let statsDisplayMode = 'text';
+export let currentEntryFilter = 'ALL';
+export let chartInstances = {};
 
 // HALLENKARTE ZOOM, PAN & FILTER STATE
-let mapEditMode = false;
-let tempMapCoords = { x: 0, y: 0 };
-let activeInteractionRouteId = null;
+export let mapEditMode = false;
+export let tempMapCoords = { x: 0, y: 0 };
+export let activeInteractionRouteId = null;
 
 // Baumodus: Mehrfachauswahl von Routen (zum Löschen) & Langdruck
-const mapSelectedRoutes = new Set();        // IDs (als String) der markierten Routen
-let pendingDeleteRouteIds = [];             // Routen, die der Lösch-Dialog gerade betrifft
-let mapLongPressTimer = null;
-const MAP_LONGPRESS_MS = 480;
+export const mapSelectedRoutes = new Set();        // IDs (als String) der markierten Routen
+export let pendingDeleteRouteIds = [];             // Routen, die der Lösch-Dialog gerade betrifft
+export let mapLongPressTimer = null;
+export const MAP_LONGPRESS_MS = 480;
 
-let mapFilters = {
+export let mapFilters = {
   minLevel: '',
   maxLevel: '',
   status: [],
@@ -528,43 +536,43 @@ let mapFilters = {
   challenges: []
 };
 // Beigetretene Challenges der gewählten Halle für den Kartenfilter: { key, loading, items: [{ id, title, type, gradeFilter, routeIds, state, progress, target }] }
-let mapChallengeFilter = { key: null, loading: false, items: [] };
+export let mapChallengeFilter = { key: null, loading: false, items: [] };
 
 // --- Hallenkarte: Ansicht & Zoom ---
-let mapZoomScale = 1.0;                      // relativer Zoom (1.0 = Karte passt komplett ins Bild)
-let mapSessionView = null;                   // vergangene Session auf der Karte: { id, gym, end }
-let mapSessionDetailId = null;               // angetippte Route in der Session-Ansicht
-let mapHighlightRouteId = null;              // aus der Routenliste angesprungene Route (Akzent-Ring am Pin)
-const MAP_ZOOM_THRESHOLD = 1.6;              // Zoom >= 1.6 schaltet auf Detailansicht der Routen um
-const MAP_WIN_MIN = 0.6, MAP_WIN_MAX = 14;    // Mindest- und Maximalgröße des Kartenfensters (1.0 = Originalgröße)
-let mapWin = { s: 1, tx: 0, ty: 0 };         // Größe und Verschiebung des gesamten Kartenfensters auf der Seite
-let mapView = { k: 1, x: 0, y: 0 };          // feste Einpassung der Karte im Fenster (Pixel)
-let mapStageSize = { w: 0, h: 0 };
-let mapViewGym = null;
-let mapViewTouched = false;
-let mapLastDetailed = false;
-let mapFocusedSectorId = null;
-let mapGestureMoved = false;
-let mapAnimId = null;
-let mapAnimating = false;   // Kamerafahrt läuft (animateWin): Routenpunkte erst danach neu zeichnen
-let mapSpaceDown = false;
-const mapPointers = new Map();
-let mapGesture = null;
-let tempMapSectorName = '';
+export let mapZoomScale = 1.0;                      // relativer Zoom (1.0 = Karte passt komplett ins Bild)
+export let mapSessionView = null;                   // vergangene Session auf der Karte: { id, gym, end }
+export let mapSessionDetailId = null;               // angetippte Route in der Session-Ansicht
+export let mapHighlightRouteId = null;              // aus der Routenliste angesprungene Route (Akzent-Ring am Pin)
+export const MAP_ZOOM_THRESHOLD = 1.6;              // Zoom >= 1.6 schaltet auf Detailansicht der Routen um
+export const MAP_WIN_MIN = 0.6, MAP_WIN_MAX = 14;    // Mindest- und Maximalgröße des Kartenfensters (1.0 = Originalgröße)
+export let mapWin = { s: 1, tx: 0, ty: 0 };         // Größe und Verschiebung des gesamten Kartenfensters auf der Seite
+export let mapView = { k: 1, x: 0, y: 0 };          // feste Einpassung der Karte im Fenster (Pixel)
+export let mapStageSize = { w: 0, h: 0 };
+export let mapViewGym = null;
+export let mapViewTouched = false;
+export let mapLastDetailed = false;
+export let mapFocusedSectorId = null;
+export let mapGestureMoved = false;
+export let mapAnimId = null;
+export let mapAnimating = false;   // Kamerafahrt läuft (animateWin): Routenpunkte erst danach neu zeichnen
+export let mapSpaceDown = false;
+export const mapPointers = new Map();
+export let mapGesture = null;
+export let tempMapSectorName = '';
 
 // --- Hallenkarte: Kartenfenster als Zuschnittmaske (Viewport) ---
 // Die Bühne (Karteninhalt) hat eine feste Größe, die nur vom STANDARD-Fenster abhängt. Das Fenster selbst
 // kann größer/kleiner gezogen werden und beschneidet den Inhalt nur – ohne ihn zu skalieren.
-const MAP_SIDE_MARGIN = 24;                  // freier Rand links/rechts (zusätzlich zum Seitenabstand) für Seiten-Scrolling
-const MAP_WIN_PX_MIN = 120;                  // kleinstes Fenster in px
-let builderPanelOpen = true;
-let mapFrameDrag = null;
-let mapRouteDrag = null;
+export const MAP_SIDE_MARGIN = 24;                  // freier Rand links/rechts (zusätzlich zum Seitenabstand) für Seiten-Scrolling
+export const MAP_WIN_PX_MIN = 120;                  // kleinstes Fenster in px
+export let builderPanelOpen = true;
+export let mapFrameDrag = null;
+export let mapRouteDrag = null;
 
 // --- Hallenkarte: gebaute Hallenpläne (Mattenbereiche + Wandsektoren), je Halle ---
-let mapLayouts = loadStorage('boulder_map_layouts', {});
+export let mapLayouts = loadStorage('boulder_map_layouts', {});
 // Älteres Format (ein einzelner "frame") -> Liste von Mattenbereichen
-function normalizeLayout(L) {
+export function normalizeLayout(L) {
   if (!L || typeof L !== 'object') return L;
   if (!Array.isArray(L.mats)) {
     L.mats = L.frame && L.frame.points ? [{ id: 'm' + Date.now().toString(36), points: L.frame.points, fill: L.frame.fill }] : [];
@@ -578,93 +586,93 @@ function normalizeLayout(L) {
 }
 Object.values(mapLayouts).forEach(normalizeLayout);
 applySectorInclines();
-const DEFAULT_MAT_FILL = '#2a2e33';   // dunkles Anthrazit
-const DEFAULT_SECTOR_FILL = '#cfd4da';  // helles Grau
+export const DEFAULT_MAT_FILL = '#2a2e33';   // dunkles Anthrazit
+export const DEFAULT_SECTOR_FILL = '#cfd4da';  // helles Grau
 // Light Mode: Standardfarben tauschen (Matten hell, Sektoren dunkel). Selbst gewählte Farben bleiben unverändert.
-const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: DEFAULT_SECTOR_FILL, [DEFAULT_CLIMB_MAT_FILL]: '#e2e5e9', [DEFAULT_SECTOR_FILL]: DEFAULT_MAT_FILL };
-function themedFill(color) {
+export const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: DEFAULT_SECTOR_FILL, [DEFAULT_CLIMB_MAT_FILL]: '#e2e5e9', [DEFAULT_SECTOR_FILL]: DEFAULT_MAT_FILL };
+export function themedFill(color) {
   if (document.documentElement.getAttribute('data-theme') !== 'light') return color;
   return LIGHT_DEFAULT_SWAP[String(color || '').toLowerCase()] || color;
 }
-let builderActive = false;
-let builderTool = 'mat';                // mat | sector | edit | viewport (Verschieben geht in jedem Werkzeug)
-let builderLayout = null;
-let builderOriginal = '';
-let builderDraft = null;                // { kind, points, preview }
-let builderSel = null;                  // { kind: 'mat' | 'sector', id }
-let builderSelVertex = null;
-let builderSnap = true;
-let builderShowPlan = true;
-let builderRoot = null;                 // ganze Hallenkarte (alle Ebenen) im Baumodus; builderLayout ist die aktive Ebene darin
-let builderLevelId = 'base';
+export let builderActive = false;
+export let builderTool = 'mat';                // mat | sector | edit | viewport (Verschieben geht in jedem Werkzeug)
+export let builderLayout = null;
+export let builderOriginal = '';
+export let builderDraft = null;                // { kind, points, preview }
+export let builderSel = null;                  // { kind: 'mat' | 'sector', id }
+export let builderSelVertex = null;
+export let builderSnap = true;
+export let builderShowPlan = true;
+export let builderRoot = null;                 // ganze Hallenkarte (alle Ebenen) im Baumodus; builderLayout ist die aktive Ebene darin
+export let builderLevelId = 'base';
 
 // --- Ebenen (getrennte Hallenbereiche / Etagen): je Ebene eigener Plan, eigene Matten & Sektoren ---
 // Ebene 1 ('base') ist die bisherige Hallenkarte: oberste Ebene von mapLayouts[gym], Plan in gyms.plan_url.
 // Weitere Ebenen stehen in gyms.levels (Name, Plan) und mapLayouts[gym].levelLayouts[id]; Routen merken sich ihre Ebene (level_id).
-const BASE_LEVEL = 'base';
-let mapActiveLevels = loadStorage('boulder_map_levels', {});   // zuletzt gewählte Ebene je Halle
-function gymLevels(gym) {
+export const BASE_LEVEL = 'base';
+export let mapActiveLevels = loadStorage('boulder_map_levels', {});   // zuletzt gewählte Ebene je Halle
+export function gymLevels(gym) {
   const sc = scales[gym];
   const raw = Array.isArray(sc?.levels) ? sc.levels : [];
   const base = raw.find(l => l && l.id === BASE_LEVEL) || {};
   return [{ id: BASE_LEVEL, name: base.name || '', plan: sc?.planUrl || null },
     ...raw.filter(l => l && l.id && l.id !== BASE_LEVEL).map(l => ({ id: String(l.id), name: l.name || '', plan: l.plan || null }))];
 }
-const gymHasLevels = gym => gymLevels(gym).length > 1;
-function mapLevelName(gym, levelId) {
+export const gymHasLevels = gym => gymLevels(gym).length > 1;
+export function mapLevelName(gym, levelId) {
   const ls = gymLevels(gym);
   const i = Math.max(0, ls.findIndex(l => l.id === levelId));
   return ls[i].name || `Ebene ${i + 1}`;
 }
-function activeMapLevel(gym) {
+export function activeMapLevel(gym) {
   gym = gym || getMapGymName();
   const id = (builderActive && gym === getMapGymName()) ? builderLevelId : mapActiveLevels[gym];
   return gymLevels(gym).some(l => l.id === id) ? id : BASE_LEVEL;
 }
 // Ebene einer Route; Routen ohne (gültige) Ebene gehören zu Ebene 1
-function routeLevel(r) {
+export function routeLevel(r) {
   const id = r && r.levelId ? String(r.levelId) : BASE_LEVEL;
   return gymLevels(r?.gymName).some(l => l.id === id) ? id : BASE_LEVEL;
 }
-function levelLayoutOf(root, levelId) {
+export function levelLayoutOf(root, levelId) {
   if (!root) return null;
   if (!levelId || levelId === BASE_LEVEL) return root;
   return root.levelLayouts?.[levelId] || null;
 }
-function gymLevelLayouts(gym) {
+export function gymLevelLayouts(gym) {
   return gymLevels(gym).map(l => ({ id: l.id, layout: levelLayoutOf(mapLayouts[gym], l.id) })).filter(x => x.layout);
 }
-function gymAllSectors(gym) {
+export function gymAllSectors(gym) {
   return gymLevelLayouts(gym).flatMap(x => (x.layout.sectors || []).map(sec => ({ sec, levelId: x.id })));
 }
-function activeLevelPlan(gym) {
+export function activeLevelPlan(gym) {
   gym = gym || getMapGymName();
   const id = activeMapLevel(gym);
   return gymLevels(gym).find(l => l.id === id)?.plan || null;
 }
 // Anzeige-Einstellungen (Punktgrößen, Zoomstufen, Schrift) gelten für die ganze Halle und liegen in Ebene 1
-function getMapSettingsLayout() { return builderActive ? builderRoot : (mapLayouts[getMapGymName()] || null); }
-let builderRenderQueued = false;
-let builderOverlayZoom = 0;
+export function getMapSettingsLayout() { return builderActive ? builderRoot : (mapLayouts[getMapGymName()] || null); }
+export let builderRenderQueued = false;
+export let builderOverlayZoom = 0;
 
-let currentUploadedImage = null;
-let currentImageTimestamp = null;
-let currentProjectPinX = null;
-let currentProjectPinY = null;
-let tempPinX = null;
-let tempPinY = null;
-let currentUploadedPlan = null;
+export let currentUploadedImage = null;
+export let currentImageTimestamp = null;
+export let currentProjectPinX = null;
+export let currentProjectPinY = null;
+export let tempPinX = null;
+export let tempPinY = null;
+export let currentUploadedPlan = null;
 
-let activeFriendData = { id: null, username: '', avatar: null, privacy: {}, routes: [], sessions: [], gyms: [] };
-let fpStatsSub = 'sessions';
-let fpStatsGym = 'ALL';
-let myAvatarUrl = null;
-let myProfileName = null;   // profiles.username des eigenen Kontos (getActiveUserName)
+export let activeFriendData = { id: null, username: '', avatar: null, privacy: {}, routes: [], sessions: [], gyms: [] };
+export let fpStatsSub = 'sessions';
+export let fpStatsGym = 'ALL';
+export let myAvatarUrl = null;
+export let myProfileName = null;   // profiles.username des eigenen Kontos (getActiveUserName)
 
 // Ohne Orange – das ist der Warnfarbe vorbehalten
-const CHART_COLORS = ['#10b981', '#3b82f6', '#84cc16', '#ec4899', '#8b5cf6', '#06b6d4', '#14b8a6', '#6366f1', '#a855f7', '#71717a'];
+export const CHART_COLORS = ['#10b981', '#3b82f6', '#84cc16', '#ec4899', '#8b5cf6', '#06b6d4', '#14b8a6', '#6366f1', '#a855f7', '#71717a'];
 
-const HOLD_COLOR_MAP = {
+export const HOLD_COLOR_MAP = {
   'Gelb': '#ffe600',
   'Blau': '#3b82f6',
   'Rot': '#ef4444',
@@ -679,20 +687,20 @@ const HOLD_COLOR_MAP = {
 
 // Eigene Grifffarben: an der Route steht direkt der Farbcode – "#rrggbb" oder zweifarbig "#rrggbb/#rrggbb".
 // So erscheint die Farbe überall richtig (Freunde, Challenges, Statistik), auch ohne die Farbliste der Halle.
-const HOLD_HEX_RE = /^#[0-9a-f]{6}$/i;
-function parseHoldColor(v) {
+export const HOLD_HEX_RE = /^#[0-9a-f]{6}$/i;
+export function parseHoldColor(v) {
   if (HOLD_COLOR_MAP[v]) return [HOLD_COLOR_MAP[v]];
   const parts = String(v || '').split('/').map(x => x.trim());
   return parts.length <= 2 && parts.every(x => HOLD_HEX_RE.test(x)) ? parts.map(x => x.toLowerCase()) : null;
 }
-const holdColorHex = (v, fallback = '#3b82f6') => (parseHoldColor(v) || [fallback])[0];
+export const holdColorHex = (v, fallback = '#3b82f6') => (parseHoldColor(v) || [fallback])[0];
 // CSS-Hintergrund: zweifarbige Griffe diagonal geteilt
-function holdColorBg(v, fallback = '#3b82f6') {
+export function holdColorBg(v, fallback = '#3b82f6') {
   const p = parseHoldColor(v);
   if (!p) return fallback;
   return p.length === 2 ? `linear-gradient(135deg, ${p[0]} 50%, ${p[1]} 50%)` : p[0];
 }
-function holdColorIsLight(v) {
+export function holdColorIsLight(v) {
   if (HOLD_COLOR_MAP[v]) return v === 'Weiß' || v === 'Gelb';
   const p = parseHoldColor(v);
   if (!p) return false;
@@ -700,7 +708,7 @@ function holdColorIsLight(v) {
   return lum.reduce((a, b) => a + b, 0) / lum.length > 0.6;
 }
 // Eigene Farben einer Halle: gespeicherte Liste + alle Farbcodes, die an Routen der Halle verwendet werden
-function gymHoldColors(gym) {
+export function gymHoldColors(gym) {
   const out = [], seen = new Set();
   const add = (v, name) => {
     const p = parseHoldColor(v);
@@ -714,7 +722,7 @@ function gymHoldColors(gym) {
   return out;
 }
 // Anzeigename: Standardfarben wie gehabt, eigene Farben mit ihrem Namen (sonst der Farbcode)
-function holdColorLabel(v) {
+export function holdColorLabel(v) {
   if (!v || HOLD_COLOR_MAP[v] || !parseHoldColor(v)) return v || '';
   const key = parseHoldColor(v).join('/');
   for (const g of Object.values(scales)) {
@@ -724,7 +732,7 @@ function holdColorLabel(v) {
   return key.toUpperCase().replace('/', ' / ');
 }
 // Liste lokal (gymExtras) und – falls die Spalte gyms.hold_colors (jsonb) existiert – in der Datenbank ablegen
-async function saveGymHoldColors(gym, list) {
+export async function saveGymHoldColors(gym, list) {
   if (!scales[gym]) return;
   scales[gym].holdColors = list;
   gymExtras[gym] = { ...(gymExtras[gym] || {}), holdColors: list };
@@ -737,7 +745,7 @@ async function saveGymHoldColors(gym, list) {
   } catch (err) { console.warn('Eigene Grifffarben nur lokal gespeichert:', err?.message || err); }
 }
 // Zu welcher Halle gehört ein Farbwähler?
-function holdColorGymFor(inputId) {
+export function holdColorGymFor(inputId) {
   if (inputId === 'ch-color') return document.getElementById('ch-gym')?.value || '';
   if (inputId === 'mr-hold-color') {
     const id = document.getElementById('mr-edit-id')?.value;
@@ -746,11 +754,11 @@ function holdColorGymFor(inputId) {
   }
   return getMapGymName();
 }
-function refreshColorPickers() { if (window.__colorPickerRefresh) window.__colorPickerRefresh(); }
+export function refreshColorPickers() { if (window.__colorPickerRefresh) window.__colorPickerRefresh(); }
 
 // --- Dialog „Eigene Grifffarbe“ (nur beim Routen setzen, gilt für das jeweilige Hallenprofil) ---
-let hcdTarget = null;   // { inputId, gym }
-function openHoldColorDialog(inputId) {
+export let hcdTarget = null;   // { inputId, gym }
+export function openHoldColorDialog(inputId) {
   const gym = holdColorGymFor(inputId);
   if (!gym || !scales[gym]) { showAppToast('Bitte zuerst ein Hallenprofil wählen.', 'info'); return; }
   hcdTarget = { inputId, gym };
@@ -764,7 +772,7 @@ function openHoldColorDialog(inputId) {
   openModal('hold-color-modal');
 }
 // Farbfeld und Hex-Eingabe gegenseitig abgleichen; src = 'h1'/'h2', wenn im Textfeld getippt wurde
-function hcdSync(src) {
+export function hcdSync(src) {
   [1, 2].forEach(i => {
     const pick = document.getElementById('hcd-c' + i), txt = document.getElementById('hcd-h' + i);
     if (src === 'h' + i) {
@@ -784,11 +792,11 @@ function hcdSync(src) {
   document.getElementById('hcd-preview').style.setProperty('--c', holdColorBg(hcdValue()));
   document.getElementById('hcd-error').classList.add('hidden');
 }
-const hcdValue = () => {
+export const hcdValue = () => {
   const c1 = document.getElementById('hcd-c1').value.toLowerCase(), c2 = document.getElementById('hcd-c2').value.toLowerCase();
   return document.getElementById('hcd-two').checked && c2 !== c1 ? `${c1}/${c2}` : c1;
 };
-function hcdRenderList() {
+export function hcdRenderList() {
   const { gym } = hcdTarget;
   const list = gymHoldColors(gym);
   const stored = new Set((scales[gym]?.holdColors || []).map(c => c.v));
@@ -804,7 +812,7 @@ function hcdRenderList() {
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(c.name || holdColorLabel(c.v))}</span>${action}</div>`;
   }).join('');
 }
-async function hcdSave() {
+export async function hcdSave() {
   if (!hcdTarget) return;
   const { inputId, gym } = hcdTarget;
   const bad = ['hcd-h1', ...(document.getElementById('hcd-two').checked ? ['hcd-h2'] : [])]
@@ -820,7 +828,7 @@ async function hcdSave() {
   const input = document.getElementById(inputId);
   if (input) { input.value = v; input.dispatchEvent(new Event('change', { bubbles: true })); }
 }
-async function hcdRemove(v) {
+export async function hcdRemove(v) {
   if (!hcdTarget) return;
   const { inputId, gym } = hcdTarget;
   await saveGymHoldColors(gym, (scales[gym].holdColors || []).filter(c => c && c.v !== v));
@@ -830,7 +838,7 @@ async function hcdRemove(v) {
   refreshColorPickers();
 }
 
-function loadStorage(key, fallback) {
+export function loadStorage(key, fallback) {
   try {
     const item = localStorage.getItem(key);
     return item ? JSON.parse(item) : fallback;
@@ -839,8 +847,8 @@ function loadStorage(key, fallback) {
   }
 }
 
-var storageFullWarned = false;   // var: saveStorage läuft schon beim Laden, vor dieser Zeile
-function saveStorage(key, val) {
+export var storageFullWarned = false;   // var: saveStorage läuft schon beim Laden, vor dieser Zeile
+export function saveStorage(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
   } catch (e) {
@@ -855,7 +863,7 @@ function saveStorage(key, val) {
   }
 }
 
-function resetToGuestData() {
+export function resetToGuestData() {
   scales = loadStorage('boulder_scales', defaultScales);
   projects = loadStorage('boulder_projects', []);
   sessions = loadStorage('boulder_sessions', []);
@@ -897,24 +905,24 @@ function resetToGuestData() {
 // ---- Schraubwoche: die Woche ist die Einheit ----
 // Gespeichert wird der Montag der Schraubwoche (Partnerhallen tragen weiter tagesgenau ein). Alle Rechnungen fassen
 // ein Schraubdatum zu seiner Woche zusammen – eine Route gilt für jeden Tag ihrer Schraubwoche als hängend.
-function weekStartOf(v) {
+export function weekStartOf(v) {
   const d = typeof v === 'number' ? new Date(v) : new Date(String(v || '').slice(0, 10) + 'T00:00:00');
   if (isNaN(d.getTime())) return null;
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d;
 }
-const localIsoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-function weekStartIso(v) { const d = weekStartOf(v); return d ? localIsoOf(d) : ''; }
+export const localIsoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export function weekStartIso(v) { const d = weekStartOf(v); return d ? localIsoOf(d) : ''; }
 // Wie viele Wochen liegt die Woche von v zurück (0 = diese Woche)
-function weeksAgoOf(v) {
+export function weeksAgoOf(v) {
   const now = weekStartOf(Date.now()), w = weekStartOf(v);
   return w ? Math.round((now - w) / (7 * 86400000)) : null;
 }
 // Montag der Woche, die n Wochen zurückliegt
-function weekStartIsoAgo(n) { const d = weekStartOf(Date.now()); d.setDate(d.getDate() - 7 * n); return localIsoOf(d); }
+export function weekStartIsoAgo(n) { const d = weekStartOf(Date.now()); d.setDate(d.getDate() - 7 * n); return localIsoOf(d); }
 // „13.–19. Okt.“ bzw. „29. Sep. – 5. Okt.“ (Jahr nur, wenn nicht das aktuelle)
-function weekRangeLabel(v) {
+export function weekRangeLabel(v) {
   const s = weekStartOf(v);
   if (!s) return '';
   const e = new Date(s); e.setDate(e.getDate() + 6);
@@ -925,16 +933,16 @@ function weekRangeLabel(v) {
   if (s.getMonth() === e.getMonth()) return `${s.getDate()}${en ? '' : '.'}–${fmt(e, yEnd)}`;
   return `${fmt(s, yStart)} – ${fmt(e, yEnd || yStart)}`;
 }
-const weekAgoPhrase = n => n <= 0 ? 'diese Woche' : n === 1 ? 'letzte Woche' : `vor ${n} Wochen`;
+export const weekAgoPhrase = n => n <= 0 ? 'diese Woche' : n === 1 ? 'letzte Woche' : `vor ${n} Wochen`;
 // Anzeige des Schraubdatums: Partnerhallen tagesgenau, sonst als Woche
-function routeSetLabel(route) {
+export function routeSetLabel(route) {
   if (!route || !route.setDate) return 'Schraubdatum unbekannt';
   if (scales[route.gymName]?.isPartner) return `Geschraubt am ${formatDateDe(route.setDate)}`;
   return `Geschraubt: ${weekAgoPhrase(weeksAgoOf(route.setDate))} (${weekRangeLabel(route.setDate)})`;
 }
 
 // Tage bis zum Beginn der Woche, in der die Route voraussichtlich umgeschraubt wird (Schraubwoche + Zyklus)
-function getDaysUntilReset(setDateStr, gymName) {
+export function getDaysUntilReset(setDateStr, gymName) {
   if (!setDateStr) return null;
   const gymScale = scales[gymName];
   const cycleWeeks = (gymScale && gymScale.cycleWeeks) ? parseInt(gymScale.cycleWeeks) : 4;
@@ -955,31 +963,31 @@ function getDaysUntilReset(setDateStr, gymName) {
 }
 
 // --- Routen: Schraubdatum, voraussichtliche Resthängedauer und Projekt-Countdown ---
-const PROJECT_COUNTDOWN_DAYS = 14;   // so viele Tage vor dem voraussichtlichen Umschrauben startet der Countdown bei Projekten
-function todayLocalIso() {
+export const PROJECT_COUNTDOWN_DAYS = 14;   // so viele Tage vor dem voraussichtlichen Umschrauben startet der Countdown bei Projekten
+export function todayLocalIso() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 // Zeitstempel → lokaler Tag (YYYY-MM-DD), '' wenn keiner
-function isoLocalDate(iso) {
+export function isoLocalDate(iso) {
   const t = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(t)) return '';
   const d = new Date(t);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-function formatDateDe(iso) {
+export function formatDateDe(iso) {
   const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
 }
 // In Wochen: days = Tage bis zum Beginn der Umschraubwoche
-function describeHangTime(days) {
+export function describeHangTime(days) {
   if (days === null) return '';
   if (days <= -7) return 'Wird voraussichtlich bereits umgeschraubt';
   if (days <= 0) return 'Wird voraussichtlich diese Woche umgeschraubt';
   const w = Math.max(1, Math.round(days / 7));
   return w === 1 ? 'Hängt voraussichtlich noch ca. 1 Woche' : `Hängt voraussichtlich noch ca. ${w} Wochen`;
 }
-function renderRouteHangHtml(route) {
+export function renderRouteHangHtml(route) {
   if (!route || !route.setDate) return '';
   const days = getDaysUntilReset(route.setDate, route.gymName);
   // „Geschraubt am“ steht im Ausklappmenü der Routenansicht – hier nur die verbleibende Hängezeit
@@ -995,7 +1003,7 @@ function renderRouteHangHtml(route) {
   }
   return html;
 }
-function renderProjectCountdownChip(route) {
+export function renderProjectCountdownChip(route) {
   if (!route || !route.setDate || route.interaction?.status !== 'project') return '';
   const days = getDaysUntilReset(route.setDate, route.gymName);
   if (days === null || days > PROJECT_COUNTDOWN_DAYS) return '';
@@ -1003,12 +1011,12 @@ function renderProjectCountdownChip(route) {
   return `<span class="block text-[11px] font-bold ${cls}">⏳ ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
 }
 // Halle des Setz-Dialogs (beim Bearbeiten die der Route, sonst die gezeigte)
-function mrGymName() {
+export function mrGymName() {
   const id = document.getElementById('mr-edit-id')?.value;
   const r = id ? mapRoutes.find(x => String(x.id) === id) : null;
   return r ? r.gymName : document.getElementById('map-gym-select')?.value;
 }
-function updateMrSetHint() {
+export function updateMrSetHint() {
   const el = document.getElementById('mr-set-hint');
   const v = document.getElementById('mr-set-date')?.value;
   if (!el) return;
@@ -1019,8 +1027,8 @@ function updateMrSetHint() {
   el.innerText = days === null ? `Umschraubzyklus der Halle: ${weeks} Wochen` : `${range}${describeHangTime(days)} (Zyklus: ${weeks} Wochen)`;
 }
 // Schraubwoche wählen (kompakt in einer Reihe): diese / letzte Woche, ältere über „Früher …“ (bis ein Jahr zurück)
-const MR_WEEK_CHIPS = ['Diese Woche', 'Letzte Woche'];
-function renderMrSetWeeks() {
+export const MR_WEEK_CHIPS = ['Diese Woche', 'Letzte Woche'];
+export function renderMrSetWeeks() {
   const box = document.getElementById('mr-set-weeks'), input = document.getElementById('mr-set-date');
   if (!box || !input) return;
   const partner = !!scales[mrGymName()]?.isPartner;
@@ -1044,7 +1052,7 @@ function renderMrSetWeeks() {
         </select>`;
   box.innerHTML = chips + select;
 }
-function mrSetWeek(n) {
+export function mrSetWeek(n) {
   const input = document.getElementById('mr-set-date');
   // Liegt das bisherige Datum schon in dieser Woche, bleibt es unverändert (alte, tagesgenaue Einträge)
   if (!input.value || weeksAgoOf(input.value) !== n) input.value = weekStartIsoAgo(n);
@@ -1052,7 +1060,7 @@ function mrSetWeek(n) {
   updateMrSetHint();
 }
 
-function renderTimerBadge(setDateStr, gymName) {
+export function renderTimerBadge(setDateStr, gymName) {
   const diffDays = getDaysUntilReset(setDateStr, gymName);
   if (diffDays === null) return '';
 
@@ -1066,8 +1074,8 @@ function renderTimerBadge(setDateStr, gymName) {
   return '';
 }
 
-let profileEnsuredFor = null;
-async function ensureProfileExists(user) {
+export let profileEnsuredFor = null;
+export async function ensureProfileExists(user) {
   if (!user) return;
   if (profileEnsuredFor === user.id) return;
 
@@ -1095,4 +1103,114 @@ async function ensureProfileExists(user) {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-function mrSetWeekFromSelect(v) { if (v !== '') mrSetWeek(+v); }
+export function mrSetWeekFromSelect(v) { if (v !== '') mrSetWeek(+v); }
+
+// ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
+export function assignActiveFriendData(v) { activeFriendData = v; }
+export function assignActiveInteractionRouteId(v) { activeInteractionRouteId = v; }
+export function assignAdminStatsGym(v) { adminStatsGym = v; }
+export function assignArchivedRoutes(v) { archivedRoutes = v; }
+export function assignBuilderActive(v) { builderActive = v; }
+export function assignBuilderDraft(v) { builderDraft = v; }
+export function assignBuilderLayout(v) { builderLayout = v; }
+export function assignBuilderLevelId(v) { builderLevelId = v; }
+export function assignBuilderMatType(v) { builderMatType = v; }
+export function assignBuilderOriginal(v) { builderOriginal = v; }
+export function assignBuilderOverlayZoom(v) { builderOverlayZoom = v; }
+export function assignBuilderPanelOpen(v) { builderPanelOpen = v; }
+export function assignBuilderRenderQueued(v) { builderRenderQueued = v; }
+export function assignBuilderRoot(v) { builderRoot = v; }
+export function assignBuilderSel(v) { builderSel = v; }
+export function assignBuilderSelVertex(v) { builderSelVertex = v; }
+export function assignBuilderShowPlan(v) { builderShowPlan = v; }
+export function assignBuilderSnap(v) { builderSnap = v; }
+export function assignBuilderTool(v) { builderTool = v; }
+export function assignChInboxInvites(v) { chInboxInvites = v; }
+export function assignCommunityCopyNotices(v) { communityCopyNotices = v; }
+export function assignCommunityFeed(v) { communityFeed = v; }
+export function assignCommunityGymMeta(v) { communityGymMeta = v; }
+export function assignCommunityMergeBusy(v) { communityMergeBusy = v; }
+export function assignCommunityMergeOffers(v) { communityMergeOffers = v; }
+export function assignCommunityStatsCache(v) { communityStatsCache = v; }
+export function assignCurrentAuthUser(v) { currentAuthUser = v; }
+export function assignCurrentEntryFilter(v) { currentEntryFilter = v; }
+export function assignCurrentImageTimestamp(v) { currentImageTimestamp = v; }
+export function assignCurrentProjectPinX(v) { currentProjectPinX = v; }
+export function assignCurrentProjectPinY(v) { currentProjectPinY = v; }
+export function assignCurrentUploadedImage(v) { currentUploadedImage = v; }
+export function assignCurrentUploadedPlan(v) { currentUploadedPlan = v; }
+export function assignEntries(v) { entries = v; }
+export function assignExpOpen(v) { expOpen = v; }
+export function assignFeedMode(v) { feedMode = v; }
+export function assignFpStatsGym(v) { fpStatsGym = v; }
+export function assignFpStatsSub(v) { fpStatsSub = v; }
+export function assignFriendsCount(v) { friendsCount = v; }
+export function assignGoals(v) { goals = v; }
+export function assignGoalsDbMissing(v) { goalsDbMissing = v; }
+export function assignGoalsOpenId(v) { goalsOpenId = v; }
+export function assignGoalsPeriod(v) { goalsPeriod = v; }
+export function assignGymSharesIn(v) { gymSharesIn = v; }
+export function assignLocalFriendsList(v) { localFriendsList = v; }
+export function assignMapAnimId(v) { mapAnimId = v; }
+export function assignMapAnimating(v) { mapAnimating = v; }
+export function assignMapChallengeFilter(v) { mapChallengeFilter = v; }
+export function assignMapEditMode(v) { mapEditMode = v; }
+export function assignMapFilters(v) { mapFilters = v; }
+export function assignMapFocusedSectorId(v) { mapFocusedSectorId = v; }
+export function assignMapFrameDrag(v) { mapFrameDrag = v; }
+export function assignMapGesture(v) { mapGesture = v; }
+export function assignMapGestureMoved(v) { mapGestureMoved = v; }
+export function assignMapHighlightRouteId(v) { mapHighlightRouteId = v; }
+export function assignMapLastDetailed(v) { mapLastDetailed = v; }
+export function assignMapLongPressTimer(v) { mapLongPressTimer = v; }
+export function assignMapOnbOpen(v) { mapOnbOpen = v; }
+export function assignMapRouteDrag(v) { mapRouteDrag = v; }
+export function assignMapRoutes(v) { mapRoutes = v; }
+export function assignMapSessionDetailId(v) { mapSessionDetailId = v; }
+export function assignMapSessionView(v) { mapSessionView = v; }
+export function assignMapSpaceDown(v) { mapSpaceDown = v; }
+export function assignMapStageSize(v) { mapStageSize = v; }
+export function assignMapView(v) { mapView = v; }
+export function assignMapViewGym(v) { mapViewGym = v; }
+export function assignMapWin(v) { mapWin = v; }
+export function assignMapZoomScale(v) { mapZoomScale = v; }
+export function assignMrClimbOptions(v) { mrClimbOptions = v; }
+export function assignMyAvatarUrl(v) { myAvatarUrl = v; }
+export function assignMyCommunities(v) { myCommunities = v; }
+export function assignMyProfileName(v) { myProfileName = v; }
+export function assignOnbCongratsCrew(v) { onbCongratsCrew = v; }
+export function assignOnbCongratsPending(v) { onbCongratsPending = v; }
+export function assignOnbCrewOpen(v) { onbCrewOpen = v; }
+export function assignPartnerAdminData(v) { partnerAdminData = v; }
+export function assignPartnerGymMeta(v) { partnerGymMeta = v; }
+export function assignPartnerOfficialChallenges(v) { partnerOfficialChallenges = v; }
+export function assignPartnerOps(v) { partnerOps = v; }
+export function assignPartnerPlanEditingId(v) { partnerPlanEditingId = v; }
+export function assignPartnerPlanHighlightDay(v) { partnerPlanHighlightDay = v; }
+export function assignPartnerPlanListOpen(v) { partnerPlanListOpen = v; }
+export function assignPartnerPlanMonthOffset(v) { partnerPlanMonthOffset = v; }
+export function assignPartnerPlanSelectedDay(v) { partnerPlanSelectedDay = v; }
+export function assignPartnerProfiles(v) { partnerProfiles = v; }
+export function assignPartnerWishEditMode(v) { partnerWishEditMode = v; }
+export function assignPendingDeleteRouteIds(v) { pendingDeleteRouteIds = v; }
+export function assignPendingGoalReached(v) { pendingGoalReached = v; }
+export function assignPendingMapGym(v) { pendingMapGym = v; }
+export function assignPendingPartnerCreate(v) { pendingPartnerCreate = v; }
+export function assignPendingRequests(v) { pendingRequests = v; }
+export function assignPrivacySettings(v) { privacySettings = v; }
+export function assignPrivateRouteNames(v) { privateRouteNames = v; }
+export function assignProjectEnds(v) { projectEnds = v; }
+export function assignProjectEndsDbMissing(v) { projectEndsDbMissing = v; }
+export function assignProjectNameEditId(v) { projectNameEditId = v; }
+export function assignProjects(v) { projects = v; }
+export function assignRouteActivities(v) { routeActivities = v; }
+export function assignRouteActsDbMissing(v) { routeActsDbMissing = v; }
+export function assignRouteNamesDbMissing(v) { routeNamesDbMissing = v; }
+export function assignScales(v) { scales = v; }
+export function assignSessions(v) { sessions = v; }
+export function assignSocialFeed(v) { socialFeed = v; }
+export function assignTempMapCoords(v) { tempMapCoords = v; }
+export function assignTempMapDiscipline(v) { tempMapDiscipline = v; }
+export function assignTempMapSectorName(v) { tempMapSectorName = v; }
+export function assignTempPinX(v) { tempPinX = v; }
+export function assignTempPinY(v) { tempPinY = v; }
