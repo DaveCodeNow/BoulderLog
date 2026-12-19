@@ -8927,7 +8927,7 @@
             <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
           </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
       }
-      return `<button type="button" onclick="openBetaPicker('${escapeHtmlText(String(route.id))}')" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+      return `<button type="button" onclick="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
           <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
           <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
         </button>`;
@@ -12163,8 +12163,8 @@
           <p class="text-xs text-slate-200">🛟 ${lead(n)}</p>
           <p class="text-[11px] text-slate-400 leading-snug">Deine eigene Kopie ${q(n.copy_name)} mit deinem Fortschritt liegt jetzt bei deinen Hallen. Du kannst damit allein weitermachen oder eine neue Community gründen. Trittst du später einer Community mit derselben Halle bei, kannst du deinen Fortschritt dort zusammenführen.</p>
           <div class="flex gap-1.5">
-            ${partnerGymKeyById(n.gym_id) ? `<button onclick="openCommunityCopy('${escapeHtmlText(n.id)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">🗺️ Zur Halle</button>` : ''}
-            <button onclick="dismissCommunityCopy('${escapeHtmlText(n.id)}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">OK</button>
+            ${partnerGymKeyById(n.gym_id) ? `<button onclick="openCommunityCopy(${jsAttrArg(n.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">🗺️ Zur Halle</button>` : ''}
+            <button onclick="dismissCommunityCopy(${jsAttrArg(n.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">OK</button>
           </div>
         </div>`).join('');
     }
@@ -13978,8 +13978,8 @@
               <p class="text-[10px] ${inv.accepted_at ? 'text-emerald-400' : 'text-slate-400'}">${inv.accepted_at ? '● Aktiv im Team' : '○ Einladung offen'}</p>
             </div>
             <div class="flex gap-1.5">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText('${escapeHtmlText(partnerInviteLink(inv.token))}', 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter('${escapeHtmlText(inv.id)}', '${id}')">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
             </div>
           </div>`).join('');
         const full = invites.length >= PARTNER_MAX_SETTERS;
@@ -14002,7 +14002,7 @@
                 <p class="text-[10px] text-slate-500">${until === 'forever' ? 'Gültig, bis du einen neuen Code erzeugst' : until ? `gültig bis ${until}` : 'Noch kein gültiger Code – jetzt erzeugen'}</p>
               </div>
               <div class="flex gap-1.5">
-                ${d.code ? `<button type="button" class="${btn}" onclick="copyPartnerText('${escapeHtmlText(d.code)}', 'Zugangscode')">Kopieren</button>` : ''}
+                ${d.code ? `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
                 ${d.code ? `<button type="button" class="${btn}" onclick="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
                 <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" onclick="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
               </div>
@@ -14311,8 +14311,8 @@
               </span>
             </span>
             <span class="flex flex-shrink-0 gap-1">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText('${escapeHtmlText(partnerInviteLink(inv.token))}', 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter('${escapeHtmlText(inv.id)}', '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
+              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" onclick="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
+              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" onclick="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
             </span>
           </div>`).join('');
       const full = invites.length >= PARTNER_MAX_SETTERS;
@@ -14702,7 +14702,7 @@
         const chipCls = e => `truncate rounded px-0.5 text-left text-[9px] font-semibold leading-tight ${(e.setters || []).length ? '' : 'bg-slate-700 text-slate-300'}`;
         const chipTitle = e => escapeHtmlText(`${e.sector_name}: ${(e.setters || []).map(s => s.name).join(', ') || 'noch niemand eingeteilt'}`);
         const chips = list.slice(0, 2).map(e => admin
-          ? `<button type="button" onclick="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry('${escapeHtmlText(e.id)}')" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
+          ? `<button type="button" onclick="event.stopPropagation(); selectPartnerPlanDay('${iso}'); openPartnerPlanEntry(${jsAttrArg(e.id)})" title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)} hover:brightness-110">${escapeHtmlText(e.sector_name)}</button>`
           : `<span title="${chipTitle(e)}" style="${partnerPlanEntryBg(e)}" class="${chipCls(e)}">${escapeHtmlText(e.sector_name)}</span>`).join('');
         cells += `
           <div role="button" tabindex="0" onclick="${dayAction}" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();${dayAction}}" aria-pressed="${selected}" ${admin ? 'title="Wand einplanen"' : ''}
@@ -14743,7 +14743,7 @@
       const head = t => `<p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${t}</p>`;
       const border = highlighted ? 'border-emerald-400 ring-2 ring-emerald-500/40' : partnerPlanIsMine(e) ? 'border-emerald-500/60' : 'border-slate-700';
       return `
-          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry('${escapeHtmlText(e.id)}')" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry('${escapeHtmlText(e.id)}')}"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
+          <div ${highlighted ? 'data-plan-hl="1"' : ''} ${admin ? `role="button" tabindex="0" onclick="openPartnerPlanEntry(${jsAttrArg(e.id)})" onkeydown="if(event.key==='Enter'){openPartnerPlanEntry(${jsAttrArg(e.id)})}"` : ''} class="space-y-3 rounded-lg border bg-slate-900/40 ${border} p-3 transition ${admin ? 'cursor-pointer hover:bg-slate-700/40' : ''}">
             <div class="flex items-start justify-between gap-2">
               <p class="text-base font-bold text-slate-100 [overflow-wrap:anywhere]">${escapeHtmlText(e.sector_name)}${changed ? ' <span class="ml-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">geändert</span>' : ''}</p>
               ${admin ? '<span class="flex-shrink-0 text-[11px] text-emerald-400">Bearbeiten ›</span>' : ''}
@@ -17559,7 +17559,7 @@
       const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
       const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
       const tag = canOpen ? 'button' : 'div';
-      return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal('${escapeHtmlText(String(r.id))}')"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+      return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
           <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
@@ -17935,7 +17935,7 @@
       if (!list.length) { box.innerHTML = '<p class="px-0.5 text-[11px] text-slate-500">In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.</p>'; return; }
       box.innerHTML = list.map(({ s, n }) => {
         const on = !!mapSessionView && mapSessionView.id === String(s.id);
-        return `<button type="button" onclick="toggleMapSessionFromFilter('${escapeHtmlText(String(s.id))}')" aria-pressed="${on}"
+        return `<button type="button" onclick="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
             class="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${on ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}">
             <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(sessionDateLabel(s))}</span>
             <span class="text-[10px] text-slate-500 flex-shrink-0">${n} ${n === 1 ? 'Route' : 'Routen'}</span>
@@ -18252,7 +18252,7 @@
         const videoList = p.videos || [];
         const videoGridHTML = videoList.length > 0 ? videoList.map(v => `
           <div class="bg-slate-900 p-2 rounded-lg border border-slate-700 flex flex-col justify-between items-center space-y-2">
-            <video src="${v.url}" controls class="max-h-56 w-full rounded object-contain bg-black"></video>
+            <video src="${escapeHtmlText(v.url)}" controls class="max-h-56 w-full rounded object-contain bg-black"></video>
             <div class="flex items-center justify-between w-full px-1 pt-1">
               <span class="text-[10px] text-slate-400">${v.timestamp || 'Kein Datum'}</span>
               <button onclick="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
@@ -18379,8 +18379,8 @@
           <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
           <p class="text-[10px] text-slate-500">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>
           <div class="flex gap-1.5">
-            <button onclick="acceptGymShare('${escapeHtmlText(s.id)}', this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
-            <button onclick="declineGymShare('${escapeHtmlText(s.id)}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            <button onclick="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
+            <button onclick="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
           </div>
         </div>`).join('');
     }
@@ -18528,12 +18528,12 @@
 
             <div class="gc-actions">
               ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
-              ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById('${escapeHtmlText(String(scale.db_id))}'))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
+              ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
               <button onclick="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
               <button onclick="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
               ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
             </div>
-            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById('${escapeHtmlText(String(scale.db_id))}'))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
+            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
             ${adminView ? partnerAdminSectionHtml(gymName) : ''}
             </div>
           </details>
@@ -21689,7 +21689,7 @@
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         <button onclick="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
-        <div class="flex gap-2">${canInvite ? `<button onclick="chOpenInvite('${c.id}', '${escapeHtmlText(c.title).replace(/'/g, '&#39;')}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
+        <div class="flex gap-2">${canInvite ? `<button onclick="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
       chStartTick();
     }
 
