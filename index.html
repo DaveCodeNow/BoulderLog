@@ -20237,10 +20237,16 @@
           ctx.textBaseline = 'middle';
           rows.forEach((r, i) => {
             if (!r.exist) return;   // Level ohne Boulder: kein Prozentwert
+            // Prozentwert am Ende des grünen Balkens (geschafft); liegt er auf dem grauen „offen“-Teil, hell mit Schatten
             const p = pct(r);
-            ctx.fillStyle = p === 100 ? STAT_EMERALD : statTok('--s-300');
-            ctx.fillText(p + ' %', x.getPixelForValue(r.exist) + 7, y.getPixelForValue(i));
+            const onGrey = p < 100;
+            ctx.shadowColor = onGrey ? 'rgba(0,0,0,.55)' : 'transparent';
+            ctx.shadowBlur = onGrey ? 3 : 0;
+            ctx.fillStyle = p === 100 ? STAT_EMERALD : statTok('--s-100');
+            ctx.fillText(p + ' %', x.getPixelForValue(r.tops) + (onGrey ? 5 : 7), y.getPixelForValue(i));
           });
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur = 0;
           // Anzahl je Grad als rechtsbündige Spalte am rechten Rand
           ctx.textAlign = 'right';
           ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif';
