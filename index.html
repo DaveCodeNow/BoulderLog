@@ -19474,7 +19474,7 @@
       ['365', 'Letztes Jahr', 'Letztes Jahr'], ['ALL', 'Alle', 'Alle Zeiten'], ['CUSTOM', '📅 Eigener', 'Eigener Zeitraum']
     ];
     let gStats = Object.assign(
-      { mode: 'hist', period: 'ALL', from: '', to: '', lo: null, hi: null, gym: 'ALL', collapsed: false, pyrOrder: 'desc', heatMetric: 'tops', heatYear: 'last', scale: 'level', disc: 'boulder', cscale: 'uiaa' },
+      { mode: 'hist', period: 'ALL', from: '', to: '', lo: null, hi: null, gym: 'ALL', collapsed: false, pyrOrder: 'desc', heatYear: 'last', scale: 'level', disc: 'boulder', cscale: 'uiaa' },
       (() => { try { return loadStorage(GS_STORE_KEY, {}) || {}; } catch (e) { return {}; } })()
     );
     delete gStats.bucket;   // Monat/Quartal-Umschalter entfällt: die Granularität folgt dem Zeitraum
@@ -19502,7 +19502,7 @@
     // Numerischer Grad einer Route für die Statistik: Boulder = Hallenlevel, Klettern = Tabellenrang
     function gsNum(r) { return routeIsClimb(r) ? climbRankOf(r) : parseLevelNumber(r.grade); }
     delete gStats.matrixTab; delete gStats.matrixDetails; delete gStats.lineMode; delete gStats.invGym;   // Leistungs-Matrix entfällt (Statistik-Analyse 19.12.2026)
-    if (gStats.heatMetric !== 'dur') gStats.heatMetric = 'tops';
+    delete gStats.heatMetric;   // Kalender immer nach Session-Dauer (Nutzer*in, 19.12.2026)
     function gsSave() { try { saveStorage(GS_STORE_KEY, gStats); } catch (e) { /* ignore */ } }
 
     // ---------- Datenbasis ----------
@@ -20470,7 +20470,8 @@
     }
 
     function gsRenderHeatmap(list, sc) {
-      const metric = gStats.heatMetric === 'dur' ? 'dur' : 'tops';   // „Versuche“ entfällt (freiwillige Angabe, Statistik-Analyse 19.12.2026)
+      // Farbe nach Session-Dauer (robust, unabhängig vom Eintragen der Routen) – Tops zeigt „Tops je Session“ genauer.
+      // Ein Klettertag ohne eingetragene Dauer bekommt die schwächste Stufe, damit er als Klettertag sichtbar bleibt.
       const { first, end, years } = gsHeatWindow(list, sc);
       gsHeatDays = new Map();
       list.forEach(x => {
@@ -20478,11 +20479,11 @@
         e.n++; e.tops += x.tops; e.dur += x.dur;
         gsHeatDays.set(x.date, e);
       });
-      const val = e => e ? (metric === 'dur' ? e.dur : e.tops) : 0;
+      const val = e => e ? e.dur : 0;
       let max = 0;
       for (let d = new Date(first); d <= end; d.setDate(d.getDate() + 1)) max = Math.max(max, val(gsHeatDays.get(gsIso(d))));
       const shades = [statTok('--s-500', 0.18), statTok('--ac-400', 0.3), statTok('--ac-400', 0.5), statTok('--ac-400', 0.75), statTok('--ac-400')];
-      const lvl = v => v <= 0 || max <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil(v / max * 4)));
+      const lvl = (v, e) => !e ? 0 : (v <= 0 || max <= 0) ? 1 : Math.min(4, Math.max(1, Math.ceil(v / max * 4)));
 
       const weeks = [];
       let activeDays = 0, monthLabels = [], lastMonth = -1;
@@ -20503,12 +20504,11 @@
       const cells = weeks.map(col => `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px">${col.map(c => {
         if (!c.inRange) return `<span style="width:${CELL}px;height:${CELL}px"></span>`;
         const t = `${gsIsoDe(c.iso)}${c.e ? ` · ${c.e.tops} Durchstiege · ${gsFmtDur(c.e.dur)}` : ' · keine Session'}`;
-        return `<button type="button" onclick="gsHeatPick('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.v)]};padding:0;border:0"></button>`;
+        return `<button type="button" onclick="gsHeatPick('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.v, c.e)]};padding:0;border:0"></button>`;
       }).join('')}</div>`).join('');
       const months = `<div style="position:relative;height:14px;margin-left:24px;width:${weeks.length * (CELL + GAP)}px">${monthLabels.map(m => `<span style="position:absolute;left:${m.w * (CELL + GAP)}px" class="text-[10px] text-slate-500">${m.t}</span>`).join('')}</div>`;
       const dayCol = `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px;width:20px;margin-right:4px" class="text-[9px] text-slate-500 flex-shrink-0" data-i18n-skip>${GS_DAYS[gsLangKey()].map((n, i) => `<span style="line-height:${CELL}px">${i % 2 === 0 ? n : ''}</span>`).join('')}</div>`;
 
-      const metricSeg = gsSeg([['tops', 'Tops'], ['dur', 'Dauer']], metric, 'gsSetHeatMetric');
       const yearChips = years.length > 1 ? `<div class="flex flex-wrap gap-1.5">${[['last', 'Letzte 12 Mon.'], ...years.map(y => [String(y), String(y)])].map(([k, l]) =>
         `<button type="button" onclick="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
       const legend = `<div class="flex items-center justify-end gap-1 text-[10px] text-slate-500">Weniger ${shades.map(c => `<span style="width:11px;height:11px;border-radius:3px;background:${c};display:inline-block"></span>`).join('')} Mehr</div>`;
@@ -20516,7 +20516,7 @@
         ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
         : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1"><div style="width:max-content">${months}<div class="flex">${dayCol}<div class="flex" style="gap:${GAP}px">${cells}</div></div></div></div>
           <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum · Tippe auf ein Feld für Details</p>${legend}`;
-      return { html: gsUCard('Aktivitäts-Kalender', `Farbintensität nach ${metric === 'dur' ? 'Session-Dauer' : 'Durchstiegen'} je Tag`, metricSeg, body),
+      return { html: gsUCard('Aktivitäts-Kalender', 'Farbintensität nach Session-Dauer je Tag · Klettertage ohne eingetragene Dauer in der hellsten Stufe · Tippe auf einen Tag für Tops und Dauer', '', body),
         draw: () => { const s = document.getElementById('gs-heat-scroll'); if (s) s.scrollLeft = s.scrollWidth; } };
     }
     function gsHeatPick(iso) {
@@ -20529,7 +20529,6 @@
     }
     // Nur Heatmap bzw. Volumen-Diagramm neu zeichnen, nicht die ganze Statistikseite
     function gsRerenderHeatmap() { const sc = gsScope(); gsRerenderPart('gs-part-heatmap', gsRenderHeatmap(gsSessionData(sc), sc)); }
-    function gsSetHeatMetric(m) { gStats.heatMetric = m; gsSave(); gsRerenderHeatmap(); }
     function gsSetHeatYear(y) { gStats.heatYear = y; gsSave(); gsRerenderHeatmap(); }
 
     // ----- 3B: Tops je Session -----
@@ -23874,6 +23873,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeImpress
     "Abschlussquote je Grad, Stärken und Schwächen, Projekte": "Clearance per grade, strengths and weaknesses, projects",
     "noch kein Projekt abgeschlossen": "no project finished yet", "Regeneration": "Recovery",
     "Farbintensität nach Durchstiegen je Tag": "Colour intensity by tops per day",
+    "Farbintensität nach Session-Dauer je Tag": "Colour intensity by session duration per day",
+    "Klettertage ohne eingetragene Dauer in der hellsten Stufe": "climbing days without a duration in the lightest shade",
+    "Tippe auf einen Tag für Tops und Dauer": "Tap a day for tops and duration",
     "Sicherungsart und Wandhöhe deiner durchstiegenen Kletterrouten": "Belay type and wall height of your topped climbing routes",
     "Ohne Angabe": "Not specified", "insgesamt": "in total", "laufend": "ongoing", "Noch keine Durchstiege.": "No tops yet.",
     "Höchster Grad:": "Highest grade:", "Durchstiege je Grad (⚡ = Flash-Begehung)": "Tops per grade (⚡ = flash)",
