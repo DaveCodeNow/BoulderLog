@@ -1,0 +1,600 @@
+/* Boulderlytics – Freund*innen, Freundesprofil, Avatare.
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// --- SOCIAL & FREUNDE ---
+async function searchAndAddFriend(inputId = 'add-friend-input', statusId = 'social-search-status') {
+  const statusEl = document.getElementById(statusId);
+  const input = document.getElementById(inputId);
+  const searchUsername = input.value.trim();
+
+  statusEl.classList.add('hidden');
+  if (!searchUsername) return;
+
+  if (!currentAuthUser) {
+    alert("Bitte melde dich an, um Freundschaftsanfragen zu versenden.");
+    openAuthModal('login');
+    return;
+  }
+
+  statusEl.innerText = `🔍 Suche nach "${searchUsername}"...`;
+  statusEl.classList.remove('hidden');
+
+  const { data: profiles, error } = await supabaseClient
+    .from('profiles')
+    .select('id, username, privacy_settings')
+    .ilike('username', searchUsername.replace(/[\\%_]/g, '\\$&'));   // exakt, ohne Platzhalter-Wirkung
+
+  if (error || !profiles || profiles.length === 0) {
+    statusEl.innerText = `❌ Nutzer*in "${searchUsername}" existiert nicht.`;
+    return;
+  }
+
+  const targetUser = profiles[0];
+  if (targetUser.id === currentAuthUser.id) {
+    statusEl.innerText = `⚠️ Du kannst dir nicht selbst eine Anfrage senden.`;
+    return;
+  }
+
+  const targetPrivacy = targetUser.privacy_settings || {};
+  if (targetPrivacy.disableRequests) {
+    statusEl.innerText = `🚫 Nutzer*in "${targetUser.username}" hat Freundesanfragen deaktiviert.`;
+    return;
+  }
+
+  if (localFriendsList.some(f => f.id === targetUser.id)) {
+    statusEl.innerText = `⚠️ Du bist bereits mit ${targetUser.username} befreundet.`;
+    return;
+  }
+
+  const { data: existingReq } = await supabaseClient
+    .from('friend_requests')
+    .select('id, status')
+    .or(`and(sender_id.eq.${currentAuthUser.id},receiver_id.eq.${targetUser.id}),and(sender_id.eq.${targetUser.id},receiver_id.eq.${currentAuthUser.id})`);
+
+  if (existingReq && existingReq.length > 0) {
+    statusEl.innerText = `ℹ Es liegt bereits eine Anfrage oder Verbindung mit ${targetUser.username} vor.`;
+    return;
+  }
+
+  const { error: reqErr } = await supabaseClient.from('friend_requests').insert({
+    sender_id: currentAuthUser.id,
+    receiver_id: targetUser.id,
+    status: 'pending'
+  });
+
+  if (reqErr) {
+    statusEl.innerText = `❌ Fehler beim Senden der Anfrage: ${reqErr.message}`;
+    return;
+  }
+
+  statusEl.innerText = `✉️️ Freundschaftsanfrage an "${targetUser.username}" gesendet!`;
+  input.value = '';
+  await loadFriendsAndSocialFeed();
+}
+
+async function acceptFriendRequest(reqId) {
+  if (currentAuthUser) {
+    const req = pendingRequests.find(r => r.id === reqId);
+    const { error } = await supabaseClient
+      .from('friend_requests')
+      .update({ status: 'accepted' })
+      .eq('id', reqId);
+
+    if (error) {
+      alert("Fehler beim Annehmen der Anfrage: " + error.message);
+      return;
+    }
+
+    if (req) {
+      const myName = getActiveUserName();
+      const todayStr = todayLocalIso();
+      await supabaseClient.from('social_feed').insert({
+        user_id: currentAuthUser.id,
+        username: myName,
+        type: 'friendship',
+        title: 'Neue Verbindung',
+        text: `${myName} und ${req.senderUsername} sind jetzt miteinander vernetzt.`,
+        date: todayStr
+      });
+    }
+    await loadFriendsAndSocialFeed();
+  } else {
+    pendingRequests = pendingRequests.filter(r => r.id !== reqId);
+    saveStorage('boulder_pending_requests', pendingRequests);
+    renderSocial();
+  }
+}
+
+async function declineFriendRequest(reqId) {
+  if (currentAuthUser) {
+    const { error } = await supabaseClient
+      .from('friend_requests')
+      .delete()
+      .eq('id', reqId);
+
+    if (error) {
+      alert("Fehler beim Ablehnen der Anfrage: " + error.message);
+      return;
+    }
+    await loadFriendsAndSocialFeed();
+  } else {
+    pendingRequests = pendingRequests.filter(r => r.id !== reqId);
+    saveStorage('boulder_pending_requests', pendingRequests);
+    renderSocial();
+  }
+}
+
+async function deleteSocialFeedEntry(feedId) {
+  if (!await uiConfirm('Möchtest du diesen Beitrag aus dem Feed entfernen?')) return;
+
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('social_feed').delete().eq('id', feedId);
+    if (error) {
+      alert("Fehler beim Entfernen des Feed-Eintrags: " + error.message);
+      return;
+    }
+    await loadFriendsAndSocialFeed();
+  } else {
+    socialFeed = socialFeed.filter(item => item.id !== feedId && item.id !== Number(feedId));
+    renderSocialFeed();
+  }
+}
+
+// --- FREUNDESPROFIL ANSICHT (READ-ONLY): Projekte + Statistiken ---
+const FP_LOCK = `<p class="text-xs text-slate-500 py-8 text-center italic">🔒 Dieser Bereich wurde vom Mitglied als privat markiert.</p>`;
+
+function fpIsHidden(key) {
+  const p = activeFriendData.privacy || {};
+  return !!p.allOff || p[key] === false;
+}
+
+async function fetchFriendRoutes(friendId) {
+  const { data: gyms, error: gErr } = await supabaseClient.from('gyms').select('id, name').eq('user_id', friendId);
+  if (gErr || !gyms || gyms.length === 0) return [];
+  const gymName = new Map(gyms.map(g => [String(g.id), g.name]));
+  const { data: rows, error } = await supabaseClient
+    .from('gym_map_routes')
+    .select('*, map_route_interactions(*)')
+    .in('gym_id', gyms.map(g => g.id));
+  if (error || !rows) return [];
+  return rows.map(r => {
+    const i = (r.map_route_interactions || []).find(x => String(x.user_id) === String(friendId)) || {};
+    return {
+      id: r.id,
+      gymName: gymName.get(String(r.gym_id)) || 'Halle',
+      sectorName: r.sector_name,
+      grade: r.grade,
+      holdColor: r.hold_color,
+      name: r.name,
+      styles: r.styles || [],
+      holdTypes: r.hold_types || [],
+      incline: r.incline || null,
+      archived: !!r.archived_at,
+      archivedAt: r.archived_at || null,
+      setDate: r.set_date ? String(r.set_date).slice(0, 10) : null,
+      createdAt: r.created_at || null,
+      climb: r.climb_data || null,   // Kletterroute (Seil) – in der Freundes-Statistik getrennt von Bouldern
+      interaction: {
+        status: i.status || 'open',
+        attempts: i.attempts ?? null,
+        projectAt: i.project_started_at ?? null,
+        toppedAt: i.topped_at ?? null,
+        updatedAt: i.updated_at || i.created_at || null,
+        hiddenInStats: !!i.hidden_in_stats
+      }
+    };
+  });
+}
+
+async function fetchFriendSessions(friendId) {
+  const query = cols => supabaseClient.from('sessions').select(cols).eq('user_id', friendId);
+  let { data, error } = await query('id, gym, date, time, duration_minutes, hidden_in_stats');
+  if (error) ({ data, error } = await query('id, gym, date, time, duration_minutes'));   // Spalte hidden_in_stats noch nicht angelegt
+  return error || !data ? [] : data;
+}
+
+// Kontakt entfernen (aus dem Profil-Fenster): löscht die Freundschaft in beide Richtungen, ohne Benachrichtigung.
+// Braucht supabase/basis/supabase_friend_remove.sql
+async function removeFriendFromProfile() {
+  const f = activeFriendData;
+  if (!f || !f.id || !currentAuthUser) return;
+  const en = window.getLang && getLang() === 'en';
+  const msg = en
+    ? `Remove ${f.username} from your contacts?\n\nYou will no longer see each other's projects and activity. ${f.username} won't be notified – you can connect again at any time.`
+    : `${f.username} aus deinen Kontakten entfernen?\n\nIhr seht dann eure Projekte und Aktivitäten nicht mehr gegenseitig. ${f.username} wird nicht benachrichtigt – vernetzen könnt ihr euch jederzeit wieder.`;
+  if (!await uiConfirm(msg)) return;
+  const { error } = await supabaseClient.rpc('remove_friend', { p_friend: f.id });
+  if (error) {
+    console.error('Kontakt entfernen:', error);
+    alert('Der Kontakt konnte nicht entfernt werden. Bitte versuche es später erneut.');
+    return;
+  }
+  closeModal('friend-profile-modal');
+  await loadFriendsAndSocialFeed();
+}
+
+async function viewFriendProfile(friendId, friendUsername) {
+  const f = localFriendsList.find(x => String(x.id) === String(friendId)) || {};
+  const name = friendUsername || f.username || 'Freund*in';
+  const mine = activeFriendData = { id: friendId, username: name, avatar: f.avatarUrl || null, privacy: {}, routes: [], sessions: [], gyms: [] };
+  fpStatsSub = 'sessions';
+  fpStatsGym = 'ALL';
+
+  document.getElementById('friend-profile-name').innerText = name;
+  document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name);
+  document.getElementById('fp-remove-wrap').classList.toggle('hidden', !(currentAuthUser && f.id));
+  switchFriendProfileTab('projects');
+  const loading = (t) => `<p class="text-xs text-slate-400 py-8 text-center">${t}</p>`;
+  document.getElementById('fp-tab-content-projects').innerHTML = loading('Lade Projekte...');
+  document.getElementById('fp-tab-content-stats').innerHTML = loading('Lade Statistiken...');
+  openModal('friend-profile-modal');
+
+  if (!currentAuthUser) {
+    document.getElementById('fp-tab-content-projects').innerHTML = loading('Bitte melde dich an, um Profildaten einzusehen.');
+    return;
+  }
+
+  try {
+    const { data: profData } = await supabaseClient.from('profiles').select('privacy_settings').eq('id', friendId).maybeSingle();
+    mine.privacy = { allOff: false, shareProjects: true, shareStats: true, ...(profData?.privacy_settings || {}) };
+
+    const needProjects = !fpIsHidden('shareProjects');
+    const needStats = !fpIsHidden('shareStats');
+    const [routes, sess] = await Promise.all([
+      (needProjects || needStats) ? fetchFriendRoutes(friendId) : Promise.resolve([]),
+      needStats ? fetchFriendSessions(friendId) : Promise.resolve([])
+    ]);
+    if (activeFriendData !== mine) return; // zwischenzeitlich anderes Profil geöffnet
+
+    // Was die Person aus ihrer Statistik ausgeblendet bzw. per Aktivitätsreset hinter sich gelassen hat, bleibt auch hier verborgen
+    const since = gym => statsSinceFor(gym, mine.privacy);
+    mine.routes = routes.filter(r => routeCountsInStats(r, mine.privacy));
+    mine.sessions = sess.filter(s => !s.hidden_in_stats && (!since(s.gym) || Date.parse(`${s.date}T12:00:00`) >= dayStartMs(since(s.gym))));
+    mine.gyms = [...new Set([...routes.map(r => r.gymName), ...sess.map(s => s.gym)].filter(Boolean))];
+
+    renderFriendProjects();
+    renderFriendStats();
+  } catch (err) {
+    console.error("Fehler beim Laden des Freundesprofils:", err);
+    document.getElementById('fp-tab-content-projects').innerHTML = loading('Profil konnte nicht geladen werden.');
+  }
+}
+
+function switchFriendProfileTab(tab) {
+  const on = 'flex-1 px-3 py-2 rounded-lg bg-emerald-600 text-white transition';
+  const off = 'flex-1 px-3 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition';
+  ['projects', 'stats'].forEach(t => {
+    document.getElementById(`fp-tab-content-${t}`).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById(`fp-tab-btn-${t}`);
+    if (btn) btn.className = t === tab ? on : off;
+  });
+}
+
+// ---------- Projekte (aktiv / abgeschlossen) ----------
+function fpProjectRecords() {
+  const out = [];
+  activeFriendData.routes.forEach(r => {
+    const i = r.interaction || {};
+    const st = i.status || 'open';
+    const pAt = i.projectAt ? Date.parse(i.projectAt) : 0;
+    const tAt = i.toppedAt ? Date.parse(i.toppedAt) : 0;
+    const attempts = i.attempts > 0 ? i.attempts : null;
+    if (st === 'project' && !r.archived) {
+      out.push({ r, kind: 'active', start: pAt, end: 0, attempts, days: pAt ? Math.max(1, Math.ceil((Date.now() - pAt) / 86400000)) : null });
+    } else if (isTopStatus(st) && pAt) {
+      out.push({ r, kind: 'done', start: pAt, end: tAt, attempts, days: tAt ? Math.max(1, Math.ceil((tAt - pAt) / 86400000)) : null });
+    }
+  });
+  return out;
+}
+
+function fpProjectRow(x) {
+  const r = x.r;
+  const colorHex = holdColorBg(r.holdColor);
+  const isLight = holdColorIsLight(r.holdColor);
+  const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+  const where = [r.gymName, r.sectorName].filter(Boolean).join(' • ');
+  const daysTxt = x.days != null ? (x.kind === 'active' ? `seit ${x.days} Tag(en)` : `${x.days} Tag(e)`) : '';
+  const meta = [daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).join(' · ');
+  return `<div class="flex items-center gap-3 bg-slate-900/50 border border-slate-700/50 rounded-xl px-3 py-2">
+        <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(routeLabel(r))}</span>
+          <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>
+        </span>
+        ${meta ? `<span class="text-[10px] text-slate-500 text-right flex-shrink-0">${escapeHtmlText(meta)}</span>` : ''}
+      </div>`;
+}
+
+function renderFriendProjects() {
+  const c = document.getElementById('fp-tab-content-projects');
+  if (fpIsHidden('shareProjects')) { c.innerHTML = FP_LOCK; return; }
+
+  const recs = fpProjectRecords();
+  const active = recs.filter(x => x.kind === 'active').sort((a, b) => (b.start || 0) - (a.start || 0));
+  const done = recs.filter(x => x.kind === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
+  const list = (arr, empty) => arr.length
+    ? `<div class="space-y-2">${arr.map(fpProjectRow).join('')}</div>`
+    : `<p class="text-xs text-slate-500 italic">${empty}</p>`;
+
+  c.innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          ${statKpiTile('Aktiv', active.length, 'laufende Projekte')}
+          ${statKpiTile('Abgeschlossen', done.length, 'durchstiegene Projekte')}
+        </div>
+        ${statSection('🎯 Aktive Projekte', '', list(active, 'Aktuell keine aktiven Projekte.'))}
+        ${statSection('🏆 Abgeschlossene Projekte', '', list(done, 'Noch kein Projekt abgeschlossen.'))}
+      `;
+}
+
+// ---------- Statistiken (Sessions · Routen · Halle) ----------
+function fpFilteredRoutes() {
+  return activeFriendData.routes.filter(r => fpStatsGym === 'ALL' || r.gymName === fpStatsGym);
+}
+function fpFilteredSessions() {
+  return activeFriendData.sessions.filter(s => fpStatsGym === 'ALL' || s.gym === fpStatsGym);
+}
+function setFriendStatsSub(k) { fpStatsSub = k; renderFriendStats(); }
+function setFriendStatsGym(g) { fpStatsGym = g; renderFriendStats(); }
+
+function renderFriendStats() {
+  const c = document.getElementById('fp-tab-content-stats');
+  if (fpIsHidden('shareStats')) { c.innerHTML = FP_LOCK; return; }
+  if (fpStatsSub !== 'sessions') fpStatsSub = 'routes';   // früherer Reiter „Halle“ ist in „Routen“ aufgegangen
+
+  const subs = [['sessions', '⏱ Sessions'], ['routes', '🧭 Routen']];
+  const pills = `<div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">${subs.map(([k, l]) =>
+    `<button onclick="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+
+  const gyms = activeFriendData.gyms || [];
+  const gymSel = gyms.length > 1
+    ? `<select onchange="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+             <option value="ALL">Alle Hallen</option>${gyms.map(g => `<option value="${escapeHtmlText(g)}" ${g === fpStatsGym ? 'selected' : ''}>${escapeHtmlText(g)}</option>`).join('')}
+           </select>`
+    : '';
+
+  const body = fpStatsSub === 'sessions' ? fpStatsSessionsHtml() : fpStatsRoutesHtml();
+  c.innerHTML = pills + gymSel + body;
+}
+
+// Statistik-Analyse 19.12.2026: Freundesprofil auf wenige robuste Werte reduziert. Häufigkeit über die letzten
+// 12 Wochen (vorher ab der allerersten Session – lange Pausen drückten den Wert), Ø Dauer nur über Sessions mit Dauer.
+const FP_FREQ_WEEKS = 12;
+function fpStatsSessionsHtml() {
+  const list = fpFilteredSessions();
+  if (list.length === 0) return statEmpty('Noch keine Sessions eingetragen.');
+
+  const durs = list.map(s => parseInt(s.duration_minutes, 10) || 0).filter(m => m > 0);
+  const totalMin = durs.reduce((a, b) => a + b, 0);
+  const since = Date.now() - FP_FREQ_WEEKS * 7 * 86400000;
+  const recent = list.filter(s => Date.parse(`${s.date}T12:00:00`) >= since).length;
+  const de1 = v => v.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  const kpis = statKpiGrid([
+    statKpiTile('Sessions', list.length, 'insgesamt'),
+    statKpiTile('Häufigkeit', `${de1(recent / FP_FREQ_WEEKS)}×`, `pro Woche (letzte ${FP_FREQ_WEEKS} Wochen)`),
+    statKpiTile('Ø Dauer', durs.length ? `${Math.round(totalMin / durs.length)} Min` : '–', 'pro Session'),
+    statKpiTile('Gesamtzeit', durs.length ? `${de1(totalMin / 60)} h` : '–', 'an der Wand')
+  ]);
+
+  let gymHtml = '';
+  if (fpStatsGym === 'ALL') {
+    const byGym = {};
+    list.forEach(s => { const g = s.gym || 'Ohne Halle'; byGym[g] = (byGym[g] || 0) + 1; });
+    const gymEntries = Object.keys(byGym).map(g => ({ label: g, value: byGym[g], highlight: 0 })).sort((a, b) => b.value - a.value);
+    if (gymEntries.length > 1) gymHtml = statSection('Hallen', 'Verteilung der Sessions', statRankRows(gymEntries, list.length));
+  }
+  return kpis + gymHtml;
+}
+
+// Routen: Durchstiege, Flash-Begehungen, laufende Projekte; je Halle höchster Grad und Durchstiege je Grad
+// (Level sind je Halle definiert und werden deshalb nicht über Hallen hinweg gemischt)
+function fpStatsRoutesHtml() {
+  const all = fpFilteredRoutes();
+  if (all.length === 0) return statEmpty('Noch keine Routen auf der Hallenkarte angelegt.');
+  const tops = all.filter(r => isTopStatus(routeStatusOf(r)));
+  const isFlash = r => routeStatusOf(r) === 'flashed';
+  const flashes = tops.filter(isFlash).length;
+  const projects = all.filter(r => routeStatusOf(r) === 'project' && !r.archivedAt).length;
+  const kpis = statKpiGrid([
+    statKpiTile('Durchstiege', tops.length, 'insgesamt'),
+    statKpiTile('Flash-Begehungen', flashes, tops.length ? `von ${tops.length} Durchstiegen` : 'noch keine Durchstiege'),
+    statKpiTile('Projekte', projects, 'laufend')
+  ]);
+  if (!tops.length) return kpis + statEmpty('Noch keine Durchstiege.');
+
+  const byGym = new Map();
+  tops.filter(r => !routeIsClimb(r) && parseLevelNumber(r.grade) > 0).forEach(r => {
+    const g = r.gymName || 'Halle';
+    if (!byGym.has(g)) byGym.set(g, []);
+    byGym.get(g).push(r);
+  });
+  const climbTops = tops.filter(routeIsClimb).length;
+  const cards = [...byGym].sort((a, b) => b[1].length - a[1].length).map(([gym, list]) => {
+    const per = new Map();
+    list.forEach(r => {
+      const n = parseLevelNumber(r.grade), o = per.get(n) || { grade: r.grade, tops: 0, fl: 0 };
+      o.tops++; if (isFlash(r)) o.fl++;
+      per.set(n, o);
+    });
+    const rows = [...per].sort((a, b) => b[0] - a[0]).map(([, o]) => o);   // schwerster Grad oben
+    const max = Math.max(1, ...rows.map(o => o.tops));
+    const bars = `<div class="space-y-1.5">${rows.map(o => `<div class="flex items-center gap-2 text-[11px]">
+            <span class="w-16 flex-shrink-0 truncate text-slate-300">${escapeHtmlText(o.grade)}</span>
+            <div class="relative flex-1 h-2.5 rounded-full bg-slate-700/40 overflow-hidden">
+              <div class="absolute inset-y-0 left-0 rounded-full" style="width:${(o.tops / max * 100).toFixed(1)}%;background:${STAT_EMERALD}"></div>
+              <div class="absolute inset-y-0 left-0 rounded-full" style="width:${(o.fl / max * 100).toFixed(1)}%;background:${STAT_GOLD}"></div>
+            </div>
+            <span class="w-14 flex-shrink-0 text-right tabular-nums"><b class="text-slate-100">${o.tops}</b>${o.fl ? `<span class="text-gold"> ⚡${o.fl}</span>` : ''}</span>
+          </div>`).join('')}</div>`;
+    return statSection(escapeHtmlText(gym), `Höchster Grad: <b class="text-emerald-400">${escapeHtmlText(rows[0].grade)}</b> · Durchstiege je Grad (⚡ = Flash-Begehung)`, bars);
+  });
+  const climbNote = climbTops ? `<p class="text-[11px] text-slate-500">🧗 Dazu ${climbTops} durchstiegene Kletterroute${climbTops === 1 ? '' : 'n'}.</p>` : '';
+  return kpis + cards.join('') + climbNote;
+}
+
+function renderSocial() {
+  const countEl = document.getElementById('friends-count-display');
+  if (countEl) countEl.innerText = friendsCount;
+  const commCountEl = document.getElementById('communities-count-display');
+  if (commCountEl) commCountEl.innerText = acceptedCommunities().length;
+
+  const badgeEl = document.getElementById('requests-badge');
+  if (badgeEl) {
+    const inboxTotal = pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
+    if (inboxTotal > 0) {
+      badgeEl.innerText = inboxTotal;
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
+  }
+
+  renderFriendsListModal();
+
+  renderFriendRequestsList();
+  renderInboxChallengeInvites();
+  renderInboxCommunityInvites();
+  renderInboxCommunityMerges();
+  renderInboxCommunityCopies();
+  renderInboxGymShares();
+  renderSocialFeed();
+}
+
+function renderFriendRequestsList() {
+  const container = document.getElementById('friend-requests-list');
+  if (!container) return;
+
+  if (pendingRequests.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Keine offene Anfragen vorhanden.</p>`;
+    return;
+  }
+
+  container.innerHTML = pendingRequests.map(req => `
+        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">👤</span>
+            <span class="text-xs font-semibold text-slate-200">${req.senderUsername}</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+            <button onclick="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+          </div>
+        </div>
+      `).join('');
+}
+
+// Feed: standardmäßig nur die letzten 3 Meldungen, Rest per Button
+const SOCIAL_FEED_PREVIEW_COUNT = 3;
+let socialFeedExpanded = false;
+
+function toggleSocialFeedExpanded() {
+  socialFeedExpanded = !socialFeedExpanded;
+  renderSocialFeed();
+}
+
+function toggleAddFriendRow(forceShow) {
+  const row = document.getElementById('add-friend-row');
+  if (!row) return;
+  const show = forceShow === true ? true : row.classList.contains('hidden');
+  row.classList.toggle('hidden', !show);
+  row.classList.toggle('flex', show);
+  const inv = document.getElementById('add-friend-invite');
+  if (inv) { inv.classList.toggle('hidden', !show); inv.classList.toggle('flex', show); }
+  if (show) document.getElementById('add-friend-input')?.focus();
+}
+
+// --- AVATARE ---
+function avatarInnerHtml(url, name) {
+  if (url) return `<img src="${escapeHtmlText(url)}" alt="" class="w-full h-full object-cover">`;
+  return escapeHtmlText((name || '?').charAt(0).toUpperCase());
+}
+
+function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs') {
+  return `<span class="${sizeCls} rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold flex items-center justify-center flex-shrink-0">${avatarInnerHtml(url, name)}</span>`;
+}
+
+function openAvatarModal() {
+  if (!currentAuthUser) { openAuthModal('login'); return; }
+  renderAvatarModal();
+  const st = document.getElementById('avatar-modal-status');
+  if (st) st.classList.add('hidden');
+  openModal('avatar-modal');
+}
+
+function renderAvatarModal() {
+  const prev = document.getElementById('avatar-modal-preview');
+  if (prev) prev.innerHTML = avatarInnerHtml(myAvatarUrl, getActiveUserName());
+  const rm = document.getElementById('avatar-remove-btn');
+  if (rm) rm.classList.toggle('hidden', !myAvatarUrl);
+}
+
+function setAvatarStatus(msg) {
+  const st = document.getElementById('avatar-modal-status');
+  if (!st) return;
+  st.innerText = msg || '';
+  st.classList.toggle('hidden', !msg);
+}
+
+// Quadratischer Zuschnitt aus der Bildmitte, danach als kleines JPEG (Base64) – wie die übrigen Bilder der App
+function makeSquareAvatar(file, size, quality, callback) {
+  const reader = new FileReader();
+  reader.onload = function (evt) {
+    const img = new Image();
+    img.onload = function () {
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      callback(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => setAvatarStatus('❌ Das Bild konnte nicht gelesen werden.');
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleAvatarFile(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { setAvatarStatus('❌ Bitte wähle eine Bilddatei.'); return; }
+  setAvatarStatus('Bild wird verarbeitet…');
+  makeSquareAvatar(file, 256, 0.85, (dataUrl) => saveAvatar(dataUrl));
+}
+
+function removeAvatar() {
+  saveAvatar(null);
+}
+
+async function saveAvatar(dataUrlOrNull) {
+  if (!currentAuthUser) { openAuthModal('login'); return; }
+  setAvatarStatus('Speichere…');
+  await ensureProfileExists(currentAuthUser);
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .update({ avatar_url: dataUrlOrNull })
+    .eq('id', currentAuthUser.id)
+    .select('id');
+
+  if (error) {
+    setAvatarStatus(/column|schema cache/i.test(error.message || '')
+      ? '❌ Die Spalte „avatar_url“ fehlt in Supabase – bitte zuerst das mitgelieferte SQL ausführen.'
+      : '❌ Fehler beim Speichern: ' + error.message);
+    return;
+  }
+  if (!data || data.length === 0) {
+    setAvatarStatus('❌ Speichern nicht erlaubt (fehlende Änderungsberechtigung auf profiles – siehe SQL).');
+    return;
+  }
+  myAvatarUrl = dataUrlOrNull;
+  setAvatarStatus(dataUrlOrNull ? '✅ Profilbild gespeichert.' : 'Profilbild entfernt.');
+  renderAvatarModal();
+  renderHome();
+  renderSocialFeed();
+}
+
+// --- FREUNDESLISTE (Popup) ---

@@ -1,0 +1,617 @@
+/* Boulderlytics – Anmeldung & Registrierung, Startseite für nicht Angemeldete, Passwort.
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// --- AUTHENTIFIZIERUNG ---
+function openAuthModal(tab = 'login') {
+  switchAuthTab(tab);
+  // Auf der Startseite ist das Anmeldefenster schon sichtbar – nur das passende Formular zeigen
+  if (document.body.classList.contains('guest-mode')) {
+    document.querySelector('#auth-card form:not(.hidden) input')?.focus();
+    return;
+  }
+  openModal('auth-modal');
+}
+
+// ---------- Startseite für nicht Angemeldete ----------
+// Die Anmeldekarte wird zwischen Startseite und Dialog verschoben, damit es alle Formulare nur einmal gibt
+// Logo-Splash entfernen. Die Hallenkarte wurde im verborgenen Zustand ohne Breite eingepasst (Ersatzbreite) –
+// sofort, noch vor dem nächsten Bild, neu einpassen, sonst flackert sie beim Einblenden kurz
+function endSplash() {
+  if (!document.body.classList.contains('auth-pending')) return;
+  document.body.classList.remove('auth-pending');
+  if (currentTab === 'map' && !document.body.classList.contains('guest-mode')) {
+    try { renderMapView(); } catch (e) { console.warn('Hallenkarte nach dem Start:', e); }
+  }
+}
+
+// keepSplash: angemeldet, aber die eigenen Daten laden noch – Logo-Splash zeigen (beim Öffnen stehen lassen, nach dem
+// Anmelden über das Formular wieder einblenden) statt kurz die Startseite mit Gast- bzw. leeren Daten
+function setGuestMode(on, keepSplash) {
+  document.body.classList.toggle('guest-mode', on);
+  if (keepSplash) document.body.classList.add('auth-pending'); else endSplash();
+  const card = document.getElementById('auth-card');
+  const target = on ? document.getElementById('landing-auth-slot') : document.getElementById('auth-modal');
+  if (card && target && card.parentElement !== target) target.appendChild(card);
+  if (on) startLandingAnimations(); else { stopLandingAnimations(); hideAuthNotice(); }
+  if (on) {
+    closeModal('auth-modal');
+    // Nicht mitten in "Passwort vergessen" o. Ä. zurückspringen; neues Passwort gibt es nur angemeldet
+    if (!document.getElementById('auth-reset-form').classList.contains('hidden')) switchAuthTab('login');
+  }
+  showAuthInviteHint(on);
+}
+// Mit Einladungslink, aber ohne Anmeldung: Hinweis zeigen und einmal gleich die Registrierung öffnen
+let authInviteTabShown = false;
+function showAuthInviteHint(on) {
+  const hint = document.getElementById('auth-invite-hint');
+  if (!hint) return;
+  const community = !!pendingCommunityLinkToken(), friend = !!pendingFriendInviteToken();
+  const show = !!on && (community || friend);
+  hint.classList.toggle('hidden', !show);
+  hint.querySelector('.aih-community').classList.toggle('hidden', !community);
+  hint.querySelector('.aih-friend').classList.toggle('hidden', community);
+  if (show && !authInviteTabShown) { authInviteTabShown = true; switchAuthTab('register'); }
+}
+
+// Bewegte Elemente der Startseite – laufen beim Öffnen genau einmal und kommen dann zur Ruhe:
+//  - Schlagzeile tippt die Wörter nacheinander und bleibt beim letzten („deine Halle.“) stehen
+//  - die Features werden dazu einmal nacheinander hervorgehoben
+// Bei "Bewegung reduzieren" steht sofort der Endzustand da.
+const LANDING_WORDS_BY_LANG = {
+  de: ['deine Projekte.', 'deine Crew.', 'deine Challenges.', 'deine Halle.'],   // letztes = Endzustand
+  en: ['your projects.', 'your crew.', 'your challenges.', 'your gym.']
+};
+let LANDING_WORDS = LANDING_WORDS_BY_LANG.de;
+// Die Startseite kann vor dem Sprachmodul (getLang) laufen – dann dieselbe Regel wie dort: gespeichert, sonst Browsersprache
+function landingLang() {
+  if (window.getLang) return getLang() === 'en' ? 'en' : 'de';
+  let l = null;
+  try { l = localStorage.getItem('boulder_lang'); } catch (e) {}
+  if (!l) l = (navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+  return l === 'en' ? 'en' : 'de';
+}
+let landingHighlightTimer = null, landingTypeTimer = null;
+function stopLandingAnimations() {
+  LANDING_WORDS = LANDING_WORDS_BY_LANG[landingLang()];
+  clearTimeout(landingHighlightTimer); clearTimeout(landingTypeTimer);
+  landingHighlightTimer = null; landingTypeTimer = null;
+  document.querySelectorAll('.lp-features li.is-active').forEach(li => li.classList.remove('is-active'));
+  const el = document.getElementById('lp-rotate');
+  if (el) { el.textContent = LANDING_WORDS[LANDING_WORDS.length - 1]; el.classList.remove('is-typing'); }
+}
+function startLandingAnimations() {
+  stopLandingAnimations();
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const items = [...document.querySelectorAll('.lp-features li')];
+  let active = 0;
+  const highlight = () => {
+    items.forEach((li, i) => li.classList.toggle('is-active', i === active));
+    active++;
+    landingHighlightTimer = setTimeout(active <= items.length ? highlight : () => items.forEach(li => li.classList.remove('is-active')), 900);
+  };
+  landingHighlightTimer = setTimeout(highlight, 500);
+
+  // Schreibmaschine: Wort tippen, kurz stehen lassen, löschen, nächstes – beim letzten Wort anhalten
+  const el = document.getElementById('lp-rotate');
+  if (!el) return;
+  let word = 0, chars = 0, deleting = false;
+  el.textContent = ' ';
+  el.classList.add('is-typing');
+  const tick = () => {
+    const text = LANDING_WORDS[word];
+    const isLast = word === LANDING_WORDS.length - 1;
+    let delay;
+    if (deleting) {
+      chars--;
+      el.textContent = text.slice(0, chars) || ' ';
+      if (chars <= 0) { deleting = false; word++; }
+      delay = 40;
+    } else {
+      chars++;
+      el.textContent = text.slice(0, chars);
+      if (chars < text.length) delay = 75;
+      else if (isLast) { landingTypeTimer = setTimeout(() => el.classList.remove('is-typing'), 1200); return; }   // eingestellt
+      else { deleting = true; delay = 1100; }
+    }
+    landingTypeTimer = setTimeout(tick, delay);
+  };
+  landingTypeTimer = setTimeout(tick, 600);
+}
+
+(function initLanding() {
+  const logo = document.querySelector('main .gl-logo');
+  const slot = document.getElementById('landing-logo');
+  if (logo && slot && !slot.firstChild) {
+    const clone = logo.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));   // IDs im Dokument eindeutig halten
+    slot.appendChild(clone);
+  }
+  // Falls Supabase nicht lädt oder antwortet: nach kurzer Zeit trotzdem die Startseite zeigen
+  // Angemeldet und die Daten laden noch: etwas länger warten (langsames Netz), aber nie endlos
+  const splashFallback = (waited) => {
+    if (!document.body.classList.contains('auth-pending')) return;
+    if (authLoadingUserId && waited < 12000) return setTimeout(() => splashFallback(waited + 1000), 1000);
+    setGuestMode(!currentAuthUser);
+  };
+  setTimeout(() => splashFallback(4000), 4000);
+})();
+
+// ---------- Hinweise im Anmeldekasten (statt alert/confirm) ----------
+const AUTH_NOTICE_ICONS = {
+  error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
+  success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+};
+// kind: 'error' | 'success' | 'info'; opts: { title, action: { label, run: async () => {} } }
+function showAuthNotice(kind, text, opts = {}) {
+  const box = document.getElementById('auth-notice');
+  if (!box) return;
+  box.className = `auth-notice is-${kind}`;
+  box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  box.innerHTML = `${AUTH_NOTICE_ICONS[kind] || ''}
+        <div class="an-body">${opts.title ? `<b class="an-title">${escapeHtmlText(opts.title)}</b>` : ''}${escapeHtmlText(text)}${opts.action ? `<br><button type="button" class="an-action">${escapeHtmlText(opts.action.label)}</button>` : ''}</div>
+        <button type="button" class="an-close" aria-label="Hinweis schließen">✕</button>`;
+  box.querySelector('.an-close').onclick = hideAuthNotice;
+  const btn = box.querySelector('.an-action');
+  if (btn) btn.onclick = async () => { btn.disabled = true; try { await opts.action.run(); } finally { btn.disabled = false; } };
+  try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* egal */ }
+}
+const looksLikeEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+function hideAuthNotice() {
+  const box = document.getElementById('auth-notice');
+  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+}
+// Kurze Einblendung oben am Bildschirm (verschwindet von selbst). kind: 'success' (Standard) | 'info' | 'error'
+// Einzige Definition – früher gab es eine zweite in der Statistik, die diese überschrieb und unsichtbar blieb.
+let appToastTimer = null;
+function showAppToast(text, kind = 'success') {
+  let el = document.getElementById('app-toast');
+  if (!el) { el = document.createElement('div'); el.id = 'app-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `${AUTH_NOTICE_ICONS[kind] || AUTH_NOTICE_ICONS.success}<span>${escapeHtmlText(text)}</span>`;
+  requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(appToastTimer);
+  appToastTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+// tab: 'login' | 'register' | 'forgot' (Link anfordern) | 'reset' (neues Passwort nach Klick auf den Mail-Link)
+// Passwort sichtbar/verborgen (Augen-Schalter neben jedem Passwortfeld)
+function setPasswordVisible(btn, on) {
+  const input = btn.parentElement.querySelector('input');
+  input.type = on ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? 'Passwort verbergen' : 'Passwort anzeigen');
+  btn.querySelector('.pw-eye').classList.toggle('hidden', on);
+  btn.querySelector('.pw-eye-off').classList.toggle('hidden', !on);
+}
+function togglePasswordVisible(btn) {
+  setPasswordVisible(btn, btn.getAttribute('aria-pressed') !== 'true');
+  btn.parentElement.querySelector('input').focus();
+}
+
+// Anmeldefenster leeren: nach erfolgreicher Anmeldung und beim Abmelden, damit keine Zugangsdaten stehen bleiben
+function clearAuthForms() {
+  ['auth-login-form', 'auth-register-form', 'auth-forgot-form', 'auth-reset-form'].forEach(id => {
+    const f = document.getElementById(id);
+    if (f) f.reset();
+  });
+  document.querySelectorAll('[data-pw-toggle]').forEach(b => setPasswordVisible(b, false));
+  ['auth-reg-strength', 'auth-reset-strength'].forEach(id => {
+    const box = document.getElementById(id);
+    if (box) { box.classList.add('hidden'); box.classList.remove('weak', 'medium', 'strong'); box.innerHTML = ''; }
+  });
+  const msg = document.getElementById('auth-forgot-msg');
+  if (msg) msg.classList.add('hidden');
+}
+
+function switchAuthTab(tab) {
+  hideAuthNotice();
+  const forms = { login: 'auth-login-form', register: 'auth-register-form', forgot: 'auth-forgot-form', reset: 'auth-reset-form' };
+  Object.entries(forms).forEach(([key, id]) => document.getElementById(id).classList.toggle('hidden', key !== tab));
+  const on = 'text-sm font-bold text-emerald-400 border-b-2 border-emerald-400 pb-1';
+  const off = 'text-sm font-bold text-slate-400 hover:text-slate-200 pb-1';
+  document.getElementById('auth-tab-login-btn').className = tab === 'login' || tab === 'forgot' ? on : off;
+  document.getElementById('auth-tab-register-btn').className = tab === 'register' ? on : off;
+  // Beim Festlegen des neuen Passworts gibt es nichts zu wechseln: Tabs durch eine Überschrift ersetzen
+  document.getElementById('auth-tabs').classList.toggle('hidden', tab === 'reset');
+  document.getElementById('auth-reset-title').classList.toggle('hidden', tab !== 'reset');
+  if (tab === 'forgot') {
+    const email = document.getElementById('auth-login-email').value.trim();
+    if (email.includes('@')) document.getElementById('auth-forgot-email').value = email;
+    document.getElementById('auth-forgot-msg').classList.add('hidden');
+  }
+}
+
+// ---------- Passwortstärke ----------
+// Bewertet Länge, Zeichenvielfalt und typische Schwachstellen. Ergebnis: 'weak' | 'medium' | 'strong'
+const COMMON_PASSWORD_PARTS = ['passwort', 'password', 'qwert', 'asdf', 'abc123', '123456', '111111', 'boulder', 'klettern', 'letmein', 'hallo', 'welcome', 'iloveyou', 'admin'];
+function passwordStrength(pw) {
+  if (!pw) return null;
+  const lower = pw.toLowerCase();
+  const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(re => re.test(pw)).length;
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (pw.length >= 16) score++;
+  if (classes >= 3) score++;
+  if (classes >= 4) score++;
+  const issues = [];
+  if (COMMON_PASSWORD_PARTS.some(p => lower.includes(p))) { score -= 2; issues.push('enthält ein häufiges Wort/Muster'); }
+  if (/(.)\1\1/.test(pw)) { score--; issues.push('wiederholte Zeichen'); }
+  if (/^\d+$/.test(pw)) { score--; issues.push('nur Ziffern'); }
+  if (pw.length < 8) issues.unshift('mindestens 8 Zeichen empfohlen');
+  else if (classes < 3) issues.push('Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen mischen');
+  const level = pw.length < 8 || score <= 1 ? 'weak' : score <= 3 ? 'medium' : 'strong';
+  return { level, issues };
+}
+
+function renderPasswordStrength(input, boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const res = passwordStrength(input.value);
+  box.classList.remove('weak', 'medium', 'strong');
+  box.classList.toggle('hidden', !res);
+  if (!res) { box.innerHTML = ''; return; }
+  box.classList.add(res.level);
+  const label = { weak: 'Schwach', medium: 'Mittel', strong: 'Stark' }[res.level];
+  const hint = res.level !== 'strong' && res.issues.length ? ` <span class="pw-hint">· ${escapeHtmlText(res.issues[0])}</span>` : '';
+  box.innerHTML = `<div class="pw-bars"><span></span><span></span><span></span></div><p class="pw-label">Passwortstärke: ${label}${hint}</p>`;
+}
+
+// ---------- Passwort vergessen ----------
+async function handleForgotPasswordSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-forgot-email').value.trim();
+  if (!looksLikeEmail(email)) return showAuthNotice('error', 'Bitte gib die E-Mail-Adresse deines Kontos ein.');
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl() });
+  btn.disabled = false;
+  if (error) {
+    return showAuthNotice('error', /rate limit|seconds/i.test(error.message || '')
+      ? 'Bitte warte kurz, bevor du erneut einen Link anforderst.'
+      : authErrorText(error), { title: 'Senden fehlgeschlagen' });
+  }
+  // Aus Datenschutzgründen nicht verraten, ob es zu der Adresse ein Konto gibt
+  showAuthNotice('success', `Falls ein Konto zu ${email} existiert, haben wir dir einen Link geschickt. Prüfe auch deinen Spam-Ordner.`, { title: 'E-Mail ist unterwegs' });
+}
+
+// Nach Klick auf den Link in der Mail ist man kurz angemeldet und legt hier das neue Passwort fest
+let authRecoveryShown = false;
+function openPasswordResetForm() {
+  if (authRecoveryShown) return;
+  authRecoveryShown = true;
+  document.getElementById('auth-reset-form').reset();
+  renderPasswordStrength(document.getElementById('auth-reset-password'), 'auth-reset-strength');
+  switchAuthTab('reset');
+  openModal('auth-modal');
+}
+
+async function handleResetPasswordSubmit(e) {
+  e.preventDefault();
+  const pw = document.getElementById('auth-reset-password').value;
+  const pw2 = document.getElementById('auth-reset-password2').value;
+  const fail = text => showAuthNotice('error', text);
+  if (pw.length < 6) return fail('Das Passwort muss mindestens 6 Zeichen lang sein.');
+  if (pw !== pw2) return fail('Die beiden Passwörter stimmen nicht überein.');
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const { error } = await supabaseClient.auth.updateUser({ password: pw });
+  btn.disabled = false;
+  if (error) {
+    return fail(/different from the old/i.test(error.message || '')
+      ? 'Das neue Passwort muss sich vom bisherigen unterscheiden.'
+      : /session|expired|invalid/i.test(error.message || '')
+        ? 'Der Link ist abgelaufen oder ungültig. Bitte fordere über „Passwort vergessen?“ einen neuen an.'
+        : `Speichern fehlgeschlagen: ${error.message}`);
+  }
+  authRecoveryShown = false;
+  closeModal('auth-modal');
+  switchAuthTab('login');
+  showAppToast('Dein Passwort wurde geändert. Du bist jetzt angemeldet.');
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const login = document.getElementById('auth-login-email').value.trim();
+  const password = document.getElementById('auth-login-password').value;
+  if (!login || !password) {
+    showAuthNotice('error', 'Bitte gib deine E-Mail-Adresse oder deinen Benutzernamen und dein Passwort ein.');
+    return;
+  }
+  const byUsername = !login.includes('@');
+  if (!byUsername && !looksLikeEmail(login)) {
+    showAuthNotice('error', 'Bitte gib eine gültige E-Mail-Adresse ein.');
+    document.getElementById('auth-login-email').focus();
+    return;
+  }
+
+  resetMapGymChoice();   // neue Anmeldung: Hallenkarte startet mit der Stammhalle (vor dem Login, da dieser sofort Daten lädt)
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  hideAuthNotice();
+  let email = login;
+  if (byUsername) {
+    // Supabase meldet nur mit E-Mail an: die Datenbank liefert sie nur bei richtigem Passwort (supabase_username_login.sql)
+    const { data, error: lookupError } = await supabaseClient.rpc('login_email_for', { p_login: login, p_password: password });
+    if (lookupError || !data) {
+      btn.disabled = false;
+      const m = lookupError?.message || '';
+      return showAuthNotice('error', /LOGIN_LOCKED/.test(m)
+        ? 'Zu viele Fehlversuche mit diesem Benutzernamen. Bitte warte 15 Minuten oder melde dich mit deiner E-Mail-Adresse an.'
+        : /login_email_for|schema cache|function/i.test(m)
+          ? 'Die Anmeldung mit Benutzername ist gerade nicht verfügbar. Bitte melde dich mit deiner E-Mail-Adresse an.'
+          : lookupError
+            ? authErrorText(lookupError)
+            : 'Benutzername oder Passwort ist falsch.', { title: 'Anmeldung fehlgeschlagen' });
+    }
+    email = data;
+  }
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+  if (!error) clearAuthForms();
+  if (error && /not confirmed/i.test(error.message || '')) {
+    // Konto existiert, E-Mail aber noch nicht bestätigt -> Bestätigungsmail erneut anbieten
+    showAuthNotice('info', 'Bitte klicke auf den Link in der Bestätigungsmail. Keine Mail bekommen? Schau im Spam-Ordner nach oder lass sie dir erneut schicken.', {
+      title: 'E-Mail-Adresse noch nicht bestätigt',
+      action: { label: 'Bestätigungsmail erneut senden', run: async () => {
+        const { error: resendError } = await supabaseClient.auth.resend({ type: 'signup', email, options: { emailRedirectTo: authRedirectUrl() } });
+        if (resendError) showAuthNotice('error', authErrorText(resendError), { title: 'Senden fehlgeschlagen' });
+        else showAuthNotice('success', byUsername ? 'Die Bestätigungsmail ist erneut an deine E-Mail-Adresse unterwegs.' : `Wir haben die Bestätigungsmail erneut an ${email} geschickt.`, { title: 'E-Mail ist unterwegs' });
+      } }
+    });
+  } else if (error) {
+    showAuthNotice('error', authErrorText(error), { title: 'Anmeldung fehlgeschlagen' });
+  } else {
+    closeModal('auth-modal');
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('auth-reg-email').value.trim();
+  const password = document.getElementById('auth-reg-password').value;
+  const username = document.getElementById('auth-reg-username').value.trim();
+  const isAdult = document.getElementById('auth-reg-adult').checked;
+
+  if (!username) {
+    showAuthNotice('error', 'Bitte gib einen Benutzernamen ein.');
+    return;
+  }
+
+  if (!looksLikeEmail(email)) {
+    showAuthNotice('error', 'Bitte gib eine gültige E-Mail-Adresse ein.');
+    document.getElementById('auth-reg-email').focus();
+    return;
+  }
+  if (password.length < 6) {
+    showAuthNotice('error', 'Das Passwort muss mindestens 6 Zeichen lang sein.');
+    document.getElementById('auth-reg-password').focus();
+    return;
+  }
+  if (!isAdult) {
+    showAuthNotice('error', 'Die Nutzung ist erst ab 18 Jahren gestattet.');
+    return;
+  }
+
+  resetMapGymChoice();
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  hideAuthNotice();
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: { data: Object.assign({ username, is_adult: isAdult },
+      pendingFriendInviteToken() ? { invite_token: pendingFriendInviteToken() } : {},
+      pendingCommunityLinkToken() ? { community_link_token: pendingCommunityLinkToken() } : {}), emailRedirectTo: authRedirectUrl() }
+  });
+  btn.disabled = false;
+
+  if (error) {
+    // Der Trigger handle_new_user lehnt vergebene Namen ab (Groß-/Kleinschreibung egal, supabase_username_unique.sql);
+    // Supabase meldet das nur allgemein als Datenbankfehler beim Anlegen des Kontos
+    const taken = /database error saving new user/i.test(String(error.message || ''));
+    showAuthNotice('error', taken ? 'Dieser Benutzername ist schon vergeben. Bitte wähle einen anderen.' : authErrorText(error), { title: 'Registrierung fehlgeschlagen' });
+    if (taken) document.getElementById('auth-reg-username').focus();
+  } else if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    // Supabase verschleiert bereits registrierte Adressen (kein Fehler, aber keine Identität)
+    switchAuthTab('login');
+    document.getElementById('auth-login-email').value = email;
+    showAuthNotice('info', 'Zu dieser E-Mail-Adresse gibt es bereits ein Konto. Bitte melde dich an.');
+  } else if (!data || !data.session) {
+    // E-Mail-Bestätigung aktiv: Anmeldung erst nach Klick auf den Link in der Mail.
+    // Kasten bleibt offen (auf der Startseite ist er ohnehin fest), damit der Hinweis sichtbar ist
+    switchAuthTab('login');
+    document.getElementById('auth-login-email').value = email;
+    try { localStorage.setItem('boulder_signup_email', email); } catch (e) { /* egal */ }
+    showAuthNotice('success', `Wir haben dir eine Bestätigungsmail an ${email} geschickt. Klicke auf den Link darin, um dein Konto zu aktivieren – danach kannst du dich hier anmelden.`, { title: 'Fast geschafft!' });
+  } else {
+    closeModal('auth-modal');
+    showAppToast('Registrierung erfolgreich – willkommen bei Boulderlytics!');
+  }
+}
+
+// Verständliche Texte für häufige Supabase-Auth-Fehler
+function authErrorText(error) {
+  const m = String(error?.message || error || '');
+  if (/rate limit/i.test(m)) return 'Gerade wurden zu viele E-Mails verschickt. Bitte versuche es in etwa einer Stunde erneut.';
+  if (/invalid login credentials/i.test(m)) return 'E-Mail-Adresse bzw. Benutzername oder Passwort ist falsch.';
+  if (/already registered|already been registered/i.test(m)) return 'Zu dieser E-Mail-Adresse gibt es bereits ein Konto. Bitte melde dich an.';
+  if (/password should be at least|weak password/i.test(m)) return 'Das Passwort ist zu kurz oder zu schwach (mindestens 6 Zeichen).';
+  if (/invalid email|unable to validate email/i.test(m)) return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+  if (/NetworkError|Failed to fetch|Load failed/i.test(m)) return 'Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.';
+  return m;
+}
+
+// Link aus einer Auth-Mail hat nicht funktioniert (abgelaufen, schon benutzt, ungültig): verständlich erklären
+(function reportAuthLinkError() {
+  if (!AUTH_LINK_ERROR) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) { /* egal */ }
+  const expired = /otp_expired|expired/i.test(AUTH_LINK_ERROR.code + ' ' + AUTH_LINK_ERROR.description);
+  // Erst zeigen, wenn die Sitzungsprüfung fertig ist und die Startseite mit dem Anmeldekasten sichtbar ist
+  function showWhenReady(tries) {
+    const body = document.body;
+    if (body.classList.contains('auth-pending') && tries < 30) return setTimeout(() => showWhenReady(tries + 1), 300);
+    if (!body.classList.contains('guest-mode')) return;   // bereits angemeldet: Link-Fehler ist ohne Belang
+    let signupEmail = '';
+    try { signupEmail = localStorage.getItem('boulder_signup_email') || ''; } catch (e) { /* egal */ }
+    if (signupEmail) document.getElementById('auth-login-email').value = signupEmail;
+    // Auf diesem Gerät registriert: neue Bestätigungsmail mit einem Tipp, ohne Umweg über einen gescheiterten Login
+    const resend = expired && signupEmail ? { label: 'Neue Bestätigungsmail senden', run: async () => {
+      const { error } = await supabaseClient.auth.resend({ type: 'signup', email: signupEmail, options: { emailRedirectTo: authRedirectUrl() } });
+      if (error) showAuthNotice('error', authErrorText(error), { title: 'Senden fehlgeschlagen' });
+      else showAuthNotice('success', `Wir haben die Bestätigungsmail erneut an ${signupEmail} geschickt.`, { title: 'E-Mail ist unterwegs' });
+    } } : undefined;
+    showAuthNotice('error', expired
+      ? 'Bestätigungslink: Melde dich einfach an – du kannst dir die Bestätigungsmail dann erneut schicken lassen.\nPasswort-Link: Fordere über „Passwort vergessen?“ einen neuen an.'
+      : `Der Link aus der E-Mail hat nicht funktioniert (${AUTH_LINK_ERROR.description || AUTH_LINK_ERROR.code}).`,
+      { title: expired ? 'Link abgelaufen oder bereits benutzt' : 'Link ungültig', action: resend });
+  }
+  setTimeout(() => showWhenReady(0), 600);
+})();
+
+// Rücksprung-Adresse für Bestätigungslinks: die aktuell geöffnete App-Seite (ohne Hash/Parameter)
+function authRedirectUrl() {
+  return location.protocol.startsWith('http') ? location.origin + location.pathname : undefined;
+}
+
+// Nach dem Klick auf den Bestätigungslink: klar sagen, dass alles geklappt hat und man schon angemeldet ist
+let signupWelcomeShown = false;
+function showSignupWelcome() {
+  if (signupWelcomeShown) return;
+  signupWelcomeShown = true;
+  const el = document.createElement('div');
+  el.className = 'fixed inset-0 z-[96] flex items-center justify-center bg-black/60 p-4';
+  el.dataset.signupWelcome = '1';
+  el.setAttribute('role', 'dialog');
+  el.innerHTML = `<div class="w-full max-w-sm rounded-2xl border border-emerald-500/40 bg-slate-800 p-5 text-center space-y-3 shadow-xl">
+          <p class="text-3xl" aria-hidden="true">✅</p>
+          <h3 class="text-base font-bold text-slate-100">E-Mail bestätigt – willkommen bei Boulderlytics!</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">Du bist jetzt angemeldet. Auf anderen Geräten oder in einem anderen Browser meldest du dich mit deiner E-Mail-Adresse und deinem Passwort an.</p>
+          <button type="button" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 py-2 text-sm font-bold text-white">Los geht's</button>
+        </div>`;
+  el.querySelector('button').onclick = () => { el.remove(); maybeShowWelcome(); };
+  document.body.appendChild(el);
+}
+
+async function logoutUser() {
+  // „Abmelden“ steht dort, wo vorher „Anmelden“ stand – ohne Rückfrage meldet man sich leicht versehentlich ab
+  if (!await uiConfirm('Wirklich abmelden?')) return;
+  resetMapGymChoice();   // nächste Anmeldung (auch eines anderen Kontos) beginnt mit der Stammhalle
+  await supabaseClient.auth.signOut();
+  currentAuthUser = null;
+  resetToGuestData();
+  renderAllViews();
+}
+
+let authLoadedUserId = null;   // für wen die Daten schon geladen sind (verhindert Neuladen bei Token-Erneuerung)
+let authLoadingUserId = null;  // für wen gerade geladen wird
+supabaseClient.auth.onAuthStateChange(async (event, session) => {
+  const mainBtn = document.getElementById('auth-main-btn');
+  // Beim Öffnen mit gespeicherter Anmeldung den Splash erst nach dem Laden der eigenen Daten entfernen
+  const needsLoad = !!(session && session.user) && authLoadedUserId !== session.user.id;
+  setGuestMode(!(session && session.user), needsLoad);
+
+  // Link aus der Passwort-Mail: direkt den Dialog für das neue Passwort zeigen
+  if (event === 'PASSWORD_RECOVERY' || (AUTH_RECOVERY_FROM_URL && session && event === 'INITIAL_SESSION')) {
+    openPasswordResetForm();
+  }
+
+  if (session && session.user) {
+    // Token-Erneuerung (ca. stündlich) und das erneute SIGNED_IN beim Zurückkehren in den Tab betreffen dieselbe,
+    // bereits geladene Person: kein komplettes Neuladen – das würde laufende Eingaben (z. B. den Baumodus) überschreiben
+    // Nach dem Bestätigungslink kommen SIGNED_IN und INITIAL_SESSION fast gleichzeitig: ein zweites, paralleles Laden
+    // verbrauchte den mitgebrachten Community-Link und öffnete die Begrüßung über dessen Rückfrage
+    const alreadyLoaded = (authLoadedUserId === session.user.id || authLoadingUserId === session.user.id)
+      && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED');
+    currentAuthUser = session.user;
+    mainBtn.innerText = 'Abmelden';
+    mainBtn.onclick = logoutUser;
+    mainBtn.className = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-1.5 px-3 rounded-lg text-xs transition';
+    if (alreadyLoaded) {
+      // Konto geändert (Name, E-Mail, Passwort): nur die betroffenen Anzeigen neu zeichnen, kein Neuladen
+      if (event === 'USER_UPDATED') { renderHomeGreeting(); renderAccountSettings(); }
+      return;
+    }
+    authLoadingUserId = session.user.id;
+    // Direkt nach dem Öffnen scheitert der erste Abruf gelegentlich (Sitzung wird noch erneuert): dann kurz warten und
+    // noch einmal laden, statt den Splash zu entfernen und die Startseite ohne eigene Daten zu zeigen
+    let loadOk = false;
+    try {
+      for (let attempt = 0; attempt < 3 && !loadOk; attempt++) {
+        try {
+          if (attempt) await new Promise(r => setTimeout(r, 600 * attempt));
+          if (!currentAuthUser) break;
+          await ensureProfileExists(currentAuthUser);
+          await fetchAllUserDataFromSupabase();
+          loadOk = true;
+        } catch (err) {
+          console.warn(`Laden nach der Anmeldung fehlgeschlagen (Versuch ${attempt + 1}):`, err);
+        }
+      }
+    } finally {
+      authLoadingUserId = null;
+      endSplash();
+    }
+    if (!loadOk || !currentAuthUser) { renderAllViews(); return; }   // nächstes Anmelde-Ereignis versucht es erneut
+    authLoadedUserId = currentAuthUser.id;
+    if (AUTH_SIGNUP_FROM_URL) {
+      try { localStorage.removeItem('boulder_signup_email'); } catch (e) { /* egal */ }
+      showSignupWelcome();
+    }
+    if (AUTH_EMAIL_CHANGE_FROM_URL) accEmailChangeReturned(AUTH_EMAIL_CHANGE_FROM_URL);
+    await acceptPendingPartnerInvite();
+  } else {
+    if (event === 'SIGNED_OUT') clearAuthForms();
+    authLoadedUserId = null;
+    partnerAccessKnown = false;
+    currentAuthUser = null;
+    resetToGuestData();
+    mainBtn.innerText = 'Anmelden';
+    mainBtn.onclick = () => openAuthModal('login');
+    mainBtn.className = 'flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition';
+    renderAllViews();
+    // Bestätigungslink der E-Mail-Änderung in einem Browser ohne Anmeldung geöffnet
+    if (event === 'INITIAL_SESSION' && AUTH_EMAIL_CHANGE_FROM_URL) accEmailChangeReturned(AUTH_EMAIL_CHANGE_FROM_URL);
+    // Einladungslink ohne Login geöffnet: zuerst anmelden bzw. registrieren (mit der eingeladenen E-Mail)
+    if (event === 'INITIAL_SESSION' && getPendingPartnerInvite()) {
+      alert('Du wurdest als Routesetter eingeladen. Bitte melde dich mit der E-Mail-Adresse an, an die die Einladung ging.');
+      openAuthModal('login');
+    }
+  }
+  renderHome();
+});
+
+function getActiveUserName() {
+  if (currentAuthUser && myProfileName) return myProfileName;
+  if (currentAuthUser && currentAuthUser.user_metadata?.username) {
+    return currentAuthUser.user_metadata.username;
+  }
+  if (currentAuthUser && currentAuthUser.email) {
+    return currentAuthUser.email.split('@')[0];
+  }
+  return 'Du';
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById('p-setdate').valueAsDate = new Date();
+  document.getElementById('p-custom-start-date').valueAsDate = new Date();
+  document.getElementById('ascend-custom-date').valueAsDate = new Date();
+  document.getElementById('s-date').valueAsDate = new Date();
+  document.getElementById('e-date').valueAsDate = new Date();
+  renderAllViews();
+  switchView(initialView());
+});
+
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id).classList.add('flex');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+  document.getElementById(id).classList.remove('flex');
+  // Glückwunsch, der hinter einem offenen Fenster wartete
+  if (onbCongratsPending && id !== 'onb-congrats-modal') setTimeout(() => { if (onbCongratsPending) onbCongrats(onbCongratsPending); }, 350);
+}

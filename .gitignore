@@ -3,6 +3,12 @@
 *
 !.gitignore
 !index.html
+# Vorkompiliertes Tailwind-CSS (gebaut mit intern/tools/build-css.ps1)
+!app.css
+# App-Code: Quelltexte in js/, ausgeliefert wird das daraus zusammengesetzte app.js (intern/tools/build.ps1)
+!app.js
+!js/
+!js/*.js
 # Web-App (Homescreen): Manifest und App-Icons
 !manifest.webmanifest
 # Service Worker (Installierbarkeit) + Offline-Seite

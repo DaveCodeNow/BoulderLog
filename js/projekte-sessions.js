@@ -1,0 +1,1441 @@
+/* Boulderlytics – Projekte, Ascend, Sessions & Timer, Routen-Aktivitäten.
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// --- PROJEKTE ---
+function openProjectModal(editId = null) {
+  const gymSelect = document.getElementById('p-gym');
+  gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
+
+  const endDateSection = document.getElementById('p-end-date-section');
+  const startToggle = document.getElementById('p-new-start-toggle');
+  const startContainer = document.getElementById('p-start-date-container');
+
+  if (editId) {
+    const proj = projects.find(p => p.id === editId || p.id === String(editId) || p.id === Number(editId));
+    if (!proj) return;
+
+    document.getElementById('project-modal-title').innerText = proj.status === 'completed' ? 'Abgeschlossenes Projekt bearbeiten' : 'Projekt bearbeiten';
+    document.getElementById('p-edit-id').value = proj.id;
+    document.getElementById('p-gym').value = proj.gym;
+    onGymSelectChange();
+
+    document.getElementById('p-zone').value = proj.zone || '';
+    document.getElementById('p-level').value = proj.level;
+    document.getElementById('p-name').value = proj.name;
+    document.getElementById('p-incline').value = proj.incline || 'Slab';
+    document.getElementById('p-holdtype').value = proj.holdType || 'Crimps';
+    document.getElementById('p-style').value = proj.style || 'Balance';
+    document.getElementById('p-setdate').value = proj.setDate;
+    document.getElementById('p-attempts').value = proj.attempts;
+    document.getElementById('p-entry-note').value = proj.note || '';
+
+    currentUploadedImage = proj.imageUrl || null;
+    currentImageTimestamp = proj.imageTimestamp || null;
+    currentProjectPinX = proj.pinX;
+    currentProjectPinY = proj.pinY;
+
+    updateImagePreview();
+    updateProjectPinStatusUI();
+
+    startToggle.classList.add('hidden');
+    startContainer.classList.remove('hidden');
+    document.getElementById('p-custom-start-date').value = proj.createdDate;
+
+    if (proj.status === 'completed') {
+      endDateSection.classList.remove('hidden');
+      document.getElementById('p-custom-end-date').value = proj.completedDate || todayLocalIso();
+    } else {
+      endDateSection.classList.add('hidden');
+    }
+  } else {
+    document.getElementById('project-modal-title').innerText = 'Neues Projekt anlegen';
+    document.getElementById('p-edit-id').value = '';
+    document.getElementById('project-form').reset();
+
+    currentUploadedImage = null;
+    currentImageTimestamp = null;
+    currentProjectPinX = null;
+    currentProjectPinY = null;
+
+    updateImagePreview();
+    updateProjectPinStatusUI();
+
+    startToggle.classList.remove('hidden');
+    startContainer.classList.add('hidden');
+    endDateSection.classList.add('hidden');
+
+    document.getElementById('p-setdate').valueAsDate = new Date();
+    document.getElementById('p-custom-start-date').valueAsDate = new Date();
+    onGymSelectChange();
+  }
+
+  openModal('project-modal');
+}
+
+function onGymSelectChange() {
+  const gym = document.getElementById('p-gym').value;
+  const levelSelect = document.getElementById('p-level');
+  const zoneSelect = document.getElementById('p-zone');
+  const scale = scales[gym];
+
+  if (!scale) return;
+
+  levelSelect.innerHTML = Object.entries(scale.mapping || {}).map(([lvl, fb]) => {
+    const label = levelLabel(scale, lvl, fb);
+    return `<option value="${escapeHtmlText(lvl)}">${escapeHtmlText(label)}</option>`;
+  }).join('');
+
+  const zones = scale.zones || ["Standard-Wandbereich"];
+  zoneSelect.innerHTML = zones.map(z => `<option value="${escapeHtmlText(z)}">${escapeHtmlText(z)}</option>`).join('');
+}
+
+function toggleStartDateField() {
+  const isCustom = document.querySelector('input[name="p-today-radio"]:checked').value === 'no';
+  document.getElementById('p-start-date-container').classList.toggle('hidden', !isCustom);
+}
+
+async function saveProject(e) {
+  e.preventDefault();
+  const editId = document.getElementById('p-edit-id').value;
+  const noteVal = document.getElementById('p-entry-note').value.trim();
+  const isToday = document.querySelector('input[name="p-today-radio"]:checked').value === 'yes';
+  const createdDateVal = isToday ? todayLocalIso() : document.getElementById('p-custom-start-date').value;
+
+  const existingProj = editId ? projects.find(p => p.id === editId || p.id === Number(editId) || p.id === String(editId)) : null;
+
+  const projectData = {
+    gym: document.getElementById('p-gym').value,
+    zone: document.getElementById('p-zone').value,
+    name: document.getElementById('p-name').value,
+    level: document.getElementById('p-level').value,
+    incline: document.getElementById('p-incline').value,
+    hold_type: document.getElementById('p-holdtype').value,
+    style: document.getElementById('p-style').value,
+    set_date: document.getElementById('p-setdate').value,
+    created_date: createdDateVal,
+    attempts: parseInt(document.getElementById('p-attempts').value) || 1,
+    note: noteVal,
+    image_url: currentUploadedImage,
+    image_timestamp: currentImageTimestamp,
+    pin_x: currentProjectPinX,
+    pin_y: currentProjectPinY,
+    status: existingProj ? existingProj.status : 'active',
+    completed_date: existingProj && existingProj.status === 'completed' 
+      ? (document.getElementById('p-custom-end-date').value || existingProj.completedDate) 
+      : null
+  };
+
+  if (currentAuthUser) {
+    await ensureProfileExists(currentAuthUser);
+    projectData.user_id = currentAuthUser.id;
+    if (editId) projectData.id = editId;
+
+    const { error } = await supabaseClient.from('projects').upsert(projectData).select().single();
+    if (error) {
+      alert("Fehler beim Speichern in Supabase: " + error.message);
+      return;
+    }
+
+    if (!editId && !privacySettings.allOff && privacySettings.shareProjects) {
+      const author = getActiveUserName();
+      const locationDesc = projectData.zone ? `an der ${projectData.zone}` : `in der Halle ${projectData.gym}`;
+      const feedText = `${author} hat ein neues Projekt ${locationDesc} angelegt:\n\n📌 **${projectData.name}** (${projectData.level})\n• Stil: ${styleLabel(projectData.style)}\n• Neigung: ${inclineList(projectData.incline).map(v => INCLINE_LABELS[v] || v).join(', ') || 'k.A.'}\n• Grifftyp: ${TAG_HOLD_LABELS[projectData.hold_type] || projectData.hold_type}`;
+
+      await supabaseClient.from('social_feed').insert({
+        user_id: currentAuthUser.id,
+        username: author,
+        type: 'new_project',
+        title: 'Neues Projekt',
+        text: feedText,
+        date: createdDateVal,
+        image_url: currentUploadedImage
+      });
+    }
+
+    await fetchAllUserDataFromSupabase();
+  } else {
+    if (editId) {
+      const idx = projects.findIndex(p => p.id === editId || p.id === Number(editId) || p.id === String(editId));
+      if (idx !== -1) {
+        projects[idx] = { 
+          ...projects[idx], 
+          ...projectData, 
+          holdType: projectData.hold_type, 
+          setDate: projectData.set_date, 
+          createdDate: projectData.created_date, 
+          completedDate: projectData.completed_date,
+          imageUrl: projectData.image_url, 
+          imageTimestamp: projectData.image_timestamp, 
+          pinX: projectData.pin_x, 
+          pinY: projectData.pin_y 
+        };
+      }
+    } else {
+      projects.push({ 
+        id: Date.now(), 
+        ...projectData, 
+        holdType: projectData.hold_type, 
+        setDate: projectData.set_date, 
+        createdDate: projectData.created_date, 
+        completedDate: projectData.completed_date,
+        imageUrl: projectData.image_url, 
+        imageTimestamp: projectData.image_timestamp, 
+        pinX: projectData.pin_x, 
+        pinY: projectData.pin_y, 
+        status: 'active', 
+        videos: [] 
+      });
+    }
+    saveStorage('boulder_projects', projects);
+    renderAllViews();
+  }
+
+  closeModal('project-modal');
+}
+
+async function deleteProject(id) {
+  if (!await uiConfirm('Möchtest du dieses Projekt wirklich löschen?')) return;
+
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('projects').delete().eq('id', id);
+    if (error) {
+      alert("Fehler beim Löschen des Projekts: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    projects = projects.filter(p => p.id !== id && p.id !== Number(id));
+    saveStorage('boulder_projects', projects);
+    renderAllViews();
+  }
+}
+
+async function toggleExcludeStats(id) {
+  const proj = projects.find(p => p.id === id || p.id === Number(id));
+  if (!proj) return;
+
+  const newStatus = !proj.excludeFromStats;
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('projects').update({ exclude_from_stats: newStatus }).eq('id', id);
+    if (error) {
+      alert("Fehler beim Aktualisieren des Status: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    proj.excludeFromStats = newStatus;
+    saveStorage('boulder_projects', projects);
+    renderAllViews();
+  }
+}
+
+// --- ASCEND ---
+function openAscendModal(id) {
+  const proj = projects.find(p => p.id === id || p.id === String(id));
+  if (!proj) return;
+
+  document.getElementById('ascend-project-id').value = proj.id;
+  document.getElementById('ascend-project-name-display').innerText = `${proj.gym} (${proj.zone}) - ${proj.name} (${proj.level})`;
+  document.getElementById('ascend-learned-check').checked = false;
+  document.getElementById('ascend-learned-text').value = '';
+  toggleAscendLearnedField();
+
+  openModal('ascend-modal');
+}
+
+function toggleAscendDateField() {
+  const isCustom = document.querySelector('input[name="ascend-today-radio"]:checked').value === 'no';
+  document.getElementById('ascend-date-container').classList.toggle('hidden', !isCustom);
+}
+
+function toggleAscendLearnedField() {
+  const isChecked = document.getElementById('ascend-learned-check').checked;
+  document.getElementById('ascend-learned-container').classList.toggle('hidden', !isChecked);
+}
+
+async function confirmAscend(e) {
+  e.preventDefault();
+  const id = document.getElementById('ascend-project-id').value;
+  const proj = projects.find(p => p.id === id || p.id === Number(id));
+
+  if (!proj) return;
+
+  const isToday = document.querySelector('input[name="ascend-today-radio"]:checked').value === 'yes';
+  const completedDateVal = isToday ? todayLocalIso() : document.getElementById('ascend-custom-date').value;
+  const learnedCheck = document.getElementById('ascend-learned-check').checked;
+  const learnedText = document.getElementById('ascend-learned-text').value.trim();
+
+  if (currentAuthUser) {
+    await ensureProfileExists(currentAuthUser);
+    const { error } = await supabaseClient.from('projects').update({ status: 'completed', completed_date: completedDateVal }).eq('id', id);
+    if (error) {
+      alert("Fehler beim Aktualisieren des Projekts: " + error.message);
+      return;
+    }
+
+    if (learnedCheck && learnedText) {
+      await supabaseClient.from('log_entries').insert({
+        user_id: currentAuthUser.id,
+        type: 'project',
+        title: `Lerneffekt / Ascend: ${proj.name}`,
+        content: learnedText,
+        date: completedDateVal,
+        gym: proj.gym,
+        ref_id: proj.id
+      });
+    }
+
+    if (!privacySettings.allOff && privacySettings.shareProjects) {
+      const author = getActiveUserName();
+      const locationDesc = proj.zone ? `an der ${proj.zone}` : `in der Halle ${proj.gym}`;
+      const feedText = `${author} hat ein Projekt ${locationDesc} erfolgreich durchstiegen! 🎉\n\n🏆 **${proj.name}** (${proj.level})\n• Stil: ${proj.style ? styleLabel(proj.style) : 'k.A.'}\n• Neigung: ${inclineList(proj.incline).map(v => INCLINE_LABELS[v] || v).join(', ') || 'k.A.'}\n• Benötigte Versuche: ${proj.attempts || 1}`;
+
+      await supabaseClient.from('social_feed').insert({
+        user_id: currentAuthUser.id,
+        username: author,
+        type: 'ascend',
+        title: 'Durchstieg',
+        text: feedText,
+        date: completedDateVal,
+        image_url: proj.imageUrl || null
+      });
+    }
+
+    await fetchAllUserDataFromSupabase();
+  } else {
+    proj.status = 'completed';
+    proj.completedDate = completedDateVal;
+    saveStorage('boulder_projects', projects);
+    renderAllViews();
+  }
+
+  closeModal('ascend-modal');
+}
+
+async function addAttempt(id) {
+  const proj = projects.find(p => p.id === id || p.id === Number(id));
+  if (!proj) return;
+
+  const newAttempts = (proj.attempts || 1) + 1;
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('projects').update({ attempts: newAttempts }).eq('id', id);
+    if (error) {
+      alert("Fehler beim Aktualisieren der Attempts: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    proj.attempts = newAttempts;
+    saveStorage('boulder_projects', projects);
+    renderAllViews();
+  }
+}
+
+// --- SESSIONS ---
+// Gravity-Meter: 1 = High gravity (fallendes Männchen) … 5 = Low gravity (kletterndes Männchen)
+const GV_MIN = 1.62, GV_MAX = 24.79, GV_EARTH = 9.81;
+const fmtGv = v => v.toFixed(2).replace('.', ',') + ' N/kg';
+// Männchen aus Climber_Icon_High_gravity.svg (fallend) und Climber_Icon_Low_gravity.svg (steigend), viewBox 0 0 800 800, gefüllt mit currentColor
+const GRAVITY_ICON_FALL = '<circle cx="186.57" cy="606.01" r="61.21"/><path d="M671.58,255.43h0L665.24,243a27.92,27.92,0,0,0-37.55-12.19h0l-111.55,57a28,28,0,0,0-11.6,11.12,28,28,0,0,0-9.83,12.33l-32.24,79.3-6.15-8.76a27.9,27.9,0,0,0-3.54-10.42l-59.85-102.6V145.2A27.92,27.92,0,0,0,365,117.29H351.07a27.92,27.92,0,0,0-27.91,27.91V270.55A27.9,27.9,0,0,0,325.7,282a27.9,27.9,0,0,0,3.72,16.27l49.18,84.38L285.54,448l7.18-57.28A27.94,27.94,0,0,0,283.07,366L205,269.45a27.89,27.89,0,0,0-39.24-4.13h0l-10.83,8.77a27.92,27.92,0,0,0-4.18,39.25l0,0,70.43,87.06-13.26,106a27.94,27.94,0,0,0,14.69,28.13l44.14,63a29.17,29.17,0,0,0,2.76,3.31,27.94,27.94,0,0,0,16,23.64l113.46,53a27.86,27.86,0,0,0,11.74,2.62,27.88,27.88,0,0,0,27.72-2.43l102.68-71.79A27.93,27.93,0,0,0,548,567h0l-8-11.42a27.89,27.89,0,0,0-38.84-6.92L415.9,608.36l-69.58-32.54,142.06-99.7a27.66,27.66,0,0,0,6.52-6.48,27.89,27.89,0,0,0,17.23-16L556,345.8,659.42,293A27.9,27.9,0,0,0,671.58,255.43Z"/>';
+const GRAVITY_ICON_CLIMB = '<path d="M653,560.11l-36-144.4c-5-20.3-30-36.3-49.4-26.9l-73.1,33.9V287.91l130.3-208.1a32.53,32.53,0,0,0-10.3-45c-15.3-9.7-35.3-5-43.8,9.7l-110.6,176.9-66.6.3a30.74,30.74,0,0,0-12.8,2.5l-115.3,44.7-59.4-90a32.76,32.76,0,0,0-55,35.6l74.1,112.2a32.42,32.42,0,0,0,40,12.5l84.1-32.8V423l-.3,24.4-113.8,261.1c-8.8,19.7.9,44.7,21.3,56.3,20.3,11.2,43.8,4.7,52.2-15l92.8-213.4a91.72,91.72,0,0,0,26.3,3.4,67.89,67.89,0,0,0,24.1-4.4l104.1-49.1,22.8,92.2a38.69,38.69,0,0,0,46.6,27.8C645.52,601.41,658,580.71,653,560.11Z"/><circle cx="411.7" cy="151.7" r="57.8"/>';
+const gravityIconSvg = (fall, size) => `<svg viewBox="0 0 800 800" ${size ? `width="${size}" height="${size}"` : ''} fill="currentColor" aria-hidden="true">${fall ? GRAVITY_ICON_FALL : GRAVITY_ICON_CLIMB}</svg>`;
+// Alte Sessions (Skala 1–5 bzw. „Super/Gut/Weniger Gut“) werden auf N/kg abgebildet; neue Werte sind Dezimalzahlen
+function gravityValue(raw) {
+  const t = String(raw == null ? '' : raw).trim().replace(',', '.');
+  if (/^[1-5]$/.test(t)) return { 1: 19.62, 2: 14.72, 3: 9.81, 4: 5.89, 5: 3.92 }[t];
+  if (t in { 'Super': 1, 'Gut': 1, 'Weniger Gut': 1 }) return { 'Super': 3.92, 'Gut': 5.89, 'Weniger Gut': 14.72 }[t];
+  const n = parseFloat(t);
+  return isFinite(n) ? Math.min(GV_MAX, Math.max(GV_MIN, n)) : GV_EARTH;
+}
+// Nicht-lineares Mapping: Slider 0–100 % ↔ N/kg (0 % = Jupiter, 50 % = Erde, 100 % = Mond), je Hälfte linear
+const GV_SNAP_LO = 9.3, GV_SNAP_HI = 10.3;
+let gvKey = false;
+const gvPosToValue = p => {
+  p = Math.min(100, Math.max(0, p));
+  return p <= 50 ? GV_MAX + (GV_EARTH - GV_MAX) * (p / 50) : GV_EARTH + (GV_MIN - GV_EARTH) * ((p - 50) / 50);
+};
+const gvValueToPos = v => v >= GV_EARTH ? 50 * (GV_MAX - v) / (GV_MAX - GV_EARTH) : 50 + 50 * (GV_EARTH - v) / (GV_EARTH - GV_MIN);
+function sessionGravityInput() {
+  const sl = document.getElementById('s-gv-slider'), hid = document.getElementById('s-rating');
+  if (!sl || !hid) return;
+  const wasSnapped = hid.value === GV_EARTH.toFixed(2);
+  const pos = parseFloat(sl.value);
+  let v = gvPosToValue(pos);
+  if (v >= GV_SNAP_LO && v <= GV_SNAP_HI) {
+    if (gvKey && wasSnapped && pos !== 50) {
+      // Tastatur: aus der Rastzone herausspringen, sonst käme man nie von der Erde weg
+      sl.value = pos > 50 ? '53.5' : '48';
+      v = gvPosToValue(parseFloat(sl.value));
+    } else {
+      v = GV_EARTH; sl.value = '50';   // Earth-Snap
+    }
+  }
+  hid.value = v.toFixed(2);
+  sessionGravityUpdate();
+}
+function sessionGravityUpdate() {
+  const hid = document.getElementById('s-rating');
+  if (!hid) return;
+  const v = gravityValue(hid.value), t = gvValueToPos(v) / 100;
+  document.getElementById('s-gv-value').innerText = fmtGv(v);
+  const fall = document.getElementById('s-gv-fall'), climb = document.getElementById('s-gv-climb');
+  if (fall && !fall.firstChild) fall.innerHTML = gravityIconSvg(true);
+  if (climb && !climb.firstChild) climb.innerHTML = gravityIconSvg(false);
+  if (fall) fall.style.opacity = (0.3 + 0.7 * (1 - t)).toFixed(2);
+  if (climb) climb.style.opacity = (0.3 + 0.7 * t).toFixed(2);
+}
+function sessionGravitySet(raw) {
+  const v = gravityValue(raw);
+  document.getElementById('s-rating').value = v.toFixed(2);
+  const sl = document.getElementById('s-gv-slider');
+  if (sl) sl.value = gvValueToPos(v).toFixed(1);
+  sessionGravityUpdate();
+}
+// Sessionkarte: nur das Männchen – fallend (High gravity, links vom Slider), steigend (Low gravity, rechts), Erde = neutral.
+// Ohne Kasten und in derselben Darstellung (.gv-fig) wie im Session-Dialog. Bei Erdgravitation (neutral) vorerst kein Männchen.
+function gravityBadgeHtml(raw) {
+  const v = gravityValue(raw);
+  if (Math.abs(v - GV_EARTH) < 0.005) return '';
+  const fall = v > GV_EARTH;
+  const color = fall ? '#f87171' : 'var(--accent)';
+  const label = fall ? 'Gravity: hoch (zäher Tag)' : 'Gravity: niedrig (leichter Tag)';
+  return `<span class="gv-fig" role="img" style="color:${color}" title="${label}" aria-label="${label}">${gravityIconSvg(fall)}</span>`;
+}
+
+// ---- Session-Disziplinen (Bouldern / Klettern, Mehrfachauswahl) ----
+// Ältere Sessions ohne Angabe gelten als Bouldern.
+const SESSION_DISC_STORE = 'boulder_session_extras';
+function sessionDisciplines(s) {
+  const d = s && Array.isArray(s.disciplines) ? s.disciplines.filter(x => x === 'boulder' || x === 'climb') : [];
+  return d.length ? d : ['boulder'];
+}
+function sessionDiscBadgesHtml(s) {
+  const d = sessionDisciplines(s);
+  return d.map(x => x === 'climb'
+    ? '<span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>'
+    : '<span class="text-[10px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-2 py-0.5">🪨 Bouldern</span>').join(' ');
+}
+function readSessionDisciplines() {
+  const d = [];
+  if (document.getElementById('s-disc-boulder').checked) d.push('boulder');
+  if (document.getElementById('s-disc-climb').checked) d.push('climb');
+  return d;
+}
+function setSessionDisciplines(list) {
+  const d = (list && list.length) ? list : ['boulder'];
+  document.getElementById('s-disc-boulder').checked = d.includes('boulder');
+  document.getElementById('s-disc-climb').checked = d.includes('climb');
+  sessionDisciplineChange();
+}
+function sessionDisciplineChange() {
+  const b = document.getElementById('s-disc-boulder'), c = document.getElementById('s-disc-climb');
+  [b, c].forEach(el => {
+    const chip = el.closest('.s-disc-chip');
+    chip.classList.toggle('border-emerald-500', el.checked);
+    chip.classList.toggle('bg-emerald-600/20', el.checked);
+    chip.classList.toggle('text-emerald-300', el.checked);
+    chip.classList.toggle('border-slate-700', !el.checked);
+    chip.classList.toggle('text-slate-400', !el.checked);
+  });
+}
+function loadSessionExtras() { try { return JSON.parse(localStorage.getItem(SESSION_DISC_STORE) || '{}') || {}; } catch (e) { return {}; } }
+function saveSessionDisciplineExtra(id, disc) {
+  if (id == null) return;
+  try { const x = loadSessionExtras(); x[String(id)] = { disciplines: disc }; localStorage.setItem(SESSION_DISC_STORE, JSON.stringify(x)); } catch (e) { /* ignore */ }
+}
+
+// ---- Start-/Endzeit → Dauer ----
+const clockToMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const minToClock = n => { n = ((n % 1440) + 1440) % 1440; return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; };
+const fmtSessionDur = min => { const h = Math.floor(min / 60), r = min % 60; return h ? `${h} Std. ${String(r).padStart(2, '0')} Min` : `${r} Min`; };
+// Start + Dauer (+ Pause, nur beim Beenden per Timer) → Endzeit
+function sessionTimesSet(start, durationMin, pauseMin = 0) {
+  document.getElementById('s-time').value = start;
+  document.getElementById('s-pause').value = String(pauseMin || 0);
+  document.getElementById('s-end-time').value = minToClock(clockToMin(start) + (+durationMin || 0) + (pauseMin || 0));
+  sessionDurationUpdate();
+}
+// Endzeit vor der Startzeit = über Mitternacht. 0 = ungültig (Start = Ende)
+function sessionDurationUpdate() {
+  const s = clockToMin(document.getElementById('s-time').value), e = clockToMin(document.getElementById('s-end-time').value);
+  const pause = parseInt(document.getElementById('s-pause').value) || 0;
+  const label = document.getElementById('s-duration-label');
+  if (s === null || e === null) { label.textContent = '–'; document.getElementById('s-duration').value = ''; return; }
+  const wall = ((e - s) + 1440) % 1440;
+  const dur = wall ? Math.max(1, wall - pause) : 0;
+  document.getElementById('s-duration').value = dur ? String(dur) : '';
+  label.innerHTML = dur
+    ? `${fmtSessionDur(dur)}${pause && wall > pause ? ` <span class="font-normal text-slate-500">(abzüglich ${pause} Min Pause)</span>` : ''}`
+    : '<span class="text-red-300">Endzeit = Startzeit</span>';
+}
+
+function openSessionModal(editId = null) {
+  sessionActCtx = { editId: editId ? String(editId) : null, timer: null };
+  document.getElementById('s-from-timer').value = '';   // setzt endActiveSession danach wieder
+  document.getElementById('s-timer-discard').classList.add('hidden');
+  const gymSelect = document.getElementById('s-gym');
+  gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
+
+  if (editId) {
+    const sess = sessions.find(s => s.id === editId || s.id === String(editId));
+    if (!sess) return;
+
+    document.getElementById('session-modal-title').innerText = 'Session bearbeiten';
+    document.getElementById('s-edit-id').value = sess.id;
+    document.getElementById('s-gym').value = sess.gym;
+    document.getElementById('s-date').value = sess.date;
+    sessionTimesSet(sess.time || '18:00', sess.durationMinutes);
+    sessionGravitySet(sess.rating);
+    document.getElementById('s-comment').value = sess.comment || '';
+    setSessionDisciplines(sessionDisciplines(sess));
+
+    onSessionGymChange(sess.boulderCounts || {});
+  } else {
+    document.getElementById('session-modal-title').innerText = 'Neue Session eintragen';
+    document.getElementById('s-edit-id').value = '';
+    document.getElementById('session-form').reset();
+    sessionGravitySet(GV_EARTH);
+    document.getElementById('s-date').valueAsDate = new Date();
+    // Nachtragen: Ende = jetzt, Start 2 Std. vorher
+    const start = new Date(Date.now() - 120 * 60000);
+    sessionTimesSet(`${start.getHours().toString().padStart(2, '0')}:${start.getMinutes().toString().padStart(2, '0')}`, 120);
+    setSessionDisciplines(['boulder']);
+    onSessionGymChange();
+  }
+
+  openModal('session-modal');
+}
+
+// Halle gewechselt: Routenliste neu (die Zählung je Grad gibt es seit Phase 4 nicht mehr)
+function onSessionGymChange() { renderSessionRouteList(true); }
+
+async function saveSession(e) {
+  e.preventDefault();
+  const editId = document.getElementById('s-edit-id').value;
+  // Alte, von Hand gezählte Grade bleiben gespeichert (werden nicht mehr angezeigt); neue Sessions haben keine
+  const counts = (editId && sessions.find(x => String(x.id) === String(editId))?.boulderCounts) || {};
+
+  const disciplines = readSessionDisciplines();
+  if (!disciplines.length) { alert('Bitte mindestens „Bouldern“ oder „Klettern“ auswählen.'); return; }
+  if (!parseInt(document.getElementById('s-duration').value)) { alert('Endzeit und Startzeit sind gleich.\n\nBitte gib an, wann die Session geendet hat.'); return; }
+  const sessionData = {
+    gym: document.getElementById('s-gym').value,
+    date: document.getElementById('s-date').value,
+    time: document.getElementById('s-time').value,
+    duration_minutes: parseInt(document.getElementById('s-duration').value) || 60,
+    rating: document.getElementById('s-rating').value,
+    boulder_counts: counts,
+    comment: document.getElementById('s-comment').value,
+    disciplines
+  };
+
+  if (currentAuthUser) {
+    await ensureProfileExists(currentAuthUser);
+    sessionData.user_id = currentAuthUser.id;
+    if (editId) sessionData.id = editId;
+
+    // „disciplines“ ist eine neue Spalte: existiert sie in der DB (noch) nicht, wird ohne sie gespeichert
+    // und die Auswahl lokal vorgehalten (Gerät-lokal), bis die Spalte angelegt ist.
+    let { data: savedRows, error } = await supabaseClient.from('sessions').upsert(sessionData).select('id');
+    if (error && /disciplines/i.test(error.message || '')) {
+      const { disciplines: _d, ...withoutDisc } = sessionData;
+      ({ data: savedRows, error } = await supabaseClient.from('sessions').upsert(withoutDisc).select('id'));
+      const sid = editId || (savedRows && savedRows[0] && savedRows[0].id);
+      saveSessionDisciplineExtra(sid, disciplines);
+    }
+    if (error) {
+      alert("Fehler beim Speichern der Session in Supabase: " + error.message);
+      return;
+    }
+    await assignSessionActivities(editId || (savedRows && savedRows[0] && savedRows[0].id));
+    if (!editId) {
+      const where = sessionData.gym ? ` in ${sessionData.gym}` : '';
+      await postFeedEvent('session', 'Neue Session', `${getActiveUserName()} hat eine Session${where} angelegt!`, sessionData.date);
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    let localId = editId;
+    if (editId) {
+      const idx = sessions.findIndex(s => s.id === editId || s.id === Number(editId));
+      if (idx !== -1) { localId = sessions[idx].id; sessions[idx] = { id: localId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts }; }
+    } else {
+      localId = Date.now();
+      sessions.push({ id: localId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts });
+    }
+    saveStorage('boulder_sessions', sessions);
+    await assignSessionActivities(localId);
+    renderAllViews();
+  }
+
+  if (document.getElementById('s-from-timer').value) clearActiveSession();
+  endGymPauseOnActivity(sessionData.gym, Date.parse(`${sessionData.date}T12:00:00`));
+  closeModal('session-modal');
+  celebrateActivity(null, await goalsCheckReached());   // Regular
+}
+
+// ---- Laufende Session (Timer) ----
+// Start → Timer läuft (Startseite oben + Logbuch), Pause hält ihn an, Beenden öffnet den Session-Dialog
+// vorausgefüllt (Halle, Datum, Startzeit, Dauer ohne Pausen). Erst beim Speichern ist die Session weg.
+// Nur auf diesem Gerät gespeichert; uid verhindert, dass ein anderes Konto im selben Browser sie sieht.
+const ACTIVE_SESSION_KEY = 'boulder_active_session';
+let activeSessionTick = null;
+function loadActiveSession() {
+  const a = loadStorage(ACTIVE_SESSION_KEY, null);
+  if (!a || !a.startedAt) return null;
+  return (a.uid || null) === (currentAuthUser ? currentAuthUser.id : null) ? a : null;
+}
+function saveActiveSession(a) {
+  if (a) saveStorage(ACTIVE_SESSION_KEY, a);
+  else { try { localStorage.removeItem(ACTIVE_SESSION_KEY); } catch (e) { /* ignore */ } }
+  renderActiveSession();
+  renderHomeOnboarding();   // Nächste Schritte: „Session anlegen“
+}
+function clearActiveSession() { saveActiveSession(null); }
+const activeSessionMs = a => Math.max(0, (a.pausedAt || Date.now()) - a.startedAt - (a.pausedMs || 0));
+function fmtElapsed(ms) {
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+const fmtClock = ts => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+function openSessionStart() {
+  const gyms = Object.keys(scales);
+  const sel = document.getElementById('ss-gym');
+  sel.innerHTML = gyms.length
+    ? gyms.map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('')
+    : '<option value="">Keine Halle</option>';
+  const preset = [homeGym, getMapGymName()].find(g => g && scales[g]) || gyms[0] || '';
+  sel.value = preset;
+  document.getElementById('ss-time').value = fmtClock(Date.now());
+  openModal('session-start-modal');
+}
+// Startzeit „HH:MM“ → Zeitpunkt: heute, liegt sie in der Zukunft, dann gestern. Höchstens 6 Std. zurück.
+function sessionStartFromClock(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || '');
+  const now = Date.now();
+  if (!m) return now;
+  const d = new Date(); d.setHours(+m[1], +m[2], 0, 0);
+  let t = d.getTime();
+  if (t > now + 60000) t -= 86400000;
+  return Math.min(t, now);
+}
+async function beginActiveSession(gym, hhmm) {
+  const startedAt = sessionStartFromClock(hhmm);
+  if (Date.now() - startedAt >= SESSION_MAX_MS) { alert('Die Startzeit darf höchstens 6 Stunden zurückliegen.'); return false; }
+  saveActiveSession({ uid: currentAuthUser ? currentAuthUser.id : null, gym, startedAt, pausedAt: null, pausedMs: 0 });
+  askSessionNotifications();
+  return true;
+}
+async function startActiveSession() {
+  const gym = document.getElementById('ss-gym').value || '';
+  if (await beginActiveSession(gym, document.getElementById('ss-time').value)) closeModal('session-start-modal');
+}
+function toggleActiveSessionPause() {
+  const a = loadActiveSession();
+  if (!a) return;
+  if (a.pausedAt) { a.pausedMs = (a.pausedMs || 0) + (Date.now() - a.pausedAt); a.pausedAt = null; }
+  else a.pausedAt = Date.now();
+  saveActiveSession(a);
+}
+function endActiveSession() {
+  const a = loadActiveSession();
+  if (!a) return;
+  closeMapPopovers();
+  openSessionModal();
+  const d = new Date(a.startedAt);
+  document.getElementById('session-modal-title').innerText = a.endedAt ? 'Session nach 6 Std. beendet' : 'Session beenden';
+  if (a.gym && scales[a.gym]) { document.getElementById('s-gym').value = a.gym; onSessionGymChange(); }
+  document.getElementById('s-date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // Ende = jetzt (bzw. nach 6 Std. automatisch); Pausen werden von der Dauer abgezogen
+  const now = a.endedAt || Date.now(), active = Math.max(1, Math.round(activeSessionMs(a) / 60000));
+  const wall = Math.round((now - a.startedAt) / 60000);
+  sessionTimesSet(fmtClock(a.startedAt), active, Math.max(0, wall - active));
+  document.getElementById('s-from-timer').value = '1';
+  document.getElementById('s-timer-discard').classList.remove('hidden');
+  // Routen aus der Zeit der Session sind vorausgewählt (nur gleiche Halle)
+  sessionActCtx.timer = { start: a.startedAt, end: now };
+  renderSessionRouteList(true);
+}
+async function discardActiveSession() {
+  if (!await uiConfirm('Laufende Session verwerfen?\n\nDie erfasste Zeit wird nicht gespeichert.')) return;
+  closeModal('session-modal');
+  clearActiveSession();
+}
+
+function renderActiveSession() {
+  const a = loadActiveSession();
+  const home = document.getElementById('home-active-session'), lb = document.getElementById('lb-active-session');
+  const paused = !!(a && a.pausedAt);
+  const btn = 'flex items-center justify-center rounded-full transition';
+  if (home) home.innerHTML = !a
+    ? `<button type="button" onclick="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
+    : `<div class="flex items-center gap-1 rounded-full border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-3 pr-1 py-0.5 text-xs" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
+            <span class="w-1.5 h-1.5 rounded-full ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
+            <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-0.5">${fmtElapsed(activeSessionMs(a))}</span>
+            <button type="button" onclick="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
+            <button type="button" onclick="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+          </div>`;
+  if (lb) lb.innerHTML = !a
+    ? `<button type="button" onclick="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
+    : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
+              <span class="text-slate-500 flex-shrink-0">seit ${fmtClock(a.startedAt)} Uhr</span>
+            </div>
+            <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
+              <button type="button" onclick="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
+            </div>
+          </div>`;
+  renderMapSessionBox();
+  const dot = document.getElementById('map-fab-session-dot');
+  if (dot) dot.classList.toggle('hidden', !a);
+  clearInterval(activeSessionTick);
+  activeSessionTick = null;
+  if (a && !paused) activeSessionTick = setInterval(() => {
+    const cur = loadActiveSession();
+    if (!cur) return renderActiveSession();
+    const txt = fmtElapsed(activeSessionMs(cur));
+    document.querySelectorAll('[data-as-elapsed]').forEach(el => { if (el.textContent !== txt) el.textContent = txt; });
+  }, 1000);
+}
+window.addEventListener('storage', e => { if (e.key === ACTIVE_SESSION_KEY) renderActiveSession(); });   // andere Tabs
+
+async function deleteSession(id) {
+  if (!await uiConfirm('Möchtest du diese Session wirklich löschen?')) return;
+
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('sessions').delete().eq('id', id);
+    if (error) {
+      alert("Fehler beim Löschen der Session: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    sessions = sessions.filter(s => s.id !== id);
+    saveStorage('boulder_sessions', sessions);
+    routeActivities.forEach(a => { if (a.sessionId === String(id)) a.sessionId = null; });   // Routen wieder frei
+    routeActsSaveLocal();
+    renderAllViews();
+  }
+}
+
+// =====================================================================
+// Routen-Aktivitäten: Sessions ↔ Hallenkarte (Phase 4, konto/supabase_route_activities.sql)
+// Jede Änderung in der Hallenkarte wird mit Zeitpunkt vermerkt (Versuche, Top, Flash, neues Projekt,
+// Wiederholung). Eine Session bekommt ihre Routen beim Speichern: frei (noch keiner Session zugeordnet),
+// gleiche Halle; vom Session-Tag bzw. aus der Zeit einer laufenden Session vorausgewählt. Es wird nie
+// automatisch der letzten Session zugeordnet. Die Zählung je Grad gibt es nicht mehr.
+// =====================================================================
+const actFromRow = a => ({ id: String(a.id), routeId: String(a.route_id), kind: a.kind, attempts: +a.attempts || 0,
+  total: a.total_attempts ?? null, at: a.happened_at, sessionId: a.session_id != null ? String(a.session_id) : null, origin: a.origin || 'app' });
+function routeActsTableMissing(err) { return /route_activities|relation|schema cache|does not exist/i.test(err?.message || ''); }
+const routeActsUseDb = () => !!currentAuthUser && !routeActsDbMissing;
+const routeActsSaveLocal = () => { if (!currentAuthUser) saveStorage('boulder_route_activities', routeActivities); };
+const actIsTop = st => st === 'topped' || st === 'flashed';
+const actDay = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? isoLocalDate(new Date(t).toISOString()) : ''; };
+function routeByIdAny(id) {
+  const k = String(id);
+  return mapRoutes.find(r => String(r.id) === k) || archivedRoutes.find(r => String(r.id) === k) || null;
+}
+
+// Unterschied vorher → nachher: neue Einträge, wegfallende Arten, weniger Versuche
+function routeActivityDiff(before, after) {
+  const b = before || {}, a = after || {};
+  const a0 = parseInt(b.attempts, 10) || 0, a1 = parseInt(a.attempts, 10) || 0;
+  const add = [], remove = new Set();
+  let reduce = 0;
+  const nowIso = new Date().toISOString();
+  const topNow = actIsTop(a.status), topBefore = actIsTop(b.status);
+  if (topNow && (!topBefore || a.status !== b.status)) {
+    if (topBefore) { remove.add('top'); remove.add('flash'); }
+    const flash = a.status === 'flashed';
+    const total = flash ? 1 : Math.max(1, a1 || 1);
+    add.push({ kind: flash ? 'flash' : 'top', attempts: flash ? 1 : Math.max(1, total - (topBefore ? total : a0)), total, at: a.toppedAt || nowIso });
+  } else if (!topNow && topBefore) { remove.add('top'); remove.add('flash'); }
+  if (!b.projectAt && a.projectAt) add.push({ kind: 'project', attempts: 0, total: null, at: a.projectAt });
+  else if (b.projectAt && !a.projectAt) remove.add('project');
+  if (!b.repeatedAt && a.repeatedAt) add.push({ kind: 'repeat', attempts: 0, total: null, at: nowIso });
+  else if (b.repeatedAt && !a.repeatedAt) remove.add('repeat');
+  if (!topNow && !topBefore) {
+    if (a1 > a0) add.push({ kind: 'attempt', attempts: a1 - a0, total: a1, at: nowIso });
+    else if (a1 < a0) reduce = a0 - a1;
+  }
+  return { add, remove, reduce };
+}
+
+async function logRouteActivity(route, before, after) {
+  if (!route) return;
+  await projectEndsOnChange(route, before, after);
+  const d = routeActivityDiff(before, after);
+  if (!d.add.length && !d.remove.size && !d.reduce) return;
+  const rid = String(route.id);
+  const mine = routeActivities.filter(a => a.routeId === rid);
+  const gone = mine.filter(a => d.remove.has(a.kind));
+  const changed = [];
+  if (d.reduce) {   // weniger Versuche: zuerst bei den jüngsten Versuchs-Einträgen abziehen
+    let left = d.reduce;
+    for (const a of mine.filter(x => x.kind === 'attempt').sort((x, y) => Date.parse(y.at) - Date.parse(x.at))) {
+      if (left <= 0) break;
+      const take = Math.min(left, a.attempts);
+      a.attempts -= take; left -= take;
+      if (a.total != null) a.total = Math.max(a.attempts, a.total - take);
+      (a.attempts <= 0 ? gone : changed).push(a);
+    }
+  }
+  const goneIds = new Set(gone.map(a => a.id));
+  const fresh = d.add.map(e => ({ id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), routeId: rid,
+    kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null, origin: 'app' }));
+  routeActivities = routeActivities.filter(a => !goneIds.has(a.id)).concat(fresh);
+  if (routeActsUseDb()) {
+    try {
+      const dbIds = [...goneIds].filter(id => !id.startsWith('loc-'));
+      if (dbIds.length) await supabaseClient.from('route_activities').delete().in('id', dbIds);
+      for (const a of changed) if (!a.id.startsWith('loc-')) await supabaseClient.from('route_activities').update({ attempts: a.attempts, total_attempts: a.total }).eq('id', a.id);
+      if (fresh.length) {
+        const { data, error } = await supabaseClient.from('route_activities')
+          .insert(fresh.map(a => ({ user_id: currentAuthUser.id, route_id: route.id, kind: a.kind, attempts: a.attempts, total_attempts: a.total, happened_at: a.at })))
+          .select();
+        if (error) { if (routeActsTableMissing(error)) routeActsDbMissing = true; else console.warn('route_activities:', error.message); }
+        else (data || []).forEach((row, i) => { if (fresh[i]) Object.assign(fresh[i], actFromRow(row)); });
+      }
+    } catch (err) { console.warn('route_activities:', err?.message || err); }
+  }
+  routeActsSaveLocal();
+  if (fresh.length && activeSessionCovers(route)) showAppToast('Gespeichert · zur laufenden Session');
+}
+
+// Routen weg (Aktivitätsdaten löschen / zurücksetzen): zugehörige Einträge ebenfalls löschen
+async function routeActsDeleteForRoutes(ids) {
+  const set = new Set((ids || []).map(String));
+  if (!set.size) return;
+  const gone = routeActivities.filter(a => set.has(a.routeId));
+  routeActivities = routeActivities.filter(a => !set.has(a.routeId));
+  if (routeActsUseDb()) {
+    const dbIds = gone.map(a => a.id).filter(id => !id.startsWith('loc-'));
+    for (let i = 0; i < dbIds.length; i += 200) {
+      try { await supabaseClient.from('route_activities').delete().in('id', dbIds.slice(i, i + 200)); } catch (e) { /* nicht kritisch */ }
+    }
+  }
+  routeActsSaveLocal();
+  await projectEndsDeleteForRoutes([...set]);
+}
+
+// ---------- Aufgegebene Projekte (Statistik-Analyse 19.12.2026, konto/supabase_project_ends.sql) ----------
+// Wird ein Projekt nach mindestens PROJECT_MIN_DAYS gestrichen, zählt es in der Projekt-Konversion als nicht
+// geschafft – vorher gilt es als spontan umentschieden und wird nicht gespeichert. Abgebaute Projekte ohne Top
+// erkennt die Statistik an der Route selbst (gleiche 14-Tage-Regel). Jedes nicht geschaffte Projekt lässt sich in
+// der Statistik herausnehmen (excluded); für abgebaute entsteht dafür eine Zeile mit kind 'archived'.
+const PROJECT_MIN_DAYS = 14;
+const projEndFromRow = r => ({ id: String(r.id), routeId: String(r.route_id), kind: r.kind, startedAt: r.started_at, endedAt: r.ended_at, excluded: !!r.excluded });
+function projectEndsTableMissing(err) { return /route_project_ends|relation|schema cache|does not exist/i.test(err?.message || ''); }
+const projectEndsUseDb = () => !!currentAuthUser && !projectEndsDbMissing;
+const projectEndsSaveLocal = () => { if (!currentAuthUser) saveStorage('boulder_project_ends', projectEnds); };
+const projectRanLongEnough = (startIso, endMs) => { const t = Date.parse(startIso); return Number.isFinite(t) && Number.isFinite(endMs) && endMs - t >= PROJECT_MIN_DAYS * DAY_MS; };
+
+async function projectEndsAdd(e) {
+  const item = { id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ...e };
+  projectEnds = projectEnds.concat(item);
+  if (projectEndsUseDb()) {
+    try {
+      const { data, error } = await supabaseClient.from('route_project_ends')
+        .insert({ route_id: e.routeId, kind: e.kind, started_at: e.startedAt, ended_at: e.endedAt, excluded: !!e.excluded }).select('id').single();
+      if (error) { if (projectEndsTableMissing(error)) projectEndsDbMissing = true; else console.warn('route_project_ends:', error.message); }
+      else if (data) item.id = String(data.id);
+    } catch (err) { console.warn('route_project_ends:', err?.message || err); }
+  }
+  projectEndsSaveLocal();
+  return item;
+}
+async function projectEndsRemove(list) {
+  const ids = new Set(list.map(x => x.id));
+  if (!ids.size) return;
+  projectEnds = projectEnds.filter(x => !ids.has(x.id));
+  const dbIds = [...ids].filter(id => !id.startsWith('loc-'));
+  if (projectEndsUseDb() && dbIds.length) {
+    for (let i = 0; i < dbIds.length; i += 200) {
+      try { await supabaseClient.from('route_project_ends').delete().in('id', dbIds.slice(i, i + 200)); } catch (e) { /* nicht kritisch */ }
+    }
+  }
+  projectEndsSaveLocal();
+}
+async function projectEndsDeleteForRoutes(ids) {
+  const set = new Set((ids || []).map(String));
+  if (set.size) await projectEndsRemove(projectEnds.filter(x => set.has(x.routeId)));
+}
+// Statuswechsel einer Route: Projekt nach ≥ 14 Tagen ohne Top beendet → merken.
+// Gleich wieder zum Projekt gemacht (innerhalb eines Tages) → das war eine Korrektur, Eintrag verwerfen.
+async function projectEndsOnChange(route, before, after) {
+  const b = before || {}, a = after || {}, rid = String(route.id);
+  const isTop = st => st === 'topped' || st === 'flashed';
+  if (b.projectAt && !a.projectAt && !isTop(a.status)) {
+    if (projectRanLongEnough(b.projectAt, Date.now()))
+      await projectEndsAdd({ routeId: rid, kind: 'dropped', startedAt: b.projectAt, endedAt: new Date().toISOString(), excluded: false });
+  } else if (!b.projectAt && a.projectAt) {
+    await projectEndsRemove(projectEnds.filter(x => x.routeId === rid && x.kind === 'dropped' && Date.now() - Date.parse(x.endedAt) < DAY_MS));
+  }
+}
+// Nicht geschafftes Projekt in der Statistik heraus- bzw. wieder hineinnehmen
+async function projectEndsSetExcluded(routeId, kind, startedAt, endedAt, excluded) {
+  const rid = String(routeId);
+  const e = projectEnds.find(x => x.routeId === rid && x.kind === kind && (kind === 'archived' || Date.parse(x.startedAt) === Date.parse(startedAt)));
+  if (!e) { await projectEndsAdd({ routeId: rid, kind, startedAt, endedAt, excluded }); return; }
+  e.excluded = excluded;
+  if (projectEndsUseDb() && !e.id.startsWith('loc-')) {
+    try {
+      const { error } = await supabaseClient.from('route_project_ends').update({ excluded }).eq('id', e.id);
+      if (error) console.warn('route_project_ends:', error.message);
+    } catch (err) { console.warn('route_project_ends:', err?.message || err); }
+  }
+  projectEndsSaveLocal();
+}
+
+// Einmaliger Abgleich der aus dem bisherigen Stand übernommenen Einträge (origin 'import'): sie gehören zur
+// Session vom selben Tag in derselben Halle (wie die Statistik bisher zuordnete), sonst bleiben sie frei.
+// Danach 'import_done' – so läuft der Abgleich auf jedem Gerät nur einmal und überschreibt nichts.
+async function routeActsLinkImported() {
+  const pending = routeActivities.filter(a => a.origin === 'import');
+  if (!pending.length || !routeActsUseDb()) return;
+  const byKey = new Map();
+  sessions.slice().sort((x, y) => String(x.time || '').localeCompare(String(y.time || ''))).forEach(s => {
+    const k = `${String(s.date).slice(0, 10)}|${s.gym || ''}`;
+    if (!byKey.has(k)) byKey.set(k, String(s.id));
+  });
+  const groups = new Map();   // sessionId → ids
+  pending.forEach(a => {
+    const r = routeByIdAny(a.routeId);
+    const sid = !a.sessionId && r ? byKey.get(`${actDay(a.at)}|${r.gymName || ''}`) : null;
+    if (sid) a.sessionId = sid;
+    const k = a.sessionId || '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(a.id);
+    a.origin = 'import_done';
+  });
+  try {
+    for (const [sid, ids] of groups) {
+      for (let i = 0; i < ids.length; i += 200) {
+        const patch = sid ? { origin: 'import_done', session_id: sid } : { origin: 'import_done' };
+        await supabaseClient.from('route_activities').update(patch).in('id', ids.slice(i, i + 200)).eq('origin', 'import');
+      }
+    }
+  } catch (e) { /* beim nächsten Laden erneut */ }
+}
+// Gastmodus: einmal aus dem bisherigen Stand der eigenen Routen übernehmen
+function routeActsImportGuest() {
+  if (currentAuthUser || document.body.classList.contains('auth-pending') || loadStorage('boulder_route_activities_imported', false)) return;
+  const list = [];
+  const mk = (r, kind, at, attempts = 0, total = null) => list.push({ id: 'loc-' + kind + '-' + r.id, routeId: String(r.id), kind, attempts, total, at, sessionId: null, origin: 'app' });
+  mapRoutes.concat(archivedRoutes).forEach(r => {
+    const i = r.interaction || {};
+    if (actIsTop(i.status) && i.toppedAt) { const n = Math.max(1, parseInt(i.attempts, 10) || 1); mk(r, i.status === 'flashed' ? 'flash' : 'top', i.toppedAt, n, n); }
+    if (i.projectAt) mk(r, 'project', i.projectAt);
+    if (i.repeatedAt) mk(r, 'repeat', i.repeatedAt);
+  });
+  const byKey = new Map();
+  sessions.forEach(s => { const k = `${String(s.date).slice(0, 10)}|${s.gym || ''}`; if (!byKey.has(k)) byKey.set(k, String(s.id)); });
+  list.forEach(a => { const r = routeByIdAny(a.routeId); a.sessionId = (r && byKey.get(`${actDay(a.at)}|${r.gymName || ''}`)) || null; });
+  routeActivities = list.concat(routeActivities);
+  saveStorage('boulder_route_activities', routeActivities);
+  saveStorage('boulder_route_activities_imported', true);
+}
+
+// Ergebnis einer Route aus ihren Einträgen (Session-Karte und Zuordnungsliste)
+function routeActResultHtml(list) {
+  const has = k => list.find(a => a.kind === k);
+  const tries = list.reduce((sum, a) => sum + (a.attempts || 0), 0);
+  const nV = n => `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
+  const f = has('flash'), t = has('top');
+  if (f) return '<span class="text-amber-300">⚡ Flash</span>';
+  if (t) { const n = t.total || tries; return `<span class="text-emerald-400">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
+  if (has('project')) return `<span class="text-sky-400">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
+  if (has('repeat')) return '<span class="text-emerald-400">🔁 Wiederholt</span>';
+  return `<span class="text-slate-300">${nV(tries)}</span>`;
+}
+// Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
+function sessionRouteRowHtml(r, resultHtml, clickable) {
+  const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
+  const grade = routeIsClimb(r) ? climbGradeShort(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  const own = ownProjectName(r);
+  const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
+  const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
+  const tag = canOpen ? 'button' : 'div';
+  return `<${tag} ${canOpen ? `type="button" onclick="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+          <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
+            ${where ? `<span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>` : ''}
+          </span>
+          <span class="flex-shrink-0 text-[11px] font-semibold text-right leading-tight">${resultHtml}</span>
+        </${tag}>`;
+}
+// Einträge einer Liste je Route bündeln (Reihenfolge: erste Aktivität zuerst)
+function routeActGroups(list) {
+  const m = new Map();
+  list.slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).forEach(a => {
+    if (!m.has(a.routeId)) m.set(a.routeId, []);
+    m.get(a.routeId).push(a);
+  });
+  return [...m.entries()].map(([routeId, acts]) => ({ route: routeByIdAny(routeId), acts })).filter(g => g.route);
+}
+
+// Statistik je Session: Tops (Top/Flash) und Fehlversuche aus den zugeordneten Routen; null = keine Zuordnung
+function sessionActStats(s, routeOk) {
+  const acts = routeActivities.filter(a => a.sessionId === String(s.id));
+  if (!acts.length) return null;
+  let tops = 0, attempts = 0;
+  routeActGroups(acts).forEach(g => {
+    if (!routeCountsInStats(g.route) || (routeOk && !routeOk(g.route))) return;
+    g.acts.forEach(a => { attempts += a.attempts || 0; if (a.kind === 'top' || a.kind === 'flash') tops++; });
+  });
+  return { tops, attempts, fails: Math.max(0, attempts - tops) };
+}
+
+// ---- Session-Dialog: Routen zuordnen ----
+let sessionActCtx = { editId: null, timer: null };
+let sessionActSel = new Set();
+// Frei oder schon dieser Session zugeordnet, gleiche Halle, 7 Tage vor bis 1 Tag nach dem Session-Tag
+function sessionActCandidates(gym, dateIso, editId) {
+  const t = Date.parse(`${dateIso}T12:00:00`);
+  if (!gym || !Number.isFinite(t)) return [];
+  const from = t - 8 * 86400000, to = t + 1.5 * 86400000;
+  return routeActivities.filter(a => {
+    if (a.sessionId && a.sessionId !== editId) return false;
+    const at = Date.parse(a.at);
+    if (!Number.isFinite(at) || at < from || at > to) return false;
+    return routeByIdAny(a.routeId)?.gymName === gym;
+  });
+}
+function renderSessionRouteList(resetSelection = false) {
+  const box = document.getElementById('s-route-list');
+  if (!box) return;
+  const gym = document.getElementById('s-gym').value, dateIso = document.getElementById('s-date').value;
+  const editId = sessionActCtx.editId;
+  const cands = sessionActCandidates(gym, dateIso, editId);
+  if (resetSelection) {
+    const tm = sessionActCtx.timer;
+    sessionActSel = new Set(cands.filter(a => editId ? a.sessionId === editId
+      : (actDay(a.at) === dateIso || (tm && Date.parse(a.at) >= tm.start && Date.parse(a.at) <= tm.end))).map(a => a.id));
+  }
+  // je Route und Tag eine Zeile; das Häkchen gilt für alle Einträge der Zeile
+  const days = new Map();
+  cands.forEach(a => { const d = actDay(a.at); if (!days.has(d)) days.set(d, []); days.get(d).push(a); });
+  const dayKeys = [...days.keys()].sort((a, b) => (a === dateIso ? -1 : b === dateIso ? 1 : b.localeCompare(a)));
+  let total = 0, picked = 0;
+  const html = dayKeys.map(d => {
+    const groups = routeActGroups(days.get(d));
+    if (!groups.length) return '';
+    const label = new Date(`${d}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
+    return `<p class="text-[10px] uppercase tracking-wide text-slate-500 pt-1">${d === todayLocalIso() ? 'Heute · ' : ''}${escapeHtmlText(label)}</p>` + groups.map(g => {
+      const ids = g.acts.map(a => a.id), on = ids.every(id => sessionActSel.has(id));
+      total++; if (on) picked++;
+      return `<label class="flex items-center gap-2.5 cursor-pointer ${on ? '' : 'opacity-60'}">
+              <input type="checkbox" ${on ? 'checked' : ''} onchange="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
+              <span class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</span>
+            </label>`;
+    }).join('');
+  }).join('');
+  box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine freien Routen aus der Hallenkarte für diese Halle in den Tagen um die Session. Was du während einer laufenden Session in der Hallenkarte einträgst, erscheint hier.' : 'Wähle zuerst eine Halle.'}</p>`;
+  if (html) box.insertAdjacentHTML('beforeend', '<p class="text-[10px] text-slate-500 leading-snug pt-1">Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.</p>');
+  const cnt = document.getElementById('s-route-count');
+  if (cnt) cnt.textContent = total ? `${picked} von ${total}` : '';
+}
+function toggleSessionActs(idList, on) {
+  String(idList).split(',').forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
+  renderSessionRouteList(false);
+}
+// Nach dem Speichern: Auswahl übernehmen (neu zugeordnet bzw. bei Bearbeitung abgewählte wieder frei)
+async function assignSessionActivities(sessionId) {
+  if (sessionId == null) return;
+  const sid = String(sessionId);
+  const toSet = routeActivities.filter(a => sessionActSel.has(a.id) && a.sessionId !== sid);
+  const toClear = routeActivities.filter(a => a.sessionId === sid && !sessionActSel.has(a.id));
+  toSet.forEach(a => { a.sessionId = sid; });
+  toClear.forEach(a => { a.sessionId = null; });
+  if (routeActsUseDb()) {
+    const db = list => list.map(a => a.id).filter(id => !id.startsWith('loc-'));
+    try {
+      const setIds = db(toSet), clearIds = db(toClear);
+      for (let i = 0; i < setIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: sessionId }).in('id', setIds.slice(i, i + 200));
+      for (let i = 0; i < clearIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: null }).in('id', clearIds.slice(i, i + 200));
+    } catch (err) { console.warn('route_activities:', err?.message || err); }
+  }
+  routeActsSaveLocal();
+}
+
+// Session-Karte im Logbuch (Liste: renderEntries, gemischt mit den Einträgen):
+// schlicht – Datum, Halle, Dauer und die bearbeiteten Routen mit Ergebnis
+const sessionCardOpen = new Set();
+const SESSION_CARD_ROUTES = 5;
+function sessionCardHtml(s) {
+  const id = escapeHtmlText(String(s.id));
+  const groups = routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id)));
+  const open = sessionCardOpen.has(String(s.id));
+  const shown = open || groups.length <= SESSION_CARD_ROUTES + 1 ? groups : groups.slice(0, SESSION_CARD_ROUTES);
+  const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  const dateTxt = Number.isFinite(d.getTime())
+    ? d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', ...(sameYear ? {} : { year: 'numeric' }) }) : (s.date || '');
+  const climb = sessionDisciplines(s).includes('climb');
+  const dur = parseInt(s.durationMinutes, 10) || 0;
+  const meta = [dur ? fmtSessionDur(dur) : '', groups.length ? `${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
+  return `
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-xs text-slate-400 block">${escapeHtmlText(dateTxt)}${s.time ? ` · ${escapeHtmlText(String(s.time).slice(0, 5))} Uhr` : ''}</span>
+              <h4 class="font-bold text-slate-100 text-base truncate">${escapeHtmlText(s.gym || 'Session')}</h4>
+              <span class="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">${meta ? `⏱ ${escapeHtmlText(meta)}` : ''}${climb ? ' <span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>' : ''}</span>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              ${gravityBadgeHtml(s.rating)}
+              <button onclick="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
+              <button onclick="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
+            </div>
+          </div>
+          ${groups.length ? `<div class="space-y-1.5">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
+            ${groups.length > shown.length ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
+          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" onclick="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
+          </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
+          ${groups.length && scales[s.gym] ? `<button type="button" onclick="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
+          ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
+        </div>
+      `;
+}
+function toggleSessionCardRoutes(id) {
+  const k = String(id);
+  if (sessionCardOpen.has(k)) sessionCardOpen.delete(k); else sessionCardOpen.add(k);
+  renderEntries();
+}
+
+// ---- Vergangene Session auf der Hallenkarte ----
+// Session-Routen bekommen eine kleine Plakette (Flash, Top + Versuche, Projekt, Wiederholt, Versuche), alle übrigen
+// Routen bleiben als Orientierung sichtbar, aber ausgegraut. Abgebaute Routen (Statistik-Archiv) erscheinen leicht
+// transparent an ihrer alten Stelle. Reine Ansicht: Eintragen und Bauen sind solange aus.
+function mapSessionGroups() {
+  if (!mapSessionView) return [];
+  return routeActGroups(routeActivities.filter(a => a.sessionId === mapSessionView.id))
+    .filter(g => g.route.gymName === mapSessionView.gym && Number.isFinite(Number(g.route.posX)) && Number.isFinite(Number(g.route.posY)));
+}
+function sessionDateLabel(s, withTime = true) {
+  const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  const txt = Number.isFinite(d.getTime())
+    ? d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', ...(sameYear ? {} : { year: 'numeric' }) }) : String(s.date || '');
+  return txt + (withTime && s.time ? ` · ${String(s.time).slice(0, 5)} Uhr` : '');
+}
+function openSessionOnMap(id) {
+  closeLogbook();
+  startMapSessionView(id);
+}
+function startMapSessionView(id) {
+  const s = (sessions || []).find(x => String(x.id) === String(id));
+  if (!s) return;
+  if (!scales[s.gym]) { alert('Die Halle dieser Session gibt es in deinen Hallenprofilen nicht mehr.'); return; }
+  const day = String(s.date).slice(0, 10);
+  const end = Date.parse(`${day}T23:59:59`);
+  mapSessionView = { id: String(s.id), gym: s.gym, end: Number.isFinite(end) ? end : Date.now() };
+  const groups = mapSessionGroups();
+  if (!groups.length) { mapSessionView = null; alert('Dieser Session sind keine Routen aus der Hallenkarte zugeordnet.'); return; }
+  mapSessionDetailId = null;
+  mapSelectedRoutes.clear();
+  mapHighlightRouteId = null;
+  mapEditMode = false;
+  // Ebene mit Session-Routen zeigen, falls die aktive keine hat
+  const cur = activeMapLevel(s.gym);
+  if (!groups.some(g => routeLevel(g.route) === cur)) {
+    mapActiveLevels[s.gym] = routeLevel(groups[0].route);
+    saveStorage('boulder_map_levels', mapActiveLevels);
+  }
+  if (currentTab !== 'map' || getMapGymName() !== s.gym) onbGoToGym(s.gym);
+  else { closeMapPopovers(); resetMapZoom(); renderMapView(); }
+  updateMapOnboarding();
+  renderMapSessionFilter();
+  setTimeout(fitMapSessionRoutes, 320);
+}
+function endMapSessionView(skipRender) {
+  if (!mapSessionView) return;
+  mapSessionView = null;
+  mapSessionDetailId = null;
+  updateMapSessionViewUI();
+  updateMapOnboarding();
+  renderMapSessionFilter();
+  if (!skipRender) { const g = getMapGymName(); if (g) renderMapPins(g); }
+}
+function toggleMapSessionFromFilter(id) {
+  if (mapSessionView && mapSessionView.id === String(id)) { endMapSessionView(); return; }
+  toggleMapFilterDrawer();
+  startMapSessionView(id);
+}
+
+// Plakette: das Wichtigste der Session an dieser Route
+function sessionPinBadgeHtml(acts) {
+  const has = k => acts.find(a => a.kind === k);
+  const tries = acts.reduce((sum, a) => sum + (a.attempts || 0), 0);
+  const t = has('top');
+  let txt, cls;
+  if (has('flash')) { txt = '⚡'; cls = 'text-amber-300'; }
+  else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
+  else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'text-sky-400'; }
+  else if (has('repeat')) { txt = '🔁'; cls = 'text-emerald-400'; }
+  else { txt = `${tries}×`; cls = 'text-slate-200'; }
+  return `<span class="sess-pin-badge ${cls} bg-slate-900" style="position:absolute;top:-9px;right:-15px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px;border-radius:9999px;border:1px solid currentColor;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)">${txt}</span>`;
+}
+function mapSessionPinEl(route, detailed, opt) {
+  const pin = document.createElement('div');
+  const colorHex = holdColorBg(route.holdColor), isLight = holdColorIsLight(route.holdColor);
+  pin.style.left = `${route.posX}%`;
+  pin.style.top = `${route.posY}%`;
+  pin.style.background = colorHex;
+  pin.dataset.routeId = route.id;
+  pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
+  if (detailed) {
+    pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px]';
+    if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');
+    pin.style.color = isLight ? '#1c1c1e' : '#ffffff';
+    const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
+    pin.textContent = g;
+    if (g.length > 3) pin.style.fontSize = '8px';
+  } else {
+    pin.className = 'absolute rounded-full';
+    Object.assign(pin.style, { width: '5px', height: '5px', marginLeft: '-2.5px', marginTop: '-2.5px' });
+  }
+  if (!opt.acts) {   // übrige Route: ausgegraut, nicht antippbar; nach der Session gesetzte noch blasser
+    pin.style.filter = 'grayscale(1)';
+    pin.style.opacity = opt.later ? '0.12' : '0.28';
+    pin.style.pointerEvents = 'none';
+    pin.style.boxShadow = 'none';
+    return pin;
+  }
+  pin.classList.add('cursor-pointer', 'pointer-events-auto');
+  const sel = mapSessionDetailId === String(route.id);
+  pin.style.boxShadow = sel ? '0 0 0 2px #fff, 0 0 0 5px rgb(var(--ac-500)), 0 3px 10px rgba(0,0,0,0.55)' : '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)';
+  pin.style.zIndex = sel ? '6' : '4';
+  if (opt.gone) pin.style.opacity = '0.55';   // abgebaut: leicht transparent an der alten Stelle
+  pin.insertAdjacentHTML('beforeend', sessionPinBadgeHtml(opt.acts));
+  pin.title = `${climbGradeWithScale(route)} (${holdColorLabel(route.holdColor)})`;
+  pin.onclick = e => {
+    e.stopPropagation();
+    if (mapGestureMoved) { mapGestureMoved = false; return; }
+    showMapSessionDetail(String(route.id));
+  };
+  return pin;
+}
+function renderMapSessionPins(gymName, layer) {
+  const groups = mapSessionGroups();
+  const ids = new Set(groups.map(g => String(g.route.id)));
+  updateMapLevelCounts(groups.map(g => g.route));
+  const cur = activeMapLevel(gymName);
+  const isDetailed = mapZoomScale >= getPinZoomThreshold();
+  applyPinSizeVar(isDetailed);
+  const end = mapSessionView.end;
+  mapRoutes.filter(r => r.gymName === gymName && !ids.has(String(r.id)) && !routeHiddenBySectorStatus(r, gymName) && routeLevel(r) === cur)
+    .forEach(r => layer.appendChild(mapSessionPinEl(r, isDetailed, { later: routeHangStartTs(r) > end })));
+  const here = groups.filter(g => routeLevel(g.route) === cur);
+  here.forEach(g => layer.appendChild(mapSessionPinEl(g.route, true, { acts: g.acts, gone: !mapRoutes.some(m => String(m.id) === String(g.route.id)) })));
+  updateMapRouteList(here.map(g => g.route).filter(r => mapRoutes.some(m => String(m.id) === String(r.id))));
+  updateMapSelectionUI();
+  updateMapPinTapMode();
+  updateMapSessionViewUI();
+}
+// Ausschnitt so wählen, dass alle Session-Routen der Ebene zwischen Leiste und Knöpfen zu sehen sind
+function fitMapSessionRoutes() {
+  if (!mapSessionView || currentTab !== 'map') return;
+  const cur = activeMapLevel(mapSessionView.gym);
+  const pts = mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]);
+  const c = mapEl('map-container');
+  const { w: Sw, h: Sh } = mapStageSize;
+  if (!pts.length || !c || !c.offsetWidth || !Sw || !Sh) return;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const toL = (x, y) => [mapView.x + x / 100 * Sw * mapView.k + c.clientLeft, mapView.y + y / 100 * Sh * mapView.k + c.clientTop];
+  const [x0, y0] = toL(Math.min(...xs), Math.min(...ys));
+  const [x1, y1] = toL(Math.max(...xs), Math.max(...ys));
+  const A = getVisibleArea();
+  const topPad = 84, botPad = 150, leftPad = 68, rightPad = 44;   // Leiste oben, Knöpfe unten/links, Plaketten rechts
+  const availW = Math.max(120, A.w - leftPad - rightPad), availH = Math.max(120, A.h - topPad - botPad);
+  const fit = Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0));
+  const s2 = Math.min(MAP_WIN_MAX, 3.5, Math.max(1, fit));
+  const base = getWinBase();
+  mapFocusedSectorId = null;
+  animateWin(s2, leftPad + availW / 2 - base.x - s2 * (x0 + x1) / 2, topPad + availH / 2 - base.y - s2 * (y0 + y1) / 2);
+}
+
+// Leiste oben (welche Session, ✕) – der Stift zum Bearbeiten ist solange ausgeblendet
+function updateMapSessionViewUI(tab) {
+  const bar = document.getElementById('map-session-bar');
+  if (!bar) return;
+  const v = mapSessionView;
+  const show = !!v && (tab || currentTab) === 'map' && !builderActive;
+  bar.classList.toggle('hidden', !show);
+  bar.classList.toggle('flex', show);
+  const edit = document.getElementById('map-fab-edit-btn');
+  if (edit) edit.style.display = v ? 'none' : '';
+  mapEl('map-container')?.classList.toggle('map-session-view', !!v);
+  if (!show) { bar.innerHTML = ''; renderMapSessionDetail(tab); return; }
+  const s = (sessions || []).find(x => String(x.id) === v.id);
+  if (!s) { endMapSessionView(); return; }
+  const groups = mapSessionGroups();
+  const cur = activeMapLevel(v.gym);
+  const other = groups.filter(g => routeLevel(g.route) !== cur).length;
+  const info = [`${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}`, other ? `${other} ${other === 1 ? 'auf anderer Ebene' : 'auf anderen Ebenen'}` : ''].filter(Boolean).join(' · ');
+  bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+          <span class="text-emerald-400 flex-shrink-0">📅</span>
+          <span class="min-w-0 flex flex-col leading-tight">
+            <span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(sessionDateLabel(s, false))}</span>
+            <span class="text-[10px] text-slate-400 truncate">${escapeHtmlText(info)}</span>
+          </span>
+          <button type="button" onclick="endMapSessionView()" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Session-Ansicht schließen" aria-label="Session-Ansicht schließen">✕</button>
+        </div>`;
+  renderMapSessionDetail(tab);
+}
+
+// Details zur angetippten Route: Ergebnis und was wann eingetragen wurde
+function showMapSessionDetail(id) {
+  mapSessionDetailId = id ? String(id) : null;
+  const g = getMapGymName();
+  if (g) renderMapPins(g); else renderMapSessionDetail();
+}
+function routeActLabel(a) {
+  if (a.kind === 'flash') return '⚡ Flash';
+  if (a.kind === 'top') return '🏆 Top';
+  if (a.kind === 'project') return '🎯 Neues Projekt';
+  if (a.kind === 'repeat') return '🔁 Wiederholt';
+  const n = a.attempts || 0;
+  return `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
+}
+function renderMapSessionDetail(tab) {
+  const box = document.getElementById('map-session-detail');
+  if (!box) return;
+  const g = mapSessionView && mapSessionDetailId ? mapSessionGroups().find(x => String(x.route.id) === mapSessionDetailId) : null;
+  const show = !!g && (tab || currentTab) === 'map' && !builderActive;
+  box.classList.toggle('hidden', !show);
+  if (!show) { box.innerHTML = ''; return; }
+  const gone = !mapRoutes.some(m => String(m.id) === mapSessionDetailId);
+  const lines = g.acts.map(a => `<li class="flex items-center justify-between gap-2"><span>${routeActLabel(a)}</span><span class="text-slate-500 tabular-nums">${fmtClock(Date.parse(a.at))} Uhr</span></li>`).join('');
+  box.innerHTML = `<div class="rounded-2xl border border-slate-600 bg-slate-800 p-2.5 shadow-2xl space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</div>
+            <button type="button" onclick="showMapSessionDetail(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" title="Schließen" aria-label="Schließen">✕</button>
+          </div>
+          <ul class="space-y-0.5 text-[11px] text-slate-300 px-1.5">${lines}</ul>
+          ${gone ? '<p class="text-[10px] text-slate-500 px-1.5">Diese Route hängt nicht mehr.</p>' : ''}
+        </div>`;
+}
+
+// Filter „Meine Sessions“: Sessions dieser Halle mit Routen aus der Hallenkarte, neueste zuerst
+function renderMapSessionFilter() {
+  const box = document.getElementById('flt-session-list');
+  const cnt = document.getElementById('flt-session-count');
+  if (cnt) cnt.textContent = mapSessionView ? '1 aktiv' : '';
+  if (!box) return;
+  const gym = getMapGymName();
+  const list = (sessions || []).filter(s => s.gym === gym)
+    .map(s => ({ s, n: routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id))).length }))
+    .filter(x => x.n)
+    .sort((a, b) => String(b.s.date).localeCompare(String(a.s.date)) || String(b.s.time || '').localeCompare(String(a.s.time || '')));
+  if (!list.length) { box.innerHTML = '<p class="px-0.5 text-[11px] text-slate-500">In dieser Halle gibt es noch keine Session mit Routen aus der Hallenkarte.</p>'; return; }
+  box.innerHTML = list.map(({ s, n }) => {
+    const on = !!mapSessionView && mapSessionView.id === String(s.id);
+    return `<button type="button" onclick="toggleMapSessionFromFilter(${jsAttrArg(String(s.id))})" aria-pressed="${on}"
+            class="w-full flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition ${on ? 'border-emerald-500 bg-emerald-500/15' : 'border-slate-700 bg-slate-800 hover:border-slate-500'}">
+            <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(sessionDateLabel(s))}</span>
+            <span class="text-[10px] text-slate-500 flex-shrink-0">${n} ${n === 1 ? 'Route' : 'Routen'}</span>
+          </button>`;
+  }).join('');
+}
+
+// ---- Session in der Hallenkarte (im Popover des Timer-Knopfs) ----
+// Die laufende Zeit steht nur im geöffneten Popover – auf der Karte selbst zeigt ein Punkt am Knopf die Session an.
+function activeSessionCovers(route) {
+  const a = loadActiveSession();
+  return !!(a && !a.endedAt && a.gym && route && route.gymName === a.gym);
+}
+function renderMapSessionBox() {
+  const box = document.getElementById('map-session-box');
+  if (!box) return;
+  const a = loadActiveSession();
+  const btn = 'flex-1 font-semibold px-3 py-2 rounded-lg text-xs transition';
+  if (!a) {
+    const gym = getMapGymName();
+    box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[10px] text-slate-400 uppercase font-semibold">Session starten</label>
+            <span class="text-[10px] text-slate-500 truncate">${escapeHtmlText(gym || '')}</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <button type="button" onclick="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
+    return;
+  }
+  const paused = !!a.pausedAt;
+  box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-[10px] text-slate-400 uppercase font-semibold">${a.endedAt ? 'Session beendet' : paused ? 'Session pausiert' : 'Session läuft'}</label>
+          <span class="text-[10px] text-slate-500 truncate">${escapeHtmlText(a.gym || '')} · seit ${fmtClock(a.startedAt)} Uhr</span>
+        </div>
+        <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
+        ${a.endedAt ? '<p class="text-[10px] text-slate-500 leading-snug">Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.</p>' : ''}
+        <div class="flex gap-2">
+          ${a.endedAt ? '' : `<button type="button" onclick="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
+          <button type="button" onclick="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
+        </div>`;
+}
+async function startMapSession() {
+  const gym = getMapGymName();
+  if (!gym) return;
+  await beginActiveSession(gym, document.getElementById('map-session-time')?.value);
+}
+
+// ---- Lange Sessions: nach 3 Std. nachfragen, dann alle 2 Std.; nach 6 Std. endet die Session immer ----
+// Im Browser gibt es keine zuverlässigen Erinnerungen bei geschlossener App: Die Rückfrage kommt, sobald die App
+// offen ist; mit erlaubten Benachrichtigungen zusätzlich als Systemmeldung, solange die App im Hintergrund läuft.
+const SESSION_ASK_FIRST_MS = 3 * 3600000, SESSION_ASK_EVERY_MS = 2 * 3600000, SESSION_MAX_MS = 6 * 3600000;
+let sessionWatchBusy = false;
+function askSessionNotifications() {
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) { /* nicht unterstützt */ }
+}
+function notifySession(title, body) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    title = window.t ? window.t(title) : title; body = window.t ? window.t(body) : body;
+    const o = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'boulderlytics-session' };
+    if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, o)).catch(() => {});
+    else new Notification(title, o);
+  } catch (e) { /* nicht kritisch */ }
+}
+async function sessionWatchdog() {
+  const a = loadActiveSession();
+  if (!a || a.endedAt || sessionWatchBusy) return;
+  const now = Date.now(), wall = now - a.startedAt;
+  if (wall >= SESSION_MAX_MS) {
+    const end = a.startedAt + SESSION_MAX_MS;
+    if (!a.pausedAt || a.pausedAt > end) a.pausedAt = end;
+    a.endedAt = end;
+    saveActiveSession(a);
+    notifySession('Session beendet', 'Deine Session lief 6 Stunden und wurde beendet. Öffne die App, um sie zu speichern.');
+    if (document.visibilityState === 'visible') endActiveSession();
+    return;
+  }
+  const due = a.nextAskAt || (a.startedAt + SESSION_ASK_FIRST_MS);
+  if (now < due) return;
+  const hours = Math.floor(wall / 3600000);
+  if (document.visibilityState !== 'visible') {
+    if (a.notifiedFor !== due) { a.notifiedFor = due; saveActiveSession(a); notifySession('Läuft deine Session noch?', `Sie läuft seit ${hours} Stunden. Tippe hier, um sie weiterlaufen zu lassen oder zu beenden.`); }
+    return;
+  }
+  sessionWatchBusy = true;
+  try {
+    const keep = await uiConfirm(`Läuft deine Session noch?\n\nSie läuft seit ${hours} Stunden${a.gym ? ` (${a.gym})` : ''}. Nach 6 Stunden endet sie automatisch.`,
+      { ok: 'Weiterlaufen lassen', cancel: 'Beenden', sticky: true });
+    const cur = loadActiveSession();
+    if (!cur || cur.startedAt !== a.startedAt || cur.endedAt) return;
+    if (keep) { cur.nextAskAt = due + SESSION_ASK_EVERY_MS; saveActiveSession(cur); }
+    else endActiveSession();
+  } finally { sessionWatchBusy = false; }
+}
+setInterval(sessionWatchdog, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessionWatchdog(); });
+setTimeout(() => { routeActsImportGuest(); sessionWatchdog(); }, 4000);

@@ -1,0 +1,358 @@
+/* Boulderlytics – Datenabgleich mit Supabase (Laden & Speichern).
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// --- SUPABASE DATA SYNC ---
+async function fetchAllUserDataFromSupabase() {
+  if (!currentAuthUser) return;
+
+  try {
+    let { data: profData, error: profErr } = await supabaseClient.from('profiles').select('privacy_settings, avatar_url, username').eq('id', currentAuthUser.id).single();
+    if (profErr) {
+      // Spalte avatar_url noch nicht vorhanden → ohne Profilbild laden, damit das Profil weiterhin gefunden wird
+      ({ data: profData } = await supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single());
+    }
+    myAvatarUrl = profData?.avatar_url || null;
+    myProfileName = profData?.username || null;   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
+    if (profData && profData.privacy_settings) {
+      privacySettings = profData.privacy_settings;
+      saveStorage('boulder_privacy', privacySettings);
+    }
+
+    // Zielvorgaben-Spalte ist optional (supabase_partner_stats.sql): fehlt sie, ohne sie laden
+    const loadPartnerGyms = async () => {
+      const res = await supabaseClient.from('partner_gyms').select('gym_id, slug, stat_targets, gyms(*)');
+      return res.error && /stat_targets/.test(res.error.message || '')
+        ? supabaseClient.from('partner_gyms').select('gym_id, slug, gyms(*)')
+        : res;
+    };
+    const [{ data: gymsData }, { data: partnerRows, error: partnerLoadError }, { data: memberRows }, { data: sectorStatusRows }, { data: commData, error: commErr }] = await Promise.all([
+      supabaseClient.from('gyms').select('*').eq('user_id', currentAuthUser.id),
+      loadPartnerGyms(),
+      supabaseClient.from('partner_gym_members').select('gym_id, role').eq('user_id', currentAuthUser.id),
+      supabaseClient.from('partner_sector_status').select('gym_id, sector_name, status, updated_at'),
+      // Communities (supabase_community.sql): eigene Mitgliedschaften + offene Einladungen
+      supabaseClient.rpc('my_communities')
+    ]);
+    if (partnerLoadError) console.warn('Partnerhallen konnten nicht geladen werden:', partnerLoadError.message);
+    if (commErr) console.warn('Communities konnten nicht geladen werden (supabase_community.sql ausgeführt?):', commErr.message);
+
+    // Community-Hallen: Rolle je Halle; Hallen anderer Mitglieder zusätzlich laden
+    myCommunities = Array.isArray(commData) ? commData : [];
+    communityGymMeta = {};
+    myCommunities.filter(c => c.my_status === 'accepted').forEach(c => {
+      const joinedAt = (c.members || []).find(m => m.user_id === currentAuthUser.id)?.joined_at || null;   // Basis der Statistik in fremden Hallen
+      (c.gyms || []).forEach(g => {
+        communityGymMeta[String(g.id)] = { communityId: c.id, communityName: c.name, role: c.my_role === 'admin' || c.my_role === 'routes' ? c.my_role : 'member', joinedAt };
+      });
+    });
+    const ownGymIds = new Set((gymsData || []).map(g => String(g.id)));
+    const foreignCommGymIds = Object.keys(communityGymMeta).filter(id => !ownGymIds.has(id));
+    const { data: commGymRows } = foreignCommGymIds.length
+      ? await supabaseClient.from('gyms').select('*').in('id', foreignCommGymIds)
+      : { data: [] };
+
+    // Sektorstatus („Umbau“ / „neu“) je Halle – Partner- und Community-Hallen
+    const sectorStatusByGym = {};
+    (sectorStatusRows || []).forEach(s => {
+      (sectorStatusByGym[String(s.gym_id)] ||= {})[s.sector_name] = { status: s.status, updatedAt: s.updated_at };
+    });
+
+    const gymRecords = [...(gymsData || [])];
+    partnerGymMeta = {};
+    (partnerRows || []).forEach(partner => {
+      const gym = Array.isArray(partner.gyms) ? partner.gyms[0] : partner.gyms;
+      if (!gym) return;
+      if (!gymRecords.some(existing => String(existing.id) === String(gym.id))) gymRecords.push(gym);
+      partnerGymMeta[String(partner.gym_id)] = { slug: partner.slug, memberRole: null, sectorStatus: {}, statTargets: partner.stat_targets || {} };
+    });
+    (memberRows || []).forEach(m => { if (partnerGymMeta[String(m.gym_id)]) partnerGymMeta[String(m.gym_id)].memberRole = m.role; });
+    Object.values(partnerGymMeta).forEach(meta => { meta.sectorStatus = {}; });
+    Object.entries(sectorStatusByGym).forEach(([id, st]) => { if (partnerGymMeta[id]) partnerGymMeta[id].sectorStatus = st; });
+    (commGymRows || []).forEach(g => { if (!gymRecords.some(existing => String(existing.id) === String(g.id))) gymRecords.push(g); });
+
+    scales = {};
+    gymRecords.forEach(g => {
+      const isPartner = !!partnerGymMeta[String(g.id)];
+      const comm = isPartner ? null : (communityGymMeta[String(g.id)] || null);
+      const isOwner = g.user_id === currentAuthUser.id;
+      // Fremde Partner-/Community-Halle mit gleichem Namen wie ein eigenes Profil: Schlüssel eindeutig machen
+      let key = g.name;
+      if (!isOwner && scales[key]) key = comm ? `${g.name} (Community)` : `${g.name} (Partnerhalle)`;
+      scales[key] = {
+        db_id: g.id,
+        isPartner,
+        isOwner,
+        isCommunity: !!comm,
+        communityId: comm?.communityId || null,
+        communityName: comm?.communityName || null,
+        communityRole: comm?.role || null,
+        communityJoinedAt: (comm && !isOwner) ? comm.joinedAt : null,
+        partnerSlug: partnerGymMeta[String(g.id)]?.slug || null,
+        memberRole: isOwner ? null : (partnerGymMeta[String(g.id)]?.memberRole || null),
+        sectorStatus: sectorStatusByGym[String(g.id)] || {},
+        statTargets: partnerGymMeta[String(g.id)]?.statTargets || {},
+        hasFB: g.has_fb,
+        cycleWeeks: g.cycle_weeks,
+        zones: g.zones || [],
+        planUrl: g.plan_url,
+        mapping: g.mapping || {},
+        mappingV: g.mapping_v || (gymExtras[g.name] && gymExtras[g.name].mappingV) || {},
+        autoConvert: g.auto_convert != null ? g.auto_convert : (gymExtras[g.name] ? gymExtras[g.name].autoConvert !== false : true),
+        climb: g.climb_scale || (gymExtras[g.name] && gymExtras[g.name].climb) || null,
+        levels: Array.isArray(g.levels) ? g.levels : ((gymExtras[key] || gymExtras[g.name])?.levels || null),
+        holdColors: Array.isArray(g.hold_colors) ? g.hold_colors : ((gymExtras[key] || gymExtras[g.name])?.holdColors || [])
+      };
+      if (g.map_layout) ingestDbMapLayout(key, g.map_layout);
+    });
+
+    const { data: mapData } = await supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)');
+    if (mapData) {
+      const visibleGymIds = new Set(Object.values(scales).map(g => g.db_id).filter(v => v != null).map(String));
+      const mapDataOwn = mapData.filter(r => visibleGymIds.has(String(r.gym_id)));
+      const allMapRoutes = mapDataOwn.map(r => {
+        const userInteraction = (r.map_route_interactions || []).find(i => i.user_id === currentAuthUser.id) || {};
+        const gymObj = Object.values(scales).find(s => s.db_id === r.gym_id);
+        return {
+          id: r.id,
+          gymId: r.gym_id,
+          gymName: gymObj ? Object.keys(scales).find(k => scales[k].db_id === r.gym_id) : Object.keys(scales)[0],
+          createdBy: r.created_by || null,
+          posX: parseFloat(r.pos_x),
+          posY: parseFloat(r.pos_y),
+          grade: r.grade,
+          holdColor: r.hold_color,
+          name: r.name,
+          sectorName: r.sector_name,
+          levelId: r.level_id || null,
+          gradeOpinion: r.grade_opinion,
+          styles: tagArr(r.styles),
+          holdTypes: tagArr(r.hold_types),
+          crux: tagArr(r.crux),
+          betaUrls: Array.isArray(r.beta_urls) ? r.beta_urls.filter(Boolean) : (r.beta_url ? [r.beta_url] : []),
+          betaBys: Array.isArray(r.beta_bys) ? r.beta_bys : (r.beta_by ? [r.beta_by] : []),
+          betaAts: Array.isArray(r.beta_ats) ? r.beta_ats : (r.beta_at ? [r.beta_at] : []),
+          incline: r.incline || null,
+          archivedAt: r.archived_at || null,
+          keepInStats: !!r.keep_in_stats,
+          climb: r.climb_data || null,
+          discipline: r.climb_data ? 'climb' : null,
+          setDate: r.set_date ? String(r.set_date).slice(0, 10) : null,
+          createdAt: r.created_at || null,
+          interaction: {
+            status: userInteraction.status || 'open',
+            rating: userInteraction.rating || 0,
+            comment: userInteraction.comment || '',
+            updatedAt: userInteraction.updated_at || userInteraction.created_at || null,
+            attempts: userInteraction.attempts ?? null,
+            projectAt: userInteraction.project_started_at ?? null,
+            toppedAt: userInteraction.topped_at ?? null,
+            repeatedAt: userInteraction.repeated_at ?? null,
+            hiddenInStats: !!userInteraction.hidden_in_stats
+          }
+        };
+      });
+      splitArchivedRoutes(allMapRoutes);
+      applyRouteExtras();
+      await loadSharedRouteRatings();
+    }
+
+    const { data: projectsData } = await supabaseClient.from('projects').select('*').eq('user_id', currentAuthUser.id);
+    const { data: videosData } = await supabaseClient.from('project_videos').select('*').eq('user_id', currentAuthUser.id);
+
+    if (projectsData) {
+      projects = projectsData.map(p => ({
+        id: p.id,
+        gym: p.gym,
+        zone: p.zone,
+        name: p.name,
+        level: p.level,
+        incline: p.incline,
+        holdType: p.hold_type,
+        style: p.style,
+        setDate: p.set_date,
+        createdDate: p.created_date,
+        attempts: p.attempts,
+        status: p.status,
+        completedDate: p.completed_date,
+        excludeFromStats: p.exclude_from_stats,
+        imageUrl: p.image_url,
+        imageTimestamp: p.image_timestamp,
+        pinX: p.pin_x !== null ? parseFloat(p.pin_x) : null,
+        pinY: p.pin_y !== null ? parseFloat(p.pin_y) : null,
+        note: p.note,
+        videos: (videosData || []).filter(v => v.project_id === p.id).map(v => ({ id: v.id, url: v.url, timestamp: v.timestamp }))
+      }));
+    }
+
+    const { data: sessionsData } = await supabaseClient.from('sessions').select('*').eq('user_id', currentAuthUser.id);
+    if (sessionsData) {
+      sessions = sessionsData.map(s => ({
+        id: s.id,
+        gym: s.gym,
+        date: s.date,
+        time: s.time,
+        durationMinutes: s.duration_minutes,
+        rating: s.rating,
+        boulderCounts: s.boulder_counts || {},
+        comment: s.comment,
+        disciplines: (Array.isArray(s.disciplines) && s.disciplines.length) ? s.disciplines
+          : ((loadSessionExtras()[String(s.id)] || {}).disciplines || null),
+        hiddenInStats: !!s.hidden_in_stats || !!(loadSessionExtras()[String(s.id)] || {}).hiddenInStats
+      }));
+    }
+
+    // Routen-Aktivitäten (konto/supabase_route_activities.sql; fehlt die Tabelle, bleibt die Liste leer)
+    const { data: actsData, error: actsErr } = await supabaseClient.from('route_activities').select('*').eq('user_id', currentAuthUser.id);
+    routeActsDbMissing = !!actsErr && routeActsTableMissing(actsErr);
+    routeActivities = actsData ? actsData.map(actFromRow) : [];
+    await routeActsLinkImported();
+
+    // Aufgegebene Projekte (konto/supabase_project_ends.sql; fehlt die Tabelle, zählen nur abgebaute Projekte)
+    const { data: peData, error: peErr } = await supabaseClient.from('route_project_ends').select('*').eq('user_id', currentAuthUser.id);
+    projectEndsDbMissing = !!peErr && projectEndsTableMissing(peErr);
+    projectEnds = peData ? peData.map(projEndFromRow) : [];
+
+    // Ziele (Tabelle aus supabase_goals.sql; fehlt sie noch, zeigt das Logbuch einen Hinweis)
+    const { data: goalsData, error: goalsErr } = await supabaseClient.from('goals').select('*').eq('user_id', currentAuthUser.id);
+    goalsDbMissing = !!goalsErr && goalsTableMissing(goalsErr);
+    if (goalsData) goals = goalsData.map(goalFromRow);
+    else if (goalsDbMissing) goals = [];
+
+    // Eigene Projektnamen (Tabelle aus supabase_project_names.sql)
+    const { data: namesData, error: namesErr } = await supabaseClient.from('route_private_names').select('route_id, name').eq('user_id', currentAuthUser.id);
+    routeNamesDbMissing = !!namesErr && routeNamesTableMissing(namesErr);
+    if (namesData) privateRouteNames = Object.fromEntries(namesData.map(x => [String(x.route_id), x.name]));
+    else if (routeNamesDbMissing) privateRouteNames = {};
+
+    const { data: logData } = await supabaseClient.from('log_entries').select('*').eq('user_id', currentAuthUser.id);
+    if (logData) {
+      entries = logData.map(e => ({
+        id: e.id,
+        type: e.type,
+        title: e.title,
+        content: e.content,
+        date: e.date,
+        gym: e.gym,
+        refId: e.ref_id
+      }));
+    }
+
+    await Promise.all([loadPartnerAdminData(), loadPartnerProfiles()]);
+    partnerAccessKnown = true;   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
+    partnerOps.key = null;  // Hallenplan beim nächsten Zeichnen neu laden
+    await loadFriendsAndSocialFeed();
+
+  } catch (err) {
+    console.error("Fehler beim Synchronisieren aus Supabase:", err);
+  }
+
+  renderAllViews();
+  // per QR-Link mitgebrachter Code bzw. Einladung zuerst (Community-Link vor Freundes-Link; der kommt beim nächsten Laden)
+  if (!(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !(await handlePendingFriendInvite())) maybeShowWelcome();
+  maybeShowNextStepsPrompt();
+}
+
+async function loadFriendsAndSocialFeed() {
+  if (!currentAuthUser) {
+    renderSocial();
+    return;
+  }
+
+  try {
+    const { data: reqsData } = await supabaseClient
+      .from('friend_requests')
+      .select('id, sender_id, status, profiles!friend_requests_sender_id_fkey(username)')
+      .eq('receiver_id', currentAuthUser.id)
+      .eq('status', 'pending');
+
+    if (reqsData) {
+      pendingRequests = reqsData.map(r => ({
+        id: r.id,
+        senderId: r.sender_id,
+        senderUsername: r.profiles?.username || 'Unbekannt'
+      }));
+    }
+
+    // Freunde laden (mit Profilbild; fehlt die Spalte noch, wird ohne Bild geladen)
+    const friendSelect = (withAvatar) => `id, sender_id, receiver_id, sender_profile:profiles!friend_requests_sender_id_fkey(id, username${withAvatar ? ', avatar_url' : ''}), receiver_profile:profiles!friend_requests_receiver_id_fkey(id, username${withAvatar ? ', avatar_url' : ''})`;
+    const fetchFriendRows = (withAvatar) => supabaseClient
+      .from('friend_requests')
+      .select(friendSelect(withAvatar))
+      .or(`sender_id.eq.${currentAuthUser.id},receiver_id.eq.${currentAuthUser.id}`)
+      .eq('status', 'accepted');
+    let { data: friendsData, error: friendsErr } = await fetchFriendRows(true);
+    if (friendsErr) ({ data: friendsData } = await fetchFriendRows(false));
+
+    if (friendsData) {
+      const friendsMap = new Map();
+      friendsData.forEach(f => {
+        if (f.sender_id === currentAuthUser.id && f.receiver_profile?.username) {
+          friendsMap.set(f.receiver_profile.id, { id: f.receiver_profile.id, username: f.receiver_profile.username, avatarUrl: f.receiver_profile.avatar_url || null });
+        } else if (f.receiver_id === currentAuthUser.id && f.sender_profile?.username) {
+          friendsMap.set(f.sender_profile.id, { id: f.sender_profile.id, username: f.sender_profile.username, avatarUrl: f.sender_profile.avatar_url || null });
+        }
+      });
+      localFriendsList = Array.from(friendsMap.values());
+      friendsCount = localFriendsList.length;
+    }
+
+    // Feed: nur eigene Einträge und die von Freunden
+    const { data: feedData } = await supabaseClient
+      .from('social_feed')
+      .select('*, profiles:user_id(privacy_settings)')
+      .order('created_at', { ascending: false })
+      .limit(80);
+
+    if (feedData) {
+      const allowedAuthors = new Set([String(currentAuthUser.id), ...localFriendsList.map(f => String(f.id))]);
+      socialFeed = feedData
+        .filter(sf => {
+          if (sf.community_id) return false;   // Community-Einträge stehen im Community-Feed
+          if (!allowedAuthors.has(String(sf.user_id))) return false;
+          if (String(sf.user_id) === String(currentAuthUser.id)) return true; // eigene Einträge immer sichtbar
+          const authorPriv = sf.profiles?.privacy_settings || {};
+          if (authorPriv.allOff && sf.type !== 'friendship') return false;
+          if (sf.type === 'challenge' && authorPriv.shareChallenges === false) return false;
+          if ((sf.type === 'new_project' || sf.type === 'ascend') && authorPriv.shareProjects === false) return false;
+          if (sf.type === 'session' && authorPriv.shareSessions === false) return false;
+          if (sf.type === 'goal' && authorPriv.shareGoals !== true) return false;
+          return true;
+        })
+        .map(sf => ({
+          id: sf.id,
+          userId: sf.user_id,
+          user: sf.username,
+          type: sf.type,
+          title: sf.title,
+          text: sf.text,
+          date: sf.date,
+          createdAt: sf.created_at,
+          imageUrl: sf.image_url
+        }));
+    }
+    await Promise.all([chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers(), loadCommunityFeed(false)]);
+  } catch (e) {
+    console.error("Fehler beim Laden der Social-Daten:", e);
+  }
+
+  renderSocial();
+  renderHome();
+}
+
+function renderAllViews() {
+  initMapGymDropdown();
+  populateFilterLevelDropdowns();
+  renderMapView();
+  renderPrivacySettingsUI();
+  renderActivityData();
+  renderGymScalesView();
+  renderEntries();
+  renderActiveSession();
+  renderLogbookProjects();
+  renderLogbookGoals();
+  renderSocial();
+  renderHome();
+  initStatsGymFilter();
+  renderStatsAll();
+}

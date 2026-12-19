@@ -1,0 +1,1074 @@
+/* Boulderlytics – Logbuch, Videos, Hallenprofile teilen, Hallen & Einstellungen, Bilder, Pins.
+   Quelltext – ausgeliefert wird app.js, das intern/tools/build.ps1 aus allen js/*.js in fester Reihenfolge
+   zusammensetzt (ein Skript, gemeinsamer globaler Namensraum). Nach Änderungen bauen. */
+
+// --- LOGBUCH ---
+function setEntryFilter(filter) {
+  currentEntryFilter = filter;
+  ['ALL', 'general', 'project', 'session'].forEach(f => {
+    const btn = document.getElementById(`ef-btn-${f}`);
+    if (btn) btn.className = f === filter ? 'px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 text-white' : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600';
+  });
+  renderEntries();
+}
+
+// Logbuch-Einträge zu getoppten Projekten: Titel ohne Emoji speichern, beim Anzeigen das 🏆 voranstellen
+// (wird dort wie überall durch das Lucide-Symbol in der Akzentfarbe ersetzt)
+const stripTopTrophy = t => String(t || '').replace(/^🏆️?\s*/u, '');
+const entryTitleHtml = t => /^Projekt durchstiegen:/.test(stripTopTrophy(t)) ? `🏆 ${stripTopTrophy(t)}` : (t || '');
+function openEntryModal(editId = null) {
+  document.getElementById('e-content').placeholder = '';
+  const gymSelect = document.getElementById('e-gym');
+  gymSelect.innerHTML = '<option value="">Keine Halle</option>' + Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
+
+  if (editId) {
+    const entry = entries.find(e => e.id === editId || e.id === String(editId));
+    if (!entry) return;
+
+    document.getElementById('entry-modal-title').innerText = 'Eintrag bearbeiten';
+    document.getElementById('e-edit-id').value = entry.id;
+    document.getElementById('e-title').value = stripTopTrophy(entry.title);   // ältere Einträge: Emoji nicht ins Eingabefeld
+    document.getElementById('e-date').value = entry.date;
+    document.getElementById('e-gym').value = entry.gym || '';
+    document.getElementById('e-content').value = entry.content;
+  } else {
+    document.getElementById('entry-modal-title').innerText = 'Allgemeinen Eintrag anlegen';
+    document.getElementById('e-edit-id').value = '';
+    document.getElementById('entry-form').reset();
+    document.getElementById('e-date').valueAsDate = new Date();
+  }
+
+  openModal('entry-modal');
+}
+
+async function saveEntry(e) {
+  e.preventDefault();
+  const editId = document.getElementById('e-edit-id').value;
+
+  const entryData = {
+    type: 'general',
+    title: document.getElementById('e-title').value,
+    date: document.getElementById('e-date').value,
+    gym: document.getElementById('e-gym').value || null,
+    content: document.getElementById('e-content').value
+  };
+
+  if (currentAuthUser) {
+    await ensureProfileExists(currentAuthUser);
+    entryData.user_id = currentAuthUser.id;
+    if (editId) entryData.id = editId;
+
+    const { error } = await supabaseClient.from('log_entries').upsert(entryData);
+    if (error) {
+      alert("Fehler beim Speichern des Logbucheintrags: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    if (editId) {
+      const idx = entries.findIndex(e => e.id === editId || e.id === Number(editId));
+      if (idx !== -1) entries[idx] = { id: editId, ...entryData };
+    } else {
+      entries.push({ id: Date.now(), ...entryData });
+    }
+    saveStorage('boulder_entries', entries);
+    renderAllViews();
+  }
+
+  closeModal('entry-modal');
+}
+
+async function deleteEntry(id) {
+  if (!await uiConfirm('Möchtest du diesen Eintrag wirklich löschen?')) return;
+
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('log_entries').delete().eq('id', id);
+    if (error) {
+      alert("Fehler beim Löschen des Eintrags: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    entries = entries.filter(e => e.id !== id);
+    saveStorage('boulder_entries', entries);
+    renderAllViews();
+  }
+}
+
+function renderEntries() {
+  const container = document.getElementById('entries-list');
+  let allCombined = [];
+
+  // Nur Sessions (19.12.2026): freie Notizen gehören als Kommentar in die Session; ältere allgemeine und
+  // Projekt-Einträge bleiben gespeichert und im Export, werden hier aber nicht mehr gezeigt.
+
+  // Sessions als vollständige Karten (Kommentar steht in der Karte); am selben Tag nach Uhrzeit
+  sessions.forEach(s => {
+    allCombined.push({ id: `sess-${s.id}`, source: 'session', type: 'session', date: s.date, time: s.time || '', session: s });
+  });
+
+  allCombined.sort((a, b) => (new Date(b.date) - new Date(a.date)) || String(b.time || '').localeCompare(String(a.time || '')));
+
+
+  if (allCombined.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-500 py-6 text-center">Noch keine Session – starte eine, wenn du in die Halle gehst, oder trage eine vergangene nach.</p>`;
+    return;
+  }
+
+  container.innerHTML = allCombined.map(item => {
+    if (item.source === 'session') return sessionCardHtml(item.session);
+    const actionButtons = `
+          <div class="flex gap-1">
+            <button onclick="openEntryModal('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs">✏️</button>
+            <button onclick="deleteEntry('${item.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs">🗑</button>
+          </div>
+        `;
+
+    return `
+          <div class="p-4 rounded-xl border border-slate-700 bg-slate-800 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="text-xs text-slate-400">${item.date} ${item.gym ? '• ' + item.gym : ''}</span>
+                <h4 class="font-bold text-slate-100 text-base">${entryTitleHtml(item.title)}</h4>
+              </div>
+              ${actionButtons}
+            </div>
+            <p class="text-xs text-slate-200 whitespace-pre-line leading-relaxed bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">${item.content}</p>
+          </div>
+        `;
+  }).join('');
+}
+
+// --- VIDEOS ---
+async function uploadVideoToFolder(projId, e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const proj = projects.find(p => p.id === projId || p.id === String(projId));
+  if (!proj) return;
+
+  const timestamp = new Date(file.lastModified).toISOString().replace('T', ' ').substring(0, 16);
+
+  const reader = new FileReader();
+  reader.onload = async function(evt) {
+    const videoData = { url: evt.target.result, timestamp };
+
+    if (currentAuthUser) {
+      await ensureProfileExists(currentAuthUser);
+      const { error } = await supabaseClient.from('project_videos').insert({
+        project_id: proj.id,
+        user_id: currentAuthUser.id,
+        url: videoData.url,
+        timestamp: videoData.timestamp
+      });
+      if (error) {
+        alert("Fehler beim Hochladen des Videos: " + error.message);
+        return;
+      }
+      await fetchAllUserDataFromSupabase();
+    } else {
+      if (!proj.videos) proj.videos = [];
+      proj.videos.push({ id: Date.now(), ...videoData });
+      saveStorage('boulder_projects', projects);
+      renderVideos();
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function deleteVideoFromFolder(projId, videoId) {
+  if (!await uiConfirm('Möchtest du dieses Video löschen?')) return;
+
+  if (currentAuthUser) {
+    const { error } = await supabaseClient.from('project_videos').delete().eq('id', videoId);
+    if (error) {
+      alert("Fehler beim Löschen des Videos: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    const proj = projects.find(p => p.id === projId || p.id === String(projId));
+    if (proj && proj.videos) {
+      proj.videos = proj.videos.filter(v => v.id !== videoId);
+      saveStorage('boulder_projects', projects);
+      renderVideos();
+    }
+  }
+}
+
+function renderVideos() {
+  const container = document.getElementById('videos-list');
+  const filterSel = document.getElementById('video-folder-filter');
+  if (!container || !filterSel) return;   // Videos-Tab entfernt
+  const filterMode = filterSel.value;
+
+  let displayProjects = [...projects];
+  if (filterMode === 'WITH_VIDEOS_ONLY') {
+    displayProjects = displayProjects.filter(p => p.videos && p.videos.length > 0);
+  }
+
+  if (displayProjects.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-500 py-6 text-center">Keine Projekt-Ordner vorhanden.</p>`;
+    return;
+  }
+
+  container.innerHTML = displayProjects.map(p => {
+    const videoList = p.videos || [];
+    const videoGridHTML = videoList.length > 0 ? videoList.map(v => `
+          <div class="bg-slate-900 p-2 rounded-lg border border-slate-700 flex flex-col justify-between items-center space-y-2">
+            <video src="${escapeHtmlText(v.url)}" controls class="max-h-56 w-full rounded object-contain bg-black"></video>
+            <div class="flex items-center justify-between w-full px-1 pt-1">
+              <span class="text-[10px] text-slate-400">${v.timestamp || 'Kein Datum'}</span>
+              <button onclick="deleteVideoFromFolder('${p.id}', '${v.id}')" class="text-xs text-slate-400 hover:text-red-400 font-bold">🗑</button>
+            </div>
+          </div>
+        `).join('') : `<p class="text-xs text-slate-500 col-span-full py-4 text-center italic">Keine Videos hinterlegt.</p>`;
+
+    return `
+          <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-md">
+            <div class="p-4 border-b border-slate-700 flex justify-between items-center gap-3">
+              <div>
+                <h4 class="font-bold text-slate-100 text-base">${escapeHtmlText(p.name)}</h4>
+                <p class="text-xs text-slate-400">${p.gym} • ${p.level}</p>
+              </div>
+              <label class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                <span>+ Video hinzufügen</span>
+                <input type="file" accept="video/*" onchange="uploadVideoToFolder('${p.id}', event)" class="hidden">
+              </label>
+            </div>
+            <div class="p-4 bg-slate-900/40"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${videoGridHTML}</div></div>
+          </div>
+        `;
+  }).join('');
+}
+
+// ---------- Hallenprofil als Kopie an Freund*innen senden (supabase_gym_shares.sql) ----------
+// Gesendet wird eine Momentaufnahme: Halle (Skala, Sektoren, Plan, gebaute Wände) und alle Routen mit ihren Infos.
+// Beim Übernehmen entsteht daraus eine neue, eigenständige Halle der Empfänger*in – nichts bleibt verknüpft.
+// Persönliches (Durchstiege, Bewertungen, Kommentare) steckt in map_route_interactions und wird nicht kopiert.
+const GYM_COPY_OMIT = ['id', 'user_id', 'created_at', 'updated_at', 'community_id'];   // Kopie ist immer eine eigene Halle
+const ROUTE_COPY_OMIT = ['id', 'gym_id', 'created_by', 'created_at', 'updated_at'];
+const omitKeys = (row, keys) => Object.fromEntries(Object.entries(row || {}).filter(([k]) => !keys.includes(k)));
+let gymShareModalGym = null;
+
+async function loadGymShares() {
+  if (!currentAuthUser) { gymSharesIn = []; return; }
+  const { data, error } = await supabaseClient.from('gym_shares')
+    .select('id, sender_id, sender_username, gym_name, route_count, created_at')
+    .eq('recipient_id', currentAuthUser.id).order('created_at', { ascending: false });
+  gymSharesIn = error ? [] : (data || []);
+}
+
+function gymShareMsg(text, ok = false) {
+  const el = document.getElementById('gs-share-msg');
+  el.textContent = text;
+  el.classList.toggle('hidden', !text);
+  el.classList.toggle('text-emerald-400', ok);
+  el.classList.toggle('text-red-300', !ok);
+}
+
+function openGymShareModal(gymName) {
+  const scale = scales[gymName];
+  if (!scale?.db_id || !scale.isOwner || scale.isPartner) return;
+  gymShareModalGym = gymName;
+  document.getElementById('gs-share-gym-name').textContent = gymName;
+  const box = document.getElementById('gs-share-friends');
+  const friends = [...localFriendsList].sort((a, b) => a.username.localeCompare(b.username));
+  box.innerHTML = friends.length
+    ? friends.map((f, i) => `
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-700 bg-slate-900/50 px-3 py-2 hover:border-emerald-500/50">
+              <input type="radio" name="gs-share-friend" value="${escapeHtmlText(f.id)}" ${i === 0 && friends.length === 1 ? 'checked' : ''} style="accent-color: var(--accent)">
+              ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]')}
+              <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
+            </label>`).join('')
+    : '<p class="text-[11px] text-slate-500">Du hast noch keine Freund*innen. Füge zuerst jemanden über „＋ Freund*in“ hinzu.</p>';
+  document.getElementById('gs-share-send').disabled = !friends.length;
+  gymShareMsg('');
+  openModal('gym-share-modal');
+}
+
+async function sendGymShare() {
+  const gymName = gymShareModalGym;
+  const scale = scales[gymName];
+  const recipient = document.querySelector('input[name="gs-share-friend"]:checked')?.value;
+  if (!scale?.db_id) return;
+  if (!recipient) { gymShareMsg('Bitte wähle aus, an wen das Hallenprofil gehen soll.'); return; }
+  const btn = document.getElementById('gs-share-send');
+  btn.disabled = true;
+  gymShareMsg('Wird gesendet …', true);
+  try {
+    const [{ data: gymRow, error: gErr }, { data: routeRows, error: rErr }] = await Promise.all([
+      supabaseClient.from('gyms').select('*').eq('id', scale.db_id).single(),
+      supabaseClient.from('gym_map_routes').select('*').eq('gym_id', scale.db_id)
+    ]);
+    if (gErr || rErr) throw (gErr || rErr);
+    const gym = { ...omitKeys(gymRow, GYM_COPY_OMIT), origin_gym_id: gymRow.origin_gym_id || gymRow.id };
+    const layout = mapLayouts[gymName] || gymRow.map_layout || null;   // lokale Hallenkarte ist evtl. neuer als die gespeicherte
+    if (layout) gym.map_layout = layout;
+    const routes = (routeRows || []).map(r => ({ ...omitKeys(r, ROUTE_COPY_OMIT), origin_route_id: r.origin_route_id || r.id }));
+    const { error } = await supabaseClient.from('gym_shares').insert({
+      recipient_id: recipient,
+      sender_username: getActiveUserName(),
+      gym_name: gymName,
+      route_count: routes.length,
+      payload: { version: 1, gym, extras: gymExtras[gymName] || null, layout, routes }
+    });
+    if (error) throw error;
+    const friend = localFriendsList.find(f => String(f.id) === String(recipient));
+    gymShareMsg(`Gesendet! ${friend ? friend.username : 'Deine Freund*in'} findet „${gymName}“ jetzt im Postfach.`, true);
+    onboardingState.shared[gymName] = true;   // Einrichtungs-Checkliste: Schritt „Mit deiner Crew teilen“
+    saveOnboarding();
+    renderHomeOnboarding();
+    setTimeout(() => closeModal('gym-share-modal'), 1600);
+  } catch (error) {
+    const m = error?.message || String(error);
+    gymShareMsg(/gym_shares/.test(m) && /schema cache|does not exist|relation/i.test(m)
+      ? 'Das Senden von Hallenprofilen ist noch nicht eingerichtet – bitte supabase_gym_shares.sql im SQL-Editor ausführen.'
+      : /row-level security/i.test(m)
+        ? 'Hallenprofile kannst du nur an bestätigte Freund*innen senden.'
+        : /payload_size/.test(m)
+          ? 'Das Hallenprofil ist zu groß zum Senden (vermutlich das Planbild).'
+          : `Senden fehlgeschlagen: ${m}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderInboxGymShares() {
+  const el = document.getElementById('inbox-gym-share-list');
+  if (!el) return;
+  if (!gymSharesIn.length) { el.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">Keine geschickten Hallenprofile.</p>'; return; }
+  el.innerHTML = gymSharesIn.map(s => `
+        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
+          <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
+          <p class="text-[10px] text-slate-500">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>
+          <div class="flex gap-1.5">
+            <button onclick="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
+            <button onclick="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+          </div>
+        </div>`).join('');
+}
+
+// Eindeutiger Name im eigenen Konto (Hallennamen sind pro Person eindeutig)
+function uniqueOwnGymName(base, sender) {
+  const taken = new Set(Object.keys(scales).filter(k => scales[k].isOwner).map(k => k.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  const stem = `${base} (von ${sender || 'Freund*in'})`;
+  let name = stem, i = 2;
+  while (taken.has(name.toLowerCase())) name = `${stem} ${i++}`;
+  return name;
+}
+
+// Insert, das Spalten weglässt, die es in der eigenen Datenbank nicht (mehr) gibt
+async function insertDroppingUnknownColumns(table, rows, select = 'id') {
+  const list = rows.map(r => ({ ...r }));
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const res = await supabaseClient.from(table).insert(list).select(select);
+    const missing = res.error && /Could not find the '([^']+)' column/i.exec(res.error.message || '');
+    if (!missing) return res;
+    list.forEach(r => delete r[missing[1]]);
+  }
+  return { data: null, error: { message: 'Zu viele unbekannte Spalten.' } };
+}
+
+async function acceptGymShare(shareId, btn) {
+  if (btn) btn.disabled = true;
+  let newGymId = null;
+  try {
+    const { data: share, error } = await supabaseClient.from('gym_shares').select('*').eq('id', shareId).single();
+    if (error) throw error;
+    const p = share.payload || {};
+    const name = uniqueOwnGymName(share.gym_name, share.sender_username);
+    await ensureProfileExists(currentAuthUser);
+
+    const gymRow = { ...omitKeys(p.gym, GYM_COPY_OMIT), user_id: currentAuthUser.id, name };
+    const layoutCopy = p.layout ? { ...p.layout, updatedAt: new Date().toISOString() } : null;
+    if (layoutCopy) gymRow.map_layout = layoutCopy;
+    const { data: gymIns, error: gErr } = await insertDroppingUnknownColumns('gyms', [gymRow]);
+    if (gErr) throw gErr;
+    newGymId = gymIns?.[0]?.id;
+    if (!newGymId) throw new Error('Die Halle konnte nicht angelegt werden.');
+
+    // Routen in Paketen anlegen; schlägt eines fehl, wird die neue Halle wieder entfernt (inkl. Routen per Kaskade)
+    const routes = (p.routes || []).map(r => ({ ...omitKeys(r, ROUTE_COPY_OMIT), gym_id: newGymId, created_by: currentAuthUser.id }));
+    for (let i = 0; i < routes.length; i += 200) {
+      const { error: rErr } = await insertDroppingUnknownColumns('gym_map_routes', routes.slice(i, i + 200));
+      if (rErr) throw rErr;
+    }
+
+    // Lokal gespeicherte Teile mitnehmen (falls einzelne Spalten in der Datenbank fehlen)
+    if (p.extras) { gymExtras[name] = p.extras; saveGymExtras(); }
+    if (layoutCopy) { mapLayouts[name] = layoutCopy; saveMapLayouts(); }
+
+    await supabaseClient.from('gym_shares').delete().eq('id', shareId);
+    newGymId = null;   // erfolgreich – nicht mehr zurückrollen
+    await fetchAllUserDataFromSupabase();
+    await loadGymShares();
+    renderSocial();
+    alert(`„${name}“ wurde mit ${routes.length} Route${routes.length === 1 ? '' : 'n'} als dein eigenes Hallenprofil angelegt.`);
+  } catch (error) {
+    if (newGymId) await supabaseClient.from('gyms').delete().eq('id', newGymId);
+    alert(`Übernehmen fehlgeschlagen: ${error?.message || error}`);
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function declineGymShare(shareId) {
+  if (!await uiConfirm('Dieses Hallenprofil ablehnen? Die Sendung wird gelöscht.')) return;
+  const { error } = await supabaseClient.from('gym_shares').delete().eq('id', shareId);
+  if (error) { alert(`Ablehnen fehlgeschlagen: ${error.message}`); return; }
+  gymSharesIn = gymSharesIn.filter(s => String(s.id) !== String(shareId));
+  renderSocial();
+}
+
+// --- HALLEN & EINSTELLUNGEN ---
+// Auf-/Zu-Zustand der Ausklappbereiche überlebt das Neuzeichnen (Gruppen standardmäßig offen, Karten zu)
+const gymGroupOpen = {};
+const openGymCards = new Set();
+function onGymCardToggle(el) {
+  if (el.open) openGymCards.add(el.dataset.gym); else openGymCards.delete(el.dataset.gym);
+}
+
+function renderGymScalesView() {
+  const container = document.getElementById('gym-scales-container');
+  const countEl = document.getElementById('sidebar-gym-count');
+  // Hallenadmin-Ansicht: nur die eigenen Partnerhallen, jeweils mit Partner-Verwaltung in der Karte
+  const adminView = partnerUiRole === 'hall_admin';
+  const gymKeys = Object.keys(scales).filter(g => !adminView || (scales[g].isPartner && scales[g].isOwner));
+
+  if (countEl) countEl.innerText = Object.keys(scales).length;
+
+  if (gymKeys.length === 0) {
+    container.innerHTML = adminView
+      ? `<p class="text-xs text-slate-500 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Starte oben mit „+ Neue Partnerhalle“.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
+      : `<p class="text-xs text-slate-500 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Neue Halle anlegen“ deine erste Halle an.</p>`;
+    renderPartnerRoleUi();
+    return;
+  }
+
+  // Zwei Ausklappbereiche (Partnerhallen / eigene Hallenprofile), jeweils nur wenn es Hallen darin gibt.
+  // Jede Halle erscheint zunächst als kompakte Zeile (Logo + Name) und klappt per Tippen zur vollen Karte auf.
+  const cardHtml = gymName => {
+    const scale = scales[gymName];
+    const isPartner = !!scale.isPartner;
+    const isReadOnly = !canEditPartnerGym(gymName);
+    const isHome = homeGym === gymName;
+    const zones = scale.zones || [];
+    const levelCount = Object.keys(scale.mapping || {}).length;
+    const routeCount = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName)).length;
+    const lvLayouts = gymLevelLayouts(gymName).map(x => x.layout);
+    const nMats = lvLayouts.reduce((n, l) => n + (l.mats || []).length, 0), nSecs = lvLayouts.reduce((n, l) => n + (l.sectors || []).length, 0);
+    const nLevels = gymLevels(gymName).length;
+    const mapState = (nMats || nSecs) ? `${nMats} Matten · ${nSecs} Sektoren${nLevels > 1 ? ` · ${nLevels} Ebenen` : ''}` : (scale.planUrl ? 'Planbild' : 'kein Plan');
+    const climbCfg = getClimbCfg(scale);
+    const pause = gymPauseOpen(gymName);
+    const climbTxt = climbCfg ? [climbUses(scale).hall ? 'Hallenskala' : '', climbUses(scale).uiaa ? 'UIAA' : '', climbUses(scale).french ? 'Franz.' : ''].filter(Boolean).join(' + ') : '';
+    return `
+          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" ontoggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
+            <summary class="gc-summary">
+              ${partnerGymTileHtml(gymName)}
+              <span class="min-w-0 flex-1 flex items-center gap-1.5 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(gymName)}${isPartner ? partnerIconHtml('text-base') : ''}${scale.isCommunity ? communityIconHtml('text-base') : ''}</span>
+              ${isHome ? '<span class="flex-shrink-0 text-emerald-400 text-sm" title="Stammhalle">⭐</span>' : ''}
+              ${pause ? `<span class="flex-shrink-0" title="Statistik pausiert">${PAUSE_ICON_SVG}</span>` : ''}
+              <span class="gc-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 space-y-4">
+            ${pause ? `<p class="flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/50 border border-slate-700/60 rounded-lg px-2.5 py-1.5">${PAUSE_ICON_SVG}<span>Statistik pausiert seit ${new Date(pause.from).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })} – neu geschraubte Routen zählen nicht. Endet automatisch mit deiner nächsten Session oder Route hier.</span></p>` : ''}
+            <p class="text-[11px] text-slate-400">${isHome ? '<span class="text-emerald-400 font-semibold">⭐ Stammhalle</span> · ' : ''}${scale.isCommunity ? `Community „${escapeHtmlText(scale.communityName || '')}“ · ${isReadOnly ? (scale.communityRole === 'routes' ? 'deine Rechte: Routen' : 'du bist Mitglied (nur ansehen)') : `deine Rechte: Halle & Routen · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
+
+            ${partnerProfileHtml(gymName)}
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div class="gc-stat"><small>Boulder-Level</small><b>${levelCount}</b></div>
+              <div class="gc-stat"><small>Routen auf Karte</small><b>${routeCount}</b></div>
+              <div class="gc-stat"><small>Hallenplan</small><b class="truncate"><i>${mapState}</i></b></div>
+              <div class="gc-stat"><small>Seilklettern</small><b>${climbCfg ? `${climbCfg.rows.length} <i>Grade · ${climbTxt}</i>` : '<i>nicht aktiv</i>'}</b></div>
+            </div>
+
+            ${zones.length ? `<div>
+              <p class="text-[10px] uppercase tracking-wide text-slate-500 mb-1.5">Sektoren</p>
+              <div class="flex flex-wrap gap-1.5">${zones.map(z => `<span class="gc-zone">${escapeHtmlText(z)}</span>`).join('')}</div>
+            </div>` : ''}
+
+            <div class="gc-actions">
+              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button onclick="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
+              ${isPartner && !adminView ? `<button onclick="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
+              <button onclick="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
+              <button onclick="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
+              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button onclick="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
+            </div>
+            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button onclick="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
+            ${adminView ? partnerAdminSectionHtml(gymName) : ''}
+            </div>
+          </details>
+        `;
+  };
+  const groupHtml = (fold, title, keys) => keys.length ? `
+        <details class="gym-group" data-fold="${fold}" ontoggle="gymGroupOpen['${fold}'] = this.open" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
+          <summary class="gym-group-summary">
+            <span class="text-sm font-bold text-slate-100">${title}</span>
+            <span class="flex items-center gap-2 text-[11px] text-slate-400">${keys.length}<span class="gc-chevron" aria-hidden="true">›</span></span>
+          </summary>
+          <div class="space-y-2 pt-2">${keys.map(cardHtml).join('')}</div>
+        </details>` : '';
+  const partnerKeys = gymKeys.filter(g => scales[g].isPartner);
+  const communityKeys = gymKeys.filter(g => scales[g].isCommunity);
+  const ownKeys = gymKeys.filter(g => !scales[g].isPartner && !scales[g].isCommunity);
+  container.innerHTML = groupHtml('partner', `${partnerIconHtml('text-base')} ${adminView ? 'Meine Partnerhallen' : 'Partnerhallen'}`, partnerKeys)
+    + groupHtml('community', `<span class="inline-flex items-center gap-1.5">${communityIconHtml('text-base')} Community-Hallen</span>`, communityKeys)
+    + groupHtml('own', '🏢 Meine Hallenprofile', ownKeys);
+  if (container.querySelector('[data-ch-deadline]')) chStartTick();
+  renderPartnerRoleUi();
+}
+
+function openCustomScaleModal(gymName = null) {
+  if (csTut) csTutEnd();   // normales Öffnen: kein Tutorial-Modus
+  if (gymName && !canEditPartnerGym(gymName)) {
+    alert('Partnerhallenprofile sind schreibgeschützt.');
+    return;
+  }
+  pendingPartnerCreate = false;
+  pendingCommunityGym = null;   // wird bei „Neue Halle für die Community“ direkt nach dem Öffnen wieder gesetzt
+  setCustomScalePartnerMode(!!(gymName && scales[gymName]?.isPartner));
+  const form = document.getElementById('custom-scale-form');
+  form.reset();
+  const levelsContainer = document.getElementById('cs-levels-container');
+  levelsContainer.innerHTML = '';
+
+  if (gymName && scales[gymName]) {
+    const scale = scales[gymName];
+    document.getElementById('custom-scale-modal-title').innerText = 'Halle & Skala bearbeiten';
+    document.getElementById('cs-edit-old-name').value = gymName;
+    document.getElementById('cs-gym-name').value = gymName;
+    document.getElementById('cs-gym-zones').value = (scale.zones || []).join(', ');
+    document.getElementById('cs-cycle').value = scale.cycleWeeks || 4;
+    document.getElementById('cs-has-fb').checked = scale.hasFB !== false;
+    document.getElementById('cs-auto-convert').checked = scale.autoConvert !== false;
+    document.getElementById('cs-home-gym').checked = homeGym === gymName;
+
+    currentUploadedPlan = scale.planUrl || null;
+    updatePlanPreview();
+    const lv = gymLevels(gymName);
+    document.getElementById('cs-level-base-name').value = lv[0].name;
+    csExtraLevels = lv.slice(1).map(l => ({ ...l }));
+    renderGymLevelRows();
+
+    Object.entries(scale.mapping || {}).forEach(([lvl, fb]) => addLevelRowToForm(lvl, fb, (scale.mappingV || {})[lvl] || ''));
+  } else {
+    document.getElementById('custom-scale-modal-title').innerText = 'Neue Halle anlegen';
+    document.getElementById('cs-edit-old-name').value = '';
+    // Defaults: Sektoren A–L, 9 Schwierigkeitsstufen mit FB-Umrechnung (V wird automatisch ergänzt)
+    document.getElementById('cs-gym-zones').value = DEFAULT_ZONES.join(', ');
+    document.getElementById('cs-has-fb').checked = true;
+    document.getElementById('cs-auto-convert').checked = true;
+    document.getElementById('cs-home-gym').checked = false;
+    currentUploadedPlan = null;
+    updatePlanPreview();
+    csExtraLevels = [];
+    renderGymLevelRows();
+    DEFAULT_HALL_TO_FB.forEach(r => addLevelRowToForm(`Level ${r.hall_scale}`, r.fb, convertFbToV(r.fb) || ''));
+  }
+  fillClimbForm(gymName && scales[gymName] ? scales[gymName].climb : null);
+  toggleFBMappingsInForm();
+  openModal('custom-scale-modal');
+}
+
+// --- Ebenen im Hallenprofil-Formular (Ebene 1 nutzt den Hallenplan oben) ---
+let csExtraLevels = [];   // [{ id, name, plan }]
+function renderGymLevelRows() {
+  const box = document.getElementById('cs-extra-levels');
+  if (!box) return;
+  const inp = 'min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-slate-100';
+  const small = 'cursor-pointer text-[11px] bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded';
+  box.innerHTML = csExtraLevels.map((l, i) => `
+        <div class="rounded border border-slate-700 bg-slate-800 p-2 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">Ebene ${i + 2}</span>
+            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" oninput="csExtraLevels[${i}].name = this.value" class="${inp}">
+            <button type="button" onclick="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
+          </div>
+          <div class="flex items-center gap-2">
+            ${l.plan ? `<img src="${escapeHtmlText(l.plan)}" alt="Plan" class="w-12 h-9 object-cover rounded border border-slate-700">` : ''}
+            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" onchange="handleLevelPlanUpload(event, ${i})"></label>
+            ${l.plan ? `<button type="button" onclick="csExtraLevels[${i}].plan = null; renderGymLevelRows()" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
+          </div>
+        </div>`).join('');
+  const has = csExtraLevels.length > 0;
+  document.getElementById('cs-level-base-name').classList.toggle('hidden', !has);
+  document.getElementById('cs-plan-label').innerText = has ? 'Ebene 1 · Hallenplan' : 'Hallenplan hochladen';
+}
+function addGymLevelRow() {
+  csExtraLevels.push({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', plan: null });
+  renderGymLevelRows();
+  const inputs = document.querySelectorAll('#cs-extra-levels input[type="text"]');
+  inputs[inputs.length - 1]?.focus();
+}
+// Eine Ebene mit Routen oder gebauter Karte lässt sich nicht einfach entfernen
+function removeGymLevelRow(i) {
+  const l = csExtraLevels[i];
+  const gym = document.getElementById('cs-edit-old-name').value;
+  if (l && gym && scales[gym]) {
+    const used = mapRoutes.some(r => r.gymName === gym && routeLevel(r) === l.id) || layoutHasShapes(levelLayoutOf(mapLayouts[gym], l.id));
+    if (used) { alert('Diese Ebene enthält noch Routen oder eine gebaute Hallenkarte. Entferne zuerst die Routen und Sektoren dieser Ebene.'); return; }
+  }
+  csExtraLevels.splice(i, 1);
+  renderGymLevelRows();
+}
+function handleLevelPlanUpload(e, i) {
+  const file = e.target.files[0];
+  if (!file || !csExtraLevels[i]) return;
+  compressImageFile(file, 1200, 0.8, (base64) => { csExtraLevels[i].plan = base64; renderGymLevelRows(); });
+}
+function readGymLevelsForm() {
+  if (!csExtraLevels.length) return null;
+  return [{ id: BASE_LEVEL, name: document.getElementById('cs-level-base-name').value.trim() },
+    ...csExtraLevels.map(l => ({ id: l.id, name: (l.name || '').trim(), plan: l.plan || null }))];
+}
+
+function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
+  const container = document.getElementById('cs-levels-container');
+  const row = document.createElement('div');
+  row.className = 'flex items-center gap-2 cs-level-row';
+  row.innerHTML = `
+        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
+        <input type="text" value="${fbVal}" placeholder="FB" oninput="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <input type="text" value="${vVal}" placeholder="V" oninput="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
+        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
+      `;
+  container.appendChild(row);
+  const hasFB = document.getElementById('cs-has-fb').checked;
+  row.querySelector('.cs-lvl-fb').disabled = !hasFB;
+  row.querySelector('.cs-lvl-v').disabled = !hasFB;
+}
+
+// Eingabe in einem der beiden Felder -> das andere automatisch ergänzen (nur wenn Auto-Umrechnung aktiv ist)
+function onLevelScaleInput(input, source) {
+  if (!document.getElementById('cs-auto-convert').checked) return;
+  const row = input.closest('.cs-level-row');
+  const fbEl = row.querySelector('.cs-lvl-fb');
+  const vEl = row.querySelector('.cs-lvl-v');
+  if (source === 'fb') {
+    if (!fbEl.value.trim()) { vEl.value = ''; return; }
+    const v = convertFbToV(fbEl.value);
+    if (v) vEl.value = v;
+  } else {
+    if (!vEl.value.trim()) { fbEl.value = ''; return; }
+    const fb = convertVToFb(vEl.value);
+    if (fb) fbEl.value = fb;
+  }
+}
+
+// Auto-Umrechnung eingeschaltet: nur fehlende Gegenstücke ergänzen, nichts überschreiben
+function onAutoConvertToggle() {
+  if (!document.getElementById('cs-auto-convert').checked) return;
+  document.querySelectorAll('.cs-level-row').forEach(row => {
+    const fbEl = row.querySelector('.cs-lvl-fb');
+    const vEl = row.querySelector('.cs-lvl-v');
+    if (fbEl.value.trim() && !vEl.value.trim()) { const v = convertFbToV(fbEl.value); if (v) vEl.value = v; }
+    else if (vEl.value.trim() && !fbEl.value.trim()) { const fb = convertVToFb(vEl.value); if (fb) fbEl.value = fb; }
+  });
+}
+
+function toggleFBMappingsInForm() {
+  const hasFB = document.getElementById('cs-has-fb').checked;
+  document.querySelectorAll('.cs-lvl-fb, .cs-lvl-v').forEach(inp => inp.disabled = !hasFB);
+  const auto = document.getElementById('cs-auto-convert');
+  if (auto) auto.disabled = !hasFB;
+}
+
+// --- Kletter-Skalen im Hallenprofil-Formular ---
+function addClimbRowToForm(uiaa = '', fr = '', hall = '') {
+  const box = document.getElementById('cs-climb-container');
+  const row = document.createElement('div');
+  row.className = 'flex items-center gap-2 cs-climb-row';
+  const hallOn = document.getElementById('cs-climb-hall').checked;
+  row.innerHTML = `
+        <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" oninput="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" oninput="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
+        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
+  box.appendChild(row);
+  row.querySelector('.cs-climb-uiaa').disabled = !document.getElementById('cs-climb-uiaa').checked;
+  row.querySelector('.cs-climb-fr').disabled = !document.getElementById('cs-climb-fr').checked;
+  return row;
+}
+function onClimbRowInput(input, src) {
+  if (!document.getElementById('cs-climb-auto').checked) return;
+  const row = input.closest('.cs-climb-row');
+  const uEl = row.querySelector('.cs-climb-uiaa'), fEl = row.querySelector('.cs-climb-fr');
+  if (src === 'uiaa') {
+    if (!uEl.value.trim()) { fEl.value = ''; return; }
+    const f = climbConvert(uEl.value, 'uiaa2fr'); if (f) fEl.value = f;
+  } else {
+    if (!fEl.value.trim()) { uEl.value = ''; return; }
+    const u = climbConvert(fEl.value, 'fr2uiaa'); if (u) uEl.value = u;
+  }
+}
+function onClimbAutoToggle() {
+  if (!document.getElementById('cs-climb-auto').checked) return;
+  document.querySelectorAll('.cs-climb-row').forEach(row => {
+    const uEl = row.querySelector('.cs-climb-uiaa'), fEl = row.querySelector('.cs-climb-fr');
+    if (uEl.value.trim() && !fEl.value.trim()) { const f = climbConvert(uEl.value, 'uiaa2fr'); if (f) fEl.value = f; }
+    else if (fEl.value.trim() && !uEl.value.trim()) { const u = climbConvert(fEl.value, 'fr2uiaa'); if (u) uEl.value = u; }
+  });
+}
+// Hallenskala (Klettern) ein-/ausschalten: Spalte "Hallenlevel" ein-/ausblenden
+function applyClimbHallVisibility() {
+  const on = document.getElementById('cs-climb-hall').checked;
+  document.getElementById('cs-climb-head-hall').classList.toggle('hidden', !on);
+  document.querySelectorAll('.cs-climb-hall').forEach(i => i.classList.toggle('hidden', !on));
+}
+function onClimbHallToggle() {
+  applyClimbHallVisibility();
+  if (document.getElementById('cs-climb-hall').checked && !document.querySelectorAll('.cs-climb-row').length) {
+    addClimbRowToForm('', '', ''); toggleClimbScaleInputs();
+  }
+}
+function toggleClimbScaleInputs() {
+  const u = document.getElementById('cs-climb-uiaa').checked, f = document.getElementById('cs-climb-fr').checked;
+  document.querySelectorAll('.cs-climb-uiaa').forEach(i => i.disabled = !u);
+  document.querySelectorAll('.cs-climb-fr').forEach(i => i.disabled = !f);
+  document.getElementById('cs-climb-auto').disabled = !(u && f);
+}
+async function loadStandardClimbTable() {
+  if (document.querySelectorAll('.cs-climb-row').length && !await uiConfirm('Die vorhandenen Kletter-Grade durch die Standardtabelle ersetzen?')) return;
+  document.getElementById('cs-climb-container').innerHTML = '';
+  CLIMB_GRADE_TABLE.forEach(r => addClimbRowToForm(r.uiaa, r.french));
+  toggleClimbScaleInputs();
+}
+function fillClimbForm(climb) {
+  document.getElementById('cs-climb-container').innerHTML = '';
+  document.getElementById('cs-climb-uiaa').checked = !climb || climb.uiaa !== false;
+  document.getElementById('cs-climb-fr').checked = !climb || climb.french !== false;
+  document.getElementById('cs-climb-auto').checked = !climb || climb.auto !== false;
+  document.getElementById('cs-climb-hall').checked = !!(climb && climb.hall === true);
+  ((climb && climb.rows) || []).forEach(r => addClimbRowToForm(r.uiaa || '', r.french || '', r.hall || ''));
+  applyClimbHallVisibility();
+  document.getElementById('cs-boulder-details').open = true;
+  document.getElementById('cs-climb-details').open = !!(climb && climb.rows && climb.rows.length);
+  toggleClimbScaleInputs();
+}
+function readClimbForm() {
+  const rows = [], hallOn = document.getElementById('cs-climb-hall').checked;
+  document.querySelectorAll('.cs-climb-row').forEach(row => {
+    const uiaa = row.querySelector('.cs-climb-uiaa').value.trim(), french = row.querySelector('.cs-climb-fr').value.trim();
+    const hall = hallOn ? row.querySelector('.cs-climb-hall').value.trim() : '';
+    if (uiaa || french || hall) rows.push(hall ? { hall, uiaa, french } : { uiaa, french });
+  });
+  if (!rows.length) return null;
+  return { uiaa: document.getElementById('cs-climb-uiaa').checked, french: document.getElementById('cs-climb-fr').checked, auto: document.getElementById('cs-climb-auto').checked, hall: hallOn && rows.some(r => r.hall), rows };
+}
+
+// Umbenennen einer Halle: alles mitnehmen, was die Halle über ihren Namen kennt. Sessions, Projekte und Logbuch
+// speichern den Hallennamen als Text (in der Datenbank nur die eigenen Einträge), Routen nur im Gastmodus.
+async function migrateGymName(oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return;
+  const ren = list => list.forEach(x => { if (x.gym === oldName) x.gym = newName; });
+  ren(sessions); ren(projects); ren(entries); ren(goals);
+  mapRoutes.concat(archivedRoutes).forEach(r => { if (r.gymName === oldName) r.gymName = newName; });
+  const pauses = privacySettings.statsPauses || {};
+  const hadPauses = !!pauses[oldName];
+  if (hadPauses) {
+    const next = { ...pauses, [newName]: pauses[oldName] };
+    delete next[oldName];
+    privacySettings = { ...privacySettings, statsPauses: next };
+  }
+  if (mapActiveLevels[oldName]) { mapActiveLevels[newName] = mapActiveLevels[oldName]; delete mapActiveLevels[oldName]; saveStorage('boulder_map_levels', mapActiveLevels); }
+  if (savedMapGym === oldName) rememberMapGym(newName);
+  if (currentAuthUser) {
+    const uid = currentAuthUser.id;
+    const results = await Promise.all(['sessions', 'projects', 'log_entries', ...(goalsDbMissing ? [] : ['goals'])].map(t =>
+      supabaseClient.from(t).update({ gym: newName }).eq('user_id', uid).eq('gym', oldName)));
+    results.forEach(r => { if (r.error) console.warn('Hallenname nicht übernommen:', r.error.message); });
+    if (hadPauses) await persistPrivacySettings();
+  } else {
+    saveStorage('boulder_sessions', sessions);
+    saveStorage('boulder_projects', projects);
+    saveStorage('boulder_entries', entries);
+    saveGoalsLocal();
+    saveStorage('boulder_map_routes', mapRoutes);
+    saveStorage('boulder_archived_routes', archivedRoutes);
+    if (hadPauses) saveStorage('boulder_privacy', privacySettings);
+  }
+}
+
+async function saveCustomScale(e) {
+  e.preventDefault();
+  const oldName = document.getElementById('cs-edit-old-name').value;
+  const newName = document.getElementById('cs-gym-name').value.trim();
+  const zonesRaw = document.getElementById('cs-gym-zones').value;
+  const zones = zonesRaw.split(',').map(z => z.trim()).filter(Boolean);
+  const cycleWeeks = parseInt(document.getElementById('cs-cycle').value) || 4;
+  const hasFB = document.getElementById('cs-has-fb').checked;
+
+  // Gebaute Hallenkarte bei Umbenennung der Halle mitnehmen
+  if (oldName && newName && oldName !== newName && mapLayouts[oldName]) {
+    mapLayouts[newName] = mapLayouts[oldName];
+    delete mapLayouts[oldName];
+    saveMapLayouts();
+  }
+
+  const mapping = {};
+  const mappingV = {};
+  document.querySelectorAll('.cs-level-row').forEach(row => {
+    const name = row.querySelector('.cs-lvl-name').value.trim();
+    const fb = row.querySelector('.cs-lvl-fb').value.trim();
+    const v = row.querySelector('.cs-lvl-v').value.trim();
+    if (name) { mapping[name] = fb; if (v) mappingV[name] = v; }
+  });
+  const autoConvert = document.getElementById('cs-auto-convert').checked;
+  const makeHome = document.getElementById('cs-home-gym').checked;
+
+  // Stammhalle & aktuell gewählte Halle bei Umbenennung mitnehmen
+  const wasSelected = document.getElementById('map-gym-select')?.value;
+  if (oldName && oldName !== newName) {
+    if (homeGym === oldName) setHomeGym(newName);
+    if (wasSelected === oldName) pendingMapGym = newName;
+    if (gymExtras[oldName]) { gymExtras[newName] = gymExtras[oldName]; delete gymExtras[oldName]; }
+  }
+  if (makeHome) setHomeGym(newName);
+  else if (homeGym === oldName || homeGym === newName) setHomeGym('');
+  const climb = readClimbForm();
+  const levels = readGymLevelsForm();
+  gymExtras[newName] = { ...(gymExtras[newName] || {}), mappingV, autoConvert, climb };   // eigene Grifffarben bleiben erhalten
+  delete gymExtras[newName].levels;
+  saveGymExtras();
+
+  if (currentAuthUser) {
+    await ensureProfileExists(currentAuthUser);
+    const gymObj = {
+      user_id: currentAuthUser.id,
+      name: newName,
+      has_fb: hasFB,
+      cycle_weeks: cycleWeeks,
+      zones: zones,
+      plan_url: currentUploadedPlan,
+      mapping: mapping,
+      mapping_v: mappingV,
+      auto_convert: autoConvert,
+      climb_scale: climb,
+      levels
+    };
+
+    // Bestehende Halle per ID aktualisieren (auch bei Umbenennung). Löschen + Neuanlegen würde
+    // per Kaskade Routen, Partnerfreigabe, Codes und Setter-Team der Halle mitlöschen.
+    const existingId = oldName ? scales[oldName]?.db_id : null;
+    const writeGym = obj => existingId
+      ? supabaseClient.from('gyms').update(obj).eq('id', existingId)
+      : supabaseClient.from('gyms').upsert(obj, { onConflict: 'user_id, name' });
+
+    let { error } = await writeGym(gymObj);
+    // Optionale Spalten (mapping_v, auto_convert, climb_scale) fehlen evtl. in der Datenbank: dann bleiben diese Daten lokal gespeichert
+    for (let attempt = 0; error && attempt < 3; attempt++) {
+      const missing = ['climb_scale', 'mapping_v', 'auto_convert', 'levels'].filter(c => (error.message || '').includes(c) && c in gymObj);
+      if (!missing.length) break;
+      console.warn('Spalte(n) fehlen, speichere lokal:', missing.join(', '));
+      if (missing.includes('levels') && levels) { gymExtras[newName].levels = levels; saveGymExtras(); }   // supabase_map_levels.sql fehlt
+      missing.forEach(c => delete gymObj[c]);
+      ({ error } = await writeGym(gymObj));
+    }
+    if (error) {
+      alert("Fehler beim Speichern der Halle: " + error.message);
+      return;
+    }
+    if (oldName && oldName !== newName) await migrateGymName(oldName, newName);
+
+    const createAsPartner = pendingPartnerCreate && !oldName;
+    const communityGym = !oldName ? pendingCommunityGym : null;   // neue Halle für eine Community
+    pendingCommunityGym = null;
+    await fetchAllUserDataFromSupabase();
+    if (createAsPartner) await finishPartnerGymCreation(newName);
+    if (communityGym) { closeModal('custom-scale-modal'); await finishCommunityGym(newName, communityGym); }
+  } else {
+    if (oldName && oldName !== newName) { delete scales[oldName]; await migrateGymName(oldName, newName); }
+    scales[newName] = { hasFB, cycleWeeks, zones, planUrl: currentUploadedPlan, mapping, mappingV, autoConvert, climb, levels, holdColors: gymExtras[newName]?.holdColors || [] };
+    saveStorage('boulder_scales', scales);
+    renderAllViews();
+  }
+
+  closeModal('custom-scale-modal');
+  if (csTut && !oldName) csTutFinished(newName);   // Tutorial: weiter in den Baumodus
+}
+
+async function deleteCustomScale(gymName) {
+  const sc = scales[gymName];
+  if (sc?.isCommunity && (!sc.isOwner || sc.communityRole !== 'admin')) {
+    alert('Community-Hallen kann nur die Person löschen, die sie angelegt hat – und nur mit Hallenrecht.');
+    return;
+  }
+  const question = sc?.isCommunity
+    ? `„${gymName}“ gehört zur Community „${sc.communityName || ''}“. Deine Halle wird gelöscht; alle anderen Mitglieder bekommen vorher eine eigene Kopie mit ihrem Fortschritt.\n\nWirklich löschen?`
+    : `Möchtest du die Halle "${gymName}" wirklich löschen?`;
+  if (!await uiConfirm(question)) return;
+  if (mapLayouts[gymName]) { delete mapLayouts[gymName]; saveMapLayouts(); }   // erst nach der Bestätigung
+  if (homeGym === gymName) setHomeGym('');
+  if (gymExtras[gymName]) { delete gymExtras[gymName]; saveGymExtras(); }
+
+  if (currentAuthUser && scales[gymName]?.db_id) {
+    const { error } = await supabaseClient.from('gyms').delete().eq('id', scales[gymName].db_id);
+    if (error) {
+      alert("Fehler beim Löschen der Halle: " + error.message);
+      return;
+    }
+    await fetchAllUserDataFromSupabase();
+  } else {
+    delete scales[gymName];
+    saveStorage('boulder_scales', scales);
+    renderAllViews();
+  }
+}
+
+// --- BILD & PLAN HELPERS ---
+function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  compressImageFile(file, 800, 0.7, (base64) => {
+    currentUploadedImage = base64;
+    currentImageTimestamp = new Date(file.lastModified).toISOString().replace('T', ' ').substring(0, 16);
+    updateImagePreview();
+  });
+}
+
+function updateImagePreview() {
+  const container = document.getElementById('p-image-preview-container');
+  const imgEl = document.getElementById('p-image-preview');
+  if (currentUploadedImage) {
+    imgEl.src = currentUploadedImage;
+    container.classList.remove('hidden');
+  } else {
+    container.classList.add('hidden');
+  }
+}
+
+function removeProjectImage() {
+  currentUploadedImage = null;
+  currentImageTimestamp = null;
+  updateImagePreview();
+}
+
+function handlePlanUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  compressImageFile(file, 1200, 0.8, (base64) => {
+    currentUploadedPlan = base64;
+    updatePlanPreview();
+  });
+}
+
+function updatePlanPreview() {
+  const container = document.getElementById('cs-plan-preview-container');
+  const imgEl = document.getElementById('cs-plan-preview');
+  if (currentUploadedPlan) {
+    imgEl.src = currentUploadedPlan;
+    container.classList.remove('hidden');
+  } else {
+    container.classList.add('hidden');
+  }
+  if (csTut) csTutRender();   // Tutorial: „Weiter“ nach dem Hochladen freigeben
+}
+
+function removeGymPlan() {
+  currentUploadedPlan = null;
+  updatePlanPreview();
+}
+
+// type 'image/png' behält Transparenz (z. B. für Hallenlogos)
+function compressImageFile(file, maxDim, quality, callback, type = 'image/jpeg') {
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      let width = img.width, height = img.height;
+      if (width > height) { if (width > maxDim) { height *= maxDim / width; width = maxDim; } }
+      else { if (height > maxDim) { width *= maxDim / height; height = maxDim; } }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      callback(canvas.toDataURL(type, quality));
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function openEnlargedPreviewFromModal() {
+  if (!currentUploadedImage) return;
+  document.getElementById('iv-img').src = currentUploadedImage;
+  openModal('image-viewer-modal');
+}
+
+function openImageViewerModal(projId) {
+  const proj = projects.find(p => p.id === projId || p.id === String(projId));
+  if (!proj || !proj.imageUrl) return;
+  openImageViewerModalDirect(proj.imageUrl);
+}
+
+function openImageViewerModalDirect(url) {
+  if (!url) return;
+  document.getElementById('iv-img').src = url;
+  openModal('image-viewer-modal');
+}
+
+// --- PINNING ---
+function openPinningModal() {
+  const gym = document.getElementById('p-gym').value;
+  const scale = scales[gym];
+  if (!scale || !scale.planUrl) {
+    alert(`Kein Hallenplan für "${gym}" vorhanden.`);
+    return;
+  }
+  document.getElementById('pin-plan-img').src = scale.planUrl;
+  tempPinX = currentProjectPinX;
+  tempPinY = currentProjectPinY;
+  renderPinMarker();
+  openModal('pinning-modal');
+}
+
+function handlePlanClick(e) {
+  const img = document.getElementById('pin-plan-img');
+  const rect = img.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+  if (clickX < 0 || clickX > rect.width || clickY < 0 || clickY > rect.height) return;
+  tempPinX = Math.round((clickX / rect.width) * 1000) / 10;
+  tempPinY = Math.round((clickY / rect.height) * 1000) / 10;
+  renderPinMarker();
+}
+
+function renderPinMarker() {
+  const marker = document.getElementById('pin-marker');
+  const text = document.getElementById('pin-coords-text');
+  if (tempPinX !== null && tempPinY !== null) {
+    marker.style.left = `${tempPinX}%`;
+    marker.style.top = `${tempPinY}%`;
+    marker.classList.remove('hidden');
+    text.innerText = `X: ${tempPinX}%, Y: ${tempPinY}%`;
+  } else {
+    marker.classList.add('hidden');
+    text.innerText = 'Keine Position gewählt';
+  }
+}
+
+function clearPinSelection() {
+  tempPinX = null; tempPinY = null;
+  renderPinMarker();
+}
+
+function confirmPinSelection() {
+  currentProjectPinX = tempPinX;
+  currentProjectPinY = tempPinY;
+  updateProjectPinStatusUI();
+  closeModal('pinning-modal');
+}
+
+function updateProjectPinStatusUI() {
+  const statusEl = document.getElementById('p-pin-status');
+  if (currentProjectPinX !== null && currentProjectPinY !== null) {
+    statusEl.innerText = `X: ${currentProjectPinX}%, Y: ${currentProjectPinY}%`;
+    statusEl.className = 'block text-[11px] text-emerald-400 font-semibold';
+  } else {
+    statusEl.innerText = 'Noch nicht verortet';
+    statusEl.className = 'block text-[11px] text-slate-400';
+  }
+}
