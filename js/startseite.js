@@ -361,7 +361,7 @@ export function onbStartHtml() {
   const linkBtn = (onclick, label) => `<button type="button" data-on-click="event.stopPropagation(); ${onclick}" class="mt-1.5 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">${label} ›</button>`;
   const crew = onbCrewOpen ? `<ul class="divide-y divide-slate-700/50 border-t border-slate-700/50">
           ${crewRow('userPlus', 'Freund*in hinzufügen', 'Bitte sie, dir die Halle über „Halle senden“ zu schicken – sie landet dann in deinem Postfach.', linkBtn('openCrewJoinModal()', 'Freund*in suchen'))}
-          ${crewRow('users', 'Community beitreten', 'Lass dich in die Community deiner Crew einladen – dann nutzt ihr die Halle gemeinsam.')}
+          ${crewRow('users', 'Community beitreten', 'Lass dich in die Community deiner Freund*innen einladen – dann nutzt ihr die Halle gemeinsam.')}
           ${crewRow('qr', 'Partnerhalle', 'Scanne den QR-Code vor Ort, um das Hallenprofil freizuschalten.', linkBtn('openPartnerGymModal()', 'Partnerhallen finden'))}
         </ul>` : '';
   // Handy: Schritte untereinander (lange Wörter wie „Hallenprofil“ passen nicht in drei schmale Kästchen); ab sm nebeneinander
@@ -383,7 +383,7 @@ export function onbStartHtml() {
             <button type="button" data-on-click="event.stopPropagation(); startGymTutorial()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition active:scale-[.98]">Jetzt starten</button>
             <div class="rounded-xl border border-slate-700/50 bg-slate-900/30 px-3">
               <button type="button" data-on-click="event.stopPropagation(); toggleOnbCrew()" aria-expanded="${onbCrewOpen}" class="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs text-slate-400 hover:text-slate-200 transition">
-                <span>Deine Crew hat die Halle schon digitalisiert?</span>
+                <span>Deine Freund*innen haben die Halle schon digitalisiert?</span>
                 <span class="flex-shrink-0 transition-transform ${onbCrewOpen ? 'rotate-180' : ''}">${onbIcon('chevron', 16)}</span>
               </button>
               ${crew}
@@ -395,7 +395,7 @@ export function onbStartHtml() {
 // ---------- WILLKOMMEN: Wozu bist du hier? (einmal pro Konto, gemerkt in privacySettings.welcome) ----------
 export const WELCOME_OPTIONS = [
   { key: 'build', icon: 'map', title: 'Meine Halle digitalisieren', text: 'Du willst die Hallen, in denen du boulderst oder kletterst, als Karte nachbauen.' },
-  { key: 'crew', icon: 'users', title: 'Der Community meiner Crew beitreten', text: 'Freund*innen haben deine Halle schon digitalisiert und du willst dazukommen.' },
+  { key: 'crew', icon: 'users', title: 'Einer Community beitreten', text: 'Freund*innen haben deine Halle schon digitalisiert und du willst dazukommen.' },
   { key: 'partner', icon: 'qr', title: 'In eine Partnerhalle einloggen', text: 'Du bist Kund*in einer Partnerhalle und willst ihr Hallenprofil nutzen.' }
 ];
 export let welcomeAnswer = null;
@@ -772,8 +772,8 @@ export function bTutContent() {
   }
   if (bTut.stage === 'done' && !builderActive) {
     const share = onbCanShare(getMapGymName());
-    return { n: 3, title: 'Geschafft – deine Halle ist digital!', text: share ? 'Setze weitere Routen, hake sie ab und verfolge deine Projekte. Teile die Halle mit deiner Crew – dann müssen sie nicht selbst bauen.' : 'Setze weitere Routen, hake sie ab und verfolge deine Projekte.',
-      actions: (share ? btn(`tutQuit(); onbAction('share', getMapGymName())`, 'Mit Crew teilen', false) : '') + btn('tutQuit()', 'Fertig', true), last: true };
+    return { n: 3, title: 'Geschafft – deine Halle ist digital!', text: share ? 'Setze weitere Routen, hake sie ab und verfolge deine Projekte. Teile die Halle mit deinen Freund*innen – dann müssen sie nicht selbst bauen.' : 'Setze weitere Routen, hake sie ab und verfolge deine Projekte.',
+      actions: (share ? btn(`tutQuit(); onbAction('share', getMapGymName())`, 'Mit Freund*innen teilen', false) : '') + btn('tutQuit()', 'Fertig', true), last: true };
   }
   return null;
 }
@@ -983,7 +983,7 @@ export function onbAfterFirstBuild(gym) {
   onbBuiltGym = gym;
   const share = onbCanShare(gym);
   document.getElementById('obm-text').innerText = share
-    ? 'Als Nächstes: Setze deine erste Route. Und teile die Halle mit deiner Crew – dann müssen sie nicht selbst bauen.'
+    ? 'Als Nächstes: Setze deine erste Route. Und teile die Halle mit deinen Freund*innen – dann müssen sie nicht selbst bauen.'
     : 'Als Nächstes: Setze deine erste Route.';
   document.getElementById('obm-share').classList.toggle('hidden', !share);
   openModal('onb-built-modal');

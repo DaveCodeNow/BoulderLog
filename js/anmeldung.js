@@ -73,8 +73,8 @@ export function showAuthInviteHint(on) {
 //  - die Features werden dazu einmal nacheinander hervorgehoben
 // Bei "Bewegung reduzieren" steht sofort der Endzustand da.
 export const LANDING_WORDS_BY_LANG = {
-  de: ['deine Projekte.', 'deine Crew.', 'deine Challenges.', 'deine Halle.'],   // letztes = Endzustand
-  en: ['your projects.', 'your crew.', 'your challenges.', 'your gym.']
+  de: ['deine Projekte.', 'deine Freund*innen.', 'deine Challenges.', 'deine Halle.'],   // letztes = Endzustand
+  en: ['your projects.', 'your friends.', 'your challenges.', 'your gym.']
 };
 export let LANDING_WORDS = LANDING_WORDS_BY_LANG.de;
 // Die Startseite kann vor dem Sprachmodul (getLang) laufen – dann dieselbe Regel wie dort: gespeichert, sonst Browsersprache

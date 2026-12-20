@@ -1606,7 +1606,7 @@ export function communityStatsHtml(c) {
 
   const facts = [
     maxLv ? `🚀 Höchster gemeinsamer Durchstieg: <b class="text-slate-200">Level ${maxLv}</b>` : '',
-    Number(c.projects) ? `🎯 <b class="text-slate-200">${fmt(c.projects)}</b> laufende ${Number(c.projects) === 1 ? 'Projekt' : 'Projekte'} in der Crew` : '',
+    Number(c.projects) ? `🎯 <b class="text-slate-200">${fmt(c.projects)}</b> laufende ${Number(c.projects) === 1 ? 'Projekt' : 'Projekte'} in der Community` : '',
     `🔥 <b class="text-slate-200">${fmt(c.active_members_30d)} von ${fmt(counted)}</b> ${counted === 1 ? 'Mitglied war' : 'Mitgliedern waren'} in den letzten 30 Tagen aktiv`,
     Number(c.climb_tops) ? `🧗 Dazu <b class="text-slate-200">${fmt(c.climb_tops)}</b> geschaffte Kletterrouten` : ''
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');

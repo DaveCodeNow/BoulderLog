@@ -344,7 +344,7 @@ export async function sendGymShare() {
     if (error) throw error;
     const friend = localFriendsList.find(f => String(f.id) === String(recipient));
     gymShareMsg(`Gesendet! ${friend ? friend.username : 'Deine Freund*in'} findet „${gymName}“ jetzt im Postfach.`, true);
-    onboardingState.shared[gymName] = true;   // Einrichtungs-Checkliste: Schritt „Mit deiner Crew teilen“
+    onboardingState.shared[gymName] = true;   // Einrichtungs-Checkliste: Schritt „Mit Freund*innen teilen“
     saveOnboarding();
     renderHomeOnboarding();
     setTimeout(() => closeModal('gym-share-modal'), 1600);

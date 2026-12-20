@@ -231,7 +231,7 @@ export function renderCommunitiesModal() {
     title.innerHTML = `${communityIconHtml()} Community gründen`;
     body.innerHTML = `
           <div class="space-y-1.5">${head('Name')}
-            <input type="text" maxlength="60" value="${escapeHtmlText(cmDraft.name)}" data-on-input="cmSetDraftName(this.value)" placeholder="z. B. Dienstags-Crew"
+            <input type="text" maxlength="60" value="${escapeHtmlText(cmDraft.name)}" data-on-input="cmSetDraftName(this.value)" placeholder="z. B. Dienstagsgruppe"
               class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100"></div>
           <div class="space-y-1.5">${head('Gemeinsames Hallenprofil')}${cmGymChoiceHtml()}</div>
           <div class="space-y-1.5">${head('Freund*innen einladen <span class="normal-case font-normal text-slate-500">(optional, auch später möglich)</span>')}
