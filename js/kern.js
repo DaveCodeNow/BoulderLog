@@ -4,7 +4,7 @@
 import './ereignisse.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ereignisse.js
 import { supabaseClient } from './supabase-start.js';
 import { applySectorInclines, hitSector, pointInPolygon, polygonBBox, polygonCentroid, tagArr } from './helfer.js';
-import { getMapGymName } from './karte-ansicht.js';
+import { getMapGymName, loadGuestMapPrefs } from './karte-ansicht.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { resetSeenToGuest } from './startseite.js';
@@ -631,8 +631,10 @@ Object.values(mapLayouts).forEach(normalizeLayout);
 applySectorInclines();
 export const DEFAULT_MAT_FILL = '#2a2e33';   // dunkles Anthrazit
 export const DEFAULT_SECTOR_FILL = '#cfd4da';  // helles Grau
-// Light Mode: Standardfarben tauschen (Matten hell, Sektoren dunkel). Selbst gewählte Farben bleiben unverändert.
-export const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: DEFAULT_SECTOR_FILL, [DEFAULT_CLIMB_MAT_FILL]: '#e2e5e9', [DEFAULT_SECTOR_FILL]: DEFAULT_MAT_FILL };
+// Light Mode: eigene Standardfarben (Matten hell, Sektoren dunkel; neutrale Grautöne nach Vorlage der Nutzer*in, 20.12.2026).
+// Selbst gewählte Farben bleiben unverändert. Sektorränder dunkel wie in der Vorlage (eine Farbe, Stärke wie im Dark Mode).
+export const LIGHT_MAT_FILL = '#bebebf', LIGHT_CLIMB_MAT_FILL = '#cacacb', LIGHT_SECTOR_FILL = '#494948', LIGHT_SECTOR_STROKE = '#0b0b0c';
+export const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: LIGHT_MAT_FILL, [DEFAULT_CLIMB_MAT_FILL]: LIGHT_CLIMB_MAT_FILL, [DEFAULT_SECTOR_FILL]: LIGHT_SECTOR_FILL };
 export function themedFill(color) {
   if (document.documentElement.getAttribute('data-theme') !== 'light') return color;
   return LIGHT_DEFAULT_SWAP[String(color || '').toLowerCase()] || color;
@@ -911,6 +913,7 @@ export function resetToGuestData() {
   homeGym = loadStorage('boulder_home_gym', '') || '';   // Gast-Stammhalle dieses Browsers
   homeGymPending = '';
   resetSeenToGuest();                                     // „schon gesehen“ wieder aus dem Browser
+  loadGuestMapPrefs();                                    // Kartenanzeige wieder aus dem Browser
   projects = loadStorage('boulder_projects', []);
   sessions = loadStorage('boulder_sessions', []);
   entries = loadStorage('boulder_entries', []);

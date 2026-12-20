@@ -37,6 +37,9 @@ import { renderHomeGreeting } from './startseite.js';
   /* Schraubplan: Monatswähler, Liste je Monat */
   Object.assign(I18N_EN, {"Vorheriger Monat": "Previous month", "Nächster Monat": "Next month", "In diesem Monat sind noch keine Schraubtermine angelegt.": "No setting dates in this month yet."});
   I18N_PAT.push(["^Schraubtermine im (.+)$", "Setting dates in $1", false], ["^Deine Schraubtermine im (.+)$", "Your setting dates in $1", false]);
+  /* Status an Routenpunkten (Design › Hallenkarte) */
+  Object.assign(I18N_EN, {"Gilt nur für deine Ansicht.": "Only affects your own view.", "Eigenen Status an Routenpunkten zeigen": "Show your status on route dots", "Sichtbar, sobald du in die Karte hineinzoomst. Wähle, welche Status ein Zeichen bekommen – weniger Zeichen machen eine volle Karte ruhiger.": "Visible once you zoom into the map. Choose which statuses get a mark – fewer marks keep a full map calmer."});
+  Object.assign(I18N_X, {"Versuche": "Attempts"});   /* exakt (Feldname); als Satzteil bleibt „3 attempts“ klein */
   /* Liste aller Schraubtermine */
   Object.assign(I18N_EN, {"Alle Schraubtermine": "All setting dates", "Alle deine Schraubtermine": "All your setting dates", "Noch keine Schraubtermine angelegt.": "No setting dates yet.",
     "Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.": "Tap a day in the calendar to schedule a wall.", "· heute": "· today"});

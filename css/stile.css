@@ -8,6 +8,29 @@
 
 /* Zielvorgaben (Hallenadmin): Bereiche aufklappbar, mit „−“ entfernbar; entfernte als unauffälliger Platzhalter unten */
 #pt-sections { display: flex; flex-direction: column; gap: .5rem; }
+/* Eigener Status am Routenpunkt (js/karte-ansicht.js, pinStatusMarkHtml): wie ein gewählter Status-Chip der Routenkarte –
+   dunkler Grund, Neonring, Glühen, Symbol in der Statusfarbe. Nur CSS-Formen (kein SVG), damit es beim Zoomen scharf bleibt.
+   Maße in einem 16-px-Kreis; Symbole nach Lucide (24er-Raster, ca. 0,45 px je Einheit). */
+.pin-status-mark { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 9999px; pointer-events: none;
+  --psm-bg: color-mix(in srgb, var(--c) 16%, rgb(var(--s-900))); background: var(--psm-bg);
+  box-shadow: 0 0 0 1.25px var(--c), 0 0 7px 1px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+html[data-theme="light"] .pin-status-mark { --psm-bg: color-mix(in srgb, var(--c) 16%, #1c1c1e); }   /* Hell: dunkle Plakette wie im Dark Mode (sonst blass) */
+html[data-theme="light"] .pin-status-mark.psm-flashed { --c: rgb(250 214 61) !important; }   /* Neon-Gold statt gedämpftem Hell-Gold (schlägt das Inline-style) */
+.pin-status-mark.is-legend { position: relative; top: auto; right: auto; flex-shrink: 0; }
+.pin-status-mark i { position: absolute; display: block; box-sizing: border-box; }
+/* Projekt – target: Ringe r10 und r6, Punkt r2 */
+.psm-project i:nth-child(1) { left: 2.6px; top: 2.6px; width: 10.8px; height: 10.8px; border: 1.25px solid var(--c); border-radius: 9999px; }
+.psm-project i:nth-child(2) { left: 5.05px; top: 5.05px; width: 5.9px; height: 5.9px; border: 1.25px solid var(--c); border-radius: 9999px; }
+.psm-project i:nth-child(3) { left: 7px; top: 7px; width: 2px; height: 2px; background: var(--c); border-radius: 9999px; }
+/* Versucht – chevron-up: ein Winkel (etwas größer, wie in der Routenkarte) */
+.psm-attempted i { left: 5.3px; top: 7.2px; width: 5.4px; height: 5.4px; border-top: 1.5px solid var(--c); border-left: 1.5px solid var(--c); border-top-left-radius: 1px; transform: rotate(45deg); }
+/* Durchstiegen – chevrons-up: zwei Winkel übereinander */
+.psm-topped i { left: 5.6px; width: 4.8px; height: 4.8px; border-top: 1.5px solid var(--c); border-left: 1.5px solid var(--c); border-top-left-radius: 1px; transform: rotate(45deg); }
+.psm-topped i:nth-child(1) { top: 3.9px; }
+.psm-topped i:nth-child(2) { top: 7.3px; }
+/* Flash – zap: Blitz als Umriss (Fläche in Statusfarbe, innen ausgespart) */
+.psm-flashed i { left: 2.6px; top: 2.6px; width: 10.8px; height: 10.8px; background: var(--c); clip-path: polygon(57.8% 0%, 4.2% 62.2%, 45.3% 62.5%, 42.2% 100%, 95.8% 37.8%, 54.7% 37.5%); }
+.psm-flashed i:nth-child(2) { background: var(--psm-bg); clip-path: polygon(50.5% 16.7%, 20.8% 54.4%, 54.7% 54.2%, 49.5% 83.3%, 79.2% 45.6%, 45.3% 45.8%); }   /* Umriss: Lucide-Form ±1 Einheit versetzt (Strich 2) */
 .pt-sec { border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900) / .4); border-radius: .75rem; }
 .pt-sec > summary { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; cursor: pointer; list-style: none; border-radius: .75rem; }
 .pt-sec > summary::-webkit-details-marker { display: none; }

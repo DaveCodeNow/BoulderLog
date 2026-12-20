@@ -12,7 +12,7 @@ import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assi
   goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps,
   privacySettings, routeNamesDbMissing, saveStorage, scales } from './kern.js';
 import { initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
-import { renderMapView } from './karte-ansicht.js';
+import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView } from './karte-ansicht.js';
 import { ingestDbMapLayout } from './karte-bau.js';
 import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
@@ -135,6 +135,7 @@ export async function fetchAllUserDataFromSupabase() {
     });
     await applyHomeGymFromAccount();   // Stammhalle steht im Konto (braucht die Hallen-IDs)
     await applySeenFromAccount();      // „schon gesehen“ (Erste Schritte, Hinweise) – einmal je Anmeldung
+    await applyMapPrefsFromAccount();  // persönliche Kartenanzeige (Status an Routenpunkten)
 
     const { data: mapData } = await supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)');
     if (mapData) {
@@ -375,6 +376,7 @@ export function renderAllViews() {
   populateFilterLevelDropdowns();
   renderMapView();
   renderPrivacySettingsUI();
+  renderMapDisplaySettings();
   renderActivityData();
   renderGymScalesView();
   renderEntries();

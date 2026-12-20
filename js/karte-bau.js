@@ -21,9 +21,9 @@ import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPop
   updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
-  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, renderMapVector,
-  renderMapView, resetMapZoom, round1, stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets,
-  viewportIsDefault } from './karte-ansicht.js';
+  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, pinStatusMarkEl,
+  renderMapVector, renderMapView, resetMapZoom, round1, stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo,
+  viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, openMapInteractionModal, openMapRouteModal, routeBetaList,
   routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -1015,6 +1015,8 @@ export function renderMapPins(gymName) {
       pin.innerText = cleanGrade;
       if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');   // Kletterrouten: eckigere Pins
       if (cleanGrade.length > 3) pin.style.fontSize = '8px';
+      const mark = pinStatusMarkEl(status);   // eigener Status als Abzeichen (abschaltbar: Design › Hallenkarte)
+      if (mark) pin.appendChild(mark);
     } else {
       // HERAUSGEZOOMT: Dezente farbige Punkte
       // Kleine Dots: ca. 1/3 der früheren Größe (vorher 14px -> jetzt 5px), exakt zentriert per Inline-Style

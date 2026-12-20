@@ -4,15 +4,16 @@
 import './navigation.js'; // Ladereihenfolge: dieses Modul läuft direkt nach navigation.js
 import { supabaseClient } from './supabase-start.js';
 import { hitSector, polygonCentroid, snapRoutePosition } from './helfer.js';
-import { DEFAULT_SECTOR_FILL, MAP_LONGPRESS_MS, MAP_SIDE_MARGIN, MAP_WIN_MAX, MAP_WIN_MIN, MAP_WIN_PX_MIN,
-  MAP_ZOOM_THRESHOLD, SECTOR_STATUS_LABELS, activeLevelPlan, activeMapLevel, assignBuilderOverlayZoom,
+import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MARGIN, MAP_WIN_MAX, MAP_WIN_MIN,
+  MAP_WIN_PX_MIN, MAP_ZOOM_THRESHOLD, SECTOR_STATUS_LABELS, activeLevelPlan, activeMapLevel, assignBuilderOverlayZoom,
   assignMapAnimId, assignMapAnimating, assignMapFocusedSectorId, assignMapFrameDrag, assignMapGesture,
   assignMapGestureMoved, assignMapLastDetailed, assignMapLongPressTimer, assignMapRouteDrag, assignMapSpaceDown,
   assignMapStageSize, assignMapView, assignMapViewGym, assignMapWin, assignMapZoomScale, builderActive, builderDraft,
-  builderLayout, builderOverlayZoom, builderSel, builderShowPlan, builderTool, currentAuthUser, getMapSettingsLayout,
-  levelLayoutOf, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag, mapGesture, mapLastDetailed, mapLayouts,
-  mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes, mapSpaceDown, mapStageSize, mapView,
-  mapWin, matFill, saveStorage, scales, sectorDiscipline, themedFill } from './kern.js';
+  builderLayout, builderOverlayZoom, builderSel, builderShowPlan, builderTool, currentAuthUser, freshAuthUser,
+  getMapSettingsLayout, levelLayoutOf, loadStorage, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag, mapGesture,
+  mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
+  mapSpaceDown, mapStageSize, mapView, mapWin, matFill, saveStorage, scales, sectorDiscipline,
+  themedFill } from './kern.js';
 import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
   builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon, builderUpdatePreview,
@@ -798,7 +799,8 @@ export function renderMapVector() {
   });
   (layout.sectors || []).forEach(sec => {
     const sel = builderActive && builderSel && builderSel.kind === 'sector' && builderSel.id === sec.id;
-    s += `<polygon points="${pts(sec.points)}" ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${sel ? statTok('--ac-500') : statTok('--s-500')}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    const secStroke = sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : statTok('--s-500');   // Light: dunkler Rand
+    s += `<polygon points="${pts(sec.points)}" ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
   // Partnerhallen: Sektorstatus als Überlagerung (Umbau = gelb gestrichelt, neu = Akzentrand)
   const statusGym = builderActive ? null : getMapGymName();
@@ -872,4 +874,84 @@ export function renderMapView() {
   updateMapPartnerLogo();
   updateMapLevelUI();
   updateMapOnboarding();
+}
+
+// ---------- Eigener Status am Routenpunkt (persönliche Anzeige-Einstellung, seit 20.12.2026) ----------
+// Projekt, Versucht, Durchstiegen, Flash als kleines Abzeichen an den großen Routenpunkten (Detailansicht). Unter
+// Design › Hallenkarte je Status ein-/ausschaltbar (Nutzer*in: zu viele Zeichen machen eine volle Karte unruhig).
+// Angemeldet in user_metadata.map_prefs (gilt auf allen Geräten, nur für die Person selbst sichtbar), als Gast im Browser.
+export const MAP_PREFS_KEY = 'boulder_map_prefs';
+// Symbole wie in der Routenkarte (Lucide: target, chevron-up, chevrons-up, zap) und in deren Neonfarben (--stc der
+// Status-Chips); Reihenfolge wie dort. Bewusst aus CSS-Formen (Ränder, Kreise, clip-path) statt SVG: wie die Routenpunkte
+// selbst bleiben sie beim Zoomen scharf – Safari zeichnet SVG in der skalierten Kartenebene erst unscharf und lädt nach.
+export const PIN_STATUS_MARKS = {
+  project:   { color: '#a78bfa', label: 'Projekt', parts: 3 },
+  attempted: { color: '#38bdf8', label: 'Versucht', parts: 1 },
+  topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
+  flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }
+};
+export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true } };
+export let mapPrefsAccount = false;   // true = Stand stammt aus dem Konto und wird dorthin gespeichert
+export function pinStatusMarkHtml(status, extraClass = '') {
+  const m = PIN_STATUS_MARKS[status];
+  return m ? `<span class="pin-status-mark psm-${status}${extraClass ? ' ' + extraClass : ''}" style="--c:${m.color}" aria-hidden="true">${'<i></i>'.repeat(m.parts)}</span>` : '';
+}
+// statusMarks: je Status an/aus (Standard an). Frühere Fassung (20.12.) kannte nur einen Schalter: false = alle aus.
+export function mapPrefsNormalize(p) {
+  const v = p && p.statusMarks, marks = {};
+  Object.keys(PIN_STATUS_MARKS).forEach(st => { marks[st] = v === false ? false : !(v && typeof v === 'object' && v[st] === false); });
+  return { statusMarks: marks };
+}
+// Gast bzw. nach dem Abmelden: Stand dieses Browsers
+export function loadGuestMapPrefs() {
+  mapPrefs = mapPrefsNormalize(loadStorage(MAP_PREFS_KEY, null));
+  mapPrefsAccount = false;
+  renderMapDisplaySettings();
+}
+// Einmal je Anmeldung nach dem Laden der Konto-Daten
+export async function applyMapPrefsFromAccount() {
+  const meta = (await freshAuthUser())?.user_metadata || {};
+  mapPrefs = mapPrefsNormalize(meta.map_prefs);
+  mapPrefsAccount = true;
+  renderMapDisplaySettings();
+}
+export async function setMapStatusMark(status, on) {
+  if (!PIN_STATUS_MARKS[status]) return;
+  mapPrefs = { ...mapPrefs, statusMarks: { ...mapPrefs.statusMarks, [status]: !!on } };
+  renderMapDisplaySettings();
+  const gym = getMapGymName();
+  if (gym) renderMapPins(gym);
+  if (currentAuthUser && mapPrefsAccount) {
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ data: { map_prefs: mapPrefs } });
+      if (error) throw error;
+    } catch (e) { console.warn('Karten-Einstellung nicht im Konto gespeichert:', e); }
+  } else saveStorage(MAP_PREFS_KEY, mapPrefs);
+}
+// Abzeichen für einen Routenpunkt (null = keins: offen oder für diesen Status ausgeschaltet)
+export function pinStatusMarkEl(status) {
+  if (!PIN_STATUS_MARKS[status] || !mapPrefs.statusMarks[status]) return null;
+  const t = document.createElement('template');
+  t.innerHTML = pinStatusMarkHtml(status);   // feste Bausteine, keine Nutzerdaten
+  return t.content.firstElementChild;
+}
+// Design › Hallenkarte: je Status eine Zeile mit Abzeichen und Schalter
+export function renderMapDisplaySettings() {
+  const list = document.getElementById('map-status-marks-list');
+  if (!list) return;
+  if (!list.childElementCount) {
+    list.innerHTML = Object.entries(PIN_STATUS_MARKS).map(([st, m]) => `
+      <label class="flex items-center justify-between gap-3 py-2 cursor-pointer">
+        <span class="inline-flex items-center gap-2.5 text-xs text-slate-300">${pinStatusMarkHtml(st, 'is-legend')}<span>${m.label}</span></span>
+        <span class="relative inline-flex items-center flex-shrink-0">
+          <input type="checkbox" class="sr-only peer" data-status-mark="${st}" data-on-change="setMapStatusMark('${st}', this.checked)">
+          <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
+        </span>
+      </label>`).join('');
+  }
+  list.querySelectorAll('input[data-status-mark]').forEach(el => {
+    const on = !!mapPrefs.statusMarks[el.dataset.statusMark];
+    el.checked = on;
+    el.closest('label').querySelector('.pin-status-mark').classList.toggle('opacity-40', !on);
+  });
 }

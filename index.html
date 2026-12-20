@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jGM8J2CtuLufS5tZPk17brDJ6MFkS6O3r+h7OrqI9r4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6p4+n7smpFsG09PBC+Zvep4RHherzT8PycodVnht1O8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=75ba073383","./js/sync.js":"./js/sync.js?v=6b69d0184a","./js/navigation.js":"./js/navigation.js?v=3f77451dbe","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b2f7aff432","./js/karte-bau.js":"./js/karte-bau.js?v=b86fc3d8d9","./js/routen.js":"./js/routen.js?v=106d7383e9","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=60fb0dba90","./js/startseite.js":"./js/startseite.js?v=0aa397db0a","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=58b16d7c55","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=42f35e7224","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=ba94b8e6e7","./js/challenges.js":"./js/challenges.js?v=9a6fbf1130","./js/ziele.js":"./js/ziele.js?v=fbb9e4b890","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=b435385985","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=20ba5c7c2a"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fc50000355","./js/sync.js":"./js/sync.js?v=5d569780ab","./js/navigation.js":"./js/navigation.js?v=3f77451dbe","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=f1eeb4cbd8","./js/karte-bau.js":"./js/karte-bau.js?v=6c99c0d10e","./js/routen.js":"./js/routen.js?v=106d7383e9","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=60fb0dba90","./js/startseite.js":"./js/startseite.js?v=0aa397db0a","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=58b16d7c55","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=42f35e7224","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=ba94b8e6e7","./js/challenges.js":"./js/challenges.js?v=9a6fbf1130","./js/ziele.js":"./js/ziele.js?v=fbb9e4b890","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=b435385985","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=7979399193"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=07625434b6">
+  <link rel="stylesheet" href="css/app.css?v=f4cfc406ef">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -878,6 +878,17 @@
         <p class="text-xs text-slate-400">Anpassungen für das Erscheinungsbild der App.</p>
       </div>
       <div id="theme-settings" class="space-y-6"></div>
+      <section id="map-display-settings" class="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-100">Hallenkarte</h3>
+          <p class="text-[11px] text-slate-400">Gilt nur für deine Ansicht.</p>
+        </div>
+        <div class="bg-slate-900 px-3 pt-3 pb-1 rounded-lg border border-slate-700">
+          <span class="text-xs text-slate-200 font-medium block">Eigenen Status an Routenpunkten zeigen</span>
+          <span class="text-slate-500 text-[10px] block">Sichtbar, sobald du in die Karte hineinzoomst. Wähle, welche Status ein Zeichen bekommen – weniger Zeichen machen eine volle Karte ruhiger.</span>
+          <div id="map-status-marks-list" class="mt-1 divide-y divide-slate-800"></div>
+        </div>
+      </section>
     </div>
 
     <!-- VIEW 8d: EINSTELLUNGEN > ANLEITUNG (kompakt: je Anleitung ein Ausklapp-Eintrag) -->
