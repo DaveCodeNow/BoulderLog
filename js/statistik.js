@@ -10,6 +10,7 @@ import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommun
   routeDisplayName, routeIsClimb, routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale,
   weekStartOf } from './kern.js';
 import { currentTab, partnerUiRole } from './navigation.js';
+import { PIN_STATUS_MARKS, pinStatusMarkHtml } from './karte-ansicht.js';
 import { parseLevelNumber } from './karte-bau.js';
 import { INCLINE_LABELS, TAG_HOLD_LABELS, cruxLabel, escapeHtmlText, renderMapRouteList, routeCrux,
   styleLabel } from './routen.js';
@@ -418,25 +419,107 @@ export function gsTile(icon, label, value, sub, badge) {
       </div>`;
 }
 
+// Ganze Prozent, die zusammen genau 100 ergeben (größter Rest); Anteile unter 1 % heißen „< 1 %“ und bekommen
+// beim Ausgleich nichts ab (sonst würde aus 1 von 142 Routen „1 %“)
+export function gsPercents(counts) {
+  const sum = counts.reduce((a, b) => a + b, 0);
+  if (!sum) return counts.map(() => '–');
+  const raw = counts.map(c => c / sum * 100);
+  const out = raw.map(Math.floor);
+  let rest = 100 - out.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - out[i], i]).filter(([, i]) => raw[i] >= 1).sort((a, b) => b[0] - a[0])
+    .forEach(([, i]) => { if (rest > 0) { out[i]++; rest--; } });
+  return out.map((p, i) => raw[i] > 0 && raw[i] < 1 ? '< 1 %' : p + ' %');
+}
+
+// Ring als SVG (Umfang 100 → stroke-dasharray = Prozent); segs: [{ n, color }], color ist eine CSS-Farbe.
+// Flash-Gold fest als Neon-Gold wie das Abzeichen im Light Mode (--gold wäre dort ein blasses Senfgelb)
+export function gsDonutSvg(segs, big, small) {
+  const sum = segs.reduce((a, s) => a + s.n, 0);
+  let at = 0;
+  const arcs = sum ? segs.filter(s => s.n > 0).map(s => {
+    const len = Math.max(s.n / sum * 100, 0.8);   // winzige Anteile bleiben als Strich sichtbar
+    const html = `<circle cx="21" cy="21" r="15.915" fill="none" stroke-width="5" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - at}" style="stroke:${s.color}"></circle>`;
+    at += s.n / sum * 100;
+    return html;
+  }).join('') : '';
+  return `<div class="relative w-28 h-28 mx-auto">
+        <svg viewBox="0 0 42 42" class="w-full h-full" aria-hidden="true">
+          <circle cx="21" cy="21" r="15.915" fill="none" stroke-width="5" stroke="currentColor" class="text-slate-700/60"></circle>${arcs}
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center leading-tight">
+          <span class="text-xl font-bold text-slate-100">${big}</span>
+          <span class="text-[10px] text-slate-400">${small}</span>
+        </div>
+      </div>`;
+}
+
+// Kennzahlen-Karte: Status aller Routen + Flash-Anteil der Tops als Ringe, darunter Höchster Grad / Beste Flash-Begehung
+// klein als Zusatzinfo (ersetzt die Kacheln Top-Anteil/Flash-Anteil, Nutzer*in 20.12.2026). Jede Route zählt genau
+// einmal, Flash gehört zu „Durchstiegen“. Verlauf: Status zählt, wenn er im Zeitraum gesetzt wurde, sonst „Offen“.
 export function gsKpiHtml(sc) {
   const info = sc.info;
-  const top = gsPickHighest(sc.tops);
-  const fl = gsPickHighest(sc.flashes);
+  const word = gsN('Bouldern', 'Routen');
+  const inRangeOf = st => r => routeStatusOf(r) === st && tsInRange(getRouteStatusTimestamp(r), sc.range);
+  const attempted = sc.graded.filter(inRangeOf('attempted'));
+  const ids = new Set(sc.routes.map(r => String(r.id)));
+  const base = sc.routes.concat(attempted.filter(r => !ids.has(String(r.id))));   // Versuchte zählen immer zur Grundmenge
+  const topIds = new Set(sc.tops.map(r => String(r.id))), projIds = new Set(sc.projects.map(r => String(r.id)));
+  const attIds = new Set(attempted.map(r => String(r.id)));
+  const nTop = base.filter(r => topIds.has(String(r.id))).length;
+  const nProj = base.filter(r => projIds.has(String(r.id))).length;
+  const nAtt = base.filter(r => attIds.has(String(r.id))).length;
+  const nOpen = base.length - nTop - nProj - nAtt;
   const total = sc.tops.length, flashes = sc.flashes.length;
-  const tile = (icon, label, p) => p
-    ? gsTile(icon, label, escapeHtmlText(gsLabel(info, p.n)), escapeHtmlText(gStats.disc === 'climb' ? ((gStats.cscale === 'fr' ? info.labels.get(p.n) : info.fb.get(p.n)) || '') : (gStats.scale === 'level' ? gsFbOf(p.r) : gsLevelName(info, p.n))), gsFmtDate(p.ts))
-    : gsTile(icon, label, '–', 'noch keiner', '');
-  const quote = total ? Math.round(flashes / total * 100) + ' %' : '–';
-  // Top-Anteil: Durchstiege ÷ gezählte Routen (wie die Abschlussquote der Grad-Pyramide, nur über alle Grade)
-  const base = sc.routes.length, word = gsN('Bouldern', 'Routen');
-  const topQuote = base ? Math.round(total / base * 100) + ' %' : '–';
-  const topSub = base ? `${total} von ${base} ${word}${sc.live ? ' in der Halle' : ''}` : `keine ${word} im Filter`;
-  return `<div class="grid grid-cols-2 gap-3">
-        ${tile('🚀', 'Höchster Grad', top)}
-        ${tile('⚡', 'Beste Flash-Begehung', fl)}
-        ${gsTile('🏆', 'Top-Anteil', topQuote, topSub, '')}
-        ${gsTile('⚡', 'Flash-Anteil', quote, total ? `${flashes} von ${total} Durchstiegen` : 'noch keine Durchstiege', '')}
-      </div>`;
+
+  const OPEN_C = 'rgb(100 116 139)';
+  const pS = gsPercents([nTop, nAtt, nProj, nOpen]);
+  const pF = gsPercents([flashes, total - flashes]);
+  const openMark = `<span class="inline-block w-4 h-4 rounded-full border-2 border-slate-500 flex-shrink-0" aria-hidden="true"></span>`;
+  const row = (mark, label, pct) => `<div class="flex items-center gap-2 text-xs min-w-0">${mark}<span class="text-slate-300 truncate">${label}</span><span class="ml-auto font-semibold text-slate-100 flex-shrink-0">${pct}</span></div>`;
+  const M = PIN_STATUS_MARKS;
+  const statusRing = gsDonutSvg([{ n: nTop, color: M.topped.color }, { n: nAtt, color: M.attempted.color }, { n: nProj, color: M.project.color }, { n: nOpen, color: OPEN_C }],
+    base.length ? pS[0] : '–', 'getoppt');
+  const flashRing = gsDonutSvg([{ n: flashes, color: 'rgb(250 214 61)' }, { n: total - flashes, color: M.topped.color }],
+    total ? pF[0] : '–', total ? 'Flash' : 'noch keine Tops');
+
+  const extra = (icon, label, p) => {
+    const sub = p ? (gStats.disc === 'climb' ? ((gStats.cscale === 'fr' ? info.labels.get(p.n) : info.fb.get(p.n)) || '') : (gStats.scale === 'level' ? gsFbOf(p.r) : gsLevelName(info, p.n))) : '';
+    return `<div class="flex items-baseline gap-2 text-xs min-w-0">
+          <span class="text-slate-400 flex-shrink-0">${icon} ${label}</span>
+          ${p ? `<span class="font-bold text-emerald-400 flex-shrink-0">${escapeHtmlText(gsLabel(info, p.n))}</span>
+          <span class="text-slate-500 truncate">${escapeHtmlText([sub, gsFmtDate(p.ts)].filter(Boolean).join(' · '))}</span>` : '<span class="text-slate-500">noch keiner</span>'}
+        </div>`;
+  };
+  const head = base.length ? `${base.length} ${word}${sc.live ? ' in der Halle' : ''}` : `keine ${word} im Filter`;
+  const infoTxt = `Links: Status aller gezählten ${word} – jede zählt genau einmal, Flash-Begehungen gehören zu „Durchstiegen“.`
+    + (sc.live ? '' : ' Ein Status zählt, wenn du ihn im Zeitraum gesetzt hast; alle übrigen sind „Offen“.')
+    + ' Rechts: Anteil der Flash-Begehungen an deinen Durchstiegen. Anteile unter 1&nbsp;% stehen als „&lt;&nbsp;1&nbsp;%“.';
+  return gsUCard('Routenstatus', infoTxt, `<span class="text-[11px] text-slate-500">${head}</span>`, `<div class="space-y-3">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-2 min-w-0">
+            ${statusRing}
+            <div class="space-y-1">
+              ${row(pinStatusMarkHtml('topped', 'is-legend'), 'Durchstiegen', pS[0])}
+              ${row(pinStatusMarkHtml('attempted', 'is-legend'), 'Versucht', pS[1])}
+              ${row(pinStatusMarkHtml('project', 'is-legend'), 'Projekt', pS[2])}
+              ${row(openMark, 'Offen', pS[3])}
+            </div>
+          </div>
+          <div class="space-y-2 min-w-0">
+            ${flashRing}
+            <div class="space-y-1">
+              ${row(pinStatusMarkHtml('flashed', 'is-legend'), 'Flash', pF[0])}
+              ${row(pinStatusMarkHtml('topped', 'is-legend'), 'ab 2. Versuch', pF[1])}
+              <p class="text-[11px] text-slate-500 pt-0.5">${total ? `${flashes} von ${total} Tops` : 'noch keine Durchstiege'}</p>
+            </div>
+          </div>
+        </div>
+        <div class="border-t border-slate-700/50 pt-2.5 space-y-1.5">
+          ${extra('🚀', 'Höchster Grad', gsPickHighest(sc.tops))}
+          ${extra('⚡', 'Beste Flash-Begehung', gsPickHighest(sc.flashes))}
+        </div>
+      </div>`);
 }
 
 // ---------- Sektion 1B: Progressionsverlauf (Granularität folgt dem globalen Zeitraum) ----------

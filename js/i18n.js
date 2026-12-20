@@ -39,7 +39,7 @@ import { renderHomeGreeting } from './startseite.js';
   I18N_PAT.push(["^Schraubtermine im (.+)$", "Setting dates in $1", false], ["^Deine Schraubtermine im (.+)$", "Your setting dates in $1", false]);
   /* Status an Routenpunkten (Design › Hallenkarte) */
   Object.assign(I18N_EN, {"Gilt nur für deine Ansicht.": "Only affects your own view.", "Eigenen Status an Routenpunkten zeigen": "Show your status on route dots", "Sichtbar, sobald du in die Karte hineinzoomst. Wähle, welche Status ein Zeichen bekommen – weniger Zeichen machen eine volle Karte ruhiger.": "Visible once you zoom into the map. Choose which statuses get a mark – fewer marks keep a full map calmer."});
-  Object.assign(I18N_X, {"Versuche": "Attempts"});   /* exakt (Feldname); als Satzteil bleibt „3 attempts“ klein */
+  Object.assign(I18N_X, {"Versuche": "Attempts", "🏁 Meine Challenges": "🏁 My challenges"});   /* exakt (Feldname); als Satzteil bleibt „3 attempts“ klein */
   /* Liste aller Schraubtermine */
   Object.assign(I18N_EN, {"Alle Schraubtermine": "All setting dates", "Alle deine Schraubtermine": "All your setting dates", "Noch keine Schraubtermine angelegt.": "No setting dates yet.",
     "Tippe im Kalender auf einen Tag, um eine Wand einzuplanen.": "Tap a day in the calendar to schedule a wall.", "· heute": "· today"});
@@ -173,7 +173,14 @@ import { renderHomeGreeting } from './startseite.js';
     "Ohne Angabe": "Not specified", "insgesamt": "in total", "laufend": "ongoing", "Noch keine Durchstiege.": "No tops yet.",
     "Höchster Grad:": "Highest grade:", "Durchstiege je Grad (⚡ = Flash-Begehung)": "Tops per grade (⚡ = flash)",
     "Tops je Session": "Tops per session", "Säulen: Durchstiege je Session": "Bars: tops per session", "Linie: Session-Dauer in Minuten": "Line: session duration in minutes",
-    "Top-Anteil": "Top rate", "Dauer (Min)": "Duration (min)", "Minuten": "Minutes"});
+    "Top-Anteil": "Top rate", "Dauer (Min)": "Duration (min)", "Minuten": "Minutes",
+    "Routenstatus": "Route status", "getoppt": "topped", "ab 2. Versuch": "2nd try or later", "noch keine Tops": "no tops yet"});
+  I18N_PAT.unshift(["^Links: Status aller gezählten (?:Bouldern|Routen) – jede zählt genau einmal, Flash-Begehungen gehören zu „Durchstiegen“\\. Ein Status zählt, wenn du ihn im Zeitraum gesetzt hast; alle übrigen sind „Offen“\\. Rechts: Anteil der Flash-Begehungen an deinen Durchstiegen\\. Anteile unter 1\\u00a0% stehen als „<\\u00a01\\u00a0%“\\.$",
+    "Left: status of all counted routes – each counts once, flashes count as “Topped”. A status counts if you set it within the period; all others are “Open”. Right: share of flashes among your tops. Shares below 1 % show as “< 1 %”.", false],
+    ["^Links: Status aller gezählten (?:Bouldern|Routen) – jede zählt genau einmal, Flash-Begehungen gehören zu „Durchstiegen“\\. Rechts: Anteil der Flash-Begehungen an deinen Durchstiegen\\. Anteile unter 1\\u00a0% stehen als „<\\u00a01\\u00a0%“\\.$",
+    "Left: status of all counted routes – each counts once, flashes count as “Topped”. Right: share of flashes among your tops. Shares below 1 % show as “< 1 %”.", false]);
+  I18N_PAT.unshift(["^(\\d+) von (\\d+) Tops$", "$1 of $2 tops", false], ["^(\\d+) Bouldern in der Halle$", "$1 boulders in the gym", false],
+    ["^(\\d+) Routen in der Halle$", "$1 routes in the gym", false], ["^(\\d+) Bouldern$", "$1 boulders", false], ["^(\\d+) Routen$", "$1 routes", false]);
   I18N_PAT.unshift(["^(\\d+) von (\\d+) Bouldern in der Halle$", "$1 of $2 boulders in the gym", false], ["^(\\d+) von (\\d+) Bouldern$", "$1 of $2 boulders", false],
     ["^(\\d+) von (\\d+) Routen in der Halle$", "$1 of $2 routes in the gym", false], ["^keine (Bouldern|Routen) im Filter$", "none in the filter", false]);
   I18N_PAT.unshift(
