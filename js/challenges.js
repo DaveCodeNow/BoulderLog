@@ -88,11 +88,11 @@ export async function openChallengesModal() {
   chSwitchTab('list');
   await chLoadList();
 }
-export function chSwitchTab(tab) {
-  const on = ['bg-emerald-600', 'text-white'], off = ['text-slate-400', 'hover:text-slate-200'];
-  [['list', 'ch-tab-list'], ['create', 'ch-tab-create']].forEach(([t, id]) => {
-    const b = document.getElementById(id); b.classList.remove(...on, ...off); b.classList.add(...(t === tab ? on : off));
-  });
+// Liste oder Formular – ohne Umschalter. fromList: Formular aus der Liste geöffnet → Zurück-Pfeil zur Liste
+export function chSwitchTab(tab, fromList = false) {
+  const title = document.getElementById('ch-modal-title');
+  if (title) title.textContent = tab === 'create' ? 'Neue Challenge' : '🏅 Challenges';
+  document.getElementById('ch-back-btn')?.classList.toggle('hidden', !(tab === 'create' && fromList));
   document.getElementById('ch-panel-list').classList.toggle('hidden', tab !== 'list');
   document.getElementById('ch-panel-create').classList.toggle('hidden', tab !== 'create');
   if (tab === 'create') chInitCreateForm(); else chLoadList(false);
@@ -119,12 +119,12 @@ export function chActiveGym() {
 export const chSharedLabel = gym => gym.isCommunity
   ? { icon: '👥', badge: 'Community', title: 'Community-Challenges', one: 'Community-Challenge', sql: 'supabase_challenges_community.sql',
       hint: 'Für deine Community sichtbar – für alle oder nur für ausgewählte Mitglieder, mit gemeinsamer Bestenliste',
-      emptyAdmin: 'Noch keine Community-Challenges – erstelle die erste im Tab „Challenge erstellen“.',
+      emptyAdmin: 'Noch keine Community-Challenges – erstelle die erste im Social Tab unter „Challenges“.',
       empty: 'Deine Community hat in dieser Halle aktuell keine Community-Challenges.',
       success: 'Alle Mitglieder deiner Community sehen sie jetzt unter „Community-Challenges“ und können teilnehmen.' }
   : { icon: '🏛', badge: 'Offiziell', title: 'Offizielle Challenges', one: 'Offizielle Challenge', sql: 'supabase_challenges_official.sql',
       hint: 'Für alle Nutzer*innen mit Zugang zu deiner Partnerhalle sichtbar – mit gemeinsamer Bestenliste',
-      emptyAdmin: 'Noch keine offiziellen Challenges – erstelle im Tab „Challenge erstellen“ eine Challenge für alle Nutzer*innen deiner Halle.',
+      emptyAdmin: 'Noch keine offiziellen Challenges – erstelle oben mit „Challenge erstellen“ eine Challenge für alle Nutzer*innen deiner Halle.',
       empty: 'Diese Partnerhalle hat aktuell keine offiziellen Challenges.',
       success: 'Alle Nutzer*innen mit Zugang zu deiner Partnerhalle sehen sie jetzt unter „Offizielle Challenges“ und können teilnehmen.' };
 export const chSameGym = (c, gym) => gym.id != null && String(c.gym_id) === String(gym.id);
@@ -239,8 +239,10 @@ export function chRenderList() {
         <button type="button" data-on-click="chToggleShowHidden()" class="w-full text-left text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">${CH.showHidden ? '▼' : '▶'} Ausgeblendete Challenges (${officialHidden.length})</button>
         ${CH.showHidden ? officialHidden.map(chCardHtml).join('') : ''}</div>`;
   const personalHtml = sec('✉️ Einladungen', invites) + sec(gym.isShared ? '🔥 Meine Challenges' : '🔥 Aktiv', active) + sec('🏁 Abgeschlossen / Beendet', finished);
-  el.innerHTML = head + officialHtml + (personalHtml
-    || `<p class="text-xs text-slate-500 text-center py-6">Noch keine ${gym.isShared ? 'eigenen ' : ''}Challenges in „${escapeHtmlText(gym.name)}“ – erstelle die erste im Tab „Challenge erstellen“.</p>`);
+  // Erstellen: in Community-Hallen über den Social Tab, sonst hier oben
+  const create = gym.isCommunity ? '' : `<button type="button" data-on-click="chSwitchTab('create', true)" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-emerald-500/60 text-slate-200 py-2.5 text-sm font-semibold transition">＋ Challenge erstellen</button>`;
+  el.innerHTML = create + head + officialHtml + (personalHtml
+    || `<p class="text-xs text-slate-500 text-center py-6">Noch keine ${gym.isShared ? 'eigenen ' : ''}Challenges in „${escapeHtmlText(gym.name)}“${gym.isCommunity ? ' – erstelle die erste im Social Tab unter „Challenges“.' : '.'}</p>`);
   chStartTick();
 }
 // Ausblenden (21.12.2026): nicht angenommene Community-/offizielle Challenges verschwinden aus der Liste, unten wieder
