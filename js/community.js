@@ -18,7 +18,7 @@ import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, rend
 import { formatRelativeTime } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
-import { socRoboHtml } from './social.js';
+import { socAnyMember, socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -709,8 +709,15 @@ export async function loadCommunityFeed(render = true) {
     const { data, error } = await supabaseClient.from('social_feed').select('*')
       .in('community_id', ids).order('created_at', { ascending: false }).limit(80);
     if (error) console.warn('Community-Feed konnte nicht geladen werden:', error.message);
+    // Name so, wie ich die Person in der Community sehe (my_communities: Deckname anonymer Personen, für Freund*innen
+    // der echte Name) – der gespeicherte Text enthält den Namen zur Zeit des Eintrags
+    const shown = sf => {
+      const disp = sf.user_id && sf.community_id ? socAnyMember(sf.user_id)?.username : null;
+      return disp && sf.username && disp !== sf.username
+        ? { user: disp, text: String(sf.text || '').split(sf.username).join(disp) } : { user: sf.username, text: sf.text };
+    };
     assignCommunityFeed(error ? [] : (data || []).map(sf => ({
-      id: sf.id, userId: sf.user_id, user: sf.username, type: sf.type, title: sf.title, text: sf.text,
+      id: sf.id, userId: sf.user_id, ...shown(sf), type: sf.type, title: sf.title,
       date: sf.date, createdAt: sf.created_at, imageUrl: null, communityId: sf.community_id, meta: sf.meta || {}
     })));
   }

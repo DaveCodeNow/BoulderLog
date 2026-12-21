@@ -32,7 +32,7 @@ import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
 import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
-import { SOC_FEEL, socRenderRouteBox } from './social.js';
+import { SOC_FEEL, socAnyMember, socRenderRouteBox } from './social.js';
 import { rlRenderRouteBox } from './listen.js';
 // ---------- Ende Importe ----------
 
@@ -1076,6 +1076,8 @@ export async function betaByText(by, at) {
   let name;
   if (currentAuthUser && id === String(currentAuthUser.id)) name = 'dir';
   else {
+    const member = socAnyMember(id);   // in Community-Hallen: Anzeigename (Deckname anonymer Personen)
+    if (member?.username) betaByNames[id] = member.username;
     if (betaByNames[id] === undefined) {
       try {
         const { data } = await supabaseClient.from('profiles').select('username').eq('id', id).maybeSingle();

@@ -15,7 +15,7 @@ import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilder
   renderMapPins } from './karte-bau.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, renderMapRouteList,
   updateMapSelectionUI } from './routen.js';
-import { AD, renderAccountSettings, renderActivityData } from './konto.js';
+import { AD, renderActivityData, renderPrivacySettingsUI } from './konto.js';
 import { closeModal, openModal } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { bTutRender, expTipRender, ptTipRender, renderHome, seenFlag, setSeenFlag,
@@ -126,7 +126,7 @@ export function switchView(viewName) {
   if (visibleViews.includes('map')) renderMapView();
   if (visibleViews.includes('home')) { renderSocial(); renderHome(); }
   if (tab === 'stats') renderStatsAll();
-  if (visibleViews.includes('privacy')) { renderActivityData(); renderAccountSettings(); }
+  if (visibleViews.includes('privacy')) { renderActivityData(); renderPrivacySettingsUI(); }
   if (visibleViews.includes('guide')) renderGuideMapHelpRow();
   else if (AD.edit) { AD.edit = false; AD.confirm = null; }   // Bearbeitungsmodus beim Verlassen der Seite beenden
 

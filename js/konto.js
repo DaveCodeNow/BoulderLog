@@ -16,12 +16,14 @@ import { authErrorText, authRedirectUrl, getActiveUserName, looksLikeEmail, open
 import { renderSocial } from './freunde.js';
 import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHomeGreeting, routeStatusTimes } from './startseite.js';
-import { SESSION_DISC_STORE, loadSessionExtras, openSessionModal, routeActsDeleteForRoutes,
+import { SESSION_DISC_STORE, loadActiveSession, loadSessionExtras, openSessionModal, routeActsDeleteForRoutes,
   routeActsSaveLocal } from './projekte-sessions.js';
 import { routeBaseTs, routeCountsInStats, routeLabel, routeStatusOf,
   sessionCountsInStats } from './statistik-basis.js';
 import { ownProjectName, ownRouteLabel } from './statistik.js';
 import { challengesOnRouteSaved } from './challenges.js';
+import { SOC, SOC_FRIEND, socFriendFlag, socLoadSettings, socPrivacySettingsHtml, socRenderPrivacy,
+  socUpdateHere } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- MEIN KONTO: Datenexport & Konto löschen ---
@@ -327,74 +329,44 @@ export function accEmailChangeReturned(state) {
 }
 
 // --- PRIVATSPHÄRE CONTROL LOGIC ---
+// Seit Phase B (21.12.2026) zeigt Einstellungen › Privatsphäre dieselbe Matrix wie der Social Tab (socPrivacyMatrixHtml in
+// social.js): Spalte Freund*innen = privacySettings, Community/Kleingruppen = social_settings. „Alles aus“ ist dort der
+// Hauptschalter der Spalte Freund*innen; die einzelnen Punkte behalten ihren Wert (alle Auswertungen prüfen allOff zuerst).
 export function renderPrivacySettingsUI() {
   renderAccountSettings();
   const delBox = document.getElementById('account-delete-box');
   if (delBox) { delBox.classList.toggle('hidden', !currentAuthUser); delBox.classList.toggle('flex', !!currentAuthUser); }
-  const allOffBox = document.getElementById('priv-all-off');
-  const shareProjBox = document.getElementById('priv-share-projects');
-  const shareSessBox = document.getElementById('priv-share-sessions');
-  const shareStatBox = document.getElementById('priv-share-stats');
-  const disableReqBox = document.getElementById('priv-disable-requests');
-
-  if (!allOffBox) return;
-
-  allOffBox.checked = !!privacySettings.allOff;
-  shareProjBox.checked = !!privacySettings.shareProjects && !privacySettings.allOff;
-  shareSessBox.checked = !!privacySettings.shareSessions && !privacySettings.allOff;
-  shareStatBox.checked = !!privacySettings.shareStats && !privacySettings.allOff;
-  disableReqBox.checked = !!privacySettings.disableRequests;
-  const shareChallBox = document.getElementById('priv-share-challenges');
-  if (shareChallBox) shareChallBox.checked = privacySettings.shareChallenges !== false && !privacySettings.allOff;
-  const shareGoalsBox = document.getElementById('priv-share-goals');
-  if (shareGoalsBox) shareGoalsBox.checked = privacySettings.shareGoals === true && !privacySettings.allOff;   // standardmäßig aus
-
-  // Einzelne Freigaben bleiben auch bei „Alles aus“ bedienbar: eine einschalten hebt „Alles aus“ auf (savePrivacySettings)
-  document.querySelectorAll('.priv-sub-toggle').forEach(el => el.disabled = false);
+  const box = document.getElementById('priv-matrix');
+  if (!box) return;
+  box.innerHTML = socPrivacySettingsHtml();
+  if (currentAuthUser && !SOC.settingsLoaded) socLoadSettings().then(() => { const b = document.getElementById('priv-matrix'); if (b) b.innerHTML = socPrivacySettingsHtml(); });
 }
 
-export function toggleAllPrivacy(isAllOff) {
-  privacySettings.allOff = isAllOff;
-  if (isAllOff) {
-    privacySettings.shareProjects = false;
-    privacySettings.shareSessions = false;
-    privacySettings.shareEntries = false;
-    privacySettings.shareStats = false;
-    privacySettings.shareChallenges = false;
-    privacySettings.shareGoals = false;
-  } else {
-    privacySettings.shareProjects = true;
-    privacySettings.shareSessions = true;
-    privacySettings.shareEntries = true;
-    privacySettings.shareStats = true;
-    privacySettings.shareChallenges = true;
+export function privToggleFriendMaster() {
+  const p = { ...privacySettings, allOff: !privacySettings.allOff };
+  // Wieder an, aber kein einziger Punkt an (z. B. altes „Alles aus“, das alle Punkte ausgeschaltet hatte): Standard zurück
+  if (!p.allOff && !Object.values(SOC_FRIEND).some(([k, d]) => (p[k] ?? d) === true)) {
+    Object.values(SOC_FRIEND).forEach(([k, d]) => { p[k] = d; });
+    p.shareEntries = true;
   }
-  renderPrivacySettingsUI(); // Schalter an den neuen Stand angleichen, bevor gespeichert wird
+  assignPrivacySettings(p);
+  savePrivacySettings();
+}
+export function privToggleFriend(key) {
+  const d = SOC_FRIEND[key];
+  if (!d || privacySettings.allOff) return;
+  assignPrivacySettings({ ...privacySettings, [d[0]]: !socFriendFlag(key) });
+  savePrivacySettings();
+  if (key === 'here') socUpdateHere(loadActiveSession(), true);
+}
+export function privToggleRequests() {
+  assignPrivacySettings({ ...privacySettings, disableRequests: !privacySettings.disableRequests });
   savePrivacySettings();
 }
 
 export async function savePrivacySettings() {
-  // Bei „Alles aus“ eine einzelne Freigabe eingeschaltet: nur „Alles aus“ springt zurück, die übrigen bleiben aus
-  const subOn = [...document.querySelectorAll('.priv-sub-toggle')].some(el => el.checked);
-  if (subOn) document.getElementById('priv-all-off').checked = false;
-  const allOff = document.getElementById('priv-all-off').checked;
-  assignPrivacySettings({
-    allOff: allOff,
-    shareProjects: allOff ? false : document.getElementById('priv-share-projects').checked,
-    shareSessions: allOff ? false : document.getElementById('priv-share-sessions').checked,
-    shareEntries: allOff ? false : (privacySettings.shareEntries !== false),
-    shareStats: allOff ? false : document.getElementById('priv-share-stats').checked,
-    shareChallenges: allOff ? false : (document.getElementById('priv-share-challenges')?.checked ?? true),
-    shareGoals: allOff ? false : (document.getElementById('priv-share-goals')?.checked ?? false),
-    disableRequests: document.getElementById('priv-disable-requests').checked,
-    statsSince: privacySettings.statsSince || {},   // Startdaten des Aktivitätsresets (Meine Aktivitätsdaten)
-    statsPauses: privacySettings.statsPauses || {},   // Pausen je Halle (aktive Zeiten der Statistik)
-    welcome: privacySettings.welcome || null,         // Antwort im Willkommens-Fenster (einmal pro Konto)
-    nextSteps: privacySettings.nextSteps || null      // Fenster „Nächste Schritte“: später fragen bzw. nicht mehr fragen
-  });
-
   saveStorage('boulder_privacy', privacySettings);
-  renderPrivacySettingsUI();
+  socRenderPrivacy();
 
   if (currentAuthUser) {
     const { error } = await supabaseClient

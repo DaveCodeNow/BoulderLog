@@ -21,7 +21,7 @@ import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
-import { socRoboHtml } from './social.js';
+import { socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
 // ---------- Ende Importe ----------
 
@@ -359,6 +359,47 @@ export async function chLoadLeaderboard() {
   if (CH.routesOpen) await chLoadRoutes();
   chRenderLeaderboard();
 }
+// Eigenen Fortschritt in der Bestenliste verbergen / wieder zeigen (je Challenge, SQL 17y)
+export async function chSetHideProgress(cid, hide) {
+  const { error } = await supabaseClient.rpc('challenge_set_hide_progress', { p_challenge_id: cid, p_hide: !!hide });
+  if (error) {
+    alert(/challenge_set_hide_progress|function/i.test(error.message || '') ? 'Dafür fehlt noch ein Datenbank-Update (supabase_privacy_cleanup.sql).' : 'Fehler beim Speichern: ' + error.message);
+    return;
+  }
+  const r = CH.lbRows.find(x => x.user_id === currentAuthUser.id);
+  if (r) r.hidden = !!hide;
+  chRenderLeaderboard();
+}
+// Bestenliste je Challenge: mit Namen / mit Decknamen (nur Community-Challenges) / Fortschritt privat (SQL 17za)
+export async function chSetLbMode(cid, mode) {
+  const { error } = await supabaseClient.rpc('challenge_set_lb_mode', { p_challenge_id: cid, p_mode: mode });
+  if (error) {
+    alert(/challenge_set_lb_mode|function/i.test(error.message || '') ? 'Dafür fehlt noch ein Datenbank-Update (supabase_social_fine_shares.sql).' : 'Fehler beim Speichern: ' + error.message);
+    return;
+  }
+  const r = CH.lbRows.find(x => x.user_id === currentAuthUser.id);
+  if (r) { r.hidden = mode === 'private'; r.lb_mode = mode; }
+  chRenderLeaderboard();
+}
+export function chLbModeHtml(c, myRow) {
+  const id = jsAttrArg(String(c.id));
+  if (!myRow.lb_mode) {   // ohne SQL 17za: Schalter aus Phase B
+    return `<div class="flex items-center gap-3 pt-1.5 border-t border-slate-700/70">
+            <span class="flex-1 min-w-0"><span class="block text-[11px] font-semibold text-slate-200">Fortschritt für andere verbergen</span>
+              <span class="block text-[10px] text-slate-500 leading-tight">${myRow.hidden ? 'Andere sehen nur, dass du teilnimmst – ohne Platz, Routen und Zeit.' : 'Andere Teilnehmende sehen deinen Platz in der Bestenliste.'}</span></span>
+            ${socToggle(!!myRow.hidden, `chSetHideProgress(${id}, ${myRow.hidden ? 'false' : 'true'})`)}</div>`;
+  }
+  const inCommunity = !!communityGymMeta[String(c.gym_id)];
+  const opts = [['name', 'Mit Namen'], ...(inCommunity ? [['alias', 'Deckname']] : []), ['private', 'Privat']];
+  const alias = inCommunity ? (myCommunities || []).find(x => String(x.id) === String(communityGymMeta[String(c.gym_id)]?.communityId))?.my_alias : '';
+  const txt = { name: 'Andere Teilnehmende sehen deinen Namen und Platz.',
+    alias: `Andere sehen deinen Platz unter dem Decknamen${alias ? ` „${escapeHtmlText(alias)}“` : ''} – Freund*innen sehen deinen Namen.`,
+    private: 'Andere sehen nur, dass du teilnimmst – ohne Platz, Routen und Zeit.' }[myRow.lb_mode] || '';
+  return `<div class="pt-1.5 border-t border-slate-700/70 space-y-1.5">
+            <span class="block text-[11px] font-semibold text-slate-200">In der Bestenliste</span>
+            <div class="soc-seg">${opts.map(([v, l]) => `<button type="button" class="${myRow.lb_mode === v ? 'on' : ''}" data-on-click="chSetLbMode(${id}, ${jsAttrArg(v)})">${l}</button>`).join('')}</div>
+            <span class="block text-[10px] text-slate-500 leading-tight">${txt}</span></div>`;
+}
 // Unauffälliger Hinweis, nur wenn seit Beginn der Challenge wirklich Routen abgeschraubt oder gelöscht wurden
 export function chRemovalNoteHtml() {
   const r = CH.removal;
@@ -392,7 +433,9 @@ export function chPodiumHtml(rows, c, meId) {
 export function chRenderLeaderboard() {
   const item = CH.list.find(x => x.challenge.id === CH.activeId); if (!item) return;
   const c = item.challenge, me = currentAuthUser.id;
-  const accepted = CH.lbRows.filter(r => r.status === 'accepted'), invited = CH.lbRows.filter(r => r.status === 'invited');
+  // Wer „Fortschritt für andere verbergen“ eingeschaltet hat, steht ohne Platz und Zahlen unter der Rangliste (SQL 17y)
+  const joined = CH.lbRows.filter(r => r.status === 'accepted'), invited = CH.lbRows.filter(r => r.status === 'invited');
+  const accepted = joined.filter(r => !r.hidden || r.user_id === me), privateRows = joined.filter(r => r.hidden && r.user_id !== me);
   const myRow = accepted.find(r => r.user_id === me) || {};
   const mine = { ...item, ...myRow };
   const st = chState(c, mine);
@@ -410,9 +453,11 @@ export function chRenderLeaderboard() {
           <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}
+          ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
         ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span><span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
+        ${privateRows.length ? `<p class="text-[11px] text-slate-500">🔒 Nehmen auch teil, Fortschritt privat: ${privateRows.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}

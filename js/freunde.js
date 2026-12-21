@@ -19,7 +19,7 @@ import { renderInboxGymShares } from './logbuch-hallen.js';
 import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
   statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
-import { renderSocialDrawer, socRobotOf, socRobotSvg } from './social.js';
+import { renderSocialDrawer, socFriendNowHtml, socRobotOf, socRobotSvg } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -40,10 +40,16 @@ export async function searchAndAddFriend(inputId = 'add-friend-input', statusId 
   statusEl.innerText = `🔍 Suche nach "${searchUsername}"...`;
   statusEl.classList.remove('hidden');
 
-  const { data: profiles, error } = await supabaseClient
-    .from('profiles')
-    .select('id, username, privacy_settings')
-    .ilike('username', searchUsername.replace(/[\\%_]/g, '\\$&'));   // exakt, ohne Platzhalter-Wirkung
+  // RPC friend_search (SQL 17z) findet anonyme Community-Mitglieder nicht; ohne das Update wie bisher direkt suchen
+  let { data: profiles, error } = await supabaseClient.rpc('friend_search', { p_name: searchUsername });
+  if (error && /does not exist|schema cache|could not find/i.test(error.message || '')) {
+    ({ data: profiles, error } = await supabaseClient
+      .from('profiles')
+      .select('id, username, privacy_settings')
+      .ilike('username', searchUsername.replace(/[\\%_]/g, '\\$&')));   // exakt, ohne Platzhalter-Wirkung
+  } else if (!error) {
+    profiles = (profiles || []).map(p => ({ id: p.id, username: p.username, privacy_settings: { disableRequests: !!p.disable_requests } }));
+  }
 
   if (error || !profiles || profiles.length === 0) {
     statusEl.innerText = `❌ Nutzer*in "${searchUsername}" existiert nicht.`;
@@ -245,11 +251,13 @@ export async function viewFriendProfile(friendId, friendUsername) {
   document.getElementById('friend-profile-name').innerText = name;
   document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name, friendId);
   document.getElementById('fp-remove-wrap').classList.toggle('hidden', !(currentAuthUser && f.id));
-  switchFriendProfileTab('projects');
+  switchFriendProfileTab('projects', true);
   const loading = (t) => `<p class="text-xs text-slate-400 py-8 text-center">${t}</p>`;
   document.getElementById('fp-tab-content-projects').innerHTML = loading('Lade Projekte...');
   document.getElementById('fp-tab-content-stats').innerHTML = loading('Lade Statistiken...');
+  document.getElementById('fp-tab-content-now').innerHTML = loading('Lade…');
   openModal('friend-profile-modal');
+  if (currentAuthUser) loadFriendNow(mine);
 
   if (!currentAuthUser) {
     document.getElementById('fp-tab-content-projects').innerHTML = loading('Bitte melde dich an, um Profildaten einzusehen.');
@@ -282,10 +290,22 @@ export async function viewFriendProfile(friendId, friendUsername) {
   }
 }
 
-export function switchFriendProfileTab(tab) {
+// Reiter „Aktuell“ (SQL 17zb): Heute da, Profilangaben, Durchstiege der letzten 14 Tage – nur Freigegebenes.
+// Hat die Person etwas davon geteilt und hat man noch keinen Reiter gewählt, öffnet das Profil direkt dort.
+export async function loadFriendNow(mine) {
+  const box = document.getElementById('fp-tab-content-now');
+  const { data, error } = await supabaseClient.rpc('friend_activity', { p_friend: mine.id });
+  if (activeFriendData !== mine || !box) return;
+  if (error) { box.innerHTML = `<p class="text-xs text-slate-400 py-8 text-center">${/does not exist|schema cache|could not find/i.test(error.message || '') ? 'Dafür fehlt noch ein Datenbank-Update (SQL 17zb).' : 'Konnte nicht geladen werden.'}</p>`; return; }
+  box.innerHTML = socFriendNowHtml(data);
+  const has = data && (data.here || data.profile?.bio || data.profile?.instagram || (data.items || []).length);
+  if (has && !mine.tabChosen) switchFriendProfileTab('now', true);
+}
+export function switchFriendProfileTab(tab, auto = false) {
+  if (!auto && activeFriendData) activeFriendData.tabChosen = true;
   const on = 'flex-1 px-3 py-2 rounded-lg bg-emerald-600 text-white transition';
   const off = 'flex-1 px-3 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition';
-  ['projects', 'stats'].forEach(t => {
+  ['now', 'projects', 'stats'].forEach(t => {
     document.getElementById(`fp-tab-content-${t}`).classList.toggle('hidden', t !== tab);
     const btn = document.getElementById(`fp-tab-btn-${t}`);
     if (btn) btn.className = t === tab ? on : off;

@@ -4,11 +4,12 @@
 import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
-  assignMapGestureMoved, assignMapHighlightRouteId, builderActive, climbGradeWithScale, communityFeed,
-  communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, localFriendsList, mapActiveLevels,
-  mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, mapView, mapZoomScale, myAvatarUrl,
-  myCommunities, routeIsClimb, routeLevel, saveStorage, scales, uiLocale } from './kern.js';
-import { closeMapPopovers, currentTab, updateMapLevelCounts } from './navigation.js';
+  assignMapGestureMoved, assignMapHighlightRouteId, assignPendingRequests, builderActive, climbGradeWithScale,
+  communityFeed, communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, localFriendsList,
+  mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, mapView, mapZoomScale,
+  myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb, routeLevel, saveStorage, scales,
+  uiLocale } from './kern.js';
+import { closeMapPopovers, currentTab, switchView, updateMapLevelCounts } from './navigation.js';
 import { animateWin, applyPinSizeVar, getMapGymName, getPinZoomThreshold, getVisibleArea, getWinBase, mapEl,
   pinStatusMarkHtml } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
@@ -16,6 +17,8 @@ import { RT_STAR_POLY, SHARED_RATING_MIN, escapeHtmlText, inRouteBuildMode, jsAt
   openMapInteractionModal, renderMriRatingAvg, safeImageUrl, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
+import { acceptFriendRequest, avatarCircle, declineFriendRequest, renderSocial } from './freunde.js';
+import { refreshCommunities } from './community.js';
 import { formatRelativeTime } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
@@ -44,9 +47,23 @@ export const SOC_FEATURES = [
   ['attempts', 'Anzahl der Versuche', ''],
   ['ratings', 'Routenbewertungen', 'deine Sterne'],
   ['feel', 'Schwierigkeitsempfinden', 'Soft / Fair / Hard'],
-  ['goals', 'Erreichte Ziele', ''],
-  ['challenges', 'Challenge-Fortschritt', ''],
-  ['lists', 'Routenlisten', 'nur Listen, die du „für die Community sichtbar“ schaltest']
+  ['goals', 'Erreichte Ziele', '']
+];
+// Spalte Freund*innen in derselben Matrix (Phase B, 21.12.2026): Werte stehen weiter in profiles.privacy_settings.
+// Schlüssel → [Eigenschaft in privacySettings, Standard wenn nicht gesetzt]. Zeilen ohne Eintrag zeigen „–“.
+// Phase E (21.12.2026, SQL 17zb): Freund*innen sind dritte Zielgruppe derselben Punkte – neue Schlüssel Standard aus;
+// sichtbar im Social Tab gemeinsamer Community-Hallen (social_can_see) und im Freundesprofil (friend_activity).
+export const SOC_FRIEND = {
+  profile: ['shareProfile', false], here: ['shareHere', false], tops: ['shareTops', false], flash: ['shareFlash', false],
+  attempts: ['shareAttempts', false], ratings: ['shareRatings', false], feel: ['shareFeel', false],
+  projects: ['shareProjects', true], goals: ['shareGoals', false],
+  fchall: ['shareChallenges', true], fsess: ['shareSessions', true], fstats: ['shareStats', true]
+};
+// Zeilen nur für Freund*innen (bei Community/Kleingruppen „–“)
+export const SOC_FRIEND_ONLY = [
+  ['fchall', 'Challenge-Erfolge', 'abgeschlossene Challenges im Feed'],
+  ['fsess', 'Sessions im Feed', 'Meldung, wenn du eine Session anlegst'],
+  ['fstats', 'Statistiken', 'Session-, Routen- und Hallenstatistiken im Profil']
 ];
 export const SOC_FEEL = { soft: { label: 'Soft', color: '#38bdf8' }, fair: { label: 'Fair', color: '#34d399' }, hard: { label: 'Hard', color: '#f87171' } };
 export const SOC_ST = {
@@ -68,6 +85,8 @@ export const SOC = {
   view: null,            // Aktivität auf der Karte: { cid, gym, users, title, filter, acts, sel }
   routeReq: 0,           // laufende Abfrage der Routenkarte (veraltete Antworten verwerfen)
   hereKey: null,         // zuletzt gespeicherter „heute da“-Stand
+  reqOut: [],            // IDs, an die ich eine offene Freundschaftsanfrage geschickt habe
+  profile: null,         // offene Profilkarte: { uid, acts } (zum Neuzeichnen nach einer Anfrage)
   saveTimer: null, pending: {}
 };
 export const socLp = { timer: null, fired: false };
@@ -199,7 +218,7 @@ export const socSeg = (opts, cur, fn) => `<div class="soc-seg">${opts.map(([v, l
 // Daten
 // =====================================================================
 export function socDefaultSettings() {
-  return { active: true, share: { c: { on: false, f: {} }, g: { on: false, f: {} } }, anon_contrib: true, bio: '', instagram: '',
+  return { active: true, anon: false, hidden_from: [], share: { c: { on: false, f: {} }, g: { on: false, f: {} } }, anon_contrib: true, bio: '', instagram: '',
     robot: null, seen_at: {}, notif_scope: 'community', here_gym_id: null, here_since: null };
 }
 export function socNormShare(s) {
@@ -218,6 +237,7 @@ export async function socLoadSettings() {
   SOC.settings.share = socNormShare(SOC.settings.share);
   SOC.settings.bio = SOC.settings.bio || '';
   SOC.settings.instagram = SOC.settings.instagram || '';
+  SOC.settings.hidden_from = Array.isArray(SOC.settings.hidden_from) ? SOC.settings.hidden_from.map(String) : [];
   SOC.settingsLoaded = true;
 }
 // Gesammelt speichern (Schalter schnell hintereinander = eine Anfrage)
@@ -248,7 +268,8 @@ export async function socRpc(fn, args) {
 // Übersicht + Aktivität der Community laden; force = sofort, sonst höchstens alle 2 Minuten
 export function socReset() {
   Object.assign(SOC, { uid: null, settings: null, settingsLoaded: false, missing: false, cid: null, overview: null, feed: [], loadedAt: 0,
-    error: '', sub: null, q: '', open: { all: false }, select: false, sel: [], roboChoices: null, chLoaded: false, hereKey: null, pending: {} });
+    error: '', sub: null, q: '', open: { all: false }, select: false, sel: [], roboChoices: null, chLoaded: false, hereKey: null, pending: {},
+    reqOut: [], profile: null });
   clearTimeout(SOC.saveTimer);
   if (SOC.view) socEndView();
 }
@@ -261,7 +282,7 @@ export async function socLoad(cid, force = false) {
     try {
       await socLoadSettings();
       if (SOC.missing) { SOC.cid = cid; SOC.overview = null; SOC.feed = []; return; }
-      const ov = await socRpc('social_overview', { p_cid: cid });
+      const [ov] = await Promise.all([socRpc('social_overview', { p_cid: cid }), socLoadFriendRequests()]);
       const feed = ov && ov.active ? await socRpc('social_feed', { p_cid: cid }) : [];
       if (SOC.cid !== cid) { SOC.open = { all: false }; SOC.sel = []; SOC.select = false; SOC.q = ''; }
       SOC.cid = cid; SOC.overview = ov || null; SOC.feed = Array.isArray(feed) ? feed : []; SOC.error = '';
@@ -301,7 +322,7 @@ export const socSeenAt = () => Date.parse(SOC.settings?.seen_at?.[SOC.cid] || ''
 export const socInvites = () => socGroups().filter(g => g.my_status === 'invited');
 export function socHasUnseen() {
   if (!SOC.cid || !socActive() || !SOC.overview?.active) return false;
-  if (socInvites().length) return true;
+  if (socInvites().length || (pendingRequests || []).length) return true;
   const seen = socSeenAt();
   return socFeedItems().some(x => Date.parse(x.at) > seen);
 }
@@ -404,26 +425,31 @@ export function socSharedCount(sc) {
   const s = SOC.settings.share;
   return SOC_FEATURES.filter(([k]) => (s.c.on && s.c.f[k]) || (sc === 'g' && s.g.on && s.g.f[k])).length;   // Kleingruppen sehen auch, was die Community sieht
 }
+// Freund*innen: Hauptschalter = nicht „Alles aus“; einzelne Punkte behalten ihren Wert, solange der Hauptschalter aus ist
+export const socFriendMasterOn = () => !privacySettings?.allOff;
+export function socFriendFlag(k) {
+  const d = SOC_FRIEND[k];
+  if (!d) return false;
+  const v = privacySettings?.[d[0]];
+  return v === undefined || v === null ? d[1] : !!v;
+}
+export const socFriendCount = () => socFriendMasterOn() ? Object.keys(SOC_FRIEND).filter(socFriendFlag).length : 0;
 export function socMyCardHtml() {
-  const c = socSharedCount('c'), g = socSharedCount('g'), all = SOC_FEATURES.length, bio = SOC.settings.bio;
-  const pill = (l, n) => `<span class="inline-flex items-center gap-1 text-[10px] rounded-full border px-2 py-0.5 ${n ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-600 text-slate-400'}">${n ? '👀' : '🔒'} ${l}: ${n ? `${n} von ${all}` : 'nichts'}</span>`;
+  const bio = SOC.settings.bio;   // Übersicht „x von y“ je Rubrik bewusst nicht hier (Nutzer*in 21.12.), nur in den Privatsphäre-Einstellungen
   return `<button type="button" data-on-click="socOpenPrivacy()" class="w-full text-left rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 p-3 flex gap-3 items-center transition">
       ${socRoboHtml(socMe(), 54, { ig: true })}
       <span class="flex-1 min-w-0"><span class="text-sm font-bold text-slate-100">${escapeHtmlText(getActiveUserName())}</span>
+        ${socIsAnon() ? `<span class="text-[11px] text-sky-300 block truncate">🎭 In der Community: ${escapeHtmlText(socMyAlias() || 'Deckname')}</span>` : ''}
         <span class="text-[11px] ${bio ? 'text-slate-300' : 'text-slate-500'} block truncate">${escapeHtmlText(bio || 'Noch kein Kurztext')}</span>
-        <span class="flex flex-wrap gap-1 mt-1.5">${pill('Community', c)}${pill('Kleingruppen', g)}</span></span>
+        <span class="text-[10px] text-emerald-400 block mt-1">🔒 Profil &amp; Privatsphäre</span></span>
       <span class="text-slate-500 text-xs">▶</span></button>`;
 }
 
 // ---------- Profil & Privatsphäre ----------
 export function socPrivacyHtml() {
-  const st = SOC.settings, sh = st.share;
+  const st = SOC.settings;
   const choices = SOC.roboChoices ? `<div class="grid grid-cols-4 gap-2">${SOC.roboChoices.map((r, i) => `<button type="button" data-on-click="socPickRobot(${i})" class="rounded-full p-0.5 border border-slate-700 hover:border-emerald-400" aria-label="Diesen Roboter nehmen">${socRoboHtml(socMe(), 56, { robot: r })}</button>`).join('')}</div>
       <button type="button" data-on-click="socRobotDice()" class="text-[11px] text-emerald-400 font-semibold">🎲 Neue Vorschläge</button>` : '';
-  const cell = (sc, k) => {
-    if (sc === 'g' && sh.c.on && sh.c.f[k]) return `<span class="flex justify-center">${socToggle(true, '', { sm: true, dis: true, title: 'Gilt schon über die Community' })}</span>`;
-    return `<span class="flex justify-center">${socToggle(sh[sc].on && sh[sc].f[k], `socToggleFeature(${jsAttrArg(sc)}, ${jsAttrArg(k)})`, { sm: true, dis: !sh[sc].on })}</span>`;
-  };
   return `<div class="space-y-3">
       <p class="text-[10px] uppercase font-semibold text-slate-400">Dein Profil</p>
       <div class="flex items-center gap-4">${socRoboHtml(socMe(), 72)}<div class="space-y-1 min-w-0"><p class="font-bold text-slate-100 truncate">${escapeHtmlText(getActiveUserName())}</p>
@@ -438,26 +464,70 @@ export function socPrivacyHtml() {
         <input id="soc-ig" maxlength="31" value="${escapeHtmlText(st.instagram)}" placeholder="dein.name" data-on-change="socSetInstagram(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 p-2 text-xs text-slate-100"></span></label>
       <p class="text-[10px] text-slate-500">Andere sehen Kurztext und Instagram nur, wenn du unten „Profilangaben“ teilst.</p>
     </div>
-    <div class="space-y-2">
-      <p class="text-[10px] uppercase font-semibold text-slate-400">Was teilst du?</p>
-      <div class="rounded-xl border border-slate-700 bg-slate-900/60 overflow-hidden">
-        <div class="grid grid-cols-[1fr_62px_62px] items-end px-3 pt-2.5 pb-1.5 text-[10px] font-semibold text-slate-400 text-center">
-          <span></span><span>Community</span><span>Klein&shy;gruppen</span></div>
-        <div class="grid grid-cols-[1fr_62px_62px] items-center px-3 py-2.5 bg-slate-800/80 border-y border-slate-700">
-          <span><span class="text-[13px] font-bold text-slate-100 block">Teilen mit</span><span class="text-[10px] text-slate-500">Hauptschalter</span></span>
-          <span class="flex justify-center">${socToggle(sh.c.on, "socToggleMaster('c')")}</span><span class="flex justify-center">${socToggle(sh.g.on, "socToggleMaster('g')")}</span></div>
-        ${SOC_FEATURES.map(([k, l, d]) => `<div class="grid grid-cols-[1fr_62px_62px] items-center px-3 py-2 border-b border-slate-800 last:border-0">
-          <span class="min-w-0"><span class="text-[12px] text-slate-200 block">${l}</span>${d ? `<span class="text-[10px] text-slate-500 block leading-tight">${d}</span>` : ''}</span>${cell('c', k)}${cell('g', k)}</div>`).join('')}
-      </div>
-      <p class="text-[10px] text-slate-500 leading-snug">Standard: alles aus. Ist ein Hauptschalter aus, ist alles in seiner Spalte aus – deine Auswahl bleibt gemerkt. Was du mit der Community teilst, sehen deine Kleingruppen ohnehin. Andere sehen höchstens die letzten 14 Tage.</p>
-    </div>
+    <button type="button" data-on-click="socGoPrivacySettings()" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 hover:border-slate-500 px-3 py-2.5 flex items-center gap-3">
+      <span>🔒</span><span class="flex-1 min-w-0"><span class="text-[12px] font-semibold text-slate-200 block">Privatsphäre-Einstellungen</span>
+        <span class="text-[10px] text-slate-500 block leading-tight">Was Freund*innen, Community und Kleingruppen sehen, wen du verbirgst, Freundschaftsanfragen – alles an einer Stelle in den Einstellungen.</span></span>
+      <span class="text-slate-500 text-xs">▶</span></button>
     <div class="space-y-2">
       <p class="text-[10px] uppercase font-semibold text-slate-400">Anonym</p>
+      ${socAnonBoxHtml()}
       <div class="rounded-xl border border-slate-700 bg-slate-900/60 px-3 py-2.5 flex items-center gap-3">
         <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">Zur Community-Bewertung beitragen</span>
           <span class="text-[10px] text-slate-500 block leading-tight">Deine Sterne und dein Soft/Fair/Hard fließen ohne Namen in den Schnitt der Route ein – sichtbar erst ab ${SHARED_RATING_MIN} Stimmen.</span></span>
         ${socToggle(st.anon_contrib !== false, 'socToggleAnon()')}</div>
     </div>`;
+}
+// Matrix „Was teilst du?“ – nur unter Einstellungen › Privatsphäre (#priv-matrix, Wunsch Nutzer*in 21.12.: eine Stelle für alle
+// Privatsphäre-Schalter). Der Social Tab springt mit socGoPrivacySettings() dorthin.
+export const socPrivacySettingsHtml = () => socPrivacyMatrixHtml() + socHiddenListHtml();
+export function socGoPrivacySettings() { socCloseDrawer(); switchView('privacy'); }
+// Spalten: Freund*innen (privacySettings, konto.js) | Community | Kleingruppen (social_settings.share). Ohne Community
+// (oder ohne Social-Tab-Datenbank) nur die Spalte Freund*innen.
+export const socHasCommunityCols = () => !!currentAuthUser && (myCommunities || []).length > 0 && !!SOC.settings && !SOC.missing;
+export function socPrivacyMatrixHtml() {
+  const comm = socHasCommunityCols(), live = comm && socActive();
+  const sh = comm ? socNormShare(SOC.settings.share) : null;
+  const dash = '<span class="flex justify-center text-slate-600 text-xs" title="Gilt hier nicht">–</span>';
+  const fCell = k => {
+    if (k === 'avatar') return `<span class="flex justify-center">${socToggle(true, '', { sm: true, dis: true, title: 'Freund*innen sehen dein Profilbild immer' })}</span>`;
+    if (!SOC_FRIEND[k]) return dash;
+    const on = socFriendMasterOn();
+    return `<span class="flex justify-center">${socToggle(on && socFriendFlag(k), `privToggleFriend(${jsAttrArg(k)})`, { sm: true, dis: !on })}</span>`;
+  };
+  const sCell = (sc, k) => {
+    if (!SOC_FEATURES.some(([x]) => x === k)) return dash;
+    if (sc === 'g' && sh.c.on && sh.c.f[k]) return `<span class="flex justify-center">${socToggle(true, '', { sm: true, dis: true, title: 'Gilt schon über die Community' })}</span>`;
+    return `<span class="flex justify-center">${socToggle(sh[sc].on && sh[sc].f[k], `socToggleFeature(${jsAttrArg(sc)}, ${jsAttrArg(k)})`, { sm: true, dis: !sh[sc].on || !live })}</span>`;
+  };
+  const cols = comm ? 'grid grid-cols-[1fr_50px_50px_50px]' : 'grid grid-cols-[1fr_62px]';
+  const rows = (comm ? [...SOC_FEATURES, ...SOC_FRIEND_ONLY] : [...SOC_FEATURES.filter(([k]) => k === 'avatar' || SOC_FRIEND[k]), ...SOC_FRIEND_ONLY]);
+  const label = (l, d) => `<span class="min-w-0"><span class="text-[12px] text-slate-200 block">${l}</span>${d ? `<span class="text-[10px] text-slate-500 block leading-tight">${d}</span>` : ''}</span>`;
+  const head = `<div class="${cols} items-end gap-x-1 px-3 pt-2.5 pb-1.5 text-[10px] font-semibold text-slate-400 text-center leading-tight">
+      <span></span><span>Freund*&shy;innen</span>${comm ? '<span>Commu&shy;nity</span><span>Klein&shy;gruppen</span>' : ''}</div>`;
+  const master = `<div class="${cols} items-center gap-x-1 px-3 py-2.5 bg-slate-800/80 border-y border-slate-700">
+      <span><span class="text-[13px] font-bold text-slate-100 block">Teilen mit</span><span class="text-[10px] text-slate-500">Hauptschalter</span></span>
+      <span class="flex justify-center">${socToggle(socFriendMasterOn(), 'privToggleFriendMaster()')}</span>
+      ${comm ? `<span class="flex justify-center">${socToggle(sh.c.on, "socToggleMaster('c')", { dis: !live })}</span><span class="flex justify-center">${socToggle(sh.g.on, "socToggleMaster('g')", { dis: !live })}</span>` : ''}</div>`;
+  const body = rows.map(([k, l, d]) => `<div class="${cols} items-center gap-x-1 px-3 py-2 border-b border-slate-800 last:border-0">
+      ${label(l, d)}${fCell(k)}${comm ? sCell('c', k) + sCell('g', k) : ''}</div>`).join('');
+  const off = (comm && !live ? '<p class="text-[10px] text-amber-300/90 leading-snug">Dein Social Tab ist aus – Community und Kleingruppen sehen gerade nichts von dir, egal was hier eingeschaltet ist.</p>' : '')
+    + (comm && socIsAnon() ? '<p class="text-[10px] text-sky-300 leading-snug">🎭 Du bist in der Community anonym. Was du mit Community oder Kleingruppen teilst (z. B. Profilangaben, Instagram, „Heute da“), kann dich erkennbar machen.</p>' : '');
+  const req = `<div class="rounded-xl border border-slate-700 bg-slate-900/60 px-3 py-2.5 flex items-center gap-3">
+      <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">Freundschaftsanfragen deaktivieren</span>
+        <span class="text-[10px] text-slate-500 block leading-tight">Niemand kann dir Anfragen schicken – auch nicht aus dem Social Tab.</span></span>
+      ${socToggle(!!privacySettings?.disableRequests, 'privToggleRequests()')}</div>`;
+  return `<div class="space-y-2">
+      <p class="text-[10px] uppercase font-semibold text-slate-400">Was teilst du?</p>${off}
+      <div class="rounded-xl border border-slate-700 bg-slate-900/60 overflow-hidden">${head}${master}${body}</div>
+      <p class="text-[10px] text-slate-500 leading-snug">Ist ein Hauptschalter aus, ist alles in seiner Spalte aus – deine Auswahl bleibt gemerkt.
+        Freund*innen sehen deine Daten in deinem Freundesprofil, im Feed und – in gemeinsamen Community-Hallen – im Social Tab; „Vor Person verbergen“ gilt für sie nicht.${comm ? ' Community und Kleingruppen: Standard alles aus, höchstens die letzten 14 Tage; was du mit der Community teilst, sehen deine Kleingruppen ohnehin. Routenlisten teilst du je Liste, einzelne Kleingruppen stellst du in der Gruppe selbst ein, einzelne Personen verbirgst du in ihrer Profilkarte.' : ''}</p>
+      ${req}</div>`;
+}
+// Beide Stellen der Matrix neu zeichnen (Social Tab und Einstellungen)
+export function socRenderPrivacy() {
+  renderSocialDrawer();
+  const box = document.getElementById('priv-matrix');
+  if (box) box.innerHTML = socPrivacySettingsHtml();
 }
 export async function socToggleActive() {
   const on = !socActive();
@@ -472,21 +542,178 @@ export async function socToggleActive() {
 export function socToggleMaster(sc) {
   const sh = socNormShare(SOC.settings.share);
   sh[sc].on = !sh[sc].on;   // Auswahl der einzelnen Punkte bleibt erhalten
+  if (sh[sc].on) socAnonShareHint();
   socSaveSettings({ share: sh });
   socUpdateHere(loadActiveSession());
-  renderSocialDrawer();
+  socRenderPrivacy();
 }
 export function socToggleFeature(sc, k) {
   const sh = socNormShare(SOC.settings.share);
   if (!sh[sc] || !(k in sh[sc].f) || !sh[sc].on) return;
   sh[sc].f[k] = !sh[sc].f[k];
+  if (sh[sc].f[k]) socAnonShareHint();
   socSaveSettings({ share: sh });
   if (k === 'here') socUpdateHere(loadActiveSession());
-  renderSocialDrawer();
+  socRenderPrivacy();
 }
 export function socToggleAnon() {
   socSaveSettings({ anon_contrib: SOC.settings.anon_contrib === false }, true).then(() => socRefreshRouteData());
   renderSocialDrawer();
+}
+// ---------- Anonym in der Community (Phase C, SQL 17z) ----------
+// Ein Schalter für alle Communities; Deckname + Roboter fest je Community (Datenbank: community_alias). Echter Name nur für
+// Freund*innen und Kleingruppen mit „In dieser Gruppe mit Namen“.
+export const socIsAnon = () => !!SOC.settings?.anon;
+export const socMyAlias = () => SOC.overview?.me?.alias || (myCommunities || []).find(c => String(c.id) === String(SOC.cid))?.my_alias || '';
+export function socAnonBoxHtml() {
+  if (!socHasCommunityCols()) return '';
+  const on = socIsAnon(), alias = socMyAlias(), robo = SOC.overview?.me?.alias_robot;
+  return `<div class="rounded-xl border ${on ? 'border-sky-500/50 bg-sky-500/10' : 'border-slate-700 bg-slate-900/60'} px-3 py-2.5 space-y-2">
+      <div class="flex items-center gap-3">
+        <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">In der Community anonym</span>
+          <span class="text-[10px] text-slate-500 block leading-tight">Andere Mitglieder – auch mit Hallenrecht – sehen einen festen Decknamen und einen eigenen Roboter statt deines Namens. Freund*innen sehen dich weiter mit Namen. Gilt für alle deine Communities.</span></span>
+        ${socToggle(on, 'socToggleCommunityAnon()')}</div>
+      ${on && alias ? `<div class="flex items-center gap-2.5 rounded-lg bg-slate-900/70 px-2.5 py-2">${socRoboHtml(socMe(), 30, { robot: Array.isArray(robo) ? socRobotFor(socMe(), robo) : null, photo: false })}
+        <span class="text-[11px] text-slate-300 leading-tight">In „${escapeHtmlText(socCommunityName(SOC.cid))}“ heißt du <b class="text-sky-300">${escapeHtmlText(alias)}</b>. In Kleingruppen kannst du deinen Namen je Gruppe zeigen.</span></div>` : ''}
+    </div>`;
+}
+export async function socToggleCommunityAnon() {
+  const on = !socIsAnon();
+  if (on && !(await uiConfirm('In der Community anonym sein?\n\n• Andere Mitglieder sehen einen festen Decknamen und einen eigenen Roboter – auch wer Hallenrecht hat.\n• Deine Freund*innen sehen dich weiter mit Namen.\n• In der Freundessuche wirst du nicht mehr gefunden.\n• Alle Freigaben für Community und Kleingruppen werden auf „nichts teilen“ gesetzt. Du kannst sie danach einzeln wieder einschalten – Geteiltes kann dich aber erkennbar machen.\n\nWer die Datenbank direkt abfragt, könnte den Decknamen trotzdem zuordnen.', { ok: 'Anonym werden' }))) return;
+  if (!on && !(await uiConfirm('Anonymität beenden?\n\nAlle Mitglieder deiner Communities sehen dann wieder deinen Benutzernamen und deinen Roboter.', { ok: 'Mit Namen zeigen' }))) return;
+  try {
+    const r = await socRpc('social_set_anon', { p_on: on });
+    SOC.settings.anon = !!r?.anon;
+    if (r?.share) SOC.settings.share = socNormShare(r.share);
+    socUpdateHere(loadActiveSession(), true);   // Community sieht „Heute da“ nicht mehr, Freund*innen ggf. weiter
+  } catch (e) {
+    socToast(SOC.missing ? 'Dafür fehlt noch ein Datenbank-Update (SQL 17z).' : 'Konnte nicht umgestellt werden: ' + (e.message || e));
+    return;
+  }
+  socToast(on ? '🎭 Du bist jetzt in der Community anonym.' : 'Du wirst wieder mit Namen angezeigt.');
+  socRenderPrivacy();
+  await socLoad(SOC.cid || socCurrentCid(), true);
+  refreshCommunities(false).catch(() => {});   // Namen in Community-Feed und Mitgliederlisten neu holen
+  socRefreshRouteData();
+}
+// Hinweis beim Einschalten einer Freigabe, solange man anonym ist (einmal je Sitzung)
+export function socAnonShareHint() {
+  if (!socIsAnon() || SOC.anonHinted) return;
+  SOC.anonHinted = true;
+  socToast('🎭 Du bist anonym – was du teilst, kann dich erkennbar machen.');
+}
+export async function socToggleGroupName(gid) {
+  const g = socGroupById(gid);
+  if (!g) return;
+  const on = !g.my_show_name;
+  try { await socRpc('community_group_show_name', { p_group: gid, p_on: on }); }
+  catch (e) { socToast('Konnte nicht umgestellt werden: ' + (e.message || e)); return; }
+  g.my_show_name = on;
+  socToast(on ? `„${g.name}“ sieht jetzt deinen Namen.` : `„${g.name}“ sieht jetzt deinen Decknamen.`);
+  renderSocialDrawer();
+}
+// ---------- Feinere Freigaben (Phase D, SQL 17za) ----------
+// „Verbergen vor“: social_settings.hidden_from – die Person sieht nichts Geteiltes mehr (wie „teilt nichts“, sie merkt es
+// nicht). Mitgliedschaft, Name und Challenge-Bestenlisten bleiben; Freund*innen-Freigaben gelten weiter.
+export const socIsHidden = uid => (SOC.settings?.hidden_from || []).includes(String(uid));
+export function socHideButtonHtml(uid) {
+  if (socIsMe(uid) || !SOC.settings || SOC.missing) return '';
+  if (socIsHidden(uid)) return `<div class="rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 flex items-center gap-2 text-[12px]">
+      <span class="flex-1 text-slate-300">🙈 Verborgen – sieht nichts von dem, was du teilst.</span>
+      <button type="button" data-on-click="socToggleHide(${jsAttrArg(String(uid))})" class="text-emerald-400 font-semibold flex-shrink-0">Aufheben</button></div>`;
+  return `<button type="button" data-on-click="socToggleHide(${jsAttrArg(String(uid))})" class="w-full text-[12px] text-slate-400 hover:text-slate-200 py-1">🙈 Vor dieser Person verbergen</button>`;
+}
+export async function socToggleHide(uid) {
+  const id = String(uid), hide = !socIsHidden(id);
+  const name = socMember(id)?.username || 'diese Person';
+  if (hide && !(await uiConfirm(`Alles Geteilte vor ${name} verbergen?\n\nSie sieht dann von dir keine Aktivität, kein „Heute da“, keine Profilangaben, kein Profilbild und keine Routenlisten – egal, was du für Community oder Kleingruppen freigibst. Für sie sieht es so aus, als würdest du nichts teilen.\n\nDeinen Namen in Mitgliederlisten und Challenge-Bestenlisten sieht sie weiter.${socIsFriend(id) ? ' Als Freund*in sieht sie weiter, was du Freund*innen zeigst.' : ''}`, { ok: 'Verbergen' }))) return;
+  const list = (SOC.settings.hidden_from || []).filter(x => x !== id);
+  if (hide) list.push(id);
+  await socSaveSettings({ hidden_from: list.slice(-500) }, true);
+  socToast(hide ? `🙈 Vor ${name} verborgen.` : `${name} sieht wieder, was du teilst.`);
+  socRefreshProfile();
+  renderSocialDrawer();
+}
+export function socHiddenListHtml() {
+  const ids = SOC.settings?.hidden_from || [];
+  if (!socHasCommunityCols() || !ids.length) return '';
+  const who = id => socMember(id) || socAnyMember(id);   // in den Einstellungen ist evtl. keine Community-Übersicht geladen
+  const known = ids.filter(who), other = ids.length - known.length;
+  return `<div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Verborgen vor</p>
+      <div class="rounded-xl border border-slate-700 bg-slate-900/60 px-2 py-1.5 space-y-0.5">
+        ${known.map(id => `<div class="flex items-center gap-2.5 px-1 py-1">${socRoboHtml(id, 26)}<span class="flex-1 min-w-0 text-[12px] text-slate-200 truncate">${escapeHtmlText(who(id).username || '?')}</span>
+          <button type="button" data-on-click="socToggleHide(${jsAttrArg(id)})" class="text-[11px] text-emerald-400 font-semibold">Aufheben</button></div>`).join('')}
+        ${other ? `<p class="text-[10px] text-slate-500 px-1 py-1">${other === 1 ? '1 weitere Person' : `${other} weitere Personen`}</p>` : ''}</div></div>`;
+}
+// Eigene Freigaben je Kleingruppe: community_group_members.share (null = wie Spalte „Kleingruppen“)
+export function socGroupEffective(g, k) {
+  const sh = socNormShare(SOC.settings.share);
+  if (sh.c.on && sh.c.f[k]) return true;
+  return g.my_share ? !!g.my_share[k] : sh.g.on && sh.g.f[k];
+}
+export function socGroupShareHtml(g) {
+  if (!SOC.settings || SOC.missing) return '';
+  const key = 'sh:' + g.id, open = !!SOC.open[key], own = !!g.my_share, gid = jsAttrArg(g.id);
+  const n = SOC_FEATURES.filter(([k]) => socGroupEffective(g, k)).length;
+  const head = `<button type="button" data-on-click="socToggleOpen(${jsAttrArg(key)})" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12px] text-slate-200 hover:bg-slate-700/40">
+      <span>🔒</span><span class="flex-1 text-left">Freigaben für diese Gruppe <span class="text-[10px] text-slate-500">· ${own ? 'eigene' : 'wie Spalte Kleingruppen'} · ${n ? `${n} von ${SOC_FEATURES.length}` : 'nichts'}</span></span>
+      <span class="text-slate-500 text-xs">${open ? '▼' : '▶'}</span></button>`;
+  if (!open) return head;
+  const sh = socNormShare(SOC.settings.share);
+  const rows = own ? SOC_FEATURES.map(([k, l]) => {
+    const viaC = sh.c.on && sh.c.f[k];
+    return `<div class="flex items-center gap-2 px-2 py-1"><span class="flex-1 text-[12px] text-slate-300">${l}</span>
+      ${viaC ? socToggle(true, '', { sm: true, dis: true, title: 'Gilt schon über die Community' }) : socToggle(!!g.my_share[k], `socGroupShareToggle(${gid}, ${jsAttrArg(k)})`, { sm: true })}</div>`;
+  }).join('') : '';
+  return head + `<div class="mx-2 mb-1.5 rounded-lg bg-slate-900/70 border border-slate-700/70 p-2 space-y-1.5">
+      <div class="soc-seg">${[['default', 'Wie Spalte Kleingruppen'], ['own', 'Eigene']].map(([v, l]) => `<button type="button" class="${(own ? 'own' : 'default') === v ? 'on' : ''}" data-on-click="socGroupShareMode(${gid}, ${jsAttrArg(v)})">${l}</button>`).join('')}</div>
+      ${own ? rows : '<p class="text-[10px] text-slate-500 leading-snug px-1">Diese Gruppe sieht, was du in „Was teilst du?“ für Kleingruppen (und die Community) freigibst.</p>'}
+      ${socIsAnon() && own ? '<p class="text-[10px] text-sky-300 px-1">🎭 Geteiltes kann dich erkennbar machen.</p>' : ''}</div>`;
+}
+export async function socGroupShareSave(g, share) {
+  try {
+    const r = await socRpc('community_group_set_share', { p_group: g.id, p_share: share });
+    g.my_share = r || null;
+  } catch (e) { socToast(SOC.missing ? 'Dafür fehlt noch ein Datenbank-Update (SQL 17za).' : 'Konnte nicht gespeichert werden: ' + (e.message || e)); }
+  renderSocialDrawer();
+}
+export function socGroupShareMode(gid, mode) {
+  const g = socGroupById(gid);
+  if (!g || (mode === 'own') === !!g.my_share) return;
+  if (mode !== 'own') return socGroupShareSave(g, null);
+  const sh = socNormShare(SOC.settings.share);   // Start: was die Gruppe bisher über die Spalte „Kleingruppen“ sah
+  return socGroupShareSave(g, Object.fromEntries(SOC_FEATURES.map(([k]) => [k, sh.g.on && sh.g.f[k]])));
+}
+export function socGroupShareToggle(gid, k) {
+  const g = socGroupById(gid);
+  if (!g?.my_share) return;
+  const next = { ...Object.fromEntries(SOC_FEATURES.map(([x]) => [x, !!g.my_share[x]])), [k]: !g.my_share[k] };
+  if (next[k]) socAnonShareHint();
+  g.my_share = next;   // sofort zeigen, Antwort der DB überschreibt
+  return socGroupShareSave(g, next);
+}
+// ---------- Freundesprofil: Reiter „Aktuell“ (Phase E, RPC friend_activity) ----------
+export function socFriendNowHtml(d) {
+  if (!d) return '<p class="text-xs text-slate-400 py-8 text-center">Nicht verfügbar.</p>';
+  const sees = d.sees || {}, items = Array.isArray(d.items) ? d.items : [];
+  const anything = Object.values(sees).some(Boolean);
+  if (!anything) return '<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-[12px] text-slate-400">🔒 Teilt mit Freund*innen noch keine Durchstiege, kein „Heute da“ und keine Profilangaben.</div>';
+  const ig = d.profile?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(d.profile.instagram) ? d.profile.instagram : '';
+  const since = d.here?.since ? new Date(d.here.since).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+  const row = x => {
+    const st = SOC_ST[x.status] || SOC_ST.topped;
+    return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2">
+      <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-black/30" style="background:${escapeHtmlText(holdColorBg(x.hold_color, '#64748b'))}"></span>
+      <span class="flex-1 min-w-0"><span class="block text-[12px] text-slate-100 truncate"><b>${escapeHtmlText(x.grade || '?')}</b>${x.name ? ` · ${escapeHtmlText(x.name)}` : ''}${x.sector_name ? ` <span class="text-slate-500">· ${escapeHtmlText(x.sector_name)}</span>` : ''}</span>
+        <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(x.gym_name || '')} · ${escapeHtmlText(socAgo(x.at))}${x.attempts ? ` · ${socTriesText(x.attempts)}` : ''}</span></span>
+      ${x.rating ? socStars(x.rating, 10) : ''}${x.feel ? socFeelChip(x.feel, true) : ''}
+      <span class="text-[10px] font-semibold flex-shrink-0" style="color:${st.color}">${st.ico} ${st.label}</span></div>`;
+  };
+  return `${since ? `<div class="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-300">📍 Heute in ${escapeHtmlText(d.here.gym_name || 'der Halle')} · seit ${escapeHtmlText(since)}</div>` : ''}
+    ${d.profile?.bio ? `<p class="text-sm text-slate-300 leading-snug">${escapeHtmlText(d.profile.bio)}</p>` : ''}
+    ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer">${socIgIcon(16)} @${escapeHtmlText(ig)}</a>` : ''}
+    ${sees.tops || sees.flash || sees.attempts ? `<p class="text-[10px] uppercase font-semibold text-slate-400 pt-1">Letzte 14 Tage</p>
+      ${items.length ? `<div class="space-y-1.5">${items.map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">In den letzten 14 Tagen nichts Geteiltes.</p>'}` : ''}`;
 }
 export function socSetBio(v) {
   const bio = String(v || '').trim().slice(0, 160);
@@ -527,6 +754,7 @@ export function socPersonRowHtml(m, g = null) {
       ${socRoboHtml(uid, 34, { ig: !off })}
       <span class="flex-1 min-w-0"><span class="text-[13px] font-semibold block truncate ${off ? 'text-slate-500' : 'text-slate-100'}">${escapeHtmlText(m.username || '?')}</span>
         ${sub ? `<span class="text-[10px] ${inv ? 'text-amber-400' : 'text-slate-500'} block truncate">${escapeHtmlText(sub)}</span>` : ''}</span>
+      ${socIsHidden(uid) ? '<span class="text-[10px]" title="Du verbirgst alles Geteilte vor dieser Person">🙈</span>' : ''}
       ${socSeesActs(uid) ? '<span class="text-[10px]" title="Teilt Aktivität mit dir">👀</span>' : ''}</div>`;
 }
 export function socCardHtml(key, title, sub, avatars, body) {
@@ -555,11 +783,17 @@ export function socCommunityListHtml() {
     const others = (g.members || []).filter(x => !socIsMe(x.user_id));
     const nIn = (g.members || []).filter(x => x.status === 'member').length, nInv = others.filter(x => x.status === 'invited').length;
     const rows = others.map(x => socMember(x.user_id)).filter(Boolean).map(m => socPersonRowHtml(m, g)).join('');
+    const nameRow = socIsAnon() ? `<div class="flex items-center gap-2.5 rounded-lg px-2 py-2"><span>🎭</span>
+        <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">In dieser Gruppe mit Namen</span>
+          <span class="text-[10px] text-slate-500 block leading-tight">${g.my_show_name ? 'Die Mitglieder sehen deinen Benutzernamen – überall in der Community.' : `Die Mitglieder sehen deinen Decknamen „${escapeHtmlText(socMyAlias())}“.`}</span></span>
+        ${socToggle(!!g.my_show_name, `socToggleGroupName(${jsAttrArg(g.id)})`, { sm: true })}</div>` : '';
     const body = (rows || '<p class="text-[11px] text-slate-500 px-2 py-1">Noch niemand außer dir – Personen gedrückt halten, um sie einzuladen.</p>') + `<div class="mt-1 pt-1 border-t border-slate-700/70">
+      ${nameRow}
+      ${socGroupShareHtml(g)}
       ${socActionRow('🗺️', 'Aktivität aller Mitglieder auf der Karte', `socViewGroup(${jsAttrArg(g.id)})`)}
       ${socActionRow('🏅', 'Challenge für diese Gruppe', `socGroupChallenge(${jsAttrArg(g.id)})`)}
       ${socActionRow('✏️', 'Umbenennen', `socRenameGroup(${jsAttrArg(g.id)})`)}
-      ${socActionRow('', 'Gruppe verlassen', `socLeaveGroup(${jsAttrArg(g.id)})`, true)}</div>`;
+      ${socActionRow('', nIn <= 1 ? 'Gruppe auflösen' : 'Gruppe verlassen', `socLeaveGroup(${jsAttrArg(g.id)})`, true)}</div>`;
     const by = socIsMe(g.created_by) ? 'dir' : (socMember(g.created_by)?.username || 'jemandem');
     return socCardHtml(g.id, g.name, `${nIn} ${nIn === 1 ? 'Mitglied' : 'Mitglieder'}${nInv ? ` · ${nInv} eingeladen` : ''} · von ${by}`,
       socRoboStack(socGroupMemberIds(g).filter(id => !socIsMe(id))), body);
@@ -571,7 +805,23 @@ export function socCommunityListHtml() {
         <button type="button" data-on-click="socNewGroup()" class="text-[11px] text-emerald-400 font-semibold">+ Neue Kleingruppe</button></div>
       ${groups || '<p class="text-[11px] text-slate-500">Noch keine. Halte eine Person gedrückt, um sie auszuwählen und eine Kleingruppe zu gründen.</p>'}</div>
     <div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Community</p>${all}</div>
-    <p class="text-[10px] text-slate-500">${SOC.select ? 'Tippen = auswählen' : 'Antippen = Profil · gedrückt halten = für eine Kleingruppe auswählen'}</p>`;
+    <div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Freund*innen</p>${socFriendsCardHtml()}</div>
+    <p class="text-[10px] text-slate-500">${SOC.select ? 'Tippen = auswählen' : 'Antippen = Profil · gedrückt halten = auswählen (Kleingruppe oder Freundschaftsanfrage)'}</p>`;
+}
+// Ausklappliste „Freund*innen“ (Phase B): Mitglieder dieser Community wie in der Community-Liste (Profilkarte, auswählbar),
+// alle anderen Freund*innen öffnen ihr Freundesprofil. Sichtbarkeit für Freund*innen: Spalte „Freund*innen“ der Matrix.
+export function socFriendsCardHtml() {
+  const friends = (localFriendsList || []).slice().sort((a, b) => String(a.username || '').localeCompare(String(b.username || ''), 'de'));
+  const inCm = friends.filter(f => socMember(f.id)), outside = friends.filter(f => !socMember(f.id));
+  const rows = inCm.map(f => socPersonRowHtml(socMember(f.id))).join('')
+    + outside.map(f => `<button type="button" data-on-click="viewFriendProfile(${jsAttrArg(String(f.id))})" class="w-full flex items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-slate-700/40">
+        ${avatarCircle(f.avatarUrl, f.username, 'w-[34px] h-[34px] text-xs', f.id)}
+        <span class="flex-1 min-w-0"><span class="text-[13px] font-semibold text-slate-100 block truncate">${escapeHtmlText(f.username || '?')}</span>
+          <span class="text-[10px] text-slate-500 block">nicht in dieser Community</span></span><span class="text-slate-500 text-xs">▶</span></button>`).join('');
+  const body = (rows || '<p class="text-[11px] text-slate-500 px-2 py-1">Noch keine Freund*innen. Halte eine Person gedrückt und schicke ihr eine Anfrage.</p>')
+    + `<div class="mt-1 pt-1 border-t border-slate-700/70">${socActionRow('🔒', 'Was sehen Freund*innen?', 'socGoPrivacySettings()')}</div>`;
+  return socCardHtml('friends', 'Alle Freund*innen', `${friends.length}${inCm.length ? ` · ${inCm.length} in dieser Community` : ''}`,
+    socRoboStack(inCm.map(f => String(f.id))), body);
 }
 export function socCommunityHtml() {
   if (!SOC.overview?.active) return '';
@@ -579,7 +829,8 @@ export function socCommunityHtml() {
       <input id="soc-search" value="${escapeHtmlText(SOC.q)}" placeholder="Person suchen" data-on-input="socSearch(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-100"></div>`;
   const selBar = SOC.select ? `<div class="sticky bottom-0 -mx-4 -mb-4 p-3 bg-slate-800 border-t border-slate-700 flex items-center gap-2">
       <span class="text-xs text-slate-200 flex-1"><b>${SOC.sel.length}</b> ausgewählt</span>
-      <button type="button" data-on-click="socSelectCancel()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-2 rounded-lg text-xs">Abbrechen</button>
+      <button type="button" data-on-click="socSelectCancel()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2.5 py-2 rounded-lg text-xs" aria-label="Auswahl abbrechen">✕</button>
+      <button type="button" data-on-click="socSelectFriend()" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-100 font-semibold px-2.5 py-2 rounded-lg text-xs" title="Freundschaftsanfrage an alle Ausgewählten" ${SOC.sel.length ? '' : 'disabled'}>👋 Anfrage</button>
       <button type="button" data-on-click="socSelectAdd()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-3 py-2 rounded-lg text-xs" ${SOC.sel.length ? '' : 'disabled'}>Zu Kleingruppe</button></div>` : '';
   return search + `<div id="soc-cm-list" class="space-y-4">${socCommunityListHtml()}</div>` + selBar;
 }
@@ -637,25 +888,43 @@ export function socSelectAdd() {
     <div class="${groups.length ? 'border-t border-slate-700 pt-3 ' : ''}space-y-2"><p class="text-[11px] text-slate-400 uppercase font-semibold">Neue Kleingruppe</p>
       <div class="flex gap-2"><input id="soc-new-group" maxlength="40" placeholder="Name, z. B. Mittwochsrunde" data-on-keydown.enter.prevent="socCreateFromSelection()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
         <button type="button" data-on-click="socCreateFromSelection()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 rounded-lg text-xs">Gründen</button></div></div>
+    ${socAlsoFriendHtml(SOC.sel)}
     <p class="text-[10px] text-slate-500 leading-snug">Die Personen bekommen eine Einladung unter Social › Aktivität (nicht im Postfach). Erst nach „Annehmen“ sind sie Mitglied.</p>
   </div>`);
 }
+// Häkchen „Gleichzeitig Freundschaftsanfrage senden“ (optional, standardmäßig aus) – nur, wenn jemand noch nicht befreundet ist
+export function socAlsoFriendHtml(ids) {
+  const n = (ids || []).filter(socCanRequest).length;
+  if (!n) return '';
+  return `<label class="flex items-start gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 cursor-pointer">
+      <input type="checkbox" id="soc-also-friend" class="mt-0.5 accent-emerald-500">
+      <span class="text-[12px] text-slate-200 leading-snug">Gleichzeitig Freundschaftsanfrage senden<span class="block text-[10px] text-slate-500">${n === 1 ? 'an die Person, mit der du noch nicht befreundet bist' : `an ${n} Personen, mit denen du noch nicht befreundet bist`}</span></span></label>`;
+}
+export const socAlsoFriendChecked = () => !!document.getElementById('soc-also-friend')?.checked;
 export async function socAddSelectedTo(gid) {
-  const n = await socGroupCall('community_group_invite', { p_group: gid, p_users: SOC.sel }, null);
+  const sel = SOC.sel.slice(), alsoFriend = socAlsoFriendChecked();
+  const n = await socGroupCall('community_group_invite', { p_group: gid, p_users: sel }, null);
   if (n === null) return;
   socCloseModal();
   SOC.select = false; SOC.sel = []; SOC.open[gid] = true;
-  socToast(Number(n) > 0 ? `${n} ${Number(n) === 1 ? 'Einladung' : 'Einladungen'} verschickt` : 'Schon alle eingeladen');
+  const inv = Number(n) > 0 ? `${n} ${Number(n) === 1 ? 'Einladung' : 'Einladungen'} verschickt` : 'Schon alle eingeladen';
+  const fr = alsoFriend ? await socSendFriendRequests(sel) : null;
+  socToast(fr ? `${inv} · ${socFriendResultText(fr)}` : inv);
   renderSocialDrawer();
 }
 export async function socCreateFromSelection() {
   const name = (document.getElementById('soc-new-group')?.value || '').trim();
   if (!name) { document.getElementById('soc-new-group')?.focus(); return; }
-  const id = await socGroupCall('community_group_create', { p_cid: SOC.cid, p_name: name, p_users: SOC.sel }, 'Kleingruppe gegründet – Einladungen verschickt');
+  const sel = SOC.sel.slice(), alsoFriend = socAlsoFriendChecked();
+  const id = await socGroupCall('community_group_create', { p_cid: SOC.cid, p_name: name, p_users: sel }, alsoFriend ? null : 'Kleingruppe gegründet – Einladungen verschickt');
   if (id === null) return;
   socCloseModal();
   SOC.select = false; SOC.sel = [];
   if (id) SOC.open[String(id)] = true;
+  if (alsoFriend) {
+    const fr = await socSendFriendRequests(sel);
+    socToast(`Kleingruppe gegründet – Einladungen verschickt${fr ? ` · ${socFriendResultText(fr)}` : ''}`);
+  }
   renderSocialDrawer();
 }
 export async function socNewGroup() {
@@ -674,12 +943,123 @@ export async function socRenameGroup(gid) {
 export async function socLeaveGroup(gid) {
   const g = socGroupById(gid);
   if (!g) return;
+  // Letztes Mitglied: Verlassen = Auflösen (die Datenbank löscht Gruppen ohne Mitglieder, offene Einladungen mit)
   const last = socGroupMemberIds(g).length <= 1;
-  if (!(await uiConfirm(`„${g.name}“ verlassen?\n\n${last ? 'Du bist das letzte Mitglied – die Kleingruppe wird damit aufgelöst.' : 'Du kannst nur wieder beitreten, wenn dich jemand erneut einlädt.'}`, { ok: 'Verlassen' }))) return;
-  await socGroupCall('community_group_leave', { p_group: gid }, 'Kleingruppe verlassen');
+  const nInv = (g.members || []).filter(x => x.status === 'invited').length;
+  const msg = last
+    ? `„${g.name}“ auflösen?\n\nDu bist das letzte Mitglied – die Kleingruppe wird gelöscht.${nInv ? ` ${nInv === 1 ? 'Die offene Einladung wird' : `${nInv} offene Einladungen werden`} zurückgezogen.` : ''}`
+    : `„${g.name}“ verlassen?\n\nDu kannst nur wieder beitreten, wenn dich jemand erneut einlädt.`;
+  if (!(await uiConfirm(msg, { ok: last ? 'Auflösen' : 'Verlassen' }))) return;
+  await socGroupCall('community_group_leave', { p_group: gid }, last ? 'Kleingruppe aufgelöst' : 'Kleingruppe verlassen');
 }
 export async function socRespondInvite(gid, accept) {
   await socGroupCall('community_group_respond', { p_group: gid, p_accept: !!accept }, accept ? 'Willkommen in der Kleingruppe!' : 'Einladung abgelehnt');
+}
+// Einladung annehmen und die gleichzeitig geschickte Freundschaftsanfrage der einladenden Person gleich mit
+export async function socRespondInviteFriend(gid) {
+  const g = socGroupById(gid), req = g?.invited_by ? socReqIn(g.invited_by) : null;
+  const ok = await socGroupCall('community_group_respond', { p_group: gid, p_accept: true }, null);
+  if (ok === null) return;
+  if (req) await acceptFriendRequest(req.id);
+  socToast(req ? 'Willkommen in der Kleingruppe – ihr seid jetzt befreundet!' : 'Willkommen in der Kleingruppe!');
+  renderSocialDrawer();
+}
+
+// ---------- Freundschaftsanfragen (intern/supabase/community/supabase_social_friend_requests.sql) ----------
+// Eingehende Anfragen stehen wie im Postfach in pendingRequests, ausgehende in SOC.reqOut.
+export async function socLoadFriendRequests() {
+  const me = socMe();
+  if (!me) return;
+  const { data, error } = await supabaseClient.from('friend_requests')
+    .select('id, sender_id, receiver_id, profiles!friend_requests_sender_id_fkey(username)')
+    .or(`sender_id.eq.${me},receiver_id.eq.${me}`)
+    .eq('status', 'pending');
+  if (error || !data) return;
+  SOC.reqOut = data.filter(r => String(r.sender_id) === String(me)).map(r => String(r.receiver_id));
+  const incoming = data.filter(r => String(r.receiver_id) === String(me))
+    .map(r => ({ id: r.id, senderId: r.sender_id, senderUsername: r.profiles?.username || 'Unbekannt' }));
+  const changed = incoming.map(r => r.id).join() !== (pendingRequests || []).map(r => r.id).join();
+  assignPendingRequests(incoming);
+  if (changed) renderSocial();   // Zähler am Postfach mitziehen
+}
+export const socIsFriend = uid => (localFriendsList || []).some(f => String(f.id) === String(uid));
+export const socReqIn = uid => (pendingRequests || []).find(r => String(r.senderId) === String(uid)) || null;
+export const socReqSent = uid => SOC.reqOut.includes(String(uid));
+export const socCanRequest = uid => !!uid && !socIsMe(uid) && !socIsFriend(uid) && !socReqIn(uid) && !socReqSent(uid);
+// Anfragen senden; Ergebnis { sent: [ids], blocked, existing } oder null bei Fehler
+export async function socSendFriendRequests(ids) {
+  const list = [...new Set((ids || []).map(String))].filter(socCanRequest);
+  if (!list.length) return { sent: [], blocked: 0, existing: (ids || []).length };
+  const { data, error } = await supabaseClient.rpc('friend_request_send', { p_users: list });
+  if (error) {
+    const missing = /does not exist|schema cache|could not find/i.test(error.message || '');
+    alert(missing ? 'Freundschaftsanfragen aus dem Social Tab brauchen noch ein Datenbank-Update (supabase_social_friend_requests.sql).'
+      : `Freundschaftsanfrage hat nicht geklappt: ${error.message || error}`);
+    return null;
+  }
+  const sent = (Array.isArray(data?.sent) ? data.sent : []).map(String);
+  SOC.reqOut = [...new Set([...SOC.reqOut, ...sent])];
+  return { sent, blocked: Number(data?.blocked) || 0, existing: Number(data?.existing) || 0 };
+}
+export function socFriendResultText(r) {
+  const n = r.sent.length;
+  const parts = [n ? `${n} ${n === 1 ? 'Freundschaftsanfrage' : 'Freundschaftsanfragen'} gesendet` : 'Keine Freundschaftsanfrage gesendet'];
+  if (r.blocked) parts.push(`${r.blocked} ${r.blocked === 1 ? 'Person nimmt' : 'Personen nehmen'} keine Anfragen an`);
+  return parts.join(' – ');
+}
+// Profilkarte: eine Person anfragen
+export async function socFriendRequest(uid) {
+  const r = await socSendFriendRequests([uid]);
+  if (!r) return;
+  socToast(r.sent.length ? 'Freundschaftsanfrage gesendet' : r.blocked ? 'Diese Person nimmt keine Freundschaftsanfragen an.' : 'Ihr seid schon befreundet oder es läuft schon eine Anfrage.');
+  socRefreshProfile();
+}
+// Mehrfachauswahl: alle Ausgewählten anfragen
+export async function socSelectFriend() {
+  const sel = SOC.sel.slice();
+  if (!sel.length) return;
+  if (!sel.some(socCanRequest)) { socToast('Mit allen Ausgewählten bist du schon befreundet oder hast schon angefragt.'); return; }
+  const r = await socSendFriendRequests(sel);
+  if (!r) return;
+  SOC.select = false; SOC.sel = [];
+  socToast(socFriendResultText(r));
+  renderSocialDrawer();
+}
+export async function socAcceptFriend(reqId) {
+  await acceptFriendRequest(reqId);
+  renderSocialDrawer(); socUpdateFab(); socRefreshProfile();
+}
+export async function socDeclineFriend(reqId) {
+  await declineFriendRequest(reqId);
+  renderSocialDrawer(); socUpdateFab(); socRefreshProfile();
+}
+export function socFriendRequestsHtml() {
+  const reqs = pendingRequests || [];
+  if (!reqs.length) return '';
+  return `<div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Freundschaftsanfragen</p>${reqs.map(r => {
+    const uid = String(r.senderId), inC = !!socMember(uid);
+    return `<div class="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 space-y-2">
+        <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> möchte mit dir befreundet sein</p>
+          ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div></div>
+        <div class="flex justify-end gap-2"><button type="button" data-on-click="socDeclineFriend(${jsAttrArg(r.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
+          <button type="button" data-on-click="socAcceptFriend(${jsAttrArg(r.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
+  }).join('')}</div>`;
+}
+// Knopf/Zustand in der Profilkarte
+export function socFriendButtonHtml(uid) {
+  if (socIsMe(uid)) return '';
+  const pill = t => `<div class="flex items-center justify-center gap-2 text-[12px] text-slate-400">${t}</div>`;
+  if (socIsFriend(uid)) return pill('✓ Ihr seid befreundet');
+  const req = socReqIn(uid);
+  if (req) return `<button type="button" data-on-click="socAcceptFriend(${jsAttrArg(req.id)})" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 rounded-lg text-sm">Freundschaftsanfrage annehmen</button>`;
+  if (socReqSent(uid)) return pill('✉️ Freundschaftsanfrage gesendet');
+  return `<button type="button" data-on-click="socFriendRequest(${jsAttrArg(uid)})" class="w-full border border-slate-600 hover:border-slate-400 bg-slate-900 text-slate-100 font-semibold py-2 rounded-lg text-sm">👋 Freundschaftsanfrage senden</button>`;
+}
+export function socRefreshProfile() {
+  const box = document.getElementById('social-modal');
+  if (!SOC.profile || !box || box.classList.contains('hidden') || box.dataset.uid !== String(SOC.profile.uid)) return;
+  const m = socMember(SOC.profile.uid);
+  if (m) box.innerHTML = socProfileHtml(m, SOC.profile.acts);
 }
 
 // ---------- Aktivität ----------
@@ -712,16 +1092,20 @@ export function socActivityHtml() {
   if (!SOC.overview?.active) return '';
   const invites = socInvites().map(g => {
     const by = g.invited_by ? String(g.invited_by) : null, ms = socGroupMemberIds(g);
+    const fr = by && socReqIn(by);   // gleichzeitig geschickte Freundschaftsanfrage → „Beitreten + befreunden“
     return `<div class="rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-3 space-y-2">
-        <div class="flex gap-2.5 items-start">${by ? socRoboHtml(by, 32) : ''}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(by ? socName(by) : 'Jemand')}</b> lädt dich in die Kleingruppe <b>${escapeHtmlText(g.name)}</b> ein</p>
+        <div class="flex gap-2.5 items-start">${by ? socRoboHtml(by, 32) : ''}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(by ? socName(by) : 'Jemand')}</b> lädt dich in die Kleingruppe <b>${escapeHtmlText(g.name)}</b> ein${fr ? ' und möchte mit dir befreundet sein' : ''}</p>
           <span class="flex mt-1">${socRoboStack(ms, 18, 8)}</span></div></div>
-        <div class="flex justify-end gap-2"><button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
-          <button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
+        <div class="flex flex-wrap justify-end gap-2"><button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
+          ${fr ? `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 px-3 py-1.5 rounded-lg text-xs">Nur beitreten</button>
+          <button type="button" data-on-click="socRespondInviteFriend(${jsAttrArg(g.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Beitreten + befreunden</button>`
+          : `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button>`}</div></div>`;
   }).join('');
   const items = socFeedItems();
   return `<div class="space-y-1.5"><p class="text-[10px] uppercase font-semibold text-slate-400">Benachrichtigungen von</p>
       ${socSeg([['community', 'Ganze Community'], ['groups', 'Nur Kleingruppen']], SOC.settings.notif_scope === 'groups' ? 'groups' : 'community', 'socSetNotifScope')}
       <p class="text-[10px] text-slate-500">Neue Routen und Einladungen siehst du immer. Andere erscheinen nur mit dem, was sie teilen.</p></div>
+    ${socFriendRequestsHtml()}
     ${invites ? `<div class="space-y-2">${invites}</div>` : ''}
     <div class="space-y-2">${items.map(socActivityItemHtml).join('') || '<p class="text-[11px] text-slate-500 py-2">In den letzten 14 Tagen noch nichts.</p>'}</div>`;
 }
@@ -808,11 +1192,13 @@ export function socCloseModal() {
 export async function socOpenProfile(uid) {
   const m = socMember(uid);
   if (!m) return;
+  SOC.profile = { uid: String(uid), acts: null };
   socShowModal(socProfileHtml(m, null));
   if (!socSeesActs(uid)) return;
   try {
     const acts = await socRpc('social_route_activity', { p_cid: SOC.cid, p_users: [uid], p_days: 7, p_route: null });
     const box = document.getElementById('social-modal');
+    if (SOC.profile?.uid === String(uid)) SOC.profile.acts = Array.isArray(acts) ? acts : [];
     if (box && !box.classList.contains('hidden') && box.dataset.uid === String(uid)) box.innerHTML = socProfileHtml(m, Array.isArray(acts) ? acts : []);
   } catch (e) { /* Kacheln bleiben leer */ }
 }
@@ -832,11 +1218,14 @@ export function socProfileHtml(m, acts) {
       <div class="flex justify-end -mb-2">${socCloseX('socCloseModal()')}</div>
       <div class="flex flex-col items-center text-center gap-2">${socRoboHtml(uid, 84)}
         <p class="text-lg font-bold text-slate-100">${escapeHtmlText(m.username || '?')}</p>
+        ${m.alias ? '<span class="text-[11px] text-sky-300 border border-sky-500/40 rounded-full px-2.5 py-0.5" title="Diese Person ist in der Community anonym">🎭 Deckname</span>' : ''}
         ${off ? '<span class="text-[11px] text-slate-500 border border-slate-600 rounded-full px-2.5 py-0.5">Social Tab ausgeschaltet</span>' : ''}
         ${since ? `<span class="text-[11px] text-emerald-300 border border-emerald-500/40 rounded-full px-2.5 py-0.5">Heute in der Halle · seit ${escapeHtmlText(since)}</span>` : ''}</div>
       ${m.bio ? `<p class="text-sm text-slate-300 text-center leading-snug">${escapeHtmlText(m.bio)}</p>` : ''}
       ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer">${socIgIcon(16)} @${escapeHtmlText(ig)}</a>` : ''}
       ${groups.length ? `<div class="flex flex-wrap justify-center gap-1.5">${groups.map(g => `<span class="soc-chip">👥 ${escapeHtmlText(g.name)}</span>`).join('')}</div>` : ''}
+      ${socFriendButtonHtml(uid)}
+      ${socHideButtonHtml(uid)}
       ${tiles.length ? `<div class="grid ${tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-2 text-center">${tiles.join('')}</div>` : ''}
       ${socSeesActs(uid) ? `<button type="button" data-on-click="socViewPerson(${jsAttrArg(uid)})" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-lg text-sm flex items-center justify-center gap-2">🗺️ Aktivität in der Hallenkarte ansehen</button>`
         : `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-[12px] text-slate-400">🔒 ${off ? 'Teilt gerade nichts.' : 'Teilt keine Aktivität mit dir.'}</div>`}
@@ -1112,9 +1501,11 @@ export async function socRefreshRouteData() {
 export function socUpdateHere(a, force = false) {
   if (!currentAuthUser || SOC.missing) return;
   const sh = SOC.settings?.share;
-  const shares = !!sh && ((sh.c.on && sh.c.f.here) || (sh.g.on && sh.g.f.here));
-  const gymId = a && !a.endedAt && a.gym && scales[a.gym]?.isCommunity && !scales[a.gym]?.isPartner ? scales[a.gym].db_id : null;
-  const on = !!(gymId && shares && socActive());
+  const shares = !!sh && ((sh.c.on && sh.c.f.here) || (sh.g.on && sh.g.f.here) || socGroups().some(g => g.my_share?.here));
+  const friends = socFriendMasterOn() && socFriendFlag('here');   // Freund*innen: jede Halle (auch privat/Partner), unabhängig vom Social Tab
+  const s = a && !a.endedAt && a.gym ? scales[a.gym] : null;
+  const gymId = s?.db_id && ((friends) || (s.isCommunity && !s.isPartner && shares && socActive())) ? s.db_id : null;
+  const on = !!gymId;
   const key = on ? `${gymId}|${a.startedAt}` : 'off';
   if (!force && key === SOC.hereKey) return;
   if (!SOC.settingsLoaded) { socLoadSettings().then(() => { if (SOC.settingsLoaded) socUpdateHere(a, force); }); return; }   // erst den gespeicherten Stand kennen

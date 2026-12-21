@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2elLH28km617giMwIpw6+iSRHCmzzajUkML5qNkn0nE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xCN+leqO/MnlxVqs5pCi3AMge5WR9y2/GnTgu8ruNHI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=25298c0350","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=c715b3f6cb","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b99f894532","./js/karte-bau.js":"./js/karte-bau.js?v=0764e02301","./js/routen.js":"./js/routen.js?v=b2fde34143","./js/konto.js":"./js/konto.js?v=7377625303","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=0ecd30c717","./js/community.js":"./js/community.js?v=0ff4bd1c26","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=547279ed4e","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=5a2ec96246","./js/listen.js":"./js/listen.js?v=3302913298","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=96da625a0f","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=7f7b1d10d5"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=25298c0350","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=ad8e22a220","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b99f894532","./js/karte-bau.js":"./js/karte-bau.js?v=0764e02301","./js/routen.js":"./js/routen.js?v=999f101e5f","./js/konto.js":"./js/konto.js?v=5337d378d7","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=83aa5ac339","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=c795f8e41f","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=8d717a9b63","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=96da625a0f","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=11b9cf9e1e"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=06b5ecf6a2">
+  <link rel="stylesheet" href="css/app.css?v=6ea2249bcc">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -724,96 +724,18 @@
     <div id="view-privacy" class="hidden space-y-6">
       <div>
         <h2 class="text-2xl font-bold text-slate-100">Privatsphäre</h2>
-        <p class="text-xs text-slate-400">Lege fest, was Freunde von dir sehen dürfen.</p>
+        <p class="text-xs text-slate-400">Lege fest, was Freund*innen, deine Community und deine Kleingruppen von dir sehen.</p>
       </div>
 
       <!-- ABSCHNITT PRIVATSPHÄRE-EINSTELLUNGEN -->
       <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 space-y-4">
         <div class="border-b border-slate-700 pb-3">
           <h3 class="text-lg font-bold text-slate-200">Privatsphäre & Sichtbarkeit</h3>
-          <p class="text-xs text-slate-400">Steuere, was Freunde in deinem Profil und im Feed sehen. Freunde sehen deine Daten nur nach einem Klick auf ihre Freundesliste.</p>
+          <p class="text-xs text-slate-400">Alle Privatsphäre-Schalter an einer Stelle. Profil, Roboter und Anonymität stellst du im Social Tab der Hallenkarte ein (Community-Hallen), eigene Freigaben einzelner Kleingruppen in der Gruppe selbst.</p>
         </div>
 
-        <div class="space-y-3 text-xs">
-          <!-- Alles aus Master-Switch -->
-          <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-            <div>
-              <span class="font-bold text-slate-200 block">Alles aus</span>
-              <span class="text-slate-400 text-[11px]">Blendet sämtliche Profildaten und Aktivitäten für Freunde komplett aus</span>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" id="priv-all-off" data-on-change="toggleAllPrivacy(this.checked)" class="sr-only peer">
-              <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-            </label>
-          </div>
-
-          <!-- Unterpunkte Toggles -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-              <div>
-                <span class="text-slate-200 font-medium block">Projekte teilen</span>
-                <span class="text-slate-500 text-[10px]">Aktive &amp; abgeschlossene Projekte im Profil + Feed-Meldungen (neues Projekt, Durchstieg)</span>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="priv-share-projects" data-on-change="savePrivacySettings()" class="sr-only peer priv-sub-toggle">
-                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-              </label>
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-              <div><span class="text-slate-200 font-medium block">Sessions im Feed zeigen</span><span class="text-slate-500 text-[10px]">Feed-Meldung, wenn du eine Session anlegst</span></div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="priv-share-sessions" data-on-change="savePrivacySettings()" class="sr-only peer priv-sub-toggle">
-                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-              </label>
-            </div>
-
-
-            <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-              <div><span class="text-slate-200 font-medium block">Statistiken teilen</span><span class="text-slate-500 text-[10px]">Session-, Routen- und Hallenstatistiken im Profil</span></div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="priv-share-stats" data-on-change="savePrivacySettings()" class="sr-only peer priv-sub-toggle">
-                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-              </label>
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-              <div>
-                <span class="text-slate-200 font-medium block">Challenge-Erfolge teilen</span>
-                <span class="text-slate-500 text-[10px]">Abgeschlossene Challenges automatisch im Feed zeigen</span>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="priv-share-challenges" data-on-change="savePrivacySettings()" class="sr-only peer priv-sub-toggle">
-                <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-
-            <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-              <div>
-                <span class="text-slate-200 font-medium block">Erreichte Ziele teilen</span>
-                <span class="text-slate-500 text-[10px]">Erreichte Ziele aus dem Logbuch im Feed zeigen – das Anlegen eines Ziels erscheint nie</span>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="priv-share-goals" data-on-change="savePrivacySettings()" class="sr-only peer priv-sub-toggle">
-                <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-          </div>
-
-          <hr class="border-slate-700/60 my-2">
-
-          <!-- Freundesanfragen deaktivieren -->
-          <div class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-            <div>
-              <span class="font-bold text-slate-200 block">Freundesanfragen deaktivieren</span>
-              <span class="text-slate-400 text-[11px]">Verhindert, dass dir andere Nutzer*innen Anfragen senden können</span>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" id="priv-disable-requests" data-on-change="savePrivacySettings()" class="sr-only peer">
-              <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-            </label>
-          </div>
-        </div>
+        <!-- Matrix Freund*innen | Community | Kleingruppen: socPrivacyMatrixHtml() in js/social.js, gefüllt von renderPrivacySettingsUI -->
+        <div id="priv-matrix" class="text-xs"></div>
       </section>
 
       <!-- ABSCHNITT MEINE AKTIVITÄTSDATEN: Einträge ansehen, bearbeiten, ausblenden -->
@@ -3131,12 +3053,14 @@
 
       <div class="px-5 pt-4">
         <div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">
+          <button id="fp-tab-btn-now" data-on-click="switchFriendProfileTab('now')" class="flex-1 px-3 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition">🕒 Aktuell</button>
           <button id="fp-tab-btn-projects" data-on-click="switchFriendProfileTab('projects')" class="flex-1 px-3 py-2 rounded-lg bg-emerald-600 text-white transition">🎯 Projekte</button>
           <button id="fp-tab-btn-stats" data-on-click="switchFriendProfileTab('stats')" class="flex-1 px-3 py-2 rounded-lg text-slate-400 hover:text-slate-200 transition">📊 Statistiken</button>
         </div>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-3">
+        <div id="fp-tab-content-now" class="space-y-3 hidden"></div>
         <div id="fp-tab-content-projects" class="space-y-3"></div>
         <div id="fp-tab-content-stats" class="space-y-3 hidden"></div>
       </div>

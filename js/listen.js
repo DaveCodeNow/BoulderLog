@@ -12,15 +12,16 @@ import { MAP_ROUTE_SORT_SHORT, escapeHtmlText, inRouteBuildMode, jsAttrArg, mapR
 import { closeModal, openModal } from './anmeldung.js';
 import { chActiveGym, chCleanGrade, chNormId, chPickRoutes, chSetType, chSwitchTab, routeMapPickStart,
   routePickSortMenuHtml, routePickerHtml } from './challenges.js';
-import { SOC, renderSocialDrawer, socActive, socCloseDrawer, socOpenDrawer, socOpenPrivacy,
-  socRoboHtml } from './social.js';
+import { SOC, renderSocialDrawer, socActive, socCloseDrawer, socGroupMemberIds, socGymCid, socIsMe, socLoad,
+  socMembers, socMyGroups, socRoboHtml, socRoboStack } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
 // ROUTENLISTEN (intern/supabase/community/supabase_route_lists.sql, Entscheidungen: intern/claude-notes/routenlisten.md)
 // - Listen gibt es in jeder Halle (Name, Routen, Notiz je Route). Standard: nur für dich.
-// - Community-Halle: je Liste „für die Community sichtbar“ + Freigabe „Routenlisten“ im Social Tab. Andere Listen kommen
-//   nur über die RPC route_lists_shared – was dort nicht freigegeben ist, kommt gar nicht an.
+// - Community-Halle: je Liste eine Zielgruppe (audience: nur ich / ganze Community / bestimmte Kleingruppen / bestimmte
+//   Personen, SQL 17y). Andere Listen kommen nur über die RPC route_lists_shared – nur wenn beide den Social Tab an haben
+//   und man zur Zielgruppe gehört.
 // - Abgeschraubte Routen bleiben ausgegraut in der Liste, gelöschte fallen heraus (Datenbank, on delete cascade).
 // - Eine Liste je Halle lässt sich auf der Karte markieren (Lime-Abzeichen unten links, user_metadata.map_prefs.listMarks).
 // - Routenauswahl wie bei Challenges: gruppierte Liste + „Auf der Karte auswählen“ (routePickerHtml, routeMapPickStart).
@@ -30,7 +31,7 @@ export const RL_COLOR = '#b4f03c';   // Neon-Lime (CSS --list); noch von keinem 
 export const RL = {
   uid: null, gymId: null, gymName: '', mine: [], shared: [], loaded: false, loading: null, missing: false, error: '',
   view: 'list', activeId: null,          // Ansicht im Fenster: 'list' | 'detail' | 'edit'
-  edit: null,                            // { id|null, name, shared, picked: Map }
+  edit: null,                            // { id|null, name, picked: Map }
   pickSort: 'zone', pickDesc: false
 };
 
@@ -58,16 +59,17 @@ export async function rlLoad(force = false) {
   RL.loading = (async () => {
     const [own, sh] = await Promise.all([
       supabaseClient.from('route_lists')
-        .select('id, name, shared, updated_at, route_list_items(route_id, note, position, gym_map_routes(id, grade, hold_color, name, sector_name, archived_at))')
+        .select('id, name, audience, audience_ids, updated_at, route_list_items(route_id, note, position, gym_map_routes(id, grade, hold_color, name, sector_name, archived_at))')
         .eq('user_id', currentAuthUser.id).eq('gym_id', gym.id).order('updated_at', { ascending: false }),
       gym.isCommunity ? supabaseClient.rpc('route_lists_shared', { p_gym: gym.id }) : { data: [] }]);
     RL.uid = currentAuthUser.id; RL.gymId = gym.id; RL.gymName = gym.name;
     RL.missing = !!own.error && /relation|does not exist|schema cache/i.test(own.error.message || '');
     RL.error = own.error && !RL.missing ? own.error.message : '';
-    RL.mine = (own.data || []).map(l => ({ id: String(l.id), own: true, userId: currentAuthUser.id, name: l.name, shared: !!l.shared,
+    RL.mine = (own.data || []).map(l => ({ id: String(l.id), own: true, userId: currentAuthUser.id, name: l.name,
+      audience: l.audience || 'me', audienceIds: (l.audience_ids || []).map(String),
       updatedAt: l.updated_at, items: rlNormItems(l.route_list_items) }));
     RL.shared = (Array.isArray(sh.data) ? sh.data : []).map(l => ({ id: String(l.id), own: false, userId: String(l.user_id),
-      username: l.username || 'Jemand', name: l.name, shared: true, updatedAt: l.updated_at, items: rlNormItems(l.items) }));
+      username: l.username || 'Jemand', name: l.name, audience: 'shared', audienceIds: [], updatedAt: l.updated_at, items: rlNormItems(l.items) }));
     RL.loaded = true;
   })();
   try { await RL.loading; } finally { RL.loading = null; }
@@ -204,7 +206,7 @@ export function rlCardHtml(l) {
       </span>
       <span class="flex items-center gap-1 flex-shrink-0">
         ${marked ? '<span class="rl-chip text-[10px] font-semibold rounded px-1.5 py-0.5">auf der Karte</span>' : ''}
-        ${l.own && l.shared ? '<span class="text-[10px] bg-slate-700/60 text-slate-300 border border-slate-600 rounded px-1.5 py-0.5">👥 sichtbar</span>' : ''}
+        ${l.own && l.audience !== 'me' ? `<span class="text-[10px] bg-slate-700/60 text-slate-300 border border-slate-600 rounded px-1.5 py-0.5">👥 ${escapeHtmlText(rlAudienceShort(l))}</span>` : ''}
         <span class="text-slate-500">▶</span>
       </span>
     </button>`;
@@ -221,16 +223,83 @@ export function rlOverviewHtml() {
   const mine = RL.mine.length ? RL.mine.map(rlCardHtml).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine eigenen Listen – z. B. „Wanna do“ oder „eher soft“.</p>';
   const shared = gym.isCommunity ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">👥 Aus deiner Community</h4>
-      ${RL.shared.length ? RL.shared.map(rlCardHtml).join('') : '<p class="text-[11px] text-slate-500">Noch keine freigegebenen Listen anderer Mitglieder.</p>'}</div>`
+      ${RL.shared.length ? RL.shared.map(rlCardHtml).join('') : '<p class="text-[11px] text-slate-500">Noch keine Listen anderer Mitglieder, die für dich sichtbar sind.</p>'}</div>`
     : '<p class="text-[11px] text-slate-500">Listen in dieser Halle sind nur für dich. Teilen kannst du Listen in Community-Hallen.</p>';
   return err + create + head + `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">Meine Listen</h4>${mine}</div>` + shared;
 }
-export function rlOpen(id) { RL.view = 'detail'; RL.activeId = String(id); rlRender(); }
+export function rlOpen(id) { RL.view = 'detail'; RL.activeId = String(id); rlRender(); rlEnsureSocial(); }
 
-// Freigabe „Routenlisten“ im Social Tab an? (Community oder Kleingruppen)
-export function rlShareEnabled() {
-  const s = SOC.settings?.share;
-  return !!s && ((s.c?.on && s.c?.f?.lists) || (s.g?.on && s.g?.f?.lists)) && socActive();
+// ---------- Zielgruppe einer Liste (SQL 17y) ----------
+export const RL_AUDIENCE = [['me', 'Nur ich'], ['community', 'Community'], ['groups', 'Kleingruppen'], ['people', 'Personen']];
+export function rlAudienceShort(l) {
+  const n = (l.audienceIds || []).length;
+  if (l.audience === 'community') return 'Community';
+  if (l.audience === 'groups') return n === 1 ? '1 Kleingruppe' : `${n} Kleingruppen`;
+  if (l.audience === 'people') return n === 1 ? '1 Person' : `${n} Personen`;
+  return '';
+}
+// Kleingruppen und Mitglieder kommen aus dem Social Tab (social_overview) – für die Auswahl einmal nachladen
+export const rlCid = () => socGymCid(rlGym().name);
+export function rlEnsureSocial() {
+  const cid = rlCid();
+  if (!cid || !currentAuthUser || (SOC.cid === cid && SOC.overview)) return;
+  socLoad(cid).then(() => { if (RL.view === 'detail') rlRender(); });
+}
+export function rlAudienceHtml(l) {
+  const cid = rlCid(), ready = SOC.cid === cid && !!SOC.overview?.active;
+  const seg = `<div class="soc-seg">${RL_AUDIENCE.map(([v, t]) => `<button type="button" class="${l.audience === v ? 'on' : ''}" data-on-click="rlSetAudience(${jsAttrArg(l.id)}, ${jsAttrArg(v)})">${t}</button>`).join('')}</div>`;
+  const ids = new Set(l.audienceIds || []);
+  const check = (aid, inner) => `<label class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 cursor-pointer">
+      <input type="checkbox" class="accent-emerald-500" ${ids.has(String(aid)) ? 'checked' : ''} data-on-change="rlToggleAudienceId(${jsAttrArg(l.id)}, ${jsAttrArg(String(aid))})">${inner}</label>`;
+  let pick = '';
+  if (l.audience === 'groups' || l.audience === 'people') {
+    if (!ready) pick = `<p class="text-[11px] text-slate-500">${SOC.overview && !SOC.overview.active ? 'Dein Social Tab ist aus – Kleingruppen und Mitglieder sind nicht verfügbar.' : 'Lädt …'}</p>`;
+    else if (l.audience === 'groups') {
+      const gs = socMyGroups();
+      pick = gs.length ? gs.map(g => check(g.id, `<span class="flex-1 min-w-0 text-xs text-slate-200 truncate">${escapeHtmlText(g.name)}</span><span class="flex">${socRoboStack(socGroupMemberIds(g).filter(id => !socIsMe(id)), 18)}</span>`)).join('')
+        : '<p class="text-[11px] text-slate-500">Du bist noch in keiner Kleingruppe – gründen kannst du sie im Social Tab.</p>';
+    } else {
+      const ms = socMembers().filter(m => !socIsMe(m.user_id)).slice().sort((a, b) => String(a.username || '').localeCompare(String(b.username || ''), 'de'));
+      pick = ms.length ? ms.map(m => check(m.user_id, `${socRoboHtml(String(m.user_id), 22)}<span class="flex-1 min-w-0 text-xs text-slate-200 truncate">${escapeHtmlText(m.username || '?')}</span>`)).join('')
+        : '<p class="text-[11px] text-slate-500">Noch keine weiteren Mitglieder.</p>';
+    }
+    pick = `<div class="max-h-48 overflow-y-auto space-y-0.5 -mx-1">${pick}</div>`;
+  }
+  const empty = (l.audience === 'groups' || l.audience === 'people') && !ids.size && ready
+    ? `<p class="text-[11px] text-amber-300/90">Noch niemand ausgewählt – bis dahin sieht die Liste niemand.</p>` : '';
+  const off = l.audience !== 'me' && SOC.settings && !socActive()
+    ? `<p class="text-[11px] text-amber-300/90">Dein Social Tab ist aus – solange sieht niemand deine Listen.</p>` : '';
+  const hint = { me: 'Nur du siehst diese Liste.', community: 'Alle Mitglieder mit eingeschaltetem Social Tab.', groups: 'Mitglieder der ausgewählten Kleingruppen.', people: 'Nur die ausgewählten Mitglieder.' }[l.audience] || '';
+  return `<div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 space-y-2">
+      <span class="block text-xs font-semibold text-slate-200">Sichtbar für</span>${seg}
+      <p class="text-[10px] text-slate-500">${hint}</p>${pick}${empty}${off}</div>`;
+}
+export async function rlSaveAudience(l, audience, ids) {
+  const prev = { audience: l.audience, audienceIds: l.audienceIds };
+  l.audience = audience; l.audienceIds = ids;
+  rlRender();
+  const { data, error } = await supabaseClient.from('route_lists').update({ audience, audience_ids: ids }).eq('id', l.id).select('audience, audience_ids').single();
+  if (error) {
+    Object.assign(l, prev);
+    alert(/audience/i.test(error.message || '') ? 'Dafür fehlt noch ein Datenbank-Update (supabase_privacy_cleanup.sql).' : 'Fehler beim Speichern: ' + error.message);
+  } else {   // Datenbank bereinigt die Auswahl (nur eigene Kleingruppen / Mitglieder dieser Community)
+    l.audience = data.audience; l.audienceIds = (data.audience_ids || []).map(String);
+  }
+  rlRender();
+  rlRerenderSocial();
+}
+export function rlSetAudience(id, mode) {
+  const l = rlFind(id);
+  if (!l || !l.own || !RL_AUDIENCE.some(([v]) => v === mode) || l.audience === mode) return;
+  rlEnsureSocial();
+  rlSaveAudience(l, mode, []);
+}
+export function rlToggleAudienceId(id, aid) {
+  const l = rlFind(id);
+  if (!l || !l.own || !['groups', 'people'].includes(l.audience)) return;
+  const ids = new Set(l.audienceIds || []);
+  if (ids.has(String(aid))) ids.delete(String(aid)); else ids.add(String(aid));
+  rlSaveAudience(l, l.audience, [...ids]);
 }
 export function rlDetailHtml(l) {
   const gym = rlGym(), marked = String(rlMarkedId(RL.gymId)) === l.id;
@@ -242,20 +311,7 @@ export function rlDetailHtml(l) {
     rlHanging(l) ? btn(`rlToChallenge(${jsAttrArg(l.id)})`, '🏅 Als Challenge') : '',
     l.own ? btn(`rlDelete(${jsAttrArg(l.id)})`, '🗑 Löschen', 'ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300') : ''
   ].join('');
-  let share = '';
-  if (l.own && gym.isCommunity) {
-    const hint = l.shared && !rlShareEnabled()
-      ? `<p class="text-[11px] text-slate-400">Andere sehen sie erst, wenn du im Social Tab unter „Profil &amp; Privatsphäre“ die Freigabe „Routenlisten“ einschaltest. <button type="button" data-on-click="rlOpenPrivacy()" class="underline text-slate-200">Öffnen</button></p>` : '';
-    share = `<div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 space-y-1.5">
-        <label class="flex items-center justify-between gap-3 cursor-pointer">
-          <span class="min-w-0"><span class="block text-xs font-semibold text-slate-200">Für die Community sichtbar</span>
-            <span class="block text-[10px] text-slate-500">Nur mit der Freigabe „Routenlisten“ (Community oder Kleingruppen)</span></span>
-          <span class="relative inline-flex items-center flex-shrink-0">
-            <input type="checkbox" class="sr-only peer" ${l.shared ? 'checked' : ''} data-on-change="rlSetShared(${jsAttrArg(l.id)}, this.checked)">
-            <span class="block w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></span>
-          </span>
-        </label>${hint}</div>`;
-  }
+  const share = l.own && gym.isCommunity ? rlAudienceHtml(l) : '';
   const items = l.items.map(it => ({ it, r: rlItemRoute(it) }))
     .sort((a, b) => (a.r.archived - b.r.archived) || parseLevelNumber(a.r.grade) - parseLevelNumber(b.r.grade));
   const rows = items.map(({ it, r }) => {
@@ -297,21 +353,17 @@ export function rlShowRoute(id) {
   switchView('map');
   requestAnimationFrame(() => mapRouteTap(id));
 }
-export function rlOpenPrivacy() {
-  rlClose();
-  socOpenDrawer().then(() => socOpenPrivacy());
-}
 
 // ---------- Anlegen / Bearbeiten ----------
 export function rlNew() {
-  RL.edit = { id: null, name: '', shared: false, picked: new Map() };
+  RL.edit = { id: null, name: '', picked: new Map() };
   RL.view = 'edit';
   rlRender();
 }
 export function rlEdit(id) {
   const l = rlFind(id);
   if (!l || !l.own) return;
-  RL.edit = { id: l.id, name: l.name, shared: l.shared, picked: new Map(l.items.filter(it => !rlItemRoute(it).archived).map(it => [it.routeId, chNormId(it.routeId)])) };
+  RL.edit = { id: l.id, name: l.name, picked: new Map(l.items.filter(it => !rlItemRoute(it).archived).map(it => [it.routeId, chNormId(it.routeId)])) };
   RL.view = 'edit';
   rlRender();
 }
@@ -431,15 +483,6 @@ export async function rlEditNote(listId, routeId) {
   it.note = note || '';
   rlRender();
 }
-export async function rlSetShared(id, on) {
-  const l = rlFind(id);
-  if (!l || !l.own) return;
-  const { error } = await supabaseClient.from('route_lists').update({ shared: !!on }).eq('id', l.id);
-  if (error) { alert('Fehler beim Speichern: ' + error.message); return rlRender(); }
-  l.shared = !!on;
-  rlRender();
-  rlRerenderSocial();
-}
 export async function rlDelete(id) {
   const l = rlFind(id);
   if (!l || !l.own) return;
@@ -480,7 +523,7 @@ export function rlSocialHtml() {
   const row = l => `<button type="button" data-on-click="rlOpenFromSocial(${jsAttrArg(l.id)})" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-900/70 text-left">
       ${l.own ? '<span class="rl-tile w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"><span class="rl-ico ico-cur">☑</span></span>' : socRoboHtml(l.userId, 28)}
       <span class="flex-1 min-w-0"><span class="block text-[12px] font-semibold text-slate-100 truncate">${escapeHtmlText(l.name)}</span>
-        <span class="block text-[10px] text-slate-400 truncate">${l.own ? (l.shared ? '👥 sichtbar · ' : '') : `von ${escapeHtmlText(l.username)} · `}${rlHanging(l)} Routen</span></span>
+        <span class="block text-[10px] text-slate-400 truncate">${l.own ? (l.audience !== 'me' ? `👥 ${escapeHtmlText(rlAudienceShort(l))} · ` : '') : `von ${escapeHtmlText(l.username)} · `}${rlHanging(l)} Routen</span></span>
       <span class="text-slate-500 text-[11px]">▶</span></button>`;
   const lists = [...RL.mine, ...RL.shared];
   return `${lists.length ? `<div class="space-y-0.5">${lists.slice(0, 8).map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">Eigene Listen, z. B. „Wanna do“ oder „eher soft“ – auch zum Teilen mit der Community.</p>'}
