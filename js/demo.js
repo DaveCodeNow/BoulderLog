@@ -301,6 +301,7 @@ export class DemoAbfrage {
           ergebnis.push(alt); continue;
         }
         const z = Object.assign({ id: demoId(), created_at: jetzt }, d);
+        if (this.tabelle === 'challenge_ascents' && z.at === undefined) z.at = jetzt;
         if (z.updated_at === undefined && tab[0] && 'updated_at' in tab[0]) z.updated_at = jetzt;
         if (z.user_id === undefined && DEMO_MIT_BESITZER.has(this.tabelle)) z.user_id = ich;
         tab.push(z); ergebnis.push(z);
@@ -608,6 +609,7 @@ Object.assign(demoRpcFunktionen, {
     return null;
   },
   get_challenge_leaderboard({ p_challenge_id }) {
+    demoRpcFunktionen.refresh_challenge_progress({ p_challenge_id });
     const me = demoIch(), c = demoErste('challenges', x => x.id === p_challenge_id);
     if (!c) return [];
     const g = demoErste('gyms', x => x.id === c.gym_id);
@@ -630,6 +632,15 @@ Object.assign(demoRpcFunktionen, {
   challenge_set_lb_mode({ p_challenge_id, p_mode }) {
     const p = demoErste('challenge_participants', x => x.challenge_id === p_challenge_id && x.user_id === demoIch());
     if (p) { p.hide_progress = p_mode === 'private'; p.lb_alias = p_mode === 'alias'; }
+    return null;
+  },
+  join_official_challenge({ p_challenge_id }) {
+    const me = demoIch(), jetzt = new Date().toISOString();
+    let p = demoErste('challenge_participants', x => x.challenge_id === p_challenge_id && x.user_id === me);
+    if (!p) demoTabelle('challenge_participants').push(p = { challenge_id: p_challenge_id, user_id: me, role: 'member', invited_by: null,
+      progress: 0, target: null, completed_at: null, created_at: jetzt, hide_progress: false, lb_alias: false });
+    Object.assign(p, { status: 'accepted', started_at: p.started_at || jetzt, responded_at: jetzt });
+    demoRpcFunktionen.refresh_challenge_progress({ p_challenge_id });
     return null;
   },
   start_challenge({ p_challenge_id }) {

@@ -140,8 +140,16 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
       t.replaceWith(frag);
     }
   }
-  let busy = false;
-  const mo = new MutationObserver(() => { if (busy) return; busy = true; requestAnimationFrame(() => { fix(document.body); busy = false; }); });
+  // sofort ersetzen (MutationObserver läuft vor dem Zeichnen) und nur die neuen Knoten prüfen – früher per
+  // requestAnimationFrame: wurde innerhalb eines Animationsbilds neu gezeichnet (Karte), war das Emoji ein Bild lang zu sehen
+  const mo = new MutationObserver(recs => {
+    const roots = new Set();
+    for (const r of recs) {
+      if (r.type === 'characterData') { if (r.target.parentElement) roots.add(r.target.parentElement); continue; }
+      r.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.isConnected) roots.add(e); });
+    }
+    roots.forEach(e => { if (e.isConnected) fix(e); });
+  });
   function start() { fix(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();

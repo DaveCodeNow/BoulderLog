@@ -326,6 +326,8 @@ export function makeStatChart(id, config) {
     if (window.getLang && getLang() === 'en' && window.tStrict) {
       if (config.data && config.data.labels) config.data.labels = config.data.labels.map(l => typeof l === 'string' ? tStrict(l) : l);
       (config.data.datasets || []).forEach(d => { if (typeof d.label === 'string') d.label = tStrict(d.label); });
+      // Achsentitel (Canvas, nicht im DOM – z. B. „Anzahl Boulder“, „Durchstiege“, „Minuten“)
+      Object.values((config.options && config.options.scales) || {}).forEach(sc => { if (sc && sc.title && typeof sc.title.text === 'string') sc.title.text = tStrict(sc.title.text); });
       const cb = config.options && config.options.plugins && config.options.plugins.tooltip && config.options.plugins.tooltip.callbacks;
       if (cb && cb.label) { const ol = cb.label; cb.label = function (c) { return window.t(ol.call(this, c)); }; }
     }

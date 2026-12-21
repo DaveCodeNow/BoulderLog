@@ -15,17 +15,16 @@ import { accEmailChangeReturned, renderAccountSettings } from './konto.js';
 import { maybeShowWelcome, onbCongrats, renderHome, renderHomeGreeting } from './startseite.js';
 import { acceptPendingPartnerInvite, assignPartnerAccessKnown, getPendingPartnerInvite } from './partnerhallen.js';
 import { pendingCommunityLinkToken, pendingFriendInviteToken } from './einladungen.js';
+import { wsStart, wsStop } from './website.js';
 // ---------- Ende Importe ----------
 
 // --- AUTHENTIFIZIERUNG ---
 export function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
-  // Auf der Startseite ist das Anmeldefenster schon sichtbar – nur das passende Formular zeigen
-  if (document.body.classList.contains('guest-mode')) {
-    document.querySelector('#auth-card form:not(.hidden) input')?.focus();
-    return;
-  }
   openModal('auth-modal');
+  // Auf der Website (Gastmodus) gleich ins erste Feld – am Handy nicht, sonst schiebt die Tastatur das Blatt sofort hoch
+  if (document.body.classList.contains('guest-mode') && matchMedia('(min-width: 641px)').matches)
+    setTimeout(() => document.querySelector('#auth-card form:not(.hidden) input')?.focus(), 60);
 }
 
 // ---------- Startseite für nicht Angemeldete ----------
@@ -45,12 +44,11 @@ export function endSplash() {
 export function setGuestMode(on, keepSplash) {
   document.body.classList.toggle('guest-mode', on);
   if (keepSplash) document.body.classList.add('auth-pending'); else endSplash();
-  const card = document.getElementById('auth-card');
-  const target = on ? document.getElementById('landing-auth-slot') : document.getElementById('auth-modal');
-  if (card && target && card.parentElement !== target) target.appendChild(card);
-  if (on) startLandingAnimations(); else { stopLandingAnimations(); hideAuthNotice(); }
+  // Seit 21.12.2026 ist die Startseite die Website (js/website.js); Anmelden/Registrieren öffnet #auth-modal darüber
+  if (on) wsStart(); else { wsStop(); hideAuthNotice(); }
   if (on) {
-    closeModal('auth-modal');
+    // offen lassen, wenn gerade ein Hinweis drinsteht (z. B. „E-Mail bestätigt“), sonst zu
+    if (document.getElementById('auth-notice')?.classList.contains('hidden')) closeModal('auth-modal');
     // Nicht mitten in "Passwort vergessen" o. Ä. zurückspringen; neues Passwort gibt es nur angemeldet
     if (!document.getElementById('auth-reset-form').classList.contains('hidden')) switchAuthTab('login');
   }
@@ -66,73 +64,7 @@ export function showAuthInviteHint(on) {
   hint.classList.toggle('hidden', !show);
   hint.querySelector('.aih-community').classList.toggle('hidden', !community);
   hint.querySelector('.aih-friend').classList.toggle('hidden', community);
-  if (show && !authInviteTabShown) { authInviteTabShown = true; switchAuthTab('register'); }
-}
-
-// Bewegte Elemente der Startseite – laufen beim Öffnen genau einmal und kommen dann zur Ruhe:
-//  - Schlagzeile tippt die Wörter nacheinander und bleibt beim letzten („deine Halle.“) stehen
-//  - die Features werden dazu einmal nacheinander hervorgehoben
-// Bei "Bewegung reduzieren" steht sofort der Endzustand da.
-export const LANDING_WORDS_BY_LANG = {
-  de: ['deine Projekte.', 'deine Freund*innen.', 'deine Challenges.', 'deine Halle.'],   // letztes = Endzustand
-  en: ['your projects.', 'your friends.', 'your challenges.', 'your gym.']
-};
-export let LANDING_WORDS = LANDING_WORDS_BY_LANG.de;
-// Die Startseite kann vor dem Sprachmodul (getLang) laufen – dann dieselbe Regel wie dort: gespeichert, sonst Browsersprache
-export function landingLang() {
-  if (window.getLang) return getLang() === 'en' ? 'en' : 'de';
-  let l = null;
-  try { l = localStorage.getItem('boulder_lang'); } catch (e) {}
-  if (!l) l = (navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
-  return l === 'en' ? 'en' : 'de';
-}
-export let landingHighlightTimer = null, landingTypeTimer = null;
-export function stopLandingAnimations() {
-  LANDING_WORDS = LANDING_WORDS_BY_LANG[landingLang()];
-  clearTimeout(landingHighlightTimer); clearTimeout(landingTypeTimer);
-  landingHighlightTimer = null; landingTypeTimer = null;
-  document.querySelectorAll('.lp-features li.is-active').forEach(li => li.classList.remove('is-active'));
-  const el = document.getElementById('lp-rotate');
-  if (el) { el.textContent = LANDING_WORDS[LANDING_WORDS.length - 1]; el.classList.remove('is-typing'); }
-}
-export function startLandingAnimations() {
-  stopLandingAnimations();
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  const items = [...document.querySelectorAll('.lp-features li')];
-  let active = 0;
-  const highlight = () => {
-    items.forEach((li, i) => li.classList.toggle('is-active', i === active));
-    active++;
-    landingHighlightTimer = setTimeout(active <= items.length ? highlight : () => items.forEach(li => li.classList.remove('is-active')), 900);
-  };
-  landingHighlightTimer = setTimeout(highlight, 500);
-
-  // Schreibmaschine: Wort tippen, kurz stehen lassen, löschen, nächstes – beim letzten Wort anhalten
-  const el = document.getElementById('lp-rotate');
-  if (!el) return;
-  let word = 0, chars = 0, deleting = false;
-  el.textContent = ' ';
-  el.classList.add('is-typing');
-  const tick = () => {
-    const text = LANDING_WORDS[word];
-    const isLast = word === LANDING_WORDS.length - 1;
-    let delay;
-    if (deleting) {
-      chars--;
-      el.textContent = text.slice(0, chars) || ' ';
-      if (chars <= 0) { deleting = false; word++; }
-      delay = 40;
-    } else {
-      chars++;
-      el.textContent = text.slice(0, chars);
-      if (chars < text.length) delay = 75;
-      else if (isLast) { landingTypeTimer = setTimeout(() => el.classList.remove('is-typing'), 1200); return; }   // eingestellt
-      else { deleting = true; delay = 1100; }
-    }
-    landingTypeTimer = setTimeout(tick, delay);
-  };
-  landingTypeTimer = setTimeout(tick, 600);
+  if (show && !authInviteTabShown) { authInviteTabShown = true; openAuthModal('register'); }
 }
 
 (function initLanding() {
@@ -163,6 +95,7 @@ export const AUTH_NOTICE_ICONS = {
 export function showAuthNotice(kind, text, opts = {}) {
   const box = document.getElementById('auth-notice');
   if (!box) return;
+  if (document.body.classList.contains('guest-mode')) openModal('auth-modal');   // auf der Website steckt der Hinweis im Anmeldefenster
   box.className = `auth-notice is-${kind}`;
   box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
   box.innerHTML = `${AUTH_NOTICE_ICONS[kind] || ''}

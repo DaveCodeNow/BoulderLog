@@ -196,7 +196,7 @@ export function chCardHtml(x) {
         </div>
         ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
         <p class="text-[11px] text-slate-500">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
-        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${x.progress}/${x.target || '?'}</span></div>
+        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300"><span>${st.label}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${x.progress}/${x.target || '?'}</span></div>
           <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div></div>` : ''}
         <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
 }
@@ -449,7 +449,7 @@ export function chRenderLeaderboard() {
 
   document.getElementById('ch-lb-body').innerHTML = `
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
-          <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
+          <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${st.label}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
           <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}

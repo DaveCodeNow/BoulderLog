@@ -554,6 +554,10 @@ export function gsBinTitle(d, g) {
   return `Quartal ${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
 }
 
+// Lucide „rocket“ (gleiche Pfade wie in js/icons.js) – für die Canvas-Zeichnung im Progressionsverlauf
+export const GS_ROCKET_D = ['M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z',
+  'm12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z', 'M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0',
+  'M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'];
 export function gsProgressionData(sc) {
   const info = sc.info;
   const all = sc.tops.map(r => ({ r, n: gsNum(r), ts: getRouteStatusTimestamp(r) }));
@@ -635,16 +639,22 @@ export function gsDrawProgression(pd) {
     g.addColorStop(1, statTok('--ac-400', 0.03));
     return g;
   };
-  // 🚀 auf Höhe des neuen Grads in dessen Zeitfenster
+  // Rakete auf Höhe des neuen Grads in dessen Zeitfenster
   const rocketPlugin = {
     id: 'gsRockets',
     afterDatasetsDraw(chart) {
       const { ctx, scales: { x, y } } = chart;
       ctx.save();
-      ctx.font = '15px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      bins.forEach((b, i) => { if (b.newBest != null) ctx.fillText('🚀', x.getPixelForValue(i), y.getPixelForValue(b.newBest)); });
+      // Lucide-Rakete (wie icons.js) statt Emoji: dunkle Plakette + Umriss in der Akzentfarbe, 18 px
+      const pfade = GS_ROCKET_D.map(d => new Path2D(d)), gr = 18;
+      bins.forEach((b, i) => {
+        if (b.newBest == null) return;
+        const cx = x.getPixelForValue(i), cy = y.getPixelForValue(b.newBest) - 14;
+        ctx.beginPath(); ctx.arc(cx, cy, gr / 2 + 3, 0, Math.PI * 2); ctx.fillStyle = statTok('--s-900'); ctx.fill();
+        ctx.save(); ctx.translate(cx - gr / 2, cy - gr / 2); ctx.scale(gr / 24, gr / 24);
+        ctx.strokeStyle = STAT_EMERALD; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        pfade.forEach(p => ctx.stroke(p)); ctx.restore();
+      });
       ctx.restore();
     }
   };

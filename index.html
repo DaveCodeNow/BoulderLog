@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ADD23CgBR/NNEd3qSflMTVp+GNXfQP/N0U+x2cPsfZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cwImm9KkhbBMWwfePJPMVB3w1B6Cc1YikjiEUL3917Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=97b0e10bd1","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=25298c0350","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=ad8e22a220","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b99f894532","./js/karte-bau.js":"./js/karte-bau.js?v=0764e02301","./js/routen.js":"./js/routen.js?v=999f101e5f","./js/konto.js":"./js/konto.js?v=5337d378d7","./js/anmeldung.js":"./js/anmeldung.js?v=8c098ce42d","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=83aa5ac339","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=422c17ea53","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=42578f4e2d","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=96da625a0f","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=3262b085ee"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=9676f6b7bf","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=25298c0350","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=ad8e22a220","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b99f894532","./js/karte-bau.js":"./js/karte-bau.js?v=0764e02301","./js/routen.js":"./js/routen.js?v=fc6b61f34d","./js/konto.js":"./js/konto.js?v=5337d378d7","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=83aa5ac339","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=1ad16f8119","./js/challenges.js":"./js/challenges.js?v=cd6b1b64ed","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=60a19c956e","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=e16b0882ca","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=bb894e9b8d">
+  <link rel="stylesheet" href="css/app.css?v=145d2d53d8">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -40,40 +40,180 @@
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden auth-pending">
 
-  <!-- STARTSEITE FÜR NICHT ANGEMELDETE: Logo, fünf Kernfunktionen, Anmeldefenster.
-       Solange sie aktiv ist (body.guest-mode), ist der Rest der App ausgeblendet. -->
-  <section id="landing" aria-label="Willkommen">
-    <!-- Split-Screen: links Marken-Panel (Logo, wechselnde Schlagzeile, 5 Features), rechts die Anmeldung.
-         Reihenfolge im HTML = Lesereihenfolge. -->
-    <div class="landing-split">
-      <div class="lp-brand">
-        <div class="lp-logo"><div id="landing-logo" class="landing-logo"></div></div>
-
-        <div class="lp-copy">
-          <h1 class="lp-headline">Das Boulder-Logbuch<br>für <span class="lp-rotate" id="lp-rotate" data-i18n-skip>deine Halle.</span></h1>
-          <p class="lp-sub">Baue deine Halle digital nach, logge deine Begehungen und wachse gemeinsam mit deinen Freund*innen – von der ersten Session bis zum Projekt.</p>
+  <!-- WEBSITE FÜR NICHT ANGEMELDETE (seit 21.12.2026, Quelle/Entwurf: intern/docs/entwuerfe/website.html, alles Englisch).
+       Solange sie aktiv ist (body.guest-mode), ist der Rest der App ausgeblendet. Anmelden/Registrieren öffnet #auth-modal darüber.
+       auth-pending = Sitzung wird noch geprüft: nur das Logo (#lp-splash). Logik: js/website.js, js/anmeldung.js (setGuestMode). -->
+  <section id="landing" aria-label="Boulderlytics">
+    <div id="lp-splash" class="lp-splash" aria-hidden="true"><div class="lp-logo"><div id="landing-logo" class="landing-logo"></div></div></div>
+    <div id="ws-site" class="ws font-sans antialiased">
+    <nav class="ws-nav">
+      <div class="ws-wrap ws-nav-in">
+        <button type="button" data-on-click="wsScrollTo('top')" class="ws-brand" aria-label="Boulderlytics">
+          <svg data-logo="mark" viewBox="108 36 376 376" width="34" height="34" aria-hidden="true"></svg>
+          <svg data-logo="word" viewBox="74 412 446 62" height="20" width="144" aria-hidden="true"></svg>
+        </button>
+        <div class="ws-links">
+          <button type="button" data-on-click="wsScrollTo('features')">Features</button>
+          <button type="button" data-on-click="wsScrollTo('how')">How it works</button>
+          <button type="button" data-on-click="wsScrollTo('faq')">FAQ</button>
         </div>
-
-        <ul class="lp-features" aria-label="Was Boulderlytics kann">
-          <li><span class="lp-num">1</span><b>Interaktive Hallenkarte</b><span>Routen auf dem Hallenplan finden, abhaken und bewerten.</span></li>
-          <li><span class="lp-num">2</span><b>Logbuch &amp; Statistik</b><span>Fortschritt nach Level, Stil und Zeit verfolgen.</span></li>
-          <li><span class="lp-num">3</span><b>Challenges in deiner Community</b><span>Herausfordern, mitmachen, Bestenlisten vergleichen.</span></li>
-          <li><span class="lp-num">4</span><b>Partnerhallen</b><span>Aktuelle Routen, Sektorstatus und Events deiner Halle.</span></li>
-          <li><span class="lp-num">5</span><b>Für Hallenteams</b><span>Hallenkarte, Schraubplan und Setter-Team an einem Ort.</span></li>
-        </ul>
-      </div>
-
-      <div class="lp-form">
-        <div class="lp-form-title">
-          <h2>Willkommen zurück</h2>
-          <p>Melde dich an oder erstelle in wenigen Sekunden ein Konto.</p>
+        <div class="flex items-center gap-2">
+          <button type="button" data-on-click="openAuthModal('login')" class="ws-btn ws-btn-ghost ws-btn-sm">Sign in</button>
+          <a href="?demo" class="ws-btn ws-btn-main ws-btn-sm hidden sm:inline-flex">Try the demo</a>
         </div>
-        <div id="landing-auth-slot" class="landing-auth"></div>
-        <a href="?demo" class="lp-demo">👀 Demo ausprobieren – ohne Konto</a>
-        <button type="button" data-on-click="installApp()" class="lp-install install-entry">📲 Als App installieren</button>
-        <p class="lp-legal">Boulderlytics · von der Climbing-Community, für die Climbing-Community</p>
-        <p class="lp-legal"><button type="button" data-on-click="openImpressum()">Impressum</button> · <button type="button" data-on-click="openPrivacy()">Datenschutz</button> · <button type="button" data-on-click="openTerms()">Nutzungsregeln</button></p>
       </div>
+    </nav>
+
+    <div>
+    <!-- ===== Hero: kleines Demo-Video im Handy ===== -->
+    <section class="ws-hero">
+      <div class="ws-wrap grid lg:grid-cols-[1.15fr_1fr] gap-14 items-center">
+        <div class="space-y-6 text-center lg:text-left">
+          <span class="ws-badge">🧗 <b>Free</b> · no ads · for every gym</span>
+          <h1 class="ws-h1">Your gym has no digital map?<br><em>No problem.</em></h1>
+          <p class="ws-lead mx-auto lg:mx-0">Create it yourself with Boulderlytics – in minutes. Then log every route, watch your progress and climb together with your friends.</p>
+          <div class="flex flex-wrap gap-3 justify-center lg:justify-start">
+            <a href="?demo" class="ws-btn ws-btn-main">▶ Start the demo</a>
+            <button type="button" data-on-click="openAuthModal('register')" class="ws-btn ws-btn-ghost">Sign up free</button>
+          </div>
+          <p class="text-xs text-slate-500">No account needed for the demo – nothing you do there is saved.</p>
+        </div>
+        <div class="flex flex-col items-center gap-5">
+          <div class="ws-phone is-hero">
+            <div class="ws-screen">
+              <video data-src="website/lp-0-hero.mp4" data-poster="website/lp-0-hero.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+            </div>
+          </div>
+          <a href="?demo" class="ws-hint"><span>Look for yourself – start the demo now!</span><span class="ws-arrow">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Features: 8 Clips als Karussell ===== -->
+    <section id="ws-features" class="ws-sec">
+      <div class="ws-wrap">
+        <div class="text-center space-y-3 mb-14 ws-reveal">
+          <p class="ws-kicker">Features</p>
+          <h2 class="ws-h2">The <em>fun part</em>.</h2>
+          <p class="ws-lead mx-auto">Everything you need between your first session and your next project.</p>
+        </div>
+        <!-- Karussell (Nutzer*in 21.12.2026): ein Clip groß in der Mitte und läuft, Nachbarn ausgegraut, Pfeile/Wischen/Punkte; kein Text auf den Clips,
+             Text als Bildunterschrift darunter; endlos im Kreis, nach Clipende automatisch weiter (Punkt füllt sich mit) -->
+        <div class="ws-car ws-reveal" id="ws-car" aria-roledescription="carousel" aria-label="Features">
+          <div class="ws-car-track" id="ws-car-track">
+            <div class="ws-slide" data-i="0" role="group" aria-roledescription="slide" aria-label="1 / 6 – Tick off your routes."><video data-src="website/lp-1-routen.mp4" data-poster="website/lp-1-routen.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="ws-slide" data-i="1" role="group" aria-roledescription="slide" aria-label="2 / 6 – Work your projects."><video data-src="website/lp-2-projekte.mp4" data-poster="website/lp-2-projekte.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="ws-slide" data-i="2" role="group" aria-roledescription="slide" aria-label="3 / 6 – Watch yourself progress."><video data-src="website/lp-3-statistik.mp4" data-poster="website/lp-3-statistik.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="ws-slide" data-i="3" role="group" aria-roledescription="slide" aria-label="4 / 6 – Keep up with your friends."><video data-src="website/lp-4-freunde.mp4" data-poster="website/lp-4-freunde.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="ws-slide" data-i="4" role="group" aria-roledescription="slide" aria-label="5 / 6 – Find what you're looking for."><video data-src="website/lp-6-filter.mp4" data-poster="website/lp-6-filter.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="ws-slide" data-i="5" role="group" aria-roledescription="slide" aria-label="6 / 6 – Relive your sessions."><video data-src="website/lp-8-sessions.mp4" data-poster="website/lp-8-sessions.jpg" muted playsinline preload="none" aria-hidden="true"></video></div>
+          </div>
+          <button type="button" class="ws-car-btn is-prev" id="ws-car-prev" aria-label="Previous feature">‹</button>
+          <button type="button" class="ws-car-btn is-next" id="ws-car-next" aria-label="Next feature">›</button>
+        </div>
+        <div class="ws-car-cap" id="ws-car-cap" aria-live="polite"><p class="ws-car-num" id="ws-car-num"></p><h3 class="ws-car-title" id="ws-car-title"></h3><p class="ws-car-text" id="ws-car-text"></p></div>
+        <div class="ws-car-dots" id="ws-car-dots"><button type="button" data-i="0" aria-label="Tick off your routes."></button><button type="button" data-i="1" aria-label="Work your projects."></button><button type="button" data-i="2" aria-label="Watch yourself progress."></button><button type="button" data-i="3" aria-label="Keep up with your friends."></button><button type="button" data-i="4" aria-label="Find what you're looking for."></button><button type="button" data-i="5" aria-label="Relive your sessions."></button></div>
+      </div>
+    </section>
+
+    <!-- ===== How it works: kurze Ausschnitte aus den Anleitungen ===== -->
+    <section id="ws-how" class="ws-sec">
+      <div class="ws-wrap">
+        <div class="text-center space-y-3 mb-12 ws-reveal">
+          <p class="ws-kicker">How it works</p>
+          <h2 class="ws-h2">Your gym, <em>digital</em> in four steps.</h2>
+          <p class="ws-lead mx-auto">Short clips from our setup series – the full tutorials are on YouTube.</p>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <article class="ws-howto ws-reveal">
+            <div class="ws-media">
+              <img data-src="website/anleitung-1.png" alt="" loading="lazy">
+            </div>
+            <div class="ws-body">
+              <h3><span class="ws-num mr-2">1</span>Create your gym profile</h3>
+              <p>Name your gym, upload its floor plan and you're ready to go.</p>
+              <a class="ws-yt" href="https://www.youtube.com/channel/UCXbM9i8YRL_fvGedjzvgUOA" target="_blank" rel="noopener noreferrer" title="Create your gym profile in Boulderlytics | Setup Series Part 1">▶ Watch the full tutorial on YouTube ↗</a>
+            </div>
+          </article>
+          <article class="ws-howto ws-reveal">
+            <div class="ws-media">
+              <img data-src="website/anleitung-2.png" alt="" loading="lazy">
+            </div>
+            <div class="ws-body">
+              <h3><span class="ws-num mr-2">2</span>Build your gym map</h3>
+              <p>Trace the walls and mats once – for you or your whole community.</p>
+              <a class="ws-yt" href="https://www.youtube.com/channel/UCXbM9i8YRL_fvGedjzvgUOA" target="_blank" rel="noopener noreferrer" title="Build your digital gym map in Boulderlytics | Setup Series Part 2">▶ Watch the full tutorial on YouTube ↗</a>
+            </div>
+          </article>
+          <article class="ws-howto ws-reveal">
+            <div class="ws-media">
+              <img data-src="website/anleitung-3.png" alt="" loading="lazy">
+            </div>
+            <div class="ws-body">
+              <h3><span class="ws-num mr-2">3</span>Set routes</h3>
+              <p>Place new routes on the map with level, colour and style in seconds.</p>
+              <a class="ws-yt" href="https://www.youtube.com/channel/UCXbM9i8YRL_fvGedjzvgUOA" target="_blank" rel="noopener noreferrer" title="Set routes on your gym map in Boulderlytics | Setup Series Part 3">▶ Watch the full tutorial on YouTube ↗</a>
+            </div>
+          </article>
+          <article class="ws-howto ws-reveal">
+            <div class="ws-media">
+              <img data-src="website/anleitung-4.png" alt="" loading="lazy">
+            </div>
+            <div class="ws-body">
+              <h3><span class="ws-num mr-2">4</span>Strip old routes</h3>
+              <p>When a wall gets reset, clear it in one go – your history stays.</p>
+              <a class="ws-yt" href="https://www.youtube.com/channel/UCXbM9i8YRL_fvGedjzvgUOA" target="_blank" rel="noopener noreferrer" title="Strip old routes in Boulderlytics | Setup Series Part 4">▶ Watch the full tutorial on YouTube ↗</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section id="ws-faq" class="ws-sec">
+      <div class="ws-wrap grid lg:grid-cols-[1fr_2fr] gap-10">
+        <div class="space-y-3 ws-reveal">
+          <p class="ws-kicker">FAQ</p>
+          <h2 class="ws-h2">Good questions.</h2>
+          <p class="text-sm text-slate-500">Still curious? Write us on <a class="text-slate-300 hover:underline" href="https://www.instagram.com/boulderlytics/" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
+        </div>
+        <div class="ws-faq ws-reveal">
+          <details><summary>Is Boulderlytics free?</summary><p>Yes. Boulderlytics is free to use – no ads, no paywall, no premium tier hiding the good stuff.</p></details>
+          <details><summary>Can I try it without an account?</summary><p>Absolutely. Start the demo and explore a fully set-up community gym with friends, challenges and stats. Nothing you do there is saved.</p></details>
+          <details><summary>My gym isn't on Boulderlytics yet. Can I still use it?</summary><p>Yes – you can build your gym's map yourself in a few minutes, or join a community where friends have already built it.</p></details>
+          <details><summary>How do I climb together with friends?</summary><p>Invite friends with a link, share a gym in a community and keep the map up to date together. Small groups let you share only with the people you choose.</p></details>
+          <details><summary>Who can see my climbs?</summary><p>You decide. Share point by point with your community, small groups or friends – or switch the social tab off completely. You can also appear under an alias.</p></details>
+          <details><summary>Do I need to install an app?</summary><p>No. Boulderlytics runs in your browser and can be added to your home screen like an app on iPhone and Android.</p></details>
+          <details><summary>Can I export or delete my data?</summary><p>Yes. You can export everything as a file and delete your account at any time from the settings.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Abschluss ===== -->
+    <section class="ws-sec">
+      <div class="ws-wrap text-center space-y-6 ws-reveal">
+        <h2 class="ws-h2">Your next session <em>counts</em>.</h2>
+        <div class="flex flex-wrap gap-3 justify-center">
+          <a href="?demo" class="ws-btn ws-btn-main">▶ Start the demo</a>
+          <button type="button" data-on-click="openAuthModal('register')" class="ws-btn ws-btn-ghost">Sign up free</button>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <footer class="border-t border-slate-800 py-10">
+      <div class="ws-wrap flex flex-col md:flex-row gap-6 md:items-center md:justify-between text-sm text-slate-500">
+        <div class="ws-brand"><svg data-logo="mark" viewBox="108 36 376 376" width="26" height="26" aria-hidden="true"></svg><span>© 2026 Boulderlytics</span></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <button type="button" data-on-click="openImpressum()" class="hover:text-slate-300">Legal notice</button>
+          <button type="button" data-on-click="openPrivacy()" class="hover:text-slate-300">Privacy</button>
+          <button type="button" data-on-click="openTerms()" class="hover:text-slate-300">Terms</button>
+          <button type="button" data-on-click="installApp()" class="install-entry hover:text-slate-300">Install app</button>
+          <a href="https://www.instagram.com/boulderlytics/" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300">Instagram</a>
+          <a href="https://www.youtube.com/channel/UCXbM9i8YRL_fvGedjzvgUOA" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300">YouTube</a>
+        </div>
+      </div>
+    </footer>
     </div>
   </section>
 
@@ -2680,7 +2820,7 @@
   </div>
 
   <!-- MODAL 8: AUTHENTIFIZIERUNG -->
-  <div id="auth-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+  <div id="auth-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'auth-modal')">
     <div id="auth-card" class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full space-y-4 shadow-xl">
       <div class="flex justify-between items-center border-b border-slate-700 pb-3">
         <h3 id="auth-reset-title" class="hidden text-sm font-bold text-slate-100">🔑 Neues Passwort</h3>
@@ -2761,6 +2901,7 @@
         <p class="text-[11px] text-slate-400" data-i18n-skip><span class="only-de">Mit der Registrierung stimmst du den <button type="button" data-on-click="openTerms()" class="underline underline-offset-2 hover:text-slate-200">Nutzungsregeln</button> zu. Wie wir deine Daten verarbeiten, steht in der <button type="button" data-on-click="openPrivacy()" class="underline underline-offset-2 hover:text-slate-200">Datenschutzerklärung</button>.</span><span class="only-en">By signing up you agree to the <button type="button" data-on-click="openTerms()" class="underline underline-offset-2 hover:text-slate-200">Terms of Use</button>. How we process your data is explained in our <button type="button" data-on-click="openPrivacy()" class="underline underline-offset-2 hover:text-slate-200">privacy policy</button>.</span></p>
         <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded text-xs transition">Konto erstellen</button>
       </form>
+      <a href="?demo" class="ws-auth-demo">Just looking? Try the demo →</a>
     </div>
   </div>
 
@@ -3517,7 +3658,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=3b29d89b14"></script>
+  <script type="module" src="js/main.js?v=0f47843089"></script>
 
 </body>
 </html>

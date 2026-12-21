@@ -17,6 +17,11 @@
 # Demo-Modus (?demo): Datensatz, erzeugt von intern/tools/demo/daten-erzeugen.cjs
 !demo/
 !demo/*.json
+# Website für nicht Angemeldete (#landing): Clips, Vorschaubilder, Anleitungsbilder
+!website/
+!website/*.mp4
+!website/*.jpg
+!website/*.png
 !icons/
 !icons/*.png
 # Lokal eingebundene Schrift (statt Google Fonts) samt Lizenz

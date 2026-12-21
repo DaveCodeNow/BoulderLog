@@ -1039,7 +1039,7 @@ export function socFriendRequestsHtml() {
   return `<div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Freundschaftsanfragen</p>${reqs.map(r => {
     const uid = String(r.senderId), inC = !!socMember(uid);
     return `<div class="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 space-y-2">
-        <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> möchte mit dir befreundet sein</p>
+        <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> <span>möchte mit dir befreundet sein</span></p>
           ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div></div>
         <div class="flex justify-end gap-2"><button type="button" data-on-click="socDeclineFriend(${jsAttrArg(r.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
           <button type="button" data-on-click="socAcceptFriend(${jsAttrArg(r.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
@@ -1094,7 +1094,7 @@ export function socActivityHtml() {
     const by = g.invited_by ? String(g.invited_by) : null, ms = socGroupMemberIds(g);
     const fr = by && socReqIn(by);   // gleichzeitig geschickte Freundschaftsanfrage → „Beitreten + befreunden“
     return `<div class="rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-3 space-y-2">
-        <div class="flex gap-2.5 items-start">${by ? socRoboHtml(by, 32) : ''}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(by ? socName(by) : 'Jemand')}</b> lädt dich in die Kleingruppe <b>${escapeHtmlText(g.name)}</b> ein${fr ? ' und möchte mit dir befreundet sein' : ''}</p>
+        <div class="flex gap-2.5 items-start">${by ? socRoboHtml(by, 32) : ''}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(by ? socName(by) : 'Jemand')}</b> <span>lädt dich in die Kleingruppe</span> <b>${escapeHtmlText(g.name)}</b><span>${fr ? ' ein und möchte mit dir befreundet sein' : ' ein'}</span></p>
           <span class="flex mt-1">${socRoboStack(ms, 18, 8)}</span></div></div>
         <div class="flex flex-wrap justify-end gap-2"><button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
           ${fr ? `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 px-3 py-1.5 rounded-lg text-xs">Nur beitreten</button>
@@ -1287,7 +1287,7 @@ export function socProfileHtml(m, acts) {
     socSees(uid, 'projects') ? tile(proj, 'offene Projekte', '#a78bfa') : ''].filter(Boolean);
   const ig = m.instagram && /^[A-Za-z0-9._]{1,30}$/.test(m.instagram) ? m.instagram : '';
   const since = m.here_since ? new Date(m.here_since).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
-  return `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
+  return `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 w-full max-w-sm max-h-full overflow-y-auto space-y-4 shadow-2xl">
       <div class="flex justify-end -mb-2">${socCloseX('socCloseModal()')}</div>
       <div class="flex flex-col items-center text-center gap-2">${socRoboHtml(uid, 84)}
         <p class="text-lg font-bold text-slate-100">${escapeHtmlText(m.username || '?')}</p>

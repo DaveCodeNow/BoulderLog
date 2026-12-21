@@ -383,80 +383,20 @@ html[data-theme="light"] #mri-tag-fields .grid > label[data-crux]:has(> input:ch
 .guide-item b { color: rgb(var(--s-100)); font-weight: 600; }
 html[lang="en"] .guide-item [data-guide-lang="de"], html:not([lang="en"]) .guide-item [data-guide-lang="en"] { display: none; }
 
-/* Startseite für nicht angemeldete Nutzer*innen. auth-pending = Sitzung wird noch geprüft (nur Logo als Splash) */
+/* Website für nicht angemeldete Nutzer*innen (#landing). auth-pending = Sitzung wird noch geprüft (nur Logo als Splash) */
 #landing { display: none; }
-body.guest-mode > :not(#landing):not(#impressum-modal):not(#privacy-modal):not(#terms-modal):not(#partner-terms-modal):not(#install-modal):not(#app-dialog):not(#app-toast), body.auth-pending > :not(#landing):not(#impressum-modal):not(#privacy-modal):not(#terms-modal):not(#partner-terms-modal):not(#install-modal):not(#app-dialog):not(#app-toast) { display: none !important; }
+body.guest-mode > :not(#landing):not(#auth-modal):not(#impressum-modal):not(#privacy-modal):not(#terms-modal):not(#partner-terms-modal):not(#install-modal):not(#app-dialog):not(#app-toast), body.auth-pending > :not(#landing):not(#impressum-modal):not(#privacy-modal):not(#terms-modal):not(#partner-terms-modal):not(#install-modal):not(#app-dialog):not(#app-toast) { display: none !important; }
 body.guest-mode #landing, body.auth-pending #landing { display: block; flex: 1; }
 
-/* Split-Screen: links ein vollflächiges Marken-Panel in der Akzentfarbe, rechts eine ruhige Fläche mit der Anmeldung.
-   Am Laptop füllt alles genau eine Bildschirmhöhe (100dvh); Größen skalieren mit der Höhe, nichts ragt heraus. */
-.landing-split { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
-/* Feste Schwarztöne der Startseite – unabhängig von der Einstellung Dunkelgrau/Schwarz */
-html[data-theme="dark"] #landing { --lp-black: 18 18 20; --lp-card: 18 18 20; --lp-field: 11 11 12; --lp-line: 46 46 51; }
-html[data-theme="light"] #landing { --lp-black: var(--s-950); --lp-card: var(--s-800); --lp-field: var(--s-900); --lp-line: var(--s-700); }
-@media (min-width: 900px) {
-  .landing-split { height: 100vh; height: 100dvh; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-}
-
-/* --- Marken-Panel: App-Grau mit grünen Akzenten (exakt die gewählte Akzentfarbe) --- */
-.lp-brand { position: relative; overflow: hidden; isolation: isolate; color: rgb(var(--s-100));
-  display: flex; flex-direction: column; justify-content: space-between; gap: clamp(1rem, 3vh, 2rem);
-  padding: clamp(1.5rem, 5vh, 3.25rem) clamp(1.25rem, 4vw, 3.5rem);
-  background: rgb(var(--lp-black)); border-right: 1px solid color-mix(in srgb, var(--accent) 28%, rgb(var(--s-800))); }
-/* Präsentes Logo in Originalfarben, mit weichem Akzent-Schein dahinter */
-.lp-logo { position: relative; align-self: flex-start; }
+/* Splash beim Prüfen der Sitzung: nur das Logo; die Website erst im Gastmodus */
+#lp-splash { display: none; }
+body.auth-pending #lp-splash { display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center; background: rgb(var(--s-950)); }
+body.auth-pending #ws-site { display: none; }
+.lp-logo { position: relative; }
 .lp-logo::before { content: ''; position: absolute; inset: -15%; z-index: -1; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%); filter: blur(12px); }
 .lp-logo .gl-logo { height: clamp(6rem, 22vh, 11rem); }
-/* Größe so gewählt, dass auch das längste Wechselwort in eine Zeile passt */
-.lp-headline { font-size: clamp(1.5rem, 2.5vw + .25rem, 2.4rem); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; color: rgb(var(--s-50)); }
-.lp-rotate { display: inline-block; color: var(--accent); white-space: nowrap; }
-.lp-rotate.is-typing::after { content: '▍'; margin-left: .05em; animation: lp-caret 1s steps(1) infinite; }
-.lp-sub { margin-top: clamp(.5rem, 1.6vh, 1rem); font-size: clamp(.8rem, .5vw + .6rem, .95rem); line-height: 1.5; color: rgb(var(--s-400)); max-width: 30rem; }
-
-/* Features: kompakt; beim Start einmal nacheinander hervorgehoben (.is-active), danach ruhig */
-.lp-features { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(.3rem, 1vh, .5rem); max-width: 32rem; }
-.lp-features li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); column-gap: .75rem; align-items: center;
-  padding: clamp(.4rem, 1.1vh, .6rem) .7rem; border-radius: .9rem; border: 1px solid transparent; transition: background-color .4s, border-color .4s, transform .4s; }
-.lp-features li .lp-num { grid-row: span 2; width: 1.9rem; height: 1.9rem; border-radius: 999px; display: flex; align-items: center; justify-content: center;
-  font-size: .75rem; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); transition: background-color .4s, color .4s; }
-.lp-features li b { font-size: .88rem; font-weight: 600; color: rgb(var(--s-100)); }
-.lp-features li span:last-child { font-size: .74rem; line-height: 1.35; color: rgb(var(--s-400)); }
-.lp-features li.is-active { background: color-mix(in srgb, var(--accent) 9%, transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); transform: translateX(4px); }
-.lp-features li.is-active .lp-num { background: var(--accent); color: rgb(var(--s-950)); }
-@keyframes lp-caret { 50% { opacity: 0; } }
-@keyframes lp-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-body.guest-mode .lp-brand > *, body.guest-mode .lp-form > * { animation: lp-in .6s ease-out both; }
-body.guest-mode .lp-brand > .lp-copy { animation-delay: .08s; }
-body.guest-mode .lp-brand > .lp-features { animation-delay: .16s; }
-body.guest-mode .lp-form > * { animation-delay: .2s; }
-
-/* --- Anmelde-Fläche --- */
-.lp-form { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
-  padding: clamp(1.5rem, 4vh, 3rem) 1rem; background: rgb(var(--s-900)); }
-.lp-form-title { width: 100%; max-width: 24rem; }
-.lp-form-title h2 { font-size: 1.35rem; font-weight: 700; color: rgb(var(--s-100)); }
-.lp-form-title p { margin-top: .2rem; font-size: .8rem; color: rgb(var(--s-400)); }
-.landing-auth { width: 100%; display: flex; justify-content: center; }
-/* Anmeldekasten im selben Schwarz wie das Marken-Panel; Eingabefelder noch eine Spur tiefer */
-.landing-auth #auth-card { width: 100%; max-width: 24rem; padding: 1.75rem; border-radius: 1.25rem;
-  border: 1px solid rgb(var(--lp-line)); background: rgb(var(--lp-card)); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
-.landing-auth #auth-card .border-slate-700 { border-color: rgb(var(--lp-line)); }
-.landing-auth #auth-card input { background-color: rgb(var(--lp-field)); }
-.landing-auth #auth-close-btn { display: none; }
 html[lang="en"] .only-de, html:not([lang="en"]) .only-en { display: none; }
-.lp-legal { font-size: 10px; color: rgb(var(--s-500)); text-align: center; max-width: 24rem; }
-.lp-legal button { text-decoration: underline; text-underline-offset: 2px; }
-.lp-legal button:hover { color: rgb(var(--s-300)); }
-/* „Als App installieren“ (Startseite) – in der installierten App ausgeblendet */
-.lp-install { font-size: .8rem; font-weight: 600; color: rgb(var(--s-300)); border: 1px solid rgb(var(--lp-line));
-  border-radius: 999px; padding: .5rem 1.1rem; transition: color .15s, border-color .15s; }
-.lp-install:hover { color: var(--accent); border-color: var(--accent); }
-/* Demo-Modus (?demo): Einstieg auf der Website und Plakette in der App */
-.lp-demo { display: block; text-align: center; font-size: .9rem; font-weight: 700; color: var(--accent);
-  border: 1.5px solid var(--accent); border-radius: 999px; padding: .6rem 1.1rem; margin-top: .25rem; transition: background .15s; }
-.lp-demo:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .demo-pill { display: none; }
 html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left: .75rem;
   bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px)); padding: .3rem .75rem; border-radius: 999px;
@@ -464,48 +404,125 @@ html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left:
   background: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .35); opacity: .92; }
 body.app-standalone .install-entry { display: none !important; }
 
-/* Handy: Panel kompakt oben (Features als waagerecht wischbare Liste), Anmeldung darunter */
-@media (max-width: 899px) {
-  /* Kompakter Kopf, damit die Anmeldung schnell im Blick ist; Abstand zu Notch/Statusleiste (Web-App vom Homebildschirm) */
-  .lp-brand { justify-content: flex-start; gap: 1.1rem; text-align: center; align-items: center;
-    padding: max(1.5rem, calc(env(safe-area-inset-top, 0px) + 1rem)) 1.25rem 1.5rem; }
-  .lp-copy { display: flex; flex-direction: column; align-items: center; }
-  .lp-sub { margin-inline: auto; }
-  .lp-features { width: 100%; max-width: none; text-align: left; }
-  .lp-form { justify-content: flex-start; padding: 1.5rem 1rem max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 1rem)); }
-  .lp-form-title { text-align: center; }
-  .lp-headline { font-size: clamp(1.45rem, 6.5vw, 2rem); }
-  .lp-features { grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 72%); overflow-x: auto; scroll-snap-type: x mandatory;
-    padding-bottom: .25rem; margin-inline: -.25rem; scrollbar-width: none; }
-  .lp-brand { border-right: 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, rgb(var(--s-800))); }
-  .lp-logo { align-self: center; }
-  .lp-logo .gl-logo { height: clamp(5.5rem, 26vw, 8rem); }
-  .lp-features li { scroll-snap-align: start; background: rgb(var(--s-800) / .7); border-color: rgb(var(--s-700)); }
-  .lp-features li.is-active { transform: none; }
+/* Anmeldefenster über der Website: Hintergrund abgedunkelt + weichgezeichnet, Karte wie die Website (dunkel, grüner Schein);
+   am Handy als Blatt von unten */
+body.guest-mode #auth-modal { background: rgb(0 0 0 / .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 70; }
+body.guest-mode #auth-card { max-width: 25rem; padding: 1.75rem; border-radius: 1.25rem; background: rgb(var(--s-900)); border-color: color-mix(in srgb, var(--accent) 40%, rgb(var(--s-800)));
+  box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 60px -16px color-mix(in srgb, var(--accent) 45%, transparent); max-height: calc(100dvh - 2rem); overflow-y: auto;
+  animation: ws-auth-in .28s cubic-bezier(.2,.8,.2,1); }
+body.guest-mode #auth-card input { background-color: rgb(var(--s-950)); }
+.ws-auth-demo { display: none; }
+body.guest-mode .ws-auth-demo { display: block; text-align: center; font-size: .85rem; font-weight: 700; color: var(--accent); padding-top: .25rem; }
+body.guest-mode .ws-auth-demo:hover { text-decoration: underline; }
+@keyframes ws-auth-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  body.guest-mode #auth-modal { align-items: flex-end; padding: 0; }
+  body.guest-mode #auth-card { max-width: none; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 0; max-height: 92dvh;
+    padding-bottom: max(1.75rem, calc(env(safe-area-inset-bottom, 0px) + 1.25rem)); animation-name: ws-auth-sheet; }
 }
-/* Kleine Smartphones: Untertitel weglassen, damit die Anmeldung ohne viel Scrollen erreichbar ist */
-@media (max-width: 480px) {
-  .lp-sub { display: none; }
-  .lp-features { grid-auto-columns: minmax(12.5rem, 78%); }
-  .landing-auth #auth-card { padding: 1.35rem; }
-}
-/* Niedrige Laptop-Bildschirme: Beschreibungen der Features ausblenden, damit alles auf eine Höhe passt */
-@media (min-width: 900px) and (max-height: 700px) {
-  .lp-features li span:last-child { display: none; }
-  .lp-features li .lp-num { grid-row: auto; }
-  .lp-logo .gl-logo { height: clamp(5rem, 18vh, 8rem); }
-}
+@keyframes ws-auth-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.guest-mode #auth-card { animation: none; } }
 
-/* Splash beim Prüfen der Sitzung: nur das Panel mit Logo */
-body.auth-pending .lp-form, body.auth-pending .lp-copy, body.auth-pending .lp-features { display: none; }
-body.auth-pending .landing-split { grid-template-columns: minmax(0, 1fr); }
-body.auth-pending .lp-brand { min-height: 100vh; min-height: 100dvh; justify-content: center; align-items: center; border: 0; }
-body.auth-pending .lp-logo { align-self: center; }
+/* ---------- Website (ws-), Konzept 21.12.2026: Hero-Clip · Feature-Karussell · How it works · FAQ (Entwurf: intern/docs/entwuerfe/website.html) ---------- */
+#ws-site { background: rgb(var(--s-950)); color: rgb(var(--s-200)); }
+.ws-wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.25rem; }
+.ws-nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); background: rgb(var(--s-950) / .75); border-bottom: 1px solid rgb(var(--s-800) / .7); }
+.ws-nav-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
+.ws-brand { display: flex; align-items: center; gap: .6rem; }
+.ws-brand svg path, .ws-brand svg polygon, .ws-brand svg rect, .ws-brand svg circle { fill: var(--logo-fg); }
+.ws-brand svg .gl-grey { fill: var(--logo-grey); }
+.ws-brand svg .gl-accent { fill: var(--accent); }
+.ws-links { display: none; gap: 1.75rem; font-size: .85rem; color: rgb(var(--s-400)); }
+.ws-links button:hover { color: rgb(var(--s-100)); }
+@media (min-width: 860px) { .ws-links { display: flex; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .lp-rotate::after, body.guest-mode .lp-brand > *, body.guest-mode .lp-form > * { animation: none !important; }
-  .lp-features li { transition: none; }
-}
+.ws-btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; font-weight: 700; border-radius: .9rem; transition: transform .15s, filter .15s, border-color .15s, color .15s; }
+.ws-btn:active { transform: scale(.97); }
+.ws-btn-main { background: var(--accent); color: rgb(var(--s-950)); padding: .85rem 1.5rem; font-size: 1rem; box-shadow: 0 10px 30px -10px var(--accent); }
+.ws-btn-main:hover { filter: brightness(1.08); }
+.ws-btn-ghost { border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-200)); padding: .85rem 1.4rem; font-size: 1rem; }
+.ws-btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.ws-btn-sm { padding: .5rem 1rem; font-size: .82rem; border-radius: .75rem; }
+
+.ws-hero { position: relative; overflow: hidden; padding: 4rem 0 4.5rem; }
+.ws-hero::before { content: ''; position: absolute; inset: -20% -10% auto; height: 85%; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 60% at 60% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
+.ws-hero > * { position: relative; z-index: 1; }
+.ws-badge { display: inline-flex; align-items: center; gap: .45rem; font-size: .75rem; font-weight: 600; padding: .35rem .8rem; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: rgb(var(--s-200)); }
+.ws-badge b { color: var(--accent); }
+.ws-h1 { font-size: clamp(2.3rem, 5.5vw, 4.3rem); line-height: 1.04; font-weight: 800; letter-spacing: -.02em; color: rgb(var(--s-50)); }
+.ws-h1 em, .ws-h2 em { font-style: normal; color: var(--accent); }
+.ws-lead { font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.55; color: rgb(var(--s-400)); max-width: 34rem; }
+.ws-h2 { font-size: clamp(1.7rem, 3.4vw, 2.7rem); line-height: 1.08; font-weight: 800; letter-spacing: -.015em; color: rgb(var(--s-50)); }
+.ws-kicker { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--accent); }
+.ws-sec { padding: 5.5rem 0; }
+.ws-sec + .ws-sec { border-top: 1px solid rgb(var(--s-800) / .6); }
+
+/* Handy-Rahmen: Bildschirm 9:16 wie die Clips (1080×1920) */
+.ws-phone { position: relative; border-radius: 2.2rem; padding: .5rem; background: rgb(var(--s-800));
+  box-shadow: 0 0 0 1px rgb(var(--s-700)), 0 30px 70px -20px rgba(0,0,0,.75); }
+.ws-phone.is-hero { width: 300px; max-width: 76vw; box-shadow: 0 0 0 1px rgb(var(--s-700)), 0 40px 90px -20px rgba(0,0,0,.8), 0 0 70px -10px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ws-phone::before { content: ''; position: absolute; top: .95rem; left: 50%; width: 22%; height: .45rem; transform: translateX(-50%); border-radius: 999px; background: rgb(var(--s-950)); z-index: 4; }
+.ws-screen { position: relative; aspect-ratio: 9 / 16; border-radius: 1.75rem; overflow: hidden; background: rgb(var(--s-900)); }
+.ws-screen img, .ws-screen video { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.ws-hint { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; color: rgb(var(--s-100)); font-size: .95rem; }
+.ws-hint .ws-arrow { color: var(--accent); }
+
+/* Feature-Karussell */
+.ws-car { position: relative; overflow: hidden; padding: 1.5rem 0; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.ws-car-track { --w: clamp(240px, 32vw, 380px); position: relative; height: calc(var(--w) * 1.25); }
+.ws-slide { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); aspect-ratio: 4 / 5; border-radius: 1.25rem; overflow: hidden; cursor: pointer;
+  background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-800)); opacity: .3; filter: grayscale(.85);
+  transform: translateX(calc(var(--d, 0) * (var(--w) + 1.5rem))) scale(.86);
+  transition: opacity .5s, filter .5s, transform .6s cubic-bezier(.2,.8,.2,1), border-color .4s, box-shadow .5s; }
+.ws-slide.is-far { opacity: 0; pointer-events: none; }
+.ws-slide.is-jump { transition: none; }
+.ws-slide video { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; pointer-events: none; }
+.ws-slide.is-active { opacity: 1; filter: none; transform: translateX(0) scale(1); cursor: default; border-color: color-mix(in srgb, var(--accent) 50%, rgb(var(--s-800)));
+  box-shadow: 0 30px 60px -24px rgba(0,0,0,.8), 0 0 50px -14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ws-car-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 3rem; height: 3rem; border-radius: 999px;
+  font-size: 1.9rem; line-height: 1; padding-bottom: .2rem; color: rgb(var(--s-50)); background: rgb(var(--s-900) / .85);
+  border: 1px solid rgb(var(--s-700)); backdrop-filter: blur(8px); transition: border-color .25s, color .25s, opacity .25s; }
+.ws-car-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ws-car-btn.is-prev { left: calc(50% - clamp(240px, 32vw, 380px) / 2 - 4.25rem); }
+.ws-car-btn.is-next { right: calc(50% - clamp(240px, 32vw, 380px) / 2 - 4.25rem); }
+@media (max-width: 640px) { .ws-car-btn { display: none; } }
+.ws-car-dots { display: flex; justify-content: center; gap: .5rem; margin-top: .5rem; }
+.ws-car-dots button { width: .55rem; height: .55rem; border-radius: 999px; background: rgb(var(--s-700)); transition: width .35s, background .35s; }
+.ws-car-dots button { position: relative; overflow: hidden; }
+.ws-car-dots button.is-on { width: 2.2rem; background: color-mix(in srgb, var(--accent) 30%, rgb(var(--s-700))); }
+.ws-car-dots button.is-on::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--accent); border-radius: inherit; }
+/* Bildunterschrift unter dem aktiven Clip (wechselt mit Überblendung) */
+.ws-car-cap { max-width: 30rem; margin: .25rem auto 0; text-align: center; min-height: 6.5rem; transition: opacity .3s, transform .3s; }
+.ws-car-cap.is-out { opacity: 0; transform: translateY(6px); }
+.ws-car-num { font-size: .7rem; font-weight: 700; letter-spacing: .14em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ws-car-title { font-size: 1.35rem; font-weight: 800; color: rgb(var(--s-50)); margin-top: .2rem; }
+.ws-car-text { font-size: .95rem; line-height: 1.55; color: rgb(var(--s-400)); margin-top: .35rem; }
+@media (prefers-reduced-motion: reduce) { .ws-slide, .ws-car-cap { transition: none; } }
+
+/* How it works: 16:9-Ausschnitte */
+.ws-howto { background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-800)); border-radius: 1.25rem; overflow: hidden; display: flex; flex-direction: column; }
+.ws-howto .ws-media { position: relative; aspect-ratio: 16 / 9; background: rgb(var(--s-950)); }
+.ws-howto .ws-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ws-howto .ws-body { padding: 1rem 1.1rem 1.15rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; }
+.ws-howto h3 { font-weight: 800; color: rgb(var(--s-50)); }
+.ws-howto p { font-size: .88rem; line-height: 1.5; color: rgb(var(--s-400)); flex: 1; }
+.ws-yt { font-size: .82rem; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: .35rem; }
+.ws-yt:hover { text-decoration: underline; }
+
+.ws-faq details { border-bottom: 1px solid rgb(var(--s-800)); }
+.ws-faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: 1.15rem 0; font-weight: 600; color: rgb(var(--s-100)); }
+.ws-faq summary::-webkit-details-marker { display: none; }
+.ws-faq summary::after { content: '+'; color: var(--accent); font-size: 1.35rem; line-height: 1; transition: transform .2s; }
+.ws-faq details[open] summary::after { transform: rotate(45deg); }
+.ws-faq p { padding: 0 0 1.15rem; color: rgb(var(--s-400)); line-height: 1.6; font-size: .93rem; max-width: 46rem; }
+
+.ws-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease-out, transform .7s ease-out; }
+.ws-reveal.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ws-reveal { opacity: 1; transform: none; transition: none; } }
+
 /* Anmeldebox: Fokus in der Akzentfarbe statt des schwarzen Browser-Rahmens */
 #auth-card input[type="email"], #auth-card input[type="password"], #auth-card input[type="text"] { transition: border-color .15s, box-shadow .15s; }
 #auth-card input[type="email"]:focus, #auth-card input[type="password"]:focus, #auth-card input[type="text"]:focus {

@@ -1274,7 +1274,8 @@ export async function celebrateWithConfetti() {
 export let pendingProjectTopInfo = null;
 export function showProjectToppedModal(info) {
   pendingProjectTopInfo = info;
-  document.getElementById('ptm-route').innerText = info.label;
+  // Wort für Wort in eigene spans, damit die Übersetzung die Farbe erkennt („Level 6 Holz“ → „Level 6 Wood“)
+  document.getElementById('ptm-route').innerHTML = String(info.label || '').split(' ').map(w => `<span>${escapeHtmlText(w)}</span>`).join(' ');
   const chips = [];
   const chip = (n, w) => `<span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200"><span class="font-bold" style="color: var(--accent)">${n}</span> <span>${w}</span></span>`;
   if (info.attempts > 0) chips.push(chip(info.attempts, info.attempts === 1 ? 'Versuch' : 'Versuche'));
