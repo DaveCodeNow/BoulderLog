@@ -4,7 +4,7 @@
 import './routen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach routen.js
 import { supabaseClient } from './supabase-start.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
-  assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeShort, currentAuthUser,
+  assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeIcon, currentAuthUser,
   entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings, routeActivities,
   routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed, todayLocalIso,
   uiLocale } from './kern.js';
@@ -475,12 +475,12 @@ export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['�
 export function adRouteRowHtml(x) {
   const r = x.r, id = escapeHtmlText(String(r.id));
   const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
-  const grade = routeIsClimb(r) ? climbGradeShort(r) : String(r.grade || '?').replace(/^Level\s*/i, '');
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '');
   const st = AD_STATUS[routeStatusOf(r)] || ['Ohne Aktivität', 'text-slate-500'];
   const where = [ownProjectName(r) ? routeLabel(r) : '', [r.gymName, r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' • ')].filter(Boolean).join(' · ');
   const editable = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
   return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 ${x.hidden ? 'opacity-50' : ''}">
-        <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
+        <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}${grade.length > 3 ? ';font-size:8px' : ''}">${escapeHtmlText(grade)}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(ownRouteLabel(r))}${x.hidden ? ' <span class="text-[10px] font-normal text-slate-400">· ausgeblendet</span>' : ''}</span>
           <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>

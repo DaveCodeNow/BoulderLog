@@ -245,6 +245,16 @@ export function climbGradeShort(route) {
   if (hall) return g ? `${hall} · ${g}` : hall;
   return g || climbGradeWithScale(route) || '?';
 }
+// Nur der Grad für runde Routen-Symbole (Farbkreis in Listen): Hallenlevel, sonst UIAA („9-“), sonst französisch („6c“) –
+// ohne Skalen-Kürzel, die passen nicht in den Kreis (Nutzer*in 22.12.2026)
+export function climbGradeIcon(route) {
+  const c = route.climb || {}, u = climbUses(scales[route.gymName]);
+  const hall = climbHallOf(route, scales[route.gymName]);
+  if (hall) return String(hall).replace(/^Level\s*/i, '');
+  if (c.uiaa && u.uiaa) return c.uiaa;
+  if (c.french && u.french) return c.french;
+  return String(route.grade || '?').replace(/^(UIAA|Fr\.?)\s*/i, '');
+}
 // Grad mit Skalen-Kürzel bei Kletterrouten („UIAA 6+“, „Fr. 6a“); Hallenlevel und Boulder bleiben unverändert
 export function climbGradeWithScale(route) {
   const g = String((route && route.grade) || '').trim();

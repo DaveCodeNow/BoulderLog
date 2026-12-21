@@ -7,7 +7,7 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   assignCurrentProjectPinY, assignCurrentUploadedImage, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapSessionDetailId, assignMapSessionView, assignProjectEnds,
   assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing, assignSessions,
-  builderActive, climbGradeShort, climbGradeWithScale, currentAuthUser, currentImageTimestamp, currentProjectPinX,
+  builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser, currentImageTimestamp, currentProjectPinX,
   currentProjectPinY, currentUploadedImage, ensureProfileExists, holdColorBg, holdColorIsLight, holdColorLabel,
   homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes,
   mapSessionDetailId, mapSessionView, mapStageSize, mapView, mapZoomScale, privacySettings, projectEnds,
@@ -989,13 +989,13 @@ export function routeActResultHtml(list) {
 // Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
 export function sessionRouteRowHtml(r, resultHtml, clickable) {
   const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
-  const grade = routeIsClimb(r) ? climbGradeShort(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
   const own = ownProjectName(r);
   const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
   const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
   const tag = canOpen ? 'button' : 'div';
   return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
-          <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(grade)}</span>
+          <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}${grade.length > 3 ? ';font-size:8px' : ''}">${escapeHtmlText(grade)}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
             ${where ? `<span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>` : ''}
