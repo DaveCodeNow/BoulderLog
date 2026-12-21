@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RAVeXnToO1LUlHuYA4mSyu1yBQ9svtbkDeEdog1nrGQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2elLH28km617giMwIpw6+iSRHCmzzajUkML5qNkn0nE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=4b85b070c7","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=47d796e1bd","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=a7fa880391","./js/karte-bau.js":"./js/karte-bau.js?v=2054792a41","./js/routen.js":"./js/routen.js?v=29aa8c7826","./js/konto.js":"./js/konto.js?v=437490ad6c","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=0ecd30c717","./js/community.js":"./js/community.js?v=0ff4bd1c26","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=0926375088","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=4205f7429a","./js/ruhetimer.js":"./js/ruhetimer.js?v=2b24ccb5c7","./js/icons.js":"./js/icons.js?v=e98dab53a2","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=7f7b1d10d5"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=25298c0350","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=c715b3f6cb","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b99f894532","./js/karte-bau.js":"./js/karte-bau.js?v=0764e02301","./js/routen.js":"./js/routen.js?v=b2fde34143","./js/konto.js":"./js/konto.js?v=7377625303","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=0ecd30c717","./js/community.js":"./js/community.js?v=0ff4bd1c26","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=547279ed4e","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=5a2ec96246","./js/listen.js":"./js/listen.js?v=3302913298","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=96da625a0f","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=7f7b1d10d5"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=0980ce6b0e">
+  <link rel="stylesheet" href="css/app.css?v=06b5ecf6a2">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -473,13 +473,15 @@
       </div>
 
       <!-- Vergangene Session auf der Karte: Leiste oben, Details zur angetippten Route unten -->
-      <!-- Routen für eine Challenge auf der Karte auswählen (chStartMapPick): Leiste oben, ✕ beendet mit Rückfrage -->
+      <!-- Routen für eine Challenge oder Routenliste auf der Karte auswählen (routeMapPickStart): Leiste oben,
+           ✓ übernimmt, ✕ verwirft (Rückfrage nur, wenn sich etwas geändert hat) -->
       <div id="ch-map-pick-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-96 z-50 items-center gap-3 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-4 pr-2 py-2">
         <div class="flex-1 min-w-0">
-          <p class="text-xs font-bold text-slate-100">🏅 Routen für die Challenge</p>
+          <p id="ch-map-pick-title" class="text-xs font-bold text-slate-100">🏅 Routen für die Challenge</p>
           <p id="ch-map-pick-count" class="text-[11px] text-slate-400 truncate">0 Routen gewählt</p>
         </div>
-        <button type="button" data-on-click="chEndMapPick()" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold" title="Auswahl beenden" aria-label="Auswahl beenden">✕</button>
+        <button type="button" data-on-click="chEndMapPick(false)" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold" title="Verwerfen" aria-label="Auswahl verwerfen">✕</button>
+        <button type="button" data-on-click="chEndMapPick(true)" class="h-9 flex-shrink-0 flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5" title="Auswahl übernehmen" aria-label="Auswahl übernehmen">✓ Übernehmen</button>
       </div>
       <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
       <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
@@ -931,6 +933,14 @@
             <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
           </span>
         </label>
+        <!-- Routenliste auf der Karte (js/listen.js): kein Schalter – ein- und ausblenden in der Liste selbst -->
+        <div class="flex items-center gap-2.5 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700">
+          <span id="map-list-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
+          <span class="min-w-0">
+            <span class="text-xs text-slate-200 font-medium block">Routen einer Routenliste</span>
+            <span class="text-slate-500 text-[10px] block">Grünes Abzeichen unten links an Routen der Liste, die du unter „Routenlisten“ auf der Karte markierst (eine je Halle).</span>
+          </span>
+        </div>
       </section>
     </div>
 
@@ -1204,11 +1214,11 @@
       <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
       <details id="flt-challenge-fold" class="group/flt">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🏁 Meine Challenges</span>
+          <span class="font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
         </summary>
         <div id="flt-challenge-list" class="mt-1.5 flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
-        <p class="mt-1 text-[10px] text-slate-500">Spezifisch: genau die Routen der Challenge · Generisch: alle Routen, die dafür zählen.</p>
+        <p class="mt-1 text-[10px] text-slate-500">Spezifisch: genau die Routen der Challenge · Generisch: alle Routen, die dafür zählen · Liste: die Routen deiner (oder einer geteilten) Routenliste.</p>
       </details>
 
       <!-- 8. Meine Ziele (ausklappbar, Mehrfachauswahl als Chips): Routen, die auf das Ziel einzahlen -->
@@ -1798,6 +1808,8 @@
       </div>
 
       <div id="mri-challenge-box" class="hidden space-y-2"></div>
+      <!-- Routenlisten, in denen die Route steckt (js/listen.js, rlRenderRouteBox) -->
+      <div id="mri-list-box" class="hidden space-y-1.5"></div>
 
       <form id="mri-form" data-on-submit="event.preventDefault(); mriAutoSave(true)" data-on-input="mriAutoSave()" data-on-change="mriAutoSave()" class="space-y-3 text-sm">
         <input type="hidden" id="mri-route-id">
@@ -3024,6 +3036,20 @@
     </div>
   </div>
 
+  <!-- MODAL: ROUTENLISTEN (js/listen.js): Übersicht, Liste, Anlegen/Bearbeiten -->
+  <div id="route-lists-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex justify-between items-center px-5 pt-4 pb-3 border-b border-slate-700">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="rl-back-btn" type="button" data-on-click="rlBack()" class="hidden text-slate-400 hover:text-slate-100 text-sm px-1" aria-label="Zurück">←</button>
+          <h3 id="rl-modal-title" class="text-base font-bold text-slate-100 truncate">Routenlisten</h3>
+        </div>
+        <button data-on-click="rlClose()" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+      </div>
+      <div id="rl-body" class="overflow-y-auto p-4 space-y-4 text-xs"></div>
+    </div>
+  </div>
+
   <!-- MODAL: LEADERBOARD -->
   <div id="challenge-leaderboard-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-[60]">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
@@ -3563,7 +3589,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=ac1ff0d831"></script>
+  <script type="module" src="js/main.js?v=6717880bab"></script>
 
 </body>
 </html>

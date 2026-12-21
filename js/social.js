@@ -22,6 +22,7 @@ import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
 import { chActiveGym, chLoadList, chRenderAudience, chSameGym, chState, chSwitchTab, chTimeText,
   openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
+import { rlLoad, rlSocialHtml } from './listen.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -44,7 +45,8 @@ export const SOC_FEATURES = [
   ['ratings', 'Routenbewertungen', 'deine Sterne'],
   ['feel', 'Schwierigkeitsempfinden', 'Soft / Fair / Hard'],
   ['goals', 'Erreichte Ziele', ''],
-  ['challenges', 'Challenge-Fortschritt', '']
+  ['challenges', 'Challenge-Fortschritt', ''],
+  ['lists', 'Routenlisten', 'nur Listen, die du „für die Community sichtbar“ schaltest']
 ];
 export const SOC_FEEL = { soft: { label: 'Soft', color: '#38bdf8' }, fair: { label: 'Fair', color: '#34d399' }, hard: { label: 'Hard', color: '#f87171' } };
 export const SOC_ST = {
@@ -732,7 +734,7 @@ export function socSetNotifScope(v) {
 // ---------- Challenges ----------
 export async function socLoadChallenges() {
   if (!currentAuthUser) return;
-  try { await chLoadList(false); } catch (e) { /* Challenges-Backend fehlt: Liste bleibt leer */ }
+  try { await Promise.all([chLoadList(false), rlLoad(true)]); } catch (e) { /* Challenges-/Listen-Backend fehlt: Liste bleibt leer */ }
   SOC.chLoaded = true;
   if (SOC.drawerOpen && SOC.tab === 'challenges') renderSocialDrawer();
 }
@@ -764,7 +766,11 @@ export function socChallengesHtml() {
   return `${socSeg([['community', 'Ganze Community'], ['groups', 'Kleingruppen']], SOC.chScope, 'socSetChScope')}
     <div class="space-y-2.5">${items.map(card).join('') || `<p class="text-[11px] text-slate-500">${groups ? 'Keine laufenden Challenges für ausgewählte Mitglieder.' : 'Keine laufenden Community-Challenges.'}</p>`}</div>
     <button type="button" data-on-click="socCreateChallenge()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-300 py-2.5 text-sm">+ Challenge erstellen</button>
-    <button type="button" data-on-click="socOpenChallenges()" class="w-full flex items-center justify-between rounded-lg px-1 py-1 text-[12px] text-slate-300"><span>🏁 Alle Challenges &amp; Bestenlisten</span><span class="text-slate-500">▶</span></button>`;
+    <button type="button" data-on-click="socOpenChallenges()" class="w-full flex items-center justify-between rounded-lg px-1 py-1 text-[12px] text-slate-300"><span>🏁 Alle Challenges &amp; Bestenlisten</span><span class="text-slate-500">▶</span></button>
+    <div class="pt-3 mt-1 border-t border-slate-700 space-y-2">
+      <h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide flex items-center gap-1.5"><span class="rl-ico ico-cur">☑</span> Routenlisten</h4>
+      ${rlSocialHtml()}
+    </div>`;
 }
 export function socSetChScope(v) { SOC.chScope = v === 'groups' ? 'groups' : 'community'; renderSocialDrawer(); }
 export function socOpenChallenges() { socCloseDrawer(); openChallengesModal(); }

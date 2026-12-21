@@ -31,6 +31,7 @@ import { renderStatsAll } from './statistik.js';
 import { chState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalTitle } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
+import { rlFilterItems } from './listen.js';
 // ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
@@ -452,10 +453,10 @@ export async function loadMapChallengeFilter(force = false) {
       routeIds: routesByChallenge[x.challenge.id] || new Set(), state, progress: x.progress, target: x.target
     })).sort((a, b) => a.title.localeCompare(b.title, 'de'))
   });
-  // Auswahl von Challenges, die es hier nicht (mehr) gibt, verwerfen
+  // Auswahl von Challenges, die es hier nicht (mehr) gibt, verwerfen (Routenlisten 'list:…' prüft rlLoad)
   const valid = new Set(mapChallengeFilter.items.map(i => i.id));
-  if ((mapFilters.challenges || []).some(id => !valid.has(id))) {
-    mapFilters.challenges = mapFilters.challenges.filter(id => valid.has(id));
+  if ((mapFilters.challenges || []).some(id => !id.startsWith('list:') && !valid.has(id))) {
+    mapFilters.challenges = mapFilters.challenges.filter(id => id.startsWith('list:') || valid.has(id));
     updateFilterResetFabUI();
   }
   renderMapChallengeFilter();
@@ -517,8 +518,10 @@ export function renderMapGoalFilter() {
   }).join('') + note;
 }
 
+// Challenges und Routenlisten (js/listen.js) im Filter „Meine Challenges & Listen“
+export const mapChallengeFilterItems = gymName => [...mapChallengeFilter.items, ...rlFilterItems(gymName)];
 export function routeMatchesMapChallenge(route, item) {
-  if (item.type === 'specific') return item.routeIds.has(String(route.id));
+  if (item.type === 'specific' || item.type === 'list') return item.routeIds.has(String(route.id));
   return !routeIsClimb(route) && parseLevelNumber(route.grade) === Number(item.gradeFilter);
 }
 
@@ -527,17 +530,19 @@ export function renderMapChallengeFilter() {
   if (!box) return;
   const note = text => `<p class="px-0.5 text-[11px] text-slate-500">${text}</p>`;
   if (!currentAuthUser) { box.innerHTML = note('Melde dich an, um nach deinen Challenges zu filtern.'); return; }
-  if (mapChallengeFilter.loading && !mapChallengeFilter.items.length) { box.innerHTML = note('Lädt …'); return; }
-  if (!mapChallengeFilter.items.length) { box.innerHTML = note('Du bist in dieser Halle gerade keiner laufenden Challenge beigetreten.'); return; }
   const gymName = getMapGymName();
+  const items = mapChallengeFilterItems(gymName);
+  if (mapChallengeFilter.loading && !items.length) { box.innerHTML = note('Lädt …'); return; }
+  if (!items.length) { box.innerHTML = note('In dieser Halle hast du gerade keine laufende Challenge und keine Routenliste.'); return; }
   const gymRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));
   const selected = new Set(mapFilters.challenges || []);
-  box.innerHTML = mapChallengeFilter.items.map(item => {
+  box.innerHTML = items.map(item => {
     const count = gymRoutes.filter(r => routeMatchesMapChallenge(r, item)).length;
-    const rule = item.type === 'specific'
-      ? `🎯 Spezifisch · ${count} ${count === 1 ? 'Route' : 'Routen'}`
-      : `🎲 Generisch · Level ${escapeHtmlText(item.gradeFilter)} · ${count} ${count === 1 ? 'Route' : 'Routen'}`;
-    const progress = item.state.key === 'done' ? ' · 🏅 geschafft' : item.target ? ` · ${item.progress}/${item.target}` : '';
+    const n = `${count} ${count === 1 ? 'Route' : 'Routen'}`;
+    const rule = item.type === 'list' ? `☑ Liste${item.own ? '' : ` von ${escapeHtmlText(item.username || 'Jemand')}`} · ${n}`
+      : item.type === 'specific' ? `🎯 Spezifisch · ${n}`
+      : `🎲 Generisch · Level ${escapeHtmlText(item.gradeFilter)} · ${n}`;
+    const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : item.target ? ` · ${item.progress}/${item.target}` : '';
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `
           <label class="max-w-full cursor-pointer">

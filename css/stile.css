@@ -40,6 +40,30 @@ html[data-theme="light"] .pin-chal-mark { --pcm-bg: color-mix(in srgb, var(--c) 
 .pin-chal-mark i { position: absolute; display: block; box-sizing: border-box; }
 .pin-chal-mark i:nth-child(1) { left: 3.6px; top: 2.4px; width: 1.25px; height: 9.2px; background: var(--c); border-radius: 1px; }   /* Stange */
 .pin-chal-mark i:nth-child(2) { left: 4.6px; top: 2.6px; width: 6.4px; height: 5.4px; background: var(--c); clip-path: polygon(0 0, 100% 50%, 0 100%); }   /* Wimpel */
+/* Routenliste auf der Karte markiert (js/listen.js, pinListMarkHtml): Abzeichen unten links, Look wie Kamera/Wimpel
+   (abgerundetes Quadrat, dunkle Plakette, Neonring), Neon-Lime mit Lucide „list-checks“ (zwei Haken + drei Striche) aus CSS-Formen. */
+.pin-list-mark { position: absolute; left: -5px; bottom: -5px; width: 14px; height: 14px; border-radius: 4px;
+  pointer-events: none; --c: #b4f03c;
+  --plm-bg: color-mix(in srgb, var(--c) 16%, rgb(var(--s-900))); background: var(--plm-bg);
+  box-shadow: 0 0 0 1.25px var(--c), 0 0 7px 1px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 16%, #1c1c1e); }
+.pin-list-mark.is-legend { position: relative; left: auto; bottom: auto; flex-shrink: 0; }
+.pin-list-mark i { position: absolute; display: block; box-sizing: border-box; }
+.pin-list-mark i:nth-child(1), .pin-list-mark i:nth-child(2) { left: 2.4px; width: 3.6px; height: 2.1px;
+  border-left: 1.25px solid var(--c); border-bottom: 1.25px solid var(--c); transform: rotate(-45deg); transform-origin: 50% 50%; }   /* Haken */
+.pin-list-mark i:nth-child(1) { top: 2.9px; }
+.pin-list-mark i:nth-child(2) { top: 7.9px; }
+.pin-list-mark i:nth-child(3) { left: 7.4px; top: 2.9px; width: 4.3px; height: 8.2px;   /* drei Striche */
+  background: linear-gradient(var(--c) 0 0) 0 0 / 100% 1.25px no-repeat, linear-gradient(var(--c) 0 0) 0 50% / 100% 1.25px no-repeat,
+              linear-gradient(var(--c) 0 0) 0 100% / 100% 1.25px no-repeat; border-radius: .6px; }
+/* Routenlisten: Symbol, Kasten in der Routenkarte, Knöpfe */
+.rl-ico { color: var(--list); }
+.rl-tile { background: color-mix(in srgb, var(--list) 16%, transparent); }
+.rl-box { background: color-mix(in srgb, var(--list) 10%, rgb(var(--s-900))); border: 1px solid color-mix(in srgb, var(--list) 50%, transparent); }
+.rl-chip { color: var(--list); background: color-mix(in srgb, var(--list) 14%, transparent); border: 1px solid color-mix(in srgb, var(--list) 45%, transparent); }
+.rl-btn { background: color-mix(in srgb, var(--list) 16%, rgb(var(--s-900))); color: var(--list); border: 1px solid color-mix(in srgb, var(--list) 55%, transparent); }
+.rl-btn-on { background: var(--list); color: #1c1c1e; }
+.rl-btn:hover, .rl-btn-on:hover { filter: brightness(1.08); }
 /* Challenge-Kasten in der Routenkarte (chRenderRouteBox) */
 .chal-box .chal-ico { color: var(--chal); }
 .chal-box { background: color-mix(in srgb, var(--chal) 12%, rgb(var(--s-900))); border: 1px solid color-mix(in srgb, var(--chal) 55%, transparent); }
@@ -124,6 +148,7 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
   --gold: 250 214 61;
   --beta: #ff2fd2;   /* Beta-Videos: Neon-Pink wie die Kamera an den Routenpunkten */
   --chal: #ff8a1f;   /* Laufende Challenges in der Hallenkarte: Neon-Orange (Fähnchen am Routenpunkt, Kasten in der Routenkarte) */
+  --list: #b4f03c;   /* Routenlisten: Neon-Lime (Abzeichen unten links am Routenpunkt, Kasten in der Routenkarte) */
   --logo-fg: #ededf0; --logo-grey: #8f8f98;
   --app-bg: rgb(var(--s-900));
 }
@@ -139,6 +164,7 @@ html[data-theme="light"] {
   --gold: 150 120 10;
   --beta: #d4119f;   /* Hell: dunkleres Neon-Pink für Schrift auf hellem Grund */
   --chal: #d65f00;   /* Hell: dunkleres Orange für Schrift auf hellem Grund */
+  --list: #4d7c0f;   /* Hell: dunkleres Lime für Schrift auf hellem Grund */
   --logo-fg: #2b2a27; --logo-grey: #8d897e;
   --app-bg: rgb(var(--s-900));
 }

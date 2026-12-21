@@ -33,6 +33,7 @@ import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from 
 import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
 import { SOC_FEEL, socRenderRouteBox } from './social.js';
+import { rlRenderRouteBox } from './listen.js';
 // ---------- Ende Importe ----------
 
 // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
@@ -1180,6 +1181,7 @@ export function openMapInteractionModal(routeId) {
 
   openModal('map-interaction-modal');
   socRenderRouteBox(route);   // Social Tab: Kleingruppen-Bereich (lädt im Hintergrund)
+  rlRenderRouteBox(route);    // Routenlisten, in denen die Route steckt (mit Notiz)
 }
 
 // Projekt-Ansicht: zeigt Versuche/Dauer und die Aktionen „Projekt getoppt“ / „Projekt streichen“

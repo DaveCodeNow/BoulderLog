@@ -25,6 +25,7 @@ import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
 import { getSectorStatus } from './hallenplan.js';
 import { statTok } from './statistik-basis.js';
 import { socOnMapView } from './social.js';
+import { pinListMarkHtml, rlOnMapView } from './listen.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -829,6 +830,7 @@ export function renderMapView() {
   updateMapEditModeUI();
   updateFilterResetFabUI();
   socOnMapView();   // Social-Knopf statt Challenge-Knopf in Community-Hallen (social.js)
+  rlOnMapView();    // Routenlisten der Halle im Hintergrund laden (Abzeichen + Routenkarte, listen.js)
 
   const select = mapEl('map-gym-select');
   if (!select) return;
@@ -892,7 +894,7 @@ export const PIN_STATUS_MARKS = {
   topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
   flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }
 };
-export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true }, betaMarks: true, challengeMarks: true };
+export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true }, betaMarks: true, challengeMarks: true, listMarks: {} };
 export let mapPrefsAccount = false;   // true = Stand stammt aus dem Konto und wird dorthin gespeichert
 export function pinStatusMarkHtml(status, extraClass = '') {
   const m = PIN_STATUS_MARKS[status];
@@ -922,7 +924,9 @@ export function pinBetaMarkEl() {
 export function mapPrefsNormalize(p) {
   const v = p && p.statusMarks, marks = {};
   Object.keys(PIN_STATUS_MARKS).forEach(st => { marks[st] = v === false ? false : !(v && typeof v === 'object' && v[st] === false); });
-  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false) };
+  // listMarks: je Halle (db_id) die auf der Karte markierte Routenliste (js/listen.js)
+  const lm = p && p.listMarks && typeof p.listMarks === 'object' && !Array.isArray(p.listMarks) ? p.listMarks : {};
+  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false), listMarks: lm };
 }
 // Gast bzw. nach dem Abmelden: Stand dieses Browsers
 export function loadGuestMapPrefs() {
@@ -992,6 +996,8 @@ export function renderMapDisplaySettings() {
     beta.checked = !!mapPrefs.betaMarks;
     if (legend) legend.classList.toggle('opacity-40', !mapPrefs.betaMarks);
   }
+  const listLegend = document.getElementById('map-list-mark-legend');
+  if (listLegend && !listLegend.childElementCount) listLegend.innerHTML = pinListMarkHtml('is-legend');
   const chal = document.getElementById('map-challenge-marks');
   if (chal) {
     const legend = document.getElementById('map-challenge-mark-legend');

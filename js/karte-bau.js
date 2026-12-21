@@ -16,9 +16,9 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   mapStageSize, mapView, mapWin, mapZoomScale, matDefaultFill, matFill, matType, normalizeLayout, routeIsClimb,
   routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
-  hasActiveMapFilters, loadMapChallengeFilter, openBuilderPanel, partnerUiRole, pruneMapGoalFilter, renderBuilderMini,
-  routeMatchesMapChallenge, routeMatchesMapGoal, setMapTopFabsVisible, updateBuilderPanelUI, updateMapEditModeUI,
-  updateMapLevelCounts } from './navigation.js';
+  hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
+  pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, setMapTopFabsVisible,
+  updateBuilderPanelUI, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
   getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, pinBetaMarkEl,
@@ -37,6 +37,7 @@ import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
 import { chMapPickTap, chRouteMarkState } from './challenges.js';
 import { SOC, renderSocialViewPins, socEndView, socRenderViewUi } from './social.js';
+import { rlPinMarkEl } from './listen.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -929,7 +930,7 @@ export function routePassesMapFilters(route) {
 
   // 5c. Beigetretene Challenges (Route muss zu mindestens einer gewählten Challenge zählen)
   if (mapFilters.challenges && mapFilters.challenges.length > 0) {
-    const chosen = mapChallengeFilter.items.filter(i => mapFilters.challenges.includes(i.id));
+    const chosen = mapChallengeFilterItems(route.gymName).filter(i => mapFilters.challenges.includes(i.id));
     if (!chosen.some(item => routeMatchesMapChallenge(route, item))) return false;
   }
 
@@ -1028,6 +1029,8 @@ export function renderMapPins(gymName) {
       const chMark = currentAuthUser ? chRouteMarkState(route) : null;   // laufende Challenge: orange = fehlt noch, grau = geschafft (abschaltbar)
       const flag = chMark ? pinChallengeMarkEl(chMark === 'done') : null;
       if (flag) pin.appendChild(flag);
+      const listMark = currentAuthUser ? rlPinMarkEl(route) : null;   // auf der Karte markierte Routenliste: Lime-Abzeichen unten links
+      if (listMark) pin.appendChild(listMark);
     } else {
       // HERAUSGEZOOMT: Dezente farbige Punkte
       // Kleine Dots: ca. 1/3 der früheren Größe (vorher 14px -> jetzt 5px), exakt zentriert per Inline-Style
@@ -1041,7 +1044,7 @@ export function renderMapPins(gymName) {
       pin.innerText = '';
     }
 
-    if (CH.mapPick && CH.picked.has(String(route.id))) {   // für die Challenge gewählt: grüner Ring, größer
+    if (CH.mapPick && CH.mapPick.picked.has(String(route.id))) {   // für die Challenge gewählt: grüner Ring, größer
       pin.style.boxShadow = '0 0 0 2px #fff, 0 0 0 5px #10b981, 0 3px 10px rgba(0,0,0,0.55)';
       pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
       pin.style.zIndex = '4';

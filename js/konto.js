@@ -70,7 +70,11 @@ export async function exportMyData() {
         communityMemberships: supabaseClient.from('community_members').select('*').eq('user_id', uid),
         // Social Tab (supabase_social_tab.sql): eigene Einstellungen/Profil und eigene Kleingruppen-Mitgliedschaften
         socialSettings: supabaseClient.from('social_settings').select('*').eq('user_id', uid),
-        smallGroupMemberships: supabaseClient.from('community_group_members').select('*, community_groups(name, community_id)').eq('user_id', uid)
+        smallGroupMemberships: supabaseClient.from('community_group_members').select('*, community_groups(name, community_id)').eq('user_id', uid),
+        // Routenlisten (supabase_route_lists.sql) mit Routen und Notizen; Challenge-Durchstiege an später gelöschten Routen (17v)
+        routeLists: supabaseClient.from('route_lists').select('*, route_list_items(route_id, note, position, created_at)').eq('user_id', uid),
+        challengeAscents: supabaseClient.from('challenge_ascents').select('*').eq('user_id', uid),
+        challengeRemovedHits: supabaseClient.from('challenge_removed_hits').select('*').eq('user_id', uid)
       };
       const keys = Object.keys(q);
       const res = await Promise.all(keys.map(k => q[k]));
