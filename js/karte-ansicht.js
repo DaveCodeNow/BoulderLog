@@ -890,17 +890,37 @@ export const PIN_STATUS_MARKS = {
   topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
   flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }
 };
-export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true } };
+export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true }, betaMarks: true, challengeMarks: true };
 export let mapPrefsAccount = false;   // true = Stand stammt aus dem Konto und wird dorthin gespeichert
 export function pinStatusMarkHtml(status, extraClass = '') {
   const m = PIN_STATUS_MARKS[status];
   return m ? `<span class="pin-status-mark psm-${status}${extraClass ? ' ' + extraClass : ''}" style="--c:${m.color}" aria-hidden="true">${'<i></i>'.repeat(m.parts)}</span>` : '';
 }
+// Beta-Video hinterlegt: Neon-Pink-Kamera-Abzeichen (abgerundetes Quadrat) unten rechts (betaMarks, Standard an; Nutzer*in 20.12.2026)
+export function pinBetaMarkHtml(extraClass = '') {
+  return `<span class="pin-beta-mark${extraClass ? ' ' + extraClass : ''}" aria-hidden="true"><i></i><i></i></span>`;
+}
+// Laufende Challenge, Route fehlt mir noch: orangefarbenes Fähnchen oben links (challengeMarks, Standard an; Nutzer*in 21.12.2026)
+export function pinChallengeMarkHtml(extraClass = '') {
+  return `<span class="pin-chal-mark${extraClass ? ' ' + extraClass : ''}" aria-hidden="true"><i></i><i></i></span>`;
+}
+export function pinChallengeMarkEl() {
+  if (!mapPrefs.challengeMarks) return null;
+  const t = document.createElement('template');
+  t.innerHTML = pinChallengeMarkHtml();
+  return t.content.firstElementChild;
+}
+export function pinBetaMarkEl() {
+  if (!mapPrefs.betaMarks) return null;
+  const t = document.createElement('template');
+  t.innerHTML = pinBetaMarkHtml();
+  return t.content.firstElementChild;
+}
 // statusMarks: je Status an/aus (Standard an). Frühere Fassung (20.12.) kannte nur einen Schalter: false = alle aus.
 export function mapPrefsNormalize(p) {
   const v = p && p.statusMarks, marks = {};
   Object.keys(PIN_STATUS_MARKS).forEach(st => { marks[st] = v === false ? false : !(v && typeof v === 'object' && v[st] === false); });
-  return { statusMarks: marks };
+  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false) };
 }
 // Gast bzw. nach dem Abmelden: Stand dieses Browsers
 export function loadGuestMapPrefs() {
@@ -917,7 +937,16 @@ export async function applyMapPrefsFromAccount() {
 }
 export async function setMapStatusMark(status, on) {
   if (!PIN_STATUS_MARKS[status]) return;
-  mapPrefs = { ...mapPrefs, statusMarks: { ...mapPrefs.statusMarks, [status]: !!on } };
+  await saveMapPrefs({ ...mapPrefs, statusMarks: { ...mapPrefs.statusMarks, [status]: !!on } });
+}
+export async function setMapBetaMarks(on) {
+  await saveMapPrefs({ ...mapPrefs, betaMarks: !!on });
+}
+export async function setMapChallengeMarks(on) {
+  await saveMapPrefs({ ...mapPrefs, challengeMarks: !!on });
+}
+export async function saveMapPrefs(next) {
+  mapPrefs = next;
   renderMapDisplaySettings();
   const gym = getMapGymName();
   if (gym) renderMapPins(gym);
@@ -954,4 +983,18 @@ export function renderMapDisplaySettings() {
     el.checked = on;
     el.closest('label').querySelector('.pin-status-mark').classList.toggle('opacity-40', !on);
   });
+  const beta = document.getElementById('map-beta-marks');
+  if (beta) {
+    const legend = document.getElementById('map-beta-mark-legend');
+    if (legend && !legend.childElementCount) legend.innerHTML = pinBetaMarkHtml('is-legend');
+    beta.checked = !!mapPrefs.betaMarks;
+    if (legend) legend.classList.toggle('opacity-40', !mapPrefs.betaMarks);
+  }
+  const chal = document.getElementById('map-challenge-marks');
+  if (chal) {
+    const legend = document.getElementById('map-challenge-mark-legend');
+    if (legend && !legend.childElementCount) legend.innerHTML = pinChallengeMarkHtml('is-legend');
+    chal.checked = !!mapPrefs.challengeMarks;
+    if (legend) legend.classList.toggle('opacity-40', !mapPrefs.challengeMarks);
+  }
 }

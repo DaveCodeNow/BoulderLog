@@ -23,6 +23,11 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
     hardhat:'<path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><path d="M14 6a6 6 0 0 1 6 6v3"/>',
     right:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
+    /* Session-Timer (21.12.2026): Wiedergabe-Symbole nach Lucide (play, pause, square), gefüllt. ⏵ = Start/Fortsetzen –
+       ▶ bleibt der Aufklapp-Pfeil (right). */
+    play:'<polygon points="7 4 19 12 7 20 7 4"/>',
+    pause:'<rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/>',
+    stop:'<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>',
     mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
     /* Fels aus dem Boulderlytics-Logo (ohne Pfeil, vereinfacht), Quelle: intern/assets/favicon.svg – steht für Bouldern */
     // Statistik = Pfeil aus dem Logo (Linie mit vier Punkten + Spitze), 19.12.2026 – ersetzt 📊/📈
@@ -85,12 +90,12 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     handshake:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>'
   };
-  const FILLED = { star:1, circle:1 };
+  const FILLED = { star:1, circle:1, play:1, pause:1, stop:1 };
   const DOT = { '🟢':'#22c55e','🔵':'#3b82f6','🟠':'#f97316','🟡':'#ffe600','🔴':'#ef4444','⚫':'#090d16','⚪':'#f8fafc','🟣':'#a855f7' };
   const M = {
     '⭐':'star','★':'star','☆':'star0','🌟':'sparkles','🎯':'target','✕':'x','🏆':'chevronsup','🔼':'chevronup','🏆\uFE0E':'trophy','⚡':'zap','⏱':'timer','📍':'pin','❌':'circlex',
     '👥':'users','🤝':'handshake','🫂':'link','📖':'book',   /* 🤝 = Partnerhallen, 🫂 = Kontakte vernetzt */'🏅':'medal','🥇':'medal','🥈':'medal','🥉':'medal','🏢':'building','✏️':'pencil','✎':'pencil','⏳':'hourglass','⌛':'hourglass',
-    '🗑️':'trash','🗑':'trash','🏗️':'hardhat','▶':'right','▼':'down','🧗':'mountain','🪨':'rock','↺':'reset','🌸':'flower','🎉':'sparkles','📅':'calendar','🗓':'calendar',
+    '🗑️':'trash','🗑':'trash','🏗️':'hardhat','▶':'right','⏵':'play','⏸':'pause','⏹':'stop','▼':'down','🧗':'mountain','🪨':'rock','↺':'reset','🌸':'flower','🎉':'sparkles','📅':'calendar','🗓':'calendar',
     '✉️':'mail','📧':'mail','🔥':'flame','🧭':'compass','🔒':'lock','🎨':'palette','📷':'camera','🚀':'rocket','📋':'clip','🗺️':'map','🧹':'eraser',
     '🎛️':'sliders','📊':'trend','📈':'trend','⚠️':'alert','⏰':'alarm','🕒':'clock','📝':'notepen','🎬':'video','👀':'eye','🐾':'paw','✋':'hand','▭':'rect','◩':'panel',
     '↶':'undo','✓':'check','✅':'circlecheck','→':'arrowr','↑':'arrowu','↓':'arrowd','↔':'arrowlr','⇅':'arrowud','🏠':'home','⚙️':'settings','👍':'thumb',
@@ -105,7 +110,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     const n = M[ch]; const dot = n === 'dot';
     const name = dot ? 'circle' : n.replace(/0$/, '');
     const fill = dot ? DOT[ch] : (FILLED[name] && n !== 'star0' && n !== 'circle0') ? 'currentColor' : 'none';
-    const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"]');
+    const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"],.ico-cur');
     const col = dot ? DOT[ch] : onSolid ? 'currentColor' : 'var(--accent)';
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', dot ? DOT[ch] : (fill === 'currentColor' ? col : 'none'));

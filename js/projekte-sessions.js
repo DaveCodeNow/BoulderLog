@@ -698,15 +698,15 @@ export function renderActiveSession() {
   const paused = !!(a && a.pausedAt);
   const btn = 'flex items-center justify-center rounded-full transition';
   if (home) home.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">⏵ Session starten</button>`
     : `<div class="flex items-center gap-1 rounded-full border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-3 pr-1 py-0.5 text-xs" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="w-1.5 h-1.5 rounded-full ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
             <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-0.5">${fmtElapsed(activeSessionMs(a))}</span>
-            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} w-7 h-7 text-slate-300 hover:bg-slate-700" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '▶' : '⏸'}</button>
-            <button type="button" data-on-click="endActiveSession()" class="${btn} w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur w-7 h-7 text-slate-300 hover:bg-slate-700 hover:text-emerald-300" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
+            <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">▶ Session starten</button>`
+    ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">⏵ Session starten</button>`
     : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
               <span class="text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
@@ -714,7 +714,7 @@ export function renderActiveSession() {
             </div>
             <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
             <div class="flex gap-2">
-              <button type="button" data-on-click="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>
+              <button type="button" data-on-click="toggleActiveSessionPause()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg text-sm transition">${paused ? '⏵ Fortsetzen' : '⏸ Pausieren'}</button>
               <button type="button" data-on-click="endActiveSession()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm transition">⏹ Beenden</button>
             </div>
           </div>`;
@@ -853,6 +853,8 @@ export async function routeActsDeleteForRoutes(ids) {
 }
 
 // ---------- Aufgegebene Projekte (Statistik-Analyse 19.12.2026, konto/supabase_project_ends.sql) ----------
+// Die Statistik-Karte „Projekt-Konversion“ ist seit 20.12.2026 entfernt (Nutzer*in); die Einträge werden weiter
+// gesammelt (Export, spätere Auswertung). Ursprüngliche Regel:
 // Wird ein Projekt nach mindestens PROJECT_MIN_DAYS gestrichen, zählt es in der Projekt-Konversion als nicht
 // geschafft – vorher gilt es als spontan umentschieden und wird nicht gespeichert. Abgebaute Projekte ohne Top
 // erkennt die Statistik an der Route selbst (gleiche 14-Tage-Regel). Jedes nicht geschaffte Projekt lässt sich in
@@ -1394,7 +1396,7 @@ export function renderMapSessionBox() {
           </div>
           <div class="flex gap-2">
             <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
-            <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Starten</button>
+            <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">⏵ Starten</button>
           </div>
           <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
     return;
@@ -1408,7 +1410,7 @@ export function renderMapSessionBox() {
         <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>
         ${a.endedAt ? '<p class="text-[10px] text-slate-500 leading-snug">Nach 6 Stunden endet eine Session automatisch. Speichere sie jetzt.</p>' : ''}
         <div class="flex gap-2">
-          ${a.endedAt ? '' : `<button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '▶ Fortsetzen' : '⏸ Pausieren'}</button>`}
+          ${a.endedAt ? '' : `<button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '⏵ Fortsetzen' : '⏸ Pausieren'}</button>`}
           <button type="button" data-on-click="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
         </div>`;
 }

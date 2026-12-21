@@ -5,7 +5,7 @@ import './karte-bau.js'; // Ladereihenfolge: dieses Modul läuft direkt nach kar
 import { supabaseClient } from './supabase-start.js';
 import { applySectorInclines, findRouteSector, focusMapSector, hitSector, sectorInclineOf, snapRoutePosition,
   tagArr } from './helfer.js';
-import { BASE_LEVEL, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, applyRouteExtras,
+import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, applyRouteExtras,
   archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
   assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
@@ -26,12 +26,11 @@ import { closeModal, openModal } from './anmeldung.js';
 import { logCommunityActivity, postRouteFeedEvents } from './community.js';
 import { bTutRouteModal, bTutRouteSaved, recordRouteProgress, renderHome } from './startseite.js';
 import { canCreatePartnerRoute, partnerRoleFor } from './partnerhallen.js';
-import { PROJECT_MIN_DAYS, logRouteActivity, projectRanLongEnough, routeByIdAny,
-  showMapSessionDetail } from './projekte-sessions.js';
+import { logRouteActivity, routeByIdAny, showMapSessionDetail } from './projekte-sessions.js';
 import { openEntryModal } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
-import { challengesOnRouteSaved } from './challenges.js';
+import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
 // ---------- Ende Importe ----------
 
@@ -225,8 +224,8 @@ document.addEventListener('click', (e) => {
 });
 
 // Gruppenschlüssel einer Route je nach Sortierung (Stil/Grifftyp können mehrfach vorkommen)
-export function getRouteGroupKeys(route) {
-  switch (mapRouteSortKey) {
+export function getRouteGroupKeys(route, key = mapRouteSortKey) {
+  switch (key) {
     case 'zone':   return [route.sectorName || 'Kein Bereich'];
     case 'style':  return (route.styles && route.styles.length) ? route.styles : ['Ohne Stil'];
     case 'hold':   return (route.holdTypes && route.holdTypes.length) ? route.holdTypes : ['Ohne Grifftyp'];
@@ -271,32 +270,7 @@ export function renderMapRouteList() {
     return;
   }
 
-  // Gruppieren
-  const groups = new Map();
-  routes.forEach(r => {
-    getRouteGroupKeys(r).forEach(k => {
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(r);
-    });
-  });
-
-  const isFallback = k => /^(Kein|Ohne)/.test(k);
-  let keys = Array.from(groups.keys());
-  keys.sort((a, b) => {
-    if (isFallback(a) !== isFallback(b)) return isFallback(a) ? 1 : -1; // "Kein/Ohne ..." immer ans Ende
-    let cmp;
-    if (mapRouteSortKey === 'grade') cmp = parseLevelNumber(a) - parseLevelNumber(b) || a.localeCompare(b, 'de', { numeric: true });
-    else if (mapRouteSortKey === 'incline') cmp = INCLINE_SORT.indexOf(a) - INCLINE_SORT.indexOf(b);
-    else if (mapRouteSortKey === 'status') cmp = ['project', 'attempted', 'open', 'flashed', 'topped'].indexOf(a) - ['project', 'attempted', 'open', 'flashed', 'topped'].indexOf(b);
-    else cmp = a.localeCompare(b, 'de');
-    return mapRouteSortDesc && !isFallback(a) && !isFallback(b) ? -cmp : cmp;
-  });
-
-  body.innerHTML = keys.map(k => {
-    const items = groups.get(k).slice().sort((x, y) =>
-      parseLevelNumber(x.grade) - parseLevelNumber(y.grade) || String(x.name || '').localeCompare(String(y.name || ''), 'de')
-    );
-    const headLabel = mapRouteSortKey === 'status' ? (STATUS_LABELS[k] || k) : mapRouteSortKey === 'incline' ? (INCLINE_LABELS[k] || k) : mapRouteSortKey === 'style' ? styleLabel(k) : mapRouteSortKey === 'hold' ? (TAG_HOLD_LABELS[k] || k) : k;
+  body.innerHTML = routeGroupsSorted(routes, mapRouteSortKey, mapRouteSortDesc).map(({ items, headLabel }) => {
     const rows = items.map(r => {
       const colorHex = holdColorBg(r.holdColor);
       const isLight = holdColorIsLight(r.holdColor);
@@ -324,6 +298,34 @@ export function renderMapRouteList() {
           ${rows}
         </div>`;
   }).join('');
+}
+
+// Routen nach `key` gruppieren (Routenliste der Karte, Routenauswahl für Challenges): Gruppen sortiert, „Kein/Ohne …“
+// immer ans Ende, in jeder Gruppe nach Grad und Name
+export function routeGroupsSorted(routes, key, desc) {
+  const groups = new Map();
+  routes.forEach(r => {
+    getRouteGroupKeys(r, key).forEach(k => {
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    });
+  });
+  const isFallback = k => /^(Kein|Ohne)/.test(k);
+  const keys = Array.from(groups.keys());
+  keys.sort((a, b) => {
+    if (isFallback(a) !== isFallback(b)) return isFallback(a) ? 1 : -1;
+    let cmp;
+    if (key === 'grade') cmp = parseLevelNumber(a) - parseLevelNumber(b) || a.localeCompare(b, 'de', { numeric: true });
+    else if (key === 'incline') cmp = INCLINE_SORT.indexOf(a) - INCLINE_SORT.indexOf(b);
+    else if (key === 'status') cmp = ['project', 'attempted', 'open', 'flashed', 'topped'].indexOf(a) - ['project', 'attempted', 'open', 'flashed', 'topped'].indexOf(b);
+    else cmp = a.localeCompare(b, 'de');
+    return desc && !isFallback(a) && !isFallback(b) ? -cmp : cmp;
+  });
+  return keys.map(k => ({
+    key: k,
+    headLabel: key === 'status' ? (STATUS_LABELS[k] || k) : key === 'incline' ? (INCLINE_LABELS[k] || k) : key === 'style' ? styleLabel(k) : key === 'hold' ? (TAG_HOLD_LABELS[k] || k) : k,
+    items: groups.get(k).slice().sort((x, y) => parseLevelNumber(x.grade) - parseLevelNumber(y.grade) || String(x.name || '').localeCompare(String(y.name || ''), 'de'))
+  }));
 }
 
 // ---------- Baumodus: Routen markieren & löschen ----------
@@ -368,6 +370,7 @@ export function mapListPressStart(id) {
 export function mapListPressEnd() { clearTimeout(mapListLP.t); }
 export function mapRouteTap(id) {
   if (mapListLP.fired) { mapListLP.fired = false; return; }
+  if (CH.mapPick) { chMapPickTap(id); return; }
   if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(id); return; }
   if (mapSessionView) { closeMapPopovers(); showMapSessionDetail(id); const sr = routeByIdAny(id); if (sr) focusMapRoute(sr); return; }
   const r = mapRoutes.find(x => String(x.id) === String(id));
@@ -1004,19 +1007,20 @@ export function routeBetaList(route) {
   const urls = (route && route.betaUrls) || [];
   return urls.map((u, i) => ({ url: normalizeBetaUrl(u), by: route.betaBys?.[i] || null, at: route.betaAts?.[i] || null })).filter(x => x.url);
 }
-export const BETA_BTN_STYLE = 'border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);';
+// Beta-Videos in eigener Farbe (--beta, Neon-Pink wie die Kamera an den Routenpunkten), nicht in der Akzentfarbe
+export const BETA_BTN_STYLE = 'border-color: var(--beta); background: color-mix(in srgb, var(--beta) 16%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--beta) 22%, transparent);';
 export const betaLabel = url => { const i = betaLinkInfo(url); return i ? (i.handle ? i.handle + ' · ' + i.platform : i.platform) : ''; };
 export function betaLinkHtml(route) {
   const list = routeBetaList(route);
   if (!list.length) return '';
   if (list.length === 1) {
     return `<a href="${escapeHtmlText(list[0].url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition hover:brightness-110" style="${BETA_BTN_STYLE}">
-            <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
+            <span class="font-bold text-sm" style="color: var(--beta)">🎬 Beta ansehen</span>
             <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
           </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
   }
   return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
-          <span class="font-bold text-sm" style="color: var(--accent)">🎬 Beta ansehen</span>
+          <span class="font-bold text-sm" style="color: var(--beta)">🎬 Beta ansehen</span>
           <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
         </button>`;
 }
@@ -1058,7 +1062,7 @@ export function openBetaPicker(id) {
   document.getElementById('beta-pick-list').innerHTML = list.map((b, i) => `
         <a href="${escapeHtmlText(b.url)}" target="_blank" rel="noopener noreferrer" class="block rounded-xl border px-3 py-2.5 transition hover:brightness-110" style="${BETA_BTN_STYLE}">
           <span class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm" style="color: var(--accent)">🎬 Video ${i + 1}</span>
+            <span class="font-bold text-sm" style="color: var(--beta)">🎬 Video ${i + 1}</span>
             <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(b.url))} ↗</span>
           </span>
           ${shown && b.by ? `<span class="block mt-0.5 text-[10px] text-slate-400" data-beta-by="${i}"></span>` : ''}
@@ -1160,11 +1164,7 @@ export function updateMriProjectPanel() {
 export async function mriProjectAction(action) {
   const sel = document.getElementById('mri-status');
   if (action === 'drop') {
-    const projAt = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId))?.interaction?.projectAt;
-    const counts = projAt && projectRanLongEnough(projAt, Date.now());
-    if (!await uiConfirm('Projekt wirklich streichen? Die Route wird wieder auf „Offen“ gesetzt.' + (counts
-      ? `\n\nDas Projekt lief mindestens ${PROJECT_MIN_DAYS} Tage und zählt in deiner Statistik als nicht geschafft. In der Statistik kannst du es wieder herausnehmen.`
-      : ''))) return;
+    if (!await uiConfirm('Projekt wirklich streichen? Die Route wird wieder auf „Offen“ gesetzt.')) return;
     sel.value = 'open';
     document.getElementById('mri-attempts').value = '';
   } else {
@@ -1314,6 +1314,14 @@ export function onMriStatusChange() {
   const status = document.getElementById('mri-status').value;
   const saved = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId))?.interaction?.status || 'open';
   document.getElementById('mri-status-pending')?.classList.toggle('hidden', status === saved);
+  chRenderRouteBox();   // Challenge-Kasten: „zählt, sobald du die Route schließt“
+}
+// Status sofort speichern (wie „Projekt getoppt“), z. B. für „Für Challenge abhaken“ an einer offenen Route
+export async function mriSaveStatusNow() {
+  clearTimeout(mriSaveTimer); mriSaveTimer = null; mriDirty = false;
+  let guard = 0;
+  while (mriSaving && guard++ < 100) await new Promise(r => setTimeout(r, 50));
+  return saveMapRouteInteraction({ preventDefault() {} }, {});
 }
 
 export async function saveMapRouteInteraction(e, opts = {}) {

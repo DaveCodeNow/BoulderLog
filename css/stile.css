@@ -16,6 +16,34 @@
   box-shadow: 0 0 0 1.25px var(--c), 0 0 7px 1px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 3px rgba(0,0,0,.5); }
 html[data-theme="light"] .pin-status-mark { --psm-bg: color-mix(in srgb, var(--c) 16%, #1c1c1e); }   /* Hell: dunkle Plakette wie im Dark Mode (sonst blass) */
 html[data-theme="light"] .pin-status-mark.psm-flashed { --c: rgb(250 214 61) !important; }   /* Neon-Gold statt gedämpftem Hell-Gold (schlägt das Inline-style) */
+/* Beta-Video an der Route (pinBetaMarkHtml): Abzeichen unten rechts am Routenpunkt im Look der Status-Abzeichen (dunkle
+   Plakette, Neonring, Glühen), aber als abgerundetes Quadrat; darin eine Filmkamera (Lucide „video“: Gehäuse als Umriss mit
+   Strich 1,25 px wie die Status-Symbole, Objektiv als Dreieck). Nur CSS-Formen (scharf beim Zoomen). */
+.pin-beta-mark { position: absolute; right: -5px; bottom: -5px; width: 14px; height: 14px; border-radius: 4px;   /* 14 px ≈ Fläche des 16-px-Kreises */
+  pointer-events: none; --c: #ff2fd2;
+  --pbm-bg: color-mix(in srgb, var(--c) 16%, rgb(var(--s-900))); background: var(--pbm-bg);
+  box-shadow: 0 0 0 1.25px var(--c), 0 0 7px 1px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+html[data-theme="light"] .pin-beta-mark { --pbm-bg: color-mix(in srgb, var(--c) 16%, #1c1c1e); }   /* Hell: dunkle Plakette wie die Status-Abzeichen */
+.pin-beta-mark.is-legend { position: relative; right: auto; bottom: auto; flex-shrink: 0; }
+.pin-beta-mark i { position: absolute; display: block; box-sizing: border-box; }
+.pin-beta-mark i:nth-child(1) { left: 2.3px; top: 4.05px; width: 6.5px; height: 5.9px; border: 1.25px solid var(--c); border-radius: 1.4px; }   /* Gehäuse */
+.pin-beta-mark i:nth-child(2) { left: 9.2px; top: 4.3px; width: 2.7px; height: 5.4px; background: var(--c); clip-path: polygon(0 32%, 100% 0, 100% 100%, 0 68%); border-radius: 0.6px; }   /* Objektiv */
+/* Laufende Challenge, Route fehlt mir dort noch (pinChallengeMarkHtml): Abzeichen oben links, Look wie die Kamera
+   (abgerundetes Quadrat, dunkle Plakette, Neonring), Neon-Orange mit Wimpel (Stange + Dreieck; ein rechteckiges Fähnchen las sich wie ein „P“). */
+.pin-chal-mark { position: absolute; left: -5px; top: -5px; width: 14px; height: 14px; border-radius: 4px;
+  pointer-events: none; --c: #ff8a1f;
+  --pcm-bg: color-mix(in srgb, var(--c) 16%, rgb(var(--s-900))); background: var(--pcm-bg);
+  box-shadow: 0 0 0 1.25px var(--c), 0 0 7px 1px color-mix(in srgb, var(--c) 60%, transparent), 0 1px 3px rgba(0,0,0,.5); }
+html[data-theme="light"] .pin-chal-mark { --pcm-bg: color-mix(in srgb, var(--c) 16%, #1c1c1e); }
+.pin-chal-mark.is-legend { position: relative; left: auto; top: auto; flex-shrink: 0; }
+.pin-chal-mark i { position: absolute; display: block; box-sizing: border-box; }
+.pin-chal-mark i:nth-child(1) { left: 3.6px; top: 2.4px; width: 1.25px; height: 9.2px; background: var(--c); border-radius: 1px; }   /* Stange */
+.pin-chal-mark i:nth-child(2) { left: 4.6px; top: 2.6px; width: 6.4px; height: 5.4px; background: var(--c); clip-path: polygon(0 0, 100% 50%, 0 100%); }   /* Wimpel */
+/* Challenge-Kasten in der Routenkarte (chRenderRouteBox) */
+.chal-box .chal-ico { color: var(--chal); }
+.chal-box { background: color-mix(in srgb, var(--chal) 12%, rgb(var(--s-900))); border: 1px solid color-mix(in srgb, var(--chal) 55%, transparent); }
+.chal-btn { background: var(--chal); color: #1c1c1e; }
+.chal-btn:hover { filter: brightness(1.08); }
 .pin-status-mark.is-legend { position: relative; top: auto; right: auto; flex-shrink: 0; }
 .pin-status-mark i { position: absolute; display: block; box-sizing: border-box; }
 /* Projekt – target: Ringe r10 und r6, Punkt r2 */
@@ -93,6 +121,8 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
   --bl-300: 143 220 255; --bl-400: 76 201 255; --bl-500: 31 178 255; --bl-600: 10 143 224; --bl-700: 10 111 176; --bl-900: 10 60 100; --bl-950: 7 38 61;
   --or-300: 255 195 138; --or-400: 255 154 61; --or-500: 255 122 20; --or-600: 232 93 0; --or-700: 184 74 0; --or-900: 110 45 0; --or-950: 61 25 0;
   --gold: 250 214 61;
+  --beta: #ff2fd2;   /* Beta-Videos: Neon-Pink wie die Kamera an den Routenpunkten */
+  --chal: #ff8a1f;   /* Laufende Challenges in der Hallenkarte: Neon-Orange (Fähnchen am Routenpunkt, Kasten in der Routenkarte) */
   --logo-fg: #ededf0; --logo-grey: #8f8f98;
   --app-bg: rgb(var(--s-900));
 }
@@ -106,6 +136,8 @@ html[data-theme="light"] {
   --bl-300: 111 149 196; --bl-400: 61 106 158; --bl-500: 79 127 181; --bl-600: 58 102 153; --bl-700: 45 80 120; --bl-900: 178 200 226; --bl-950: 221 232 244;
   --or-300: 184 112 56; --or-400: 173 98 38; --or-500: 201 116 58; --or-600: 173 90 38; --or-700: 140 70 32; --or-900: 226 190 160; --or-950: 246 230 218;
   --gold: 150 120 10;
+  --beta: #d4119f;   /* Hell: dunkleres Neon-Pink für Schrift auf hellem Grund */
+  --chal: #d65f00;   /* Hell: dunkleres Orange für Schrift auf hellem Grund */
   --logo-fg: #2b2a27; --logo-grey: #8d897e;
   --app-bg: rgb(var(--s-900));
 }
@@ -267,6 +299,7 @@ html[data-theme="light"] #mri-tag-fields .grid > label[data-crux]:has(> input:ch
 .flt-repeat-chip:hover { border-color: rgb(var(--s-600)); color: rgb(var(--s-300)); }
 .flt-repeat-chip:has(> input:checked) { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, rgb(var(--s-900))); box-shadow: 0 0 0 1px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent); }
 .flt-repeat-chip:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.flt-repeat-chip:has(> input.flt-beta-check) { --accent: var(--beta); }   /* Beta-Filter in Beta-Pink */
 /* Schieberegler mit zwei Griffen (Ziel „Doppelt hält besser“: Levelspanne) */
 .dual-range { position: relative; height: 1.75rem; }
 .dual-range::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: .375rem; margin-top: -.1875rem; border-radius: 9999px; background: rgb(var(--s-700)); }

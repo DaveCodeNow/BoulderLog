@@ -3,14 +3,18 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './statistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik.js
 import { supabaseClient } from './supabase-start.js';
-import { CH, archivedRoutes, assignChInboxInvites, chInboxInvites, currentAuthUser, holdColorBg, holdColorLabel,
-  localFriendsList, mapRoutes, refreshColorPickers, routeIsClimb, scales } from './kern.js';
+import { CH, activeInteractionRouteId, archivedRoutes, assignChInboxInvites, chInboxInvites, communityGymMeta,
+  currentAuthUser, freshAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, mapRoutes, myCommunities,
+  refreshColorPickers, routeDisplayName, routeIsClimb, scales } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
+import { switchView } from './navigation.js';
 import { getMapGymName, renderMapView } from './karte-ansicht.js';
-import { parseLevelNumber } from './karte-bau.js';
-import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
+import { parseLevelNumber, renderMapPins } from './karte-bau.js';
+import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, TAG_HOLD_LABELS, escapeHtmlText,
+  inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, routeGroupsSorted, setMriStatus, styleLabel,
+  vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
-import { renderSocial } from './freunde.js';
+import { avatarCircle, renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
@@ -102,15 +106,19 @@ export function chUpdateFabBadge() {
 // Challenges beziehen sich immer nur auf das in der Hallenkarte gewählte Hallenprofil
 export function chActiveGym() {
   const name = getMapGymName(), s = scales[name];
-  // isShared: Partnerhalle oder Community-Halle – dort gibt es Challenges für alle (is_official), erstellt vom Hallen- bzw. Community-Admin
+  // isShared: Partnerhalle oder Community-Halle – dort gibt es Challenges für alle (is_official). Seit 21.12.2026 darf in einer
+  // Community jedes Mitglied welche erstellen (wahlweise nur für ausgewählte Mitglieder), in Partnerhallen nur die Hallenverwaltung.
+  // Private Hallen: Challenges nur für dich selbst (Einladungen gab es früher; sie zählten technisch nur bei derselben Halle).
   const isPartner = !!s?.isPartner, isCommunity = !isPartner && !!s?.isCommunity, isShared = isPartner || isCommunity;
-  return { name, id: s?.db_id ?? null, isPartner, isCommunity, isShared, isAdmin: isShared && partnerRoleFor(name) === 'admin' };
+  const isAdmin = isShared && partnerRoleFor(name) === 'admin';
+  const communityId = isCommunity ? (communityGymMeta[String(s?.db_id)]?.communityId ?? null) : null;
+  return { name, id: s?.db_id ?? null, isPartner, isCommunity, isShared, isAdmin, canShare: isCommunity || (isPartner && isAdmin), communityId };
 }
 // Bezeichnungen der Challenges für alle: „Offiziell“ (Partnerhalle) bzw. „Community“
 export const chSharedLabel = gym => gym.isCommunity
   ? { icon: '👥', badge: 'Community', title: 'Community-Challenges', one: 'Community-Challenge', sql: 'supabase_challenges_community.sql',
-      hint: 'Für alle Mitglieder deiner Community sichtbar – mit gemeinsamer Bestenliste',
-      emptyAdmin: 'Noch keine Community-Challenges – erstelle im Tab „Challenge erstellen“ eine Challenge für alle Mitglieder deiner Community.',
+      hint: 'Für deine Community sichtbar – für alle oder nur für ausgewählte Mitglieder, mit gemeinsamer Bestenliste',
+      emptyAdmin: 'Noch keine Community-Challenges – erstelle die erste im Tab „Challenge erstellen“.',
       empty: 'Deine Community hat in dieser Halle aktuell keine Community-Challenges.',
       success: 'Alle Mitglieder deiner Community sehen sie jetzt unter „Community-Challenges“ und können teilnehmen.' }
   : { icon: '🏛', badge: 'Offiziell', title: 'Offizielle Challenges', one: 'Offizielle Challenge', sql: 'supabase_challenges_official.sql',
@@ -137,7 +145,7 @@ export async function chFetchOfficial() {
 }
 export async function chLoadList(refresh = true) {
   if (!currentAuthUser) { CH.list = []; CH.official = []; return chRenderList(); }
-  let [{ data, error }] = await Promise.all([chFetchParticipations(), chFetchOfficial()]);
+  let [{ data, error }] = await Promise.all([chFetchParticipations(), chFetchOfficial(), chLoadHidden()]);
   CH.backendMissing = !!error;
   if (error) { CH.list = []; return chRenderList(); }
   CH.list = (data || []).filter(x => x.challenge);
@@ -151,6 +159,7 @@ export async function chLoadList(refresh = true) {
     }
   }
   chRenderList();
+  chLoadLive().then(chRefreshMapMarks);
 }
 export function chCardHtml(x) {
   const c = x.challenge, st = chState(c, x), isAdmin = x.role === 'admin', official = !!c.is_official, lbl = chSharedLabel(chActiveGym());
@@ -158,16 +167,18 @@ export function chCardHtml(x) {
   let actions = '';
   const meId = currentAuthUser?.id;
   const isOwner = isAdmin || c.created_by === meId;
-  const canInviteHere = !official && (isOwner || (c.allow_member_invites && x.status === 'accepted'));
+  const canAddPeople = official && isOwner && Array.isArray(c.audience);   // Community-Challenge für ausgewählte Mitglieder
+  const hidden = CH.hidden.has(String(c.id));
   if (x.status === 'available') {
-    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>`;
+    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>
+                   <button data-on-click="chSetHidden('${c.id}', ${hidden ? 'false' : 'true'})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">${hidden ? 'Einblenden' : 'Ausblenden'}</button>`;
   } else if (x.status === 'invited') {
     actions = `<button data-on-click="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
                    <button data-on-click="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
   } else {
-    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">▶ Jetzt starten</button>`;
+    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">⏵ Jetzt starten</button>`;
     actions += `<button data-on-click="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
-    if (canInviteHere && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">👥 Einladen</button>`;
+    if (canAddPeople && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">＋ Personen</button>`;
     actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
   return `<div class="bg-slate-900 border ${official ? 'border-emerald-700/50' : 'border-slate-700'} rounded-xl p-3 space-y-2">
@@ -176,11 +187,11 @@ export function chCardHtml(x) {
             <p class="text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p></div>
           <div class="flex gap-1 flex-shrink-0">
             ${official ? `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 rounded px-1.5 py-0.5 font-semibold">${lbl.icon} ${lbl.badge}</span>` : ''}
-            ${isAdmin ? '<span class="text-[10px] bg-slate-700/60 text-slate-200 border border-slate-600 rounded px-1.5 py-0.5 font-semibold">👑 Admin</span>' : ''}
+            ${isOwner ? '<span class="text-[10px] bg-slate-700/60 text-slate-200 border border-slate-600 rounded px-1.5 py-0.5 font-semibold">von dir</span>' : ''}
           </div>
         </div>
         ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
-        <p class="text-[11px] text-slate-500">${chTimeText(c)}</p>
+        <p class="text-[11px] text-slate-500">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
         ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${x.progress}/${x.target || '?'}</span></div>
           <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div></div>` : ''}
         <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
@@ -201,7 +212,9 @@ export function chRenderList() {
     return x && x.status !== 'invited' ? x : { challenge: c, status: 'available', role: null, progress: 0, target: null };
   });
   here.filter(x => x.challenge.is_official && !CH.official.some(c => String(c.id) === String(x.challenge.id))).forEach(x => official.push(x));
-  const officialOpen = official.filter(x => !isFinished(x));
+  const officialAll = official.filter(x => !isFinished(x));
+  const isHidden = x => x.status === 'available' && CH.hidden.has(String(x.challenge.id));   // nur nicht angenommene lassen sich ausblenden
+  const officialOpen = officialAll.filter(x => !isHidden(x)), officialHidden = officialAll.filter(isHidden);
   const officialDone = official.filter(x => x.status === 'accepted' && isFinished(x));
   const personal = here.filter(x => !x.challenge.is_official);
   const invites = personal.filter(x => x.status === 'invited');
@@ -214,18 +227,37 @@ export function chRenderList() {
   if (gym.isShared) {
     const lbl = chSharedLabel(gym);
     officialHtml = sec(`${lbl.icon} ${lbl.title}`, officialOpen);
-    if (!officialOpen.length) {
+    if (!officialOpen.length && !officialHidden.length) {
       const msg = CH.officialMissing
         ? (gym.isAdmin ? `${lbl.title} sind noch nicht eingerichtet – bitte das Supabase-Skript <b>${lbl.sql}</b> ausführen.` : '')
-        : gym.isAdmin ? lbl.emptyAdmin : lbl.empty;
+        : gym.canShare ? lbl.emptyAdmin : lbl.empty;
       if (msg) officialHtml = `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">${lbl.icon} ${lbl.title}</h4><p class="text-[11px] text-slate-500 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2">${msg}</p></div>`;
     }
   }
+  if (officialHidden.length) officialHtml += `<div class="space-y-2">
+        <button type="button" data-on-click="chToggleShowHidden()" class="w-full text-left text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">${CH.showHidden ? '▼' : '▶'} Ausgeblendete Challenges (${officialHidden.length})</button>
+        ${CH.showHidden ? officialHidden.map(chCardHtml).join('') : ''}</div>`;
   const personalHtml = sec('✉️ Einladungen', invites) + sec(gym.isShared ? '🔥 Meine Challenges' : '🔥 Aktiv', active) + sec('🏁 Abgeschlossen / Beendet', finished);
   el.innerHTML = head + officialHtml + (personalHtml
     || `<p class="text-xs text-slate-500 text-center py-6">Noch keine ${gym.isShared ? 'eigenen ' : ''}Challenges in „${escapeHtmlText(gym.name)}“ – erstelle die erste im Tab „Challenge erstellen“.</p>`);
   chStartTick();
 }
+// Ausblenden (21.12.2026): nicht angenommene Community-/offizielle Challenges verschwinden aus der Liste, unten wieder
+// einblendbar. Persönlich, im Konto (user_metadata.hidden_challenges), gilt auf allen Geräten.
+export async function chLoadHidden() {
+  const meta = (await freshAuthUser())?.user_metadata || {};
+  CH.hidden = new Set((Array.isArray(meta.hidden_challenges) ? meta.hidden_challenges : []).map(String));
+}
+export async function chSetHidden(cid, on) {
+  const id = String(cid);
+  if (on) CH.hidden.add(id); else CH.hidden.delete(id);
+  chRenderList();
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ data: { hidden_challenges: [...CH.hidden].slice(-200) } });
+    if (error) throw error;
+  } catch (e) { console.warn('Ausgeblendete Challenges nicht im Konto gespeichert:', e); }
+}
+export function chToggleShowHidden() { CH.showHidden = !CH.showHidden; chRenderList(); }
 export async function chJoinOfficial(cid) {
   const { error } = await supabaseClient.rpc('join_official_challenge', { p_challenge_id: cid });
   if (error) return alert('Fehler: ' + error.message);
@@ -347,7 +379,7 @@ export function chRenderLeaderboard() {
   const pct = mine.target ? Math.min(100, Math.round((mine.progress / mine.target) * 100)) : 0;
   document.getElementById('ch-lb-title').textContent = c.title;
   document.getElementById('ch-lb-sub').textContent = `${c.is_official ? (l => `${l.icon} ${l.one} · `)(chSharedLabel(chActiveGym())) : ''}${chRuleText(c)} · ${chTimeText(c).replace(/^[^ ]+ /, '')}`;
-  const canInvite = !c.is_official && (item.role === 'admin' || c.created_by === me || (c.allow_member_invites && item.status === 'accepted'));
+  const canInvite = c.is_official && Array.isArray(c.audience) && (item.role === 'admin' || c.created_by === me);   // Personen hinzufügen
   const canLog = st.key === 'running';
   const rest = accepted.slice(0, 3).filter(r => r.progress > 0 || r.completed_at).length ? accepted.slice(3) : accepted;
   const rankOf = r => accepted.indexOf(r) + 1;
@@ -356,14 +388,14 @@ export function chRenderLeaderboard() {
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200">${st.label} ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
           <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
-          ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">▶ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
+          ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
         ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span><span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
-        <div class="flex gap-2">${canInvite ? `<button data-on-click="chOpenInvite('${c.id}', ${jsAttrArg(c.title)})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">👥 Freunde einladen</button>` : ''}</div>`;
+        <div class="flex gap-2">${canInvite && !['done', 'ended'].includes(st.key) ? `<button data-on-click="chOpenInvite('${c.id}')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold py-2.5 rounded-xl text-sm transition">＋ Personen hinzufügen</button>` : ''}</div>`;
   chStartTick();
 }
 
@@ -375,52 +407,77 @@ export async function chToggleRoutes() {
 }
 export async function chLoadRoutes() {
   const c = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge; if (!c) return;
-  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, map_route_interactions(user_id, status)');
+  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, map_route_interactions(user_id, status, topped_at, repeated_at)');
   if (c.type === 'specific') {
     const { data: cr } = await supabaseClient.from('challenge_routes').select('route_id').eq('challenge_id', c.id);
     const ids = (cr || []).map(r => r.route_id);
     if (!ids.length) { CH.lbRoutes = []; return; }
     q = q.in('id', ids);
   } else q = q.eq('gym_id', c.gym_id);
-  const { data } = await q;
+  const [{ data }, asc] = await Promise.all([q,
+    supabaseClient.from('challenge_ascents').select('route_id, at').eq('challenge_id', c.id).eq('user_id', currentAuthUser.id)]);
+  CH.ascentsMissing = !!asc.error;
+  CH.lbAscents = new Map((asc.data || []).map(a => [String(a.route_id), a.at]));
   CH.lbRoutes = (data || [])
     .filter(r => !archivedRoutes.some(a => String(a.id) === String(r.id)))
     .filter(r => c.type === 'specific' || parseLevelNumber(r.grade) === c.grade_filter)
     .map(r => ({ id: r.id, grade: r.grade, color: r.hold_color, name: r.name, sector: r.sector_name,
-      status: (r.map_route_interactions || []).find(i => i.user_id === currentAuthUser.id)?.status || 'open' }))
+      ...(i => ({ status: i?.status || 'open', toppedAt: i?.topped_at || null, repeatedAt: i?.repeated_at || null }))((r.map_route_interactions || []).find(i => i.user_id === currentAuthUser.id)) }))
     .sort((a, b) => parseLevelNumber(a.grade) - parseLevelNumber(b.grade) || String(a.name || '').localeCompare(String(b.name || ''), 'de'));
 }
+// Stand im Zeitraum der Challenge (wie die Hallenkarte, chRouteDoneAt): früher geschaffte Routen zählen erst nach einem neuen Durchstieg
 export function chRoutesHtml(canLog, st) {
   if (!CH.lbRoutes.length) return '<p class="text-xs text-slate-500 text-center py-3">Keine Routen gefunden.</p>';
+  const item = CH.list.find(x => x.challenge.id === CH.activeId);
+  const l = item ? { c: item.challenge, p: item, ascents: CH.lbAscents || new Map() } : null;
+  const hasWindow = l && (!chIsRelative(l.c) || l.p.started_at);
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
   return hint + `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
-    const done = chIsTop(r.status), dot = holdColorBg(r.color, '#71717a');
-    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute('${r.id}', '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    const done = hasWindow ? chRouteDoneAt(l, { id: r.id, interaction: r }) : null, before = !done && chIsTop(r.status);
+    const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
+    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    let right;
+    if (done) right = `<span>${done.how === 'top' && r.status === 'flashed' ? '⚡' : '🏆'}</span>`
+      + (done.how === 'ascent' ? btn('unagain', '↺', 'bg-slate-700 text-slate-300') : done.how === 'top' ? btn('open', '↺', 'bg-slate-700 text-slate-300') : '');
+    else if (before) right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">schon mal geschafft</span>${btn('again', '✓ Nochmal geschafft', 'chal-btn ico-cur')}`;
+    else right = btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white') + btn('flashed', '⚡', 'bg-gold text-slate-900');
     return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
-          ${done ? `<span>${r.status === 'flashed' ? '⚡' : '🏆'}</span>${btn('open', '↺', 'bg-slate-700 text-slate-300')}` : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white') + btn('flashed', '⚡', 'bg-gold text-slate-900')}</div>`;
+          ${right}</div>`;
   }).join('')}</div>`;
 }
 export async function chLogRoute(sid, status) {
   const rid = chNormId(sid), me = currentAuthUser.id;
-  const local = mapRoutes.find(r => String(r.id) === String(rid));
-  const prev = CH.lbRoutes.find(r => String(r.id) === String(rid))?.status || 'open';
-  const row = { route_id: rid, user_id: me, status };
-  if (chIsTop(status)) { if (!chIsTop(prev)) row.topped_at = new Date().toISOString(); } else row.topped_at = null;
-  if (status === 'flashed') row.attempts = 1;
-  const { error } = await supabaseClient.from('map_route_interactions').upsert(row, { onConflict: 'route_id, user_id' });
-  if (error) return alert('Fehler beim Speichern: ' + error.message);
-  if (local && status !== 'open') endGymPauseOnActivity(local.gymName);
-  if (local) {   // eigene Hallenkarte synchron halten
-    const x = recordRouteProgress(rid, prev, status, status === 'flashed' ? 1 : null);
-    const before = { ...(local.interaction || {}) };
-    local.interaction = { ...(local.interaction || {}), status, toppedAt: x.toppedAt, attempts: x.attempts ?? null };
-    await logRouteActivity(local, before, { ...local.interaction, projectAt: x.projectAt ?? before.projectAt });
-    try { renderMapView(); renderHome(); } catch (e) { /* nicht kritisch */ }
-  }
   const wasDone = !!CH.lbRows.find(r => r.user_id === me)?.completed_at;
+  // Schon früher getoppte Route nochmal geschafft: nur für die Challenge speichern (ursprünglicher Top bleibt unverändert)
+  if (status === 'again' || status === 'unagain') {
+    if (CH.ascentsMissing) return alert('Dafür fehlt noch das Supabase-Skript supabase_challenge_ascents.sql.');
+    const { error } = status === 'again'
+      ? await supabaseClient.from('challenge_ascents').insert({ challenge_id: CH.activeId, route_id: rid, user_id: me })
+      : await supabaseClient.from('challenge_ascents').delete().eq('challenge_id', CH.activeId).eq('route_id', rid).eq('user_id', me);
+    if (error && !/duplicate|unique/i.test(error.message)) return alert('Fehler beim Speichern: ' + error.message);
+    const live = CH.live.find(x => String(x.c.id) === String(CH.activeId));
+    if (live) { if (status === 'again') live.ascents.set(String(rid), new Date().toISOString()); else live.ascents.delete(String(rid)); }
+    chRefreshMapMarks();
+  } else {
+    const local = mapRoutes.find(r => String(r.id) === String(rid));
+    const prev = CH.lbRoutes.find(r => String(r.id) === String(rid))?.status || 'open';
+    const row = { route_id: rid, user_id: me, status };
+    if (chIsTop(status)) { if (!chIsTop(prev)) row.topped_at = new Date().toISOString(); } else { row.topped_at = null; row.repeated_at = null; }
+    if (status === 'flashed') row.attempts = 1;
+    const { error } = await supabaseClient.from('map_route_interactions').upsert(row, { onConflict: 'route_id, user_id' });
+    if (error) return alert('Fehler beim Speichern: ' + error.message);
+    if (local && status !== 'open') endGymPauseOnActivity(local.gymName);
+    if (local) {   // eigene Hallenkarte synchron halten
+      const x = recordRouteProgress(rid, prev, status, status === 'flashed' ? 1 : null);
+      const before = { ...(local.interaction || {}) };
+      local.interaction = { ...(local.interaction || {}), status, toppedAt: x.toppedAt, attempts: x.attempts ?? null, ...(chIsTop(status) ? {} : { repeatedAt: null }) };
+      await logRouteActivity(local, before, { ...local.interaction, projectAt: x.projectAt ?? before.projectAt });
+      try { renderMapView(); renderHome(); } catch (e) { /* nicht kritisch */ }
+    }
+  }
   await chLoadRoutes(); await chLoadLeaderboard();
   if (!wasDone && CH.lbRows.find(r => r.user_id === me)?.completed_at) { alert('🏅 Challenge geschafft! Glückwunsch!'); loadFriendsAndSocialFeed(); }
   chLoadList(false);
@@ -431,72 +488,199 @@ export async function challengesOnRouteSaved() {
   try {
     const { data } = await supabaseClient.from('challenge_participants').select('challenge_id')
       .eq('user_id', currentAuthUser.id).eq('status', 'accepted').is('completed_at', null);
-    if (data && data.length) await Promise.all(data.map(r => supabaseClient.rpc('refresh_challenge_progress', { p_challenge_id: r.challenge_id })));
+    if (data && data.length) await chAfterLiveChange(data.map(r => r.challenge_id));
   } catch (e) { /* Challenges-Backend evtl. nicht eingerichtet */ }
 }
 
-// ---------- Einladen ----------
-export const chNormGym = n => String(n || '').trim().toLowerCase();
-export async function chOpenInvite(cid, title) {
-  CH.inviteId = cid; CH.inviteEligible = null;
-  openModal('challenge-invite-modal');
-  const el = document.getElementById('ch-invite-list');
-  el.innerHTML = '<p class="text-slate-500 text-center py-3">Lade…</p>';
-  // Halle der Challenge bestimmen (geteilte Challenges funktionieren nur mit demselben Hallenprofil)
-  const known = CH.list.find(x => String(x.challenge.id) === String(cid))?.challenge;
-  let gymName = known?.gym_name; title = title || known?.title;
-  if (!gymName || !title) {
-    const { data: ch } = await supabaseClient.from('challenges').select('title, gym_name').eq('id', cid).maybeSingle();
-    gymName = gymName || ch?.gym_name; title = title || ch?.title;
-  }
-  const { data } = await supabaseClient.rpc('get_challenge_leaderboard', { p_challenge_id: cid });
-  const existing = new Set((data || []).map(r => r.user_id));
-  if (!localFriendsList.length) { el.innerHTML = '<p class="text-slate-500 text-center py-3">Du hast noch keine Freunde, die du einladen kannst.</p>'; return; }
+// ---------- Challenges in der Hallenkarte (21.12.2026) ----------
+// Laufende Challenges, an denen ich teilnehme: Kasten in der Routenkarte („Für Challenge abhaken“) und Markierung an
+// Routenpunkten, die mir dort noch fehlen. Es zählen nur Durchstiege im Zeitraum der Challenge: Top/Flash (topped_at),
+// „Wiederholt“ (repeated_at) oder – bei schon früher getoppten Routen – ein eigener Eintrag in challenge_ascents
+// (der ursprüngliche Top bleibt dabei unverändert). Gleiche Regel wie refresh_challenge_progress (supabase_challenge_ascents.sql).
+export async function chLoadLive() {
+  CH.live = [];
+  if (!currentAuthUser) return;
+  try {
+    const { data, error } = await chFetchParticipations();
+    if (error) return;
+    const run = (data || []).filter(x => x.challenge && x.status === 'accepted' && chLiveRunning(x));
+    if (!run.length) return;
+    const ids = run.map(x => x.challenge.id);
+    const specIds = run.filter(x => x.challenge.type === 'specific').map(x => x.challenge.id);
+    const [cr, asc] = await Promise.all([
+      specIds.length ? supabaseClient.from('challenge_routes').select('challenge_id, route_id').in('challenge_id', specIds) : { data: [] },
+      supabaseClient.from('challenge_ascents').select('challenge_id, route_id, at').eq('user_id', currentAuthUser.id).in('challenge_id', ids)]);
+    CH.ascentsMissing = !!asc.error;
+    CH.live = run.map(x => {
+      const c = x.challenge, cid = String(c.id);
+      return { c, p: x,
+        routeIds: c.type === 'specific' ? new Set((cr.data || []).filter(r => String(r.challenge_id) === cid).map(r => String(r.route_id))) : null,
+        ascents: new Map((asc.data || []).filter(a => String(a.challenge_id) === cid).map(a => [String(a.route_id), a.at])) };
+    });
+  } catch (e) { CH.live = []; }   // Challenges-Backend evtl. nicht eingerichtet
+}
+export const chLiveRunning = x => !x.completed_at && chState(x.challenge, x).key === 'running';
+// Zeitraum in ms: fester Zeitraum bzw. ab dem eigenen Start
+export function chWindow(l) {
+  const c = l.c;
+  if (chIsRelative(c)) { const s = Date.parse(l.p.started_at); return { start: s, end: s + c.duration_minutes * 60000 }; }
+  return { start: Date.parse(c.start_date), end: Date.parse(c.end_date) };
+}
+// Laufende Challenges, zu denen die Route gehört
+export function chLiveFor(route) {
+  if (!route || !CH.live?.length) return [];
+  const gymId = scales[route.gymName]?.db_id;
+  return CH.live.filter(l => chLiveRunning(l.p) && (l.routeIds
+    ? l.routeIds.has(String(route.id))
+    : gymId != null && String(gymId) === String(l.c.gym_id) && !routeIsClimb(route) && parseLevelNumber(route.grade) === l.c.grade_filter));
+}
+// Zählt die Route schon für diese Challenge? → { at, how: 'ascent' | 'top' | 'repeat' } oder null
+export function chRouteDoneAt(l, route) {
+  const w = chWindow(l), inWin = iso => { const t = iso ? Date.parse(iso) : NaN; return t >= w.start && t <= w.end; };
+  const it = route.interaction || {}, top = chIsTop(it.status);
+  const a = l.ascents.get(String(route.id));
+  const hits = [a && inWin(a) && { at: a, how: 'ascent' }, top && inWin(it.toppedAt) && { at: it.toppedAt, how: 'top' },
+    top && inWin(it.repeatedAt) && { at: it.repeatedAt, how: 'repeat' }].filter(Boolean);
+  return hits.sort((x, y) => Date.parse(x.at) - Date.parse(y.at))[0] || null;
+}
+// Markierung am Routenpunkt: Route gehört zu einer laufenden Challenge und fehlt mir dort noch
+export const chRouteOpenInLive = route => chLiveFor(route).some(l => !chRouteDoneAt(l, route));
 
-  let eligible = localFriendsList, gymCheck = false;
-  if (gymName) {
-    const { data: gyms, error } = await supabaseClient.from('gyms').select('user_id, name').in('user_id', localFriendsList.map(f => f.id));
-    if (!error) {
-      gymCheck = true;
-      const has = new Set((gyms || []).filter(g => chNormGym(g.name) === chNormGym(gymName)).map(g => g.user_id));
-      eligible = localFriendsList.filter(f => has.has(f.id));
+// Kasten in der Routenkarte (über den Statusknöpfen)
+export function chRenderRouteBox() {
+  const box = document.getElementById('mri-challenge-box'); if (!box) return;
+  const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
+  const lives = currentAuthUser && route && !inRouteBuildMode() ? chLiveFor(route) : [];
+  box.classList.toggle('hidden', !lives.length);
+  if (!lives.length) { box.innerHTML = ''; return; }
+  const it = route.interaction || {}, savedTop = chIsTop(it.status);
+  const pendingTop = !savedTop && chIsTop(document.getElementById('mri-status')?.value);
+  box.innerHTML = lives.map(l => {
+    const c = l.c, done = chRouteDoneAt(l, route), w = chWindow(l), cid = jsAttrArg(String(c.id));
+    const head = `<div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-slate-100 truncate"><span class="chal-ico ico-cur">🏁</span> ${escapeHtmlText(c.title)}</p>
+      <span class="text-[11px] text-slate-400 flex-shrink-0">${chCountdown(w.end)}</span></div>`;
+    let body;
+    if (done) {
+      body = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Für die Challenge geschafft · ${escapeHtmlText(chFmtDate(done.at))}</span>
+        ${done.how === 'ascent' ? `<button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺</button>` : ''}</div>`;
+    } else if (pendingTop) {
+      body = `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Challenge, sobald du die Route schließt.</p>`;
+    } else {
+      body = `<button type="button" data-on-click="chTickRoute(${cid})" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">✓ Für Challenge abhaken</button>
+        ${savedTop && it.toppedAt ? `<p class="text-[11px] text-slate-400">Schon am ${escapeHtmlText(new Date(it.toppedAt).toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE'))} geschafft – für die Challenge zählt nur ein neuer Durchstieg im Zeitraum. Dein ursprünglicher Durchstieg bleibt unverändert.</p>` : ''}`;
     }
+    return `<div class="chal-box rounded-xl p-3 space-y-2">${head}${body}</div>`;
+  }).join('');
+  chStartTick();
+}
+// „Für Challenge abhaken“: offene Route → als Durchstiegen speichern (zählt dann von selbst); schon getoppte → Challenge-Durchstieg
+export async function chTickRoute(sid) {
+  const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
+  const l = CH.live.find(x => String(x.c.id) === String(sid));
+  if (!route || !l) return;
+  const it = route.interaction || {};
+  if (!chIsTop(it.status)) {
+    if (it.status === 'project') await mriProjectAction('top');
+    else { setMriStatus('topped'); await mriSaveStatusNow(); }
+    chRenderRouteBox();
+    return;
   }
-  CH.inviteEligible = new Set(eligible.map(f => f.id));
-  const hidden = localFriendsList.length - eligible.length;
-  const head = `<p class="text-slate-400 mb-1">Einladen zu „${escapeHtmlText(title || 'Challenge')}“${gymName ? ` <span class="text-slate-500">(${escapeHtmlText(gymName)})</span>` : ''}</p>`;
-  const note = gymCheck && hidden > 0
-    ? `<p class="text-[11px] text-slate-500 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2">${hidden} Freund${hidden === 1 ? '' : 'e'} ohne Hallenprofil „${escapeHtmlText(gymName)}“ ${hidden === 1 ? 'wird' : 'werden'} nicht angezeigt – die Challenge lässt sich nur mit demselben Hallenprofil spielen.</p>` : '';
-  if (!eligible.length) { el.innerHTML = head + note + `<p class="text-slate-500 text-center py-3">Keine deiner Freunde hat das Hallenprofil „${escapeHtmlText(gymName || '')}“.</p>`; return; }
-  el.innerHTML = head + eligible.map(f => {
-    const inIt = existing.has(f.id);
-    return `<label class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 ${inIt ? 'opacity-50' : 'cursor-pointer'}"><input type="checkbox" class="ch-invite-cb" value="${f.id}" ${inIt ? 'disabled' : ''}><span class="flex-1 text-slate-200">${escapeHtmlText(f.username)}</span>${inIt ? '<span class="text-[10px] text-slate-500">dabei / eingeladen</span>' : ''}</label>`;
-  }).join('') + note;
+  if (CH.ascentsMissing) return alert('Dafür fehlt noch das Supabase-Skript supabase_challenge_ascents.sql.');
+  const { error } = await supabaseClient.from('challenge_ascents').insert({ challenge_id: l.c.id, route_id: route.id, user_id: currentAuthUser.id });
+  if (error && !/duplicate|unique/i.test(error.message)) return alert('Fehler beim Speichern: ' + error.message);
+  l.ascents.set(String(route.id), new Date().toISOString());
+  vibrateShort();
+  await chAfterLiveChange([l.c.id]);
+}
+export async function chUntickRoute(sid) {
+  const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
+  const l = CH.live.find(x => String(x.c.id) === String(sid));
+  if (!route || !l) return;
+  const { error } = await supabaseClient.from('challenge_ascents').delete().eq('challenge_id', l.c.id).eq('route_id', route.id).eq('user_id', currentAuthUser.id);
+  if (error) return alert('Fehler beim Speichern: ' + error.message);
+  l.ascents.delete(String(route.id));
+  await chAfterLiveChange([l.c.id]);
+}
+// Fortschritt neu rechnen, Kasten + Karte neu zeichnen, beim ersten Abschluss gratulieren
+export async function chAfterLiveChange(ids) {
+  const before = new Set(CH.live.filter(l => !l.p.completed_at).map(l => String(l.c.id)));
+  await Promise.all(ids.map(id => supabaseClient.rpc('refresh_challenge_progress', { p_challenge_id: id })));
+  const { data } = await supabaseClient.from('challenge_participants').select('challenge_id, completed_at, progress, target')
+    .eq('user_id', currentAuthUser.id).in('challenge_id', ids);
+  const doneNow = (data || []).filter(r => r.completed_at && before.has(String(r.challenge_id)));
+  (data || []).forEach(r => { const l = CH.live.find(x => String(x.c.id) === String(r.challenge_id)); if (l) Object.assign(l.p, r); });
+  chRenderRouteBox();
+  chRefreshMapMarks();
+  if (doneNow.length) {
+    const t = doneNow.map(r => CH.live.find(x => String(x.c.id) === String(r.challenge_id))?.c.title).filter(Boolean);
+    alert(`🏅 Challenge geschafft${t.length ? ': „' + t.join('“, „') + '“' : ''}! Glückwunsch!`);
+    loadFriendsAndSocialFeed();
+  }
+}
+export function chRefreshMapMarks() {
+  const gym = getMapGymName();
+  if (gym) try { renderMapPins(gym); } catch (e) { /* Karte evtl. nicht sichtbar */ }
+}
+
+// ---------- Personen hinzufügen (21.12.2026) ----------
+// Früher: Freund*innen per Postfach einladen. Jetzt sehen Community-Challenges alle Mitglieder – oder nur die beim Erstellen
+// ausgewählten; vergessene Personen fügt die Ersteller*in hier aus der Mitgliederliste der Community hinzu (ohne Einladung).
+export const chNormGym = n => String(n || '').trim().toLowerCase();
+export function chCommunityMembers(gym) {
+  const me = String(currentAuthUser?.id || '');
+  const c = myCommunities.find(x => String(x.id) === String(gym?.communityId));
+  return (c?.members || []).filter(m => m.status === 'accepted' && String(m.user_id) !== me)
+    .sort((a, b) => String(a.username || '').localeCompare(String(b.username || ''), 'de'));
+}
+export function chMemberRowsHtml(members, checked, disabled, cls, onChange) {
+  return members.map(m => {
+    const id = String(m.user_id), off = disabled.has(id);
+    return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 ${off ? 'opacity-50' : 'cursor-pointer'}">
+          <input type="checkbox" class="${cls}" value="${escapeHtmlText(id)}" ${checked.has(id) || off ? 'checked' : ''} ${off ? 'disabled' : ''} ${onChange ? `data-on-change="${onChange}"` : ''}>
+          ${avatarCircle(m.avatar_url, m.username, 'w-6 h-6 text-[10px]')}
+          <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span>${off ? '<span class="text-[10px] text-slate-500">schon dabei</span>' : ''}</label>`;
+  }).join('');
+}
+export async function chOpenInvite(cid) {
+  const known = CH.list.find(x => String(x.challenge.id) === String(cid))?.challenge || CH.official.find(c => String(c.id) === String(cid));
+  if (!known || !Array.isArray(known.audience)) return;
+  CH.addId = known.id;
+  openModal('challenge-invite-modal');
+  const members = chCommunityMembers(chActiveGym());
+  const inIt = new Set(known.audience.map(String));
+  const el = document.getElementById('ch-invite-list');
+  el.innerHTML = `<p class="text-slate-400 mb-1">Wer soll „${escapeHtmlText(known.title || 'Challenge')}“ zusätzlich sehen?</p>`
+    + (members.length ? chMemberRowsHtml(members, new Set(), inIt, 'ch-invite-cb', '') : '<p class="text-slate-500 text-center py-3">Keine weiteren Mitglieder in dieser Community.</p>');
 }
 export async function chSendInvites() {
-  const ids = [...document.querySelectorAll('.ch-invite-cb:checked')].map(cb => cb.value).filter(id => !CH.inviteEligible || CH.inviteEligible.has(id));
+  const ids = [...document.querySelectorAll('.ch-invite-cb:checked:not(:disabled)')].map(cb => cb.value);
   if (!ids.length) return alert('Bitte wähle mindestens eine Person aus.');
-  const { data, error } = await supabaseClient.rpc('invite_to_challenge', { p_challenge_id: CH.inviteId, p_user_ids: ids });
-  if (error) return alert('Fehler: ' + error.message);
+  const known = CH.list.find(x => String(x.challenge.id) === String(CH.addId))?.challenge || CH.official.find(c => String(c.id) === String(CH.addId));
+  const audience = [...new Set([...(known?.audience || []).map(String), ...ids])];
+  const { error } = await supabaseClient.from('challenges').update({ audience }).eq('id', CH.addId);
+  if (error) return alert('Das hat nicht geklappt: ' + error.message);
   closeModal('challenge-invite-modal');
-  alert(`✉️ ${data} Einladung${data === 1 ? '' : 'en'} gesendet.`);
-  if (CH.activeId === CH.inviteId) chLoadLeaderboard();
+  await chLoadList(false);
+  if (CH.activeId === CH.addId) chRenderLeaderboard();
 }
-
-// ---------- Erstellen ----------
 export function chInitCreateForm() {
   // Challenges werden immer für das aktive Hallenprofil der Hallenkarte erstellt
   const gym = chActiveGym();
   const sel = document.getElementById('ch-gym');
-  if (sel.value !== gym.name) CH.picked.clear();
+  if (sel.value !== gym.name) { CH.picked.clear(); CH.audiencePick.clear(); }
   sel.innerHTML = gym.id != null ? `<option value="${escapeHtmlText(gym.name)}">${gym.isPartner ? '🤝 ' : ''}${escapeHtmlText(gym.name)}</option>` : '<option value="">Kein Hallenprofil gewählt</option>';
   sel.value = gym.id != null ? gym.name : '';
   refreshColorPickers();
+  // Partnerhalle: Hallenverwaltung schaltet „Offizielle Challenge“; Community: immer für die Community (alle oder Auswahl);
+  // sonst nur für dich
+  const partnerAdmin = gym.isPartner && gym.isAdmin;
   const offBlock = document.getElementById('ch-official-block');
-  offBlock.classList.toggle('hidden', !gym.isAdmin); offBlock.classList.toggle('flex', gym.isAdmin);
+  offBlock.classList.toggle('hidden', !partnerAdmin); offBlock.classList.toggle('flex', partnerAdmin);
   const lbl = chSharedLabel(gym);
   document.getElementById('ch-official-title').textContent = `${lbl.icon} ${lbl.one}`;
   document.getElementById('ch-official-hint').textContent = lbl.hint;
+  document.getElementById('ch-audience-block').classList.toggle('hidden', !gym.isCommunity);
+  if (gym.isCommunity) chRenderAudience();
   chUpdateOfficialUi();
   if (!document.getElementById('ch-start').value) {
     const now = new Date(); now.setSeconds(0, 0);
@@ -526,10 +710,43 @@ export function chSetTimeMode(m) {
   document.getElementById('ch-block-relative').classList.toggle('hidden', m !== 'relative');
 }
 export function chOnGymChange() { CH.picked.clear(); chUpdateGenericHint(); chRenderRoutePicker(); }
-export const chCreateOfficial = () => chActiveGym().isAdmin && document.getElementById('ch-official').checked;
+export const chCreateOfficial = () => { const g = chActiveGym(); return g.isCommunity || (g.isPartner && g.isAdmin && document.getElementById('ch-official').checked); };
 export function chUpdateOfficialUi() {
-  const official = chCreateOfficial(), inv = document.getElementById('ch-invites-block');
-  inv.classList.toggle('hidden', official); inv.classList.toggle('flex', !official);
+  const solo = document.getElementById('ch-solo-hint');
+  if (!solo) return;
+  const gym = chActiveGym(), on = gym.id != null && !chCreateOfficial();
+  solo.classList.toggle('hidden', !on);
+  solo.textContent = gym.isPartner
+    ? '🔒 Nur für dich. Offizielle Challenges dieser Halle erstellt die Hallenverwaltung.'
+    : '🔒 Diese Challenge gilt nur für dich. Gemeinsame Challenges mit Bestenliste gibt es in Community-Hallen – gründe eine Community und lade deine Leute ein.';
+}
+// Zielgruppe einer Community-Challenge: ganze Community oder ausgewählte Mitglieder (die Ersteller*in ist immer dabei)
+export function chSetAudience(mode) { CH.audienceMode = mode === 'some' ? 'some' : 'all'; chRenderAudience(); }
+export function chToggleAudience(id, on) {
+  if (on) CH.audiencePick.add(String(id)); else CH.audiencePick.delete(String(id));
+  chRenderAudienceHint();
+}
+export function chRenderAudience() {
+  chSegment({ all: 'ch-aud-all', some: 'ch-aud-some' }, CH.audienceMode);
+  const list = document.getElementById('ch-aud-list');
+  const some = CH.audienceMode === 'some';
+  list.classList.toggle('hidden', !some);
+  if (some) {
+    const members = chCommunityMembers(chActiveGym());
+    list.innerHTML = members.length
+      ? members.map(m => { const id = String(m.user_id); return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 cursor-pointer">
+          <input type="checkbox" ${CH.audiencePick.has(id) ? 'checked' : ''} data-on-change="chToggleAudience(${jsAttrArg(id)}, this.checked)">
+          ${avatarCircle(m.avatar_url, m.username, 'w-6 h-6 text-[10px]')}
+          <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span></label>`; }).join('')
+      : '<p class="text-slate-500 text-center py-2">Noch keine weiteren Mitglieder in dieser Community.</p>';
+  }
+  chRenderAudienceHint();
+}
+export function chRenderAudienceHint() {
+  const n = CH.audiencePick.size;
+  document.getElementById('ch-aud-hint').textContent = CH.audienceMode === 'some'
+    ? `Nur du und ${n} ausgewählte${n === 1 ? 's Mitglied' : ' Mitglieder'} sehen die Challenge. Später lassen sich weitere hinzufügen.`
+    : 'Alle Mitglieder sehen die Challenge und entscheiden selbst, ob sie teilnehmen oder sie ausblenden.';
 }
 export const chChecked = cls => Array.from(document.querySelectorAll('.' + cls + ':checked')).map(el => el.value);
 export function chGenericFilters() {
@@ -578,21 +795,113 @@ export function chUpdateGenericHint() {
     : plain ? `≈ ${target} von ${total} Routen müssen geschafft werden (aktueller Stand der Hallenkarte).`
     : `${total} passende Route${total === 1 ? '' : 'n'} – alle müssen geschafft werden (Momentaufnahme der Hallenkarte beim Erstellen; der Prozentwert gilt nur bei genau einem Level ohne weitere Merkmale).`;
 }
+// Routenauswahl (spezifische Challenge, 21.12.2026): aufgebaut wie die Routenliste der Hallenkarte – gruppiert, Standard
+// nach Wandbereich, Gruppierung oben rechts umschaltbar; Tippen wählt/entfernt. Alternativ „Auf der Karte auswählen“.
+export const chPickRoutes = gym => mapRoutes.filter(r => r.gymName === gym && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym));
 export function chRenderRoutePicker() {
   const gym = document.getElementById('ch-gym').value;
-  const routes = mapRoutes.filter(r => r.gymName === gym && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym))
-    .sort((a, b) => parseLevelNumber(a.grade) - parseLevelNumber(b.grade) || String(a.name || '').localeCompare(String(b.name || ''), 'de'));
-  document.getElementById('ch-route-picker').innerHTML = routes.map(r => `<label class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer">
-        <input type="checkbox" ${CH.picked.has(String(r.id)) ? 'checked' : ''} data-on-change="chTogglePick('${r.id}', this.checked)">
-        <span class="w-3 h-3 rounded-full border border-slate-600" style="background:${holdColorBg(r.holdColor, '#71717a')}"></span>
-        <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
-        <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.holdColor) || 'Route')}${r.sectorName ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sectorName)}</span>` : ''}</span></label>`).join('')
-    || '<p class="text-slate-500 text-center py-3">Keine Routen in dieser Halle.</p>';
-  document.getElementById('ch-route-count').textContent = `${CH.picked.size} gewählt`;
+  const routes = chPickRoutes(gym);
+  const lbl = document.getElementById('ch-pick-sort-label');
+  if (lbl) lbl.textContent = MAP_ROUTE_SORT_SHORT[CH.pickSort] + (CH.pickDesc ? ' ↓' : ' ↑');
+  const menu = document.getElementById('ch-pick-sort-menu');
+  if (menu) menu.innerHTML = `<div class="px-3 py-1.5 text-[10px] uppercase font-semibold text-slate-500">Gruppieren nach</div>` +
+    MAP_ROUTE_SORT_OPTIONS.filter(o => o.key !== 'status').map(o => {
+      const active = o.key === CH.pickSort;
+      return `<button type="button" data-on-click="chSetPickSort('${o.key}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 flex items-center justify-between ${active ? 'text-emerald-400 font-semibold' : 'text-slate-200'}">
+            <span>${escapeHtmlText(o.label)}</span><span>${active ? (CH.pickDesc ? '↓' : '↑') : ''}</span></button>`;
+    }).join('') + `<div class="px-3 pt-1 pb-1.5 text-[10px] text-slate-500 border-t border-slate-800">Erneut tippen = Reihenfolge umkehren</div>`;
+  document.getElementById('ch-route-picker').innerHTML = !routes.length
+    ? '<p class="text-slate-500 text-center py-3">Keine Routen in dieser Halle.</p>'
+    : routeGroupsSorted(routes, CH.pickSort, CH.pickDesc).map(({ headLabel, items }) => {
+      const nSel = items.filter(r => CH.picked.has(String(r.id))).length;
+      const rows = items.map(r => {
+        const sel = CH.picked.has(String(r.id)), isLight = holdColorIsLight(r.holdColor);
+        const meta = [CH.pickSort === 'zone' ? '' : r.sectorName, holdColorLabel(r.holdColor)].filter(Boolean).join(' · ');
+        return `<button type="button" data-on-click="chTogglePick(${jsAttrArg(String(r.id))})" aria-pressed="${sel}" class="w-full flex items-center gap-3 ${sel ? 'bg-emerald-500/10 border-emerald-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
+            <span class="w-7 h-7 flex-shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-[10px]" style="background:${holdColorBg(r.holdColor)};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(chCleanGrade(r.grade))}</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(routeDisplayName(r))}</span>
+              ${meta ? `<span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(meta)}</span>` : ''}
+            </span>
+            <span class="w-5 h-5 flex-shrink-0 rounded-full border flex items-center justify-center text-[11px] font-bold ${sel ? 'bg-emerald-500 border-emerald-500 text-slate-900' : 'border-slate-600 text-transparent'}">✓</span>
+          </button>`;
+      }).join('');
+      return `<div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <h4 class="text-[11px] font-bold uppercase tracking-wide text-emerald-400">${escapeHtmlText(headLabel)}</h4>
+            <span class="text-[10px] text-slate-500">${nSel ? `${nSel} von ` : ''}${items.length}</span>
+          </div>
+          ${rows}
+        </div>`;
+    }).join('');
+  chUpdatePickCount();
+}
+export function chUpdatePickCount() {
+  const el = document.getElementById('ch-route-count');
+  if (el) el.textContent = `${CH.picked.size} gewählt`;
 }
 export function chTogglePick(id, on) {
-  if (on) CH.picked.set(String(id), chNormId(id)); else CH.picked.delete(String(id));
-  document.getElementById('ch-route-count').textContent = `${CH.picked.size} gewählt`;
+  const k = String(id);
+  if (on === undefined) on = !CH.picked.has(k);
+  if (on) CH.picked.set(k, chNormId(id)); else CH.picked.delete(k);
+  chRenderRoutePicker();
+}
+export function chTogglePickSortMenu(e) {
+  if (e) e.stopPropagation();
+  document.getElementById('ch-pick-sort-menu')?.classList.toggle('hidden');
+}
+export function chSetPickSort(key) {
+  if (CH.pickSort === key) CH.pickDesc = !CH.pickDesc; else { CH.pickSort = key; CH.pickDesc = false; }
+  document.getElementById('ch-pick-sort-menu')?.classList.add('hidden');
+  chRenderRoutePicker();
+}
+document.addEventListener('click', e => {
+  const menu = document.getElementById('ch-pick-sort-menu');
+  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) menu.classList.add('hidden');
+});
+
+// „Auf der Karte auswählen“: Dialog schließen, auf der Karte wählt ein Tipp auf eine Route sie aus bzw. ab. Das ✕ in
+// der Leiste oben beendet den Modus und fragt, ob die Auswahl übernommen wird (sonst gilt wieder die vorherige).
+export function chStartMapPick() {
+  const gym = document.getElementById('ch-gym').value;
+  if (!gym) return chShowCreateError('Bitte wähle in der Hallenkarte ein gespeichertes Hallenprofil.');
+  CH.mapPick = { gym, before: new Map(CH.picked) };
+  closeModal('challenges-modal');
+  switchView('map');
+  chUpdateMapPickBar();
+  renderMapPins(gym);
+}
+export function chMapPickTap(id) {
+  if (!CH.mapPick) return;
+  const r = mapRoutes.find(x => String(x.id) === String(id));
+  if (!r || r.gymName !== CH.mapPick.gym || routeIsClimb(r)) return;   // nur Boulder dieser Halle
+  const k = String(r.id);
+  if (CH.picked.has(k)) CH.picked.delete(k); else CH.picked.set(k, chNormId(r.id));
+  vibrateShort();
+  chUpdateMapPickBar();
+  renderMapPins(CH.mapPick.gym);
+}
+export function chUpdateMapPickBar() {
+  const bar = document.getElementById('ch-map-pick-bar');
+  if (!bar) return;
+  const on = !!CH.mapPick;
+  bar.classList.toggle('hidden', !on); bar.classList.toggle('flex', on);
+  if (!on) return;
+  const n = CH.picked.size;
+  document.getElementById('ch-map-pick-count').textContent = `${n} ${n === 1 ? 'Route' : 'Routen'} gewählt · Route antippen zum Auswählen`;
+}
+export async function chEndMapPick() {
+  if (!CH.mapPick) return;
+  const { gym, before } = CH.mapPick;
+  const n = CH.picked.size;
+  const keep = await uiConfirm(`Auswahl für die Challenge übernehmen? (${n} ${n === 1 ? 'Route' : 'Routen'})`, { ok: 'Übernehmen', cancel: 'Verwerfen', sticky: true });
+  if (!keep) { CH.picked.clear(); before.forEach((v, k) => CH.picked.set(k, v)); }
+  CH.mapPick = null;
+  chUpdateMapPickBar();
+  renderMapPins(gym);
+  openModal('challenges-modal');
+  chSwitchTab('create');
+  if (CH.createType !== 'specific') chSetType('specific');
 }
 export function chShowCreateError(msg) {
   const e = document.getElementById('ch-create-error'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg);
@@ -607,8 +916,13 @@ export async function chSubmitCreate() {
   if (!gymId) return chShowCreateError('Bitte wähle in der Hallenkarte ein gespeichertes Hallenprofil.');
   const official = chCreateOfficial();
   const row = { title, description: document.getElementById('ch-desc').value.trim() || null, type: CH.createType, gym_id: gymId, gym_name: gymName,
-    created_by: currentAuthUser.id, allow_member_invites: !official && document.getElementById('ch-allow-invites').checked };
+    created_by: currentAuthUser.id, allow_member_invites: false };
   if (official) row.is_official = true;
+  const someOnly = official && chActiveGym().isCommunity && CH.audienceMode === 'some';
+  if (someOnly) {
+    if (!CH.audiencePick.size) return chShowCreateError('Wähle mindestens ein Mitglied aus – oder „Ganze Community“.');
+    row.audience = [...CH.audiencePick];
+  }
   let routeIds = null;   // feste Routenliste (spezifisch oder generisch mit Tags)
   if (CH.createType === 'generic') {
     const f = chGenericFilters(), matches = chGenericMatches();
@@ -641,7 +955,7 @@ export async function chSubmitCreate() {
   if (error) {
     btn.disabled = false;
     if (official && /is_official/i.test(error.message)) return chShowCreateError('Offizielle Challenges sind noch nicht eingerichtet (supabase_challenges_official.sql ausführen).');
-    if (official && chActiveGym().isCommunity && /Partnerhalle/i.test(error.message)) return chShowCreateError('Community-Challenges sind noch nicht eingerichtet (supabase_challenges_community.sql ausführen).');
+    if (official && chActiveGym().isCommunity && /Partnerhalle|audience/i.test(error.message)) return chShowCreateError('Community-Challenges für alle Mitglieder brauchen noch ein Datenbank-Update (supabase_challenges_audience.sql ausführen).');
     return chShowCreateError(/relation|does not exist|schema cache/i.test(error.message) ? 'Das Challenges-Backend ist noch nicht eingerichtet (challenges.sql ausführen).' : error.message);
   }
   if (routeIds) {
@@ -651,15 +965,14 @@ export async function chSubmitCreate() {
   btn.disabled = false;
   CH.lastCreatedId = data.id; CH.lastCreatedTitle = title; CH.picked.clear();
   ['ch-title', 'ch-desc'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('ch-allow-invites').checked = false;
+  CH.audienceMode = 'all'; CH.audiencePick.clear();
   document.querySelectorAll('.ch-incline-check, .ch-style-check, .ch-hold-check').forEach(el => el.checked = false);
   document.getElementById('ch-color').value = '';
   const lbl = chSharedLabel(chActiveGym());
   document.getElementById('ch-success-title').textContent = official ? `${lbl.one} veröffentlicht!` : 'Challenge erstellt!';
-  document.getElementById('ch-success-text').textContent = official
-    ? lbl.success
-    : 'Du bist Challenge-Admin. Lade jetzt deine Freunde ein.';
-  document.getElementById('ch-success-invite').classList.toggle('hidden', official);
+  document.getElementById('ch-success-text').textContent = !official
+    ? 'Sie gilt nur für dich – du findest sie in der Challenge-Liste.'
+    : row.audience ? `Du und die ${row.audience.length} ausgewählten Mitglieder seht sie jetzt unter „${lbl.title}“.` : lbl.success;
   if (official) loadPartnerProfiles().then(renderGymScalesView);   // Hallenkarte zeigt die neue Challenge
   document.getElementById('ch-create-form').classList.add('hidden');
   document.getElementById('ch-create-success').classList.remove('hidden');
@@ -667,4 +980,4 @@ export async function chSubmitCreate() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-export function chOpenLastCreatedInvite() { chOpenInvite(CH.lastCreatedId, CH.lastCreatedTitle); }
+

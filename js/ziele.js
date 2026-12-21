@@ -77,6 +77,14 @@ export function goalTopTs(r) {
   return Number.isFinite(t) ? t : 0;
 }
 
+// Farbe je Zieltyp (Nutzer*in, 20.12.2026): Flash in der Flash-Farbe, Any Percent in der Durchstiegen-Farbe der
+// Status-Chips, alles andere wie bisher in der Akzentfarbe
+export function goalColor(g) {
+  if (g && g.type === 'flash') return 'rgb(var(--gold))';
+  if (g && g.type === 'any_percent') return '#34d399';
+  return 'var(--accent)';
+}
+
 export function goalTitle(g) {
   if (g.type === 'next_level') return `Next Level ${g.grade || ''}`.trim();
   if (g.type === 'regular') return `Regular ${goalNum(g.target, 1)}× pro Woche`;
@@ -254,13 +262,13 @@ export function goalRepeatSeries(g, from, to) {
   return out;
 }
 
-export function goalSparkHtml(vals, target, max) {
+export function goalSparkHtml(vals, target, max, color = 'var(--accent)') {
   if (vals.length < 2 || !(max > 0)) return '';
   const y = v => (28 - Math.min(Math.max(v, 0), max) / max * 26 - 1).toFixed(2);
   const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 100).toFixed(2)},${y(v)}`).join(' ');
   return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" class="block w-full h-10" aria-hidden="true">
           <line x1="0" x2="100" y1="${y(target)}" y2="${y(target)}" stroke="rgb(var(--s-400))" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
-          <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         </svg><p class="text-[10px] text-slate-500">Gestrichelt: dein Ziel</p>`;
 }
 
@@ -281,7 +289,7 @@ export function goalPeriodHtml(g) {
     else {
       lines.push(`Durchschnitt: ${goalNum(s.reduce((a, b) => a + b, 0) / s.length)} %`);
       lines.push(`Erfüllt an ${s.filter(v => v >= g.target).length} von ${s.length} Tagen`);
-      spark = goalSparkHtml(s, g.target, 100);
+      spark = goalSparkHtml(s, g.target, 100, goalColor(g));
     }
   } else if (g.type === 'repeat') {
     const s = goalRepeatSeries(g, from, to);
@@ -289,7 +297,7 @@ export function goalPeriodHtml(g) {
     else {
       lines.push(`Durchschnitt (alle Grade zusammen): ${goalNum(s.reduce((a, x) => a + x.pct, 0) / s.length)} %`);
       lines.push(`Erfüllt an ${s.filter(x => x.met).length} von ${s.length} Tagen`);
-      spark = goalSparkHtml(s.map(x => x.pct), g.target, 100);
+      spark = goalSparkHtml(s.map(x => x.pct), g.target, 100, goalColor(g));
     }
   } else if (g.type === 'flash') {
     const tops = goalRoutes(g.gym, true).filter(r => { const t = goalTopTs(r); return r.grade === g.grade && t >= from && t < goalAddDays(to, 1); });
@@ -309,7 +317,7 @@ export function goalPeriodHtml(g) {
       const counts = weeks.map(x => x.n);
       lines.push(`Durchschnitt: ${goalNum(counts.reduce((a, b) => a + b, 0) / weeks.length, 1)} pro Woche`);
       lines.push(`Erfüllt in ${weeks.filter(x => x.n >= x.t).length} von ${weeks.length} Wochen`);
-      spark = goalSparkHtml(counts, g.target, Math.max(g.target * 1.5, ...counts));
+      spark = goalSparkHtml(counts, g.target, Math.max(g.target * 1.5, ...counts), goalColor(g));
     }
   }
   return `<div class="space-y-2">
@@ -330,8 +338,9 @@ export function goalStatusHtml(g, ev) {
 }
 
 export function goalProgressHtml(g, ev) {
+  const col = goalColor(g);
   const bar = (fill, mark, met) => `<div class="relative h-1.5 rounded-full bg-slate-700/70">
-          <div class="absolute inset-y-0 left-0 rounded-full" style="width:${Math.max(0, Math.min(100, fill)).toFixed(1)}%;background:${met ? 'var(--accent)' : 'rgb(var(--ac-500) / .5)'}"></div>
+          <div class="absolute inset-y-0 left-0 rounded-full" style="width:${Math.max(0, Math.min(100, fill)).toFixed(1)}%;background:${met ? col : `color-mix(in srgb, ${col} 50%, transparent)`}"></div>
           ${mark != null ? `<div class="absolute -top-0.5 -bottom-0.5 w-0.5 rounded bg-slate-300" style="left:calc(${Math.min(100, mark).toFixed(1)}% - 1px)"></div>` : ''}
         </div>`;
   const row = (sub, val, tgt, unit) => `<div class="flex items-baseline justify-between gap-2 text-[11px]">
@@ -382,8 +391,9 @@ export function goalCardHtml(g) {
             ${g.type !== 'next_level' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
               ${g.endedAt ? '' : `<button type="button" data-on-click="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
-              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" data-on-click="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '▶ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
+              ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" data-on-click="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '⏵ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
               ${goalIsDone(g) ? '' : `<button type="button" data-on-click="endGoal('${id}')" class="${btn}">Beenden</button>`}
+              ${g.type === 'next_level' && g.achievedAt && !g.endedAt ? `<button type="button" data-on-click="resetGoal('${id}')" class="${btn}">↺ Zurücksetzen</button>` : ''}
               <button type="button" data-on-click="deleteGoal('${id}')" class="${btn} hover:text-red-400">Löschen</button>
             </div>
           </div>`;
@@ -755,6 +765,24 @@ export async function endGoal(id) {
   saveGoalsLocal();
   renderLogbookGoals();
 }
+// Versehentlich erreichtes Next-Level-Ziel wieder öffnen (Nutzer*in, 20.12.2026: Test-Flash in Level 8). Gezählt wird
+// immer der aktuelle Status der Routen – ist der Top zurückgenommen, bleibt das Ziel offen. Steht noch ein Top ab dem
+// Grad seit dem Start, wäre es sofort wieder erreicht: dann erst die Route korrigieren.
+export async function resetGoal(id) {
+  const g = goals.find(x => String(x.id) === String(id));
+  if (!g || g.type !== 'next_level' || !g.achievedAt) return;
+  const upd = { ...g, achievedAt: null };
+  const ev = goalEval(upd);
+  if (ev.met) {
+    alert(`Das Ziel wäre sofort wieder erreicht: ${ev.first ? `„${ownRouteLabel(ev.first)}“ (${ev.first.grade || ''})` : 'Eine Route ab diesem Grad'} ist seit dem Start als Top eingetragen. Setze zuerst den Status dieser Route zurück.`);
+    return;
+  }
+  if (!await uiConfirm('Ziel zurücksetzen? Es ist dann wieder aktiv und gilt als noch nicht erreicht.')) return;
+  if (!await goalPersist(upd)) return;
+  goals[goals.indexOf(g)] = upd;
+  saveGoalsLocal();
+  renderLogbookGoals();
+}
 export async function deleteGoal(id) {
   const g = goals.find(x => String(x.id) === String(id));
   if (!g || !await uiConfirm('Dieses Ziel wirklich löschen?')) return;
@@ -800,7 +828,7 @@ export async function goalsCheckReached() {
   return reached;
 }
 export function goalReachedListHtml(list) {
-  return list.map(g => `<div><p class="text-sm font-bold" style="color: var(--accent)"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</p>
+  return list.map(g => `<div><p class="text-sm font-bold" style="color: ${goalColor(g)}"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</p>
         <p class="text-[11px] text-slate-500">${escapeHtmlText(goalRegularMilestone(g) ? `🔥 ${g.streak} Wochen in Folge geschafft!` : g.type === 'regular' && g.streak ? 'Wochenziel geschafft' : (g.gym || 'Alle Hallen'))}</p></div>`).join('');
 }
 // Regular: Serie erreicht eine volle Runde (4, 8, 12 … Wochen in Folge)

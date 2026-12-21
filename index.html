@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-t65LImZESHdPY3kiGy9RqtNC3MSaj0EMkzXRUgtpz+w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qv31eZJMaEdJGngbzVU+NMKOgdRNGfNMuPeNBs+ArL0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fc50000355","./js/sync.js":"./js/sync.js?v=5d569780ab","./js/navigation.js":"./js/navigation.js?v=3f77451dbe","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=46e0845722","./js/karte-bau.js":"./js/karte-bau.js?v=6c99c0d10e","./js/routen.js":"./js/routen.js?v=106d7383e9","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=60fb0dba90","./js/startseite.js":"./js/startseite.js?v=0aa397db0a","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=58b16d7c55","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=42f35e7224","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=8e36b8a818","./js/challenges.js":"./js/challenges.js?v=9a6fbf1130","./js/ziele.js":"./js/ziele.js?v=fbb9e4b890","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=b435385985","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=1c2b5fb5e7"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=c3a8ef647a","./js/sync.js":"./js/sync.js?v=1d483ffcce","./js/navigation.js":"./js/navigation.js?v=3f77451dbe","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=e00f323a7e","./js/karte-bau.js":"./js/karte-bau.js?v=c4aa602ff8","./js/routen.js":"./js/routen.js?v=a0b1f250bb","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=60fb0dba90","./js/startseite.js":"./js/startseite.js?v=0aa397db0a","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=d6936df351","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=42f35e7224","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=04e2261f92","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=e98dab53a2","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=92fa2f87b6"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=7d551c1d6d">
+  <link rel="stylesheet" href="css/app.css?v=59d36227dd">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -57,7 +57,7 @@
         <ul class="lp-features" aria-label="Was Boulderlytics kann">
           <li><span class="lp-num">1</span><b>Interaktive Hallenkarte</b><span>Routen auf dem Hallenplan finden, abhaken und bewerten.</span></li>
           <li><span class="lp-num">2</span><b>Logbuch &amp; Statistik</b><span>Fortschritt nach Level, Stil und Zeit verfolgen.</span></li>
-          <li><span class="lp-num">3</span><b>Challenges mit Freund*innen</b><span>Herausfordern, einladen, Bestenlisten vergleichen.</span></li>
+          <li><span class="lp-num">3</span><b>Challenges in deiner Community</b><span>Herausfordern, mitmachen, Bestenlisten vergleichen.</span></li>
           <li><span class="lp-num">4</span><b>Partnerhallen</b><span>Aktuelle Routen, Sektorstatus und Events deiner Halle.</span></li>
           <li><span class="lp-num">5</span><b>Für Hallenteams</b><span>Hallenkarte, Schraubplan und Setter-Team an einem Ort.</span></li>
         </ul>
@@ -473,6 +473,14 @@
       </div>
 
       <!-- Vergangene Session auf der Karte: Leiste oben, Details zur angetippten Route unten -->
+      <!-- Routen für eine Challenge auf der Karte auswählen (chStartMapPick): Leiste oben, ✕ beendet mit Rückfrage -->
+      <div id="ch-map-pick-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-96 z-50 items-center gap-3 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-4 pr-2 py-2">
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-bold text-slate-100">🏅 Routen für die Challenge</p>
+          <p id="ch-map-pick-count" class="text-[11px] text-slate-400 truncate">0 Routen gewählt</p>
+        </div>
+        <button type="button" data-on-click="chEndMapPick()" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold" title="Auswahl beenden" aria-label="Auswahl beenden">✕</button>
+      </div>
       <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
       <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
 
@@ -888,6 +896,32 @@
           <span class="text-slate-500 text-[10px] block">Sichtbar, sobald du in die Karte hineinzoomst. Wähle, welche Status ein Zeichen bekommen – weniger Zeichen machen eine volle Karte ruhiger.</span>
           <div id="map-status-marks-list" class="mt-1 divide-y divide-slate-800"></div>
         </div>
+        <label class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700 cursor-pointer">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span id="map-beta-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
+            <span class="min-w-0">
+              <span class="text-xs text-slate-200 font-medium block">Kamera bei Routen mit Beta-Video</span>
+              <span class="text-slate-500 text-[10px] block">Kleines pinkes Kamera-Abzeichen unten rechts am Routenpunkt.</span>
+            </span>
+          </span>
+          <span class="relative inline-flex items-center flex-shrink-0">
+            <input type="checkbox" id="map-beta-marks" class="sr-only peer" data-on-change="setMapBetaMarks(this.checked)">
+            <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
+          </span>
+        </label>
+        <label class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700 cursor-pointer">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span id="map-challenge-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
+            <span class="min-w-0">
+              <span class="text-xs text-slate-200 font-medium block">Fähnchen bei Routen laufender Challenges</span>
+              <span class="text-slate-500 text-[10px] block">Kleines oranges Abzeichen oben links an Routen, die dir in einer laufenden Challenge noch fehlen.</span>
+            </span>
+          </span>
+          <span class="relative inline-flex items-center flex-shrink-0">
+            <input type="checkbox" id="map-challenge-marks" class="sr-only peer" data-on-change="setMapChallengeMarks(this.checked)">
+            <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
+          </span>
+        </label>
       </section>
     </div>
 
@@ -1084,7 +1118,7 @@
           <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="checkbox" class="flt-status-check" value="open" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
           <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="checkbox" class="flt-status-check" value="project" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
           <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="checkbox" class="flt-status-check" value="attempted" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-          <label class="inc-chip st-chip" style="--stc:#34d399"><input type="checkbox" class="flt-status-check" value="topped" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🏆</span><span>Durchstiegen</span></label>
+          <label class="inc-chip st-chip" style="--stc:#34d399"><input type="checkbox" class="flt-status-check" value="topped" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
           <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="checkbox" class="flt-status-check" value="flashed" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
         </div>
         <!-- Wiederholt: einzelner Chip unter den Statuskarten – Tippen = nur wiederholte, Doppeltippen = wiederholte ausblenden -->
@@ -1592,7 +1626,7 @@
             <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="radio" name="mr-status-r" class="mr-status-radio" value="open" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
             <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="radio" name="mr-status-r" class="mr-status-radio" value="project" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
             <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="radio" name="mr-status-r" class="mr-status-radio" value="attempted" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mr-status-r" class="mr-status-radio" value="topped" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durchstiegen</span></label>
+            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mr-status-r" class="mr-status-radio" value="topped" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
             <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mr-status-r" class="mr-status-radio" value="flashed" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
           </div>
           <div class="grid grid-cols-2 gap-3 items-end">
@@ -1749,6 +1783,8 @@
         </div>
       </div>
 
+      <div id="mri-challenge-box" class="hidden space-y-2"></div>
+
       <form id="mri-form" data-on-submit="event.preventDefault(); mriAutoSave(true)" data-on-input="mriAutoSave()" data-on-change="mriAutoSave()" class="space-y-3 text-sm">
         <input type="hidden" id="mri-route-id">
         <div>
@@ -1759,7 +1795,7 @@
             <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="open" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
             <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="radio" name="mri-status-r" class="mri-status-radio" value="project" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
             <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="attempted" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mri-status-r" class="mri-status-radio" value="topped" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durchstiegen</span></label>
+            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mri-status-r" class="mri-status-radio" value="topped" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
             <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mri-status-r" class="mri-status-radio" value="flashed" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
           </div>
           <p id="mri-status-pending" class="hidden mt-1.5 text-[11px] text-slate-400">Neuer Status wird beim Schließen gespeichert.</p>
@@ -2213,7 +2249,7 @@
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" data-on-click="closeModal('session-start-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-sm text-slate-300">Abbrechen</button>
-        <button type="button" data-on-click="startActiveSession()" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-sm text-white">▶ Starten</button>
+        <button type="button" data-on-click="startActiveSession()" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-sm text-white">⏵ Starten</button>
       </div>
     </div>
   </div>
@@ -2484,7 +2520,7 @@
       <div class="text-4xl" aria-hidden="true">👋</div>
       <div>
         <h3 class="text-lg font-bold text-slate-100" data-i18n-skip><span class="only-de"><span class="fia-name"></span> hat dich eingeladen</span><span class="only-en"><span class="fia-name"></span> invited you</span></h3>
-        <p class="mt-1 text-xs text-slate-400">Wollt ihr euch vernetzen? Ihr seid dann befreundet – wie nach einer angenommenen Freundschaftsanfrage – und könnt euch z. B. zu Challenges einladen.</p>
+        <p class="mt-1 text-xs text-slate-400">Wollt ihr euch vernetzen? Ihr seid dann befreundet – wie nach einer angenommenen Freundschaftsanfrage – und seht z. B. eure Erfolge im Feed.</p>
       </div>
       <p id="fia-status" class="hidden text-xs"></p>
       <div id="fia-actions" class="flex gap-2">
@@ -2502,7 +2538,7 @@
         <h3 class="text-lg font-bold text-slate-100" data-i18n-skip><span class="only-de"><span class="cla-name"></span> lädt dich ein</span><span class="only-en"><span class="cla-name"></span> invited you</span></h3>
         <p id="cla-community" class="mt-1 text-sm font-semibold text-emerald-300 break-words" data-i18n-skip></p>
         <p id="cla-gyms" class="mt-1 text-[11px] text-slate-400 break-words" data-i18n-skip></p>
-        <p class="cla-join-friend mt-2 text-xs text-slate-400">Tritt der Community bei – ihr seid dann auch miteinander vernetzt und könnt euch z. B. zu Challenges einladen.</p>
+        <p class="cla-join-friend mt-2 text-xs text-slate-400">Tritt der Community bei – ihr seid dann auch miteinander vernetzt und könnt z. B. gemeinsam an Challenges teilnehmen.</p>
         <p class="cla-join mt-2 text-xs text-slate-400">Tritt der Community bei, um die gemeinsamen Hallen zu nutzen.</p>
         <p class="cla-friend mt-2 text-xs text-slate-400">Du bist schon Mitglied der Community. Wollt ihr euch auch vernetzen?</p>
       </div>
@@ -2856,8 +2892,7 @@
         <div id="ch-create-success" class="hidden text-center space-y-3 py-6">
           <div class="text-4xl">🎉</div>
           <p id="ch-success-title" class="text-sm font-bold text-slate-100">Challenge erstellt!</p>
-          <p id="ch-success-text" class="text-slate-400">Du bist Challenge-Admin. Lade jetzt deine Freunde ein.</p>
-          <button id="ch-success-invite" data-on-click="chOpenLastCreatedInvite()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition">👥 Freunde einladen</button>
+          <p id="ch-success-text" class="text-slate-400"></p>
           <button data-on-click="chSwitchTab('list')" class="w-full text-slate-400 hover:text-slate-200 py-2 transition">Zur Challenge-Liste</button>
         </div>
 
@@ -2876,6 +2911,18 @@
               <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
             </label>
           </div>
+
+          <!-- Community-Halle: für alle Mitglieder oder nur ausgewählte (21.12.2026) -->
+          <div id="ch-audience-block" class="hidden space-y-2 bg-emerald-950/20 p-3 rounded-lg border border-emerald-700/50">
+            <div><span class="font-bold text-emerald-400 block">👥 Community-Challenge</span><span class="text-slate-400 text-[11px]">Wer soll sie sehen?</span></div>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
+              <button type="button" id="ch-aud-all" data-on-click="chSetAudience('all')" class="px-2 py-2 rounded-lg transition">Ganze Community</button>
+              <button type="button" id="ch-aud-some" data-on-click="chSetAudience('some')" class="px-2 py-2 rounded-lg transition">Ausgewählte</button>
+            </div>
+            <div id="ch-aud-list" class="hidden max-h-48 overflow-y-auto space-y-1"></div>
+            <p id="ch-aud-hint" class="text-[11px] text-slate-400"></p>
+          </div>
+          <p id="ch-solo-hint" class="hidden text-[11px] text-slate-400 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2"></p>
 
           <div>
             <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Typ</label>
@@ -2913,8 +2960,17 @@
           </div>
 
           <div id="ch-block-specific" class="hidden space-y-2 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
-            <div class="flex items-center justify-between"><span class="text-slate-300 font-semibold">Routen auswählen</span><span id="ch-route-count" class="text-emerald-400 font-bold">0 gewählt</span></div>
-            <div id="ch-route-picker" class="max-h-48 overflow-y-auto space-y-1"></div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-300 font-semibold">Routen auswählen <span id="ch-route-count" class="text-emerald-400 font-bold ml-1">0 gewählt</span></span>
+              <div class="relative">
+                <button type="button" data-on-click="chTogglePickSortMenu(event)" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition" title="Gruppieren nach">
+                  <span>⇅</span><span id="ch-pick-sort-label">Bereich</span>
+                </button>
+                <div id="ch-pick-sort-menu" class="hidden absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-20 py-1 text-xs"></div>
+              </div>
+            </div>
+            <button type="button" data-on-click="chStartMapPick()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-lg transition">📍 Auf der Karte auswählen</button>
+            <div id="ch-route-picker" class="max-h-72 overflow-y-auto space-y-3 pr-0.5"></div>
           </div>
 
           <div>
@@ -2936,14 +2992,6 @@
             </div>
           </div>
 
-          <div id="ch-invites-block" class="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
-            <div><span class="font-bold text-slate-200 block">Teilnehmer dürfen weitere Freunde einladen</span><span class="text-slate-400 text-[11px]">Standard: nur Challenge-Admins laden ein</span></div>
-            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0 ml-3">
-              <input type="checkbox" id="ch-allow-invites" class="sr-only peer">
-              <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
-            </label>
-          </div>
-
           <p id="ch-create-error" class="hidden text-red-400 bg-red-950/40 border border-red-900/60 rounded-lg p-2"></p>
           <button id="ch-submit-btn" data-on-click="chSubmitCreate()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition">Challenge erstellen</button>
         </div>
@@ -2962,15 +3010,15 @@
     </div>
   </div>
 
-  <!-- MODAL: FREUNDE EINLADEN -->
+  <!-- MODAL: PERSONEN ZU EINER COMMUNITY-CHALLENGE HINZUFÜGEN (früher: Freunde einladen) -->
   <div id="challenge-invite-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-[70]">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full max-h-[80vh] flex flex-col shadow-2xl">
       <div class="flex justify-between items-center px-5 pt-4 pb-3 border-b border-slate-700">
-        <h3 class="text-sm font-bold text-slate-100">👥 Freunde einladen</h3>
+        <h3 class="text-sm font-bold text-slate-100">＋ Personen hinzufügen</h3>
         <button data-on-click="closeModal('challenge-invite-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <div id="ch-invite-list" class="overflow-y-auto p-4 space-y-2 text-xs"></div>
-      <div class="p-4 border-t border-slate-700"><button data-on-click="chSendInvites()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">Einladungen senden</button></div>
+      <div class="p-4 border-t border-slate-700"><button data-on-click="chSendInvites()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">Hinzufügen</button></div>
     </div>
   </div>
 

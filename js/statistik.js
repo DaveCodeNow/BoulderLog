@@ -6,8 +6,8 @@ import { supabaseClient } from './supabase-start.js';
 import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
   assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, communityIconHtml, communityStatsCache,
   currentAuthUser, formatDateDe, getDaysUntilReset, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel,
-  homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml, privateRouteNames, projectEnds, projectNameEditId,
-  routeDisplayName, routeIsClimb, routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale,
+  homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml, privateRouteNames, projectNameEditId, routeDisplayName,
+  routeIsClimb, routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale,
   weekStartOf } from './kern.js';
 import { currentTab, partnerUiRole } from './navigation.js';
 import { PIN_STATUS_MARKS, pinStatusMarkHtml } from './karte-ansicht.js';
@@ -16,9 +16,9 @@ import { INCLINE_LABELS, TAG_HOLD_LABELS, cruxLabel, escapeHtmlText, renderMapRo
   styleLabel } from './routen.js';
 import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHome } from './startseite.js';
-import { DAY_MS, renderPartnerAdminStats } from './hallenstatistik.js';
-import { PROJECT_MIN_DAYS, gravityValue, loadSessionExtras, projectEndsSetExcluded, projectRanLongEnough,
-  sessionActStats, sessionDisciplines, sessionRouteRowHtml } from './projekte-sessions.js';
+import { renderPartnerAdminStats } from './hallenstatistik.js';
+import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
+  sessionRouteRowHtml } from './projekte-sessions.js';
 import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
   STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
   routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
@@ -30,7 +30,7 @@ import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
 // =====================================================================
 // STATISTIK: GLOBALE FILTER + SEKTIONEN
 //   Sektion 1: Schnellüberblick & Progression
-//   Sektion 2: Routen (Gradpyramide, Stärken & Schwächen, Projekt-Konversion)
+//   Sektion 2: Routen (Gradpyramide, Stärken & Schwächen)
 //   Sektion 3: Sessions & Training (Aktivitäts-Kalender, Tops je Session, Trainingssteuerung)
 // Der Zustand `gStats` (Halle, Live/Historisch, Zeitraum, Gradbereich) steuert alle
 // Sektionen. Jede Sektion liest nur gsScope() und zeichnet sich in gsRenderSections().
@@ -805,8 +805,8 @@ export function gsCruxBasisHtml(list) {
 // ---------- Sektion 2A: Gradpyramide ----------
 // Statistik-Analyse 19.12.2026: Die frühere Hallenstatistik „Was gerade hängt“ steckt jetzt hier – jeder Balken zeigt
 // alle gezählten Boulder des Grads (grün = geschafft, grau = noch offen; laufende Projekte zählen als noch offen).
-// Am Balkenende die Abschlussquote, ganz rechts als eigene Spalte die Anzahl je Grad (wie früher in der
-// Hallenstatistik). Schwerster Grad immer oben (kein Umschalter mehr).
+// Am Balkenende die Abschlussquote, ganz rechts als eigene Spalte „geschafft/gesamt“ je Grad (z. B. 0/5; seit
+// 20.12.2026, vorher nur die Anzahl). Schwerster Grad immer oben (kein Umschalter mehr).
 // Im Live-Modus mit einer gewählten Halle ist das der Ist-Stand der Halle. Nur Level, von denen Boulder hängen
 // (19.12.2026: leere Level des Hallenprofils nicht als 0-Zeile zeigen).
 export function gsPyramidRows(sc) {
@@ -821,7 +821,7 @@ export function gsRenderPyramid(sc) {
   const rows = gsPyramidRows(sc);
   const word = gsN('Boulder', 'Routen');
   const basis = sc.live ? `${word} in der Halle` : sc.range.mode !== 'ALL' ? `${word}, die im Zeitraum hingen,` : `alle bekannten ${word}`;
-  const sub = `Je Grad: geschafft (grün) und noch offen (grau) – der ganze Balken sind die ${basis.replace(/,$/, '')} · Prozentwert = Abschlussquote · Zahl ganz rechts = Anzahl ${word} je Grad`
+  const sub = `Je Grad: geschafft (grün) und noch offen (grau) – der ganze Balken sind die ${basis.replace(/,$/, '')} · Prozentwert = Abschlussquote · ganz rechts = geschafft/gesamt je Grad`
     + (sc.live && gStats.gym === 'ALL' ? ' · für den Stand einer einzelnen Halle oben eine Halle wählen' : '')
     + (sc.range.mode !== 'ALL' ? ' · geschafft nur im Zeitraum' : '');
   const total = rows.reduce((t, r) => t + r.exist, 0), tops = rows.reduce((t, r) => t + r.tops, 0);
@@ -830,7 +830,7 @@ export function gsRenderPyramid(sc) {
   const pct = r => r.exist ? Math.round(r.tops / r.exist * 100) : 0;
   if (typeof Chart === 'undefined') {
     return { html: gsUCard('Gradpyramide', sub, '', head +
-      `<div class="space-y-1.5">${rows.map(r => `<div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtmlText(gsLabel(sc.info, r.n))}</span><span class="text-slate-400">${pct(r)} % · <b class="text-slate-100">${r.exist}</b></span></div>`).join('')}</div>`) };
+      `<div class="space-y-1.5">${rows.map(r => `<div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtmlText(gsLabel(sc.info, r.n))}</span><span class="text-slate-400">${pct(r)} % · <b class="text-slate-100">${r.tops}/${r.exist}</b></span></div>`).join('')}</div>`) };
   }
   const h = Math.max(190, rows.length * 30 + 80);
   return { html: gsUCard('Gradpyramide', sub, '', head + statChartBox('gs-chart-pyramid', h)), draw: () => gsDrawPyramid(rows, sc, pct) };
@@ -857,12 +857,12 @@ export function gsDrawPyramid(rows, sc, pct) {
       });
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
-      // Anzahl je Grad als rechtsbündige Spalte am rechten Rand
+      // geschafft/gesamt je Grad als rechtsbündige Spalte am rechten Rand
       ctx.textAlign = 'right';
       ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif';
       rows.forEach((r, i) => {
         ctx.fillStyle = r.exist ? statTok('--s-100') : statTok('--s-500');
-        ctx.fillText(String(r.exist), chart.width - 4, y.getPixelForValue(i));
+        ctx.fillText(`${r.tops}/${r.exist}`, chart.width - 4, y.getPixelForValue(i));
       });
       ctx.restore();
     }
@@ -1046,77 +1046,6 @@ export function gsDrawRadar(cats) {
   });
 }
 
-// Projekt-Konversion: nur abgeschlossene Projekte – geschafft ÷ (geschafft + nicht geschafft); laufende extra genannt.
-// Nicht geschafft (Statistik-Analyse 19.12.2026): nach ≥ PROJECT_MIN_DAYS gestrichen (projectEnds, kind 'dropped') oder
-// ohne Top abgebaut, mindestens PROJECT_MIN_DAYS nach dem Projektstart. Früher Beendetes zählt nicht (umentschieden).
-// Später doch noch getoppt → zählt als geschafft. Jedes nicht geschaffte Projekt lässt sich herausnehmen (excluded).
-export function gsProjectConversion(sc) {
-  const pool = gsPool(true).filter(r => { const n = gsNum(r); return n > 0 && n >= sc.window.lo && n <= sc.window.hi; });
-  const byId = new Map(pool.map(r => [String(r.id), r]));
-  const doneIds = new Set(), fails = new Map();   // je Route höchstens ein nicht geschafftes Projekt (das jüngste)
-  let running = 0;
-  const addFail = f => { const o = fails.get(f.id); if (!o || Date.parse(f.endedAt) > Date.parse(o.endedAt)) fails.set(f.id, f); };
-  pool.forEach(r => {
-    const i = r.interaction || {}, st = routeStatusOf(r), id = String(r.id);
-    if (!(i.projectAt || st === 'project')) return;
-    const startTs = i.projectAt ? Date.parse(i.projectAt) : getRouteStatusTimestamp(r);
-    if (!tsInRange(startTs, sc.range)) return;
-    if (isTopStatus(st)) doneIds.add(id);
-    else if (st === 'project' && r.archivedAt) {
-      const startedAt = i.projectAt || new Date(startTs || 0).toISOString();
-      if (projectRanLongEnough(startedAt, Date.parse(r.archivedAt))) addFail({ id, r, kind: 'archived', startedAt, endedAt: r.archivedAt });
-    } else if (st === 'project') running++;
-  });
-  projectEnds.forEach(e => {
-    const r = byId.get(e.routeId);
-    if (!r || e.kind !== 'dropped' || !tsInRange(Date.parse(e.startedAt), sc.range)) return;
-    if (isTopStatus(routeStatusOf(r))) { doneIds.add(e.routeId); return; }   // später doch noch geschafft
-    addFail({ id: e.routeId, r, kind: 'dropped', startedAt: e.startedAt, endedAt: e.endedAt });
-  });
-  const list = [...fails.values()].map(f => ({
-    ...f, excluded: !!projectEnds.find(x => x.routeId === f.id && x.kind === f.kind && x.excluded
-      && (f.kind === 'archived' || Date.parse(x.startedAt) === Date.parse(f.startedAt)))
-  })).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt));
-  const done = doneIds.size, failed = list.filter(f => !f.excluded).length, total = done + failed;
-  return { total, done, failed, running, list, rate: total ? done / total * 100 : null };
-}
-export let gsProjListOpen = false;   // Liste auf/zu, nur für diesen Besuch
-export function gsProjectCard(sc) {
-  const pc = gsProjectConversion(sc);
-  const run = pc.running ? `${pc.running} ${pc.running === 1 ? 'läuft' : 'laufen'} noch` : '';
-  const sub = pc.total ? [`${pc.done} von ${pc.total} abgeschlossenen Projekten geschafft`, run].filter(Boolean).join(' · ')
-    : (run ? `noch kein Projekt abgeschlossen · ${run}` : 'noch keine Projekte angelegt');
-  const tile = gsTile('🎯', 'Projekt-Konversion', pc.rate != null ? `${gsDe1(pc.rate)} %` : '–', sub, '');
-  if (!pc.list.length) return tile;
-  const fmt = iso => new Date(iso).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: '2-digit' });
-  const rows = pc.list.map(f => {
-    const days = Math.max(0, Math.round((Date.parse(f.endedAt) - Date.parse(f.startedAt)) / DAY_MS));
-    const how = f.kind === 'dropped' ? `gestrichen am ${fmt(f.endedAt)}` : `abgebaut am ${fmt(f.endedAt)}`;
-    const args = [f.id, f.kind, f.startedAt, f.endedAt].map(v => `'${escapeHtmlText(String(v))}'`).join(', ');
-    return `<div class="flex items-center justify-between gap-3 py-2 border-t border-slate-700/40 first:border-t-0${f.excluded ? ' opacity-60' : ''}">
-            <span class="min-w-0">
-              <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(ownRouteLabel(f.r))} <span class="font-normal text-slate-500">· ${escapeHtmlText(String(f.r.grade || ''))}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText([f.r.gymName, how, `${days} ${days === 1 ? 'Tag' : 'Tage'} projektiert`].filter(Boolean).join(' · '))}</span>
-            </span>
-            <button type="button" data-on-click="gsToggleProjectFail(${args}, ${f.excluded ? 'false' : 'true'})" class="flex-shrink-0 text-[11px] font-semibold underline underline-offset-2 ${f.excluded ? 'text-emerald-400 hover:text-emerald-300' : 'text-slate-400 hover:text-slate-200'}">${f.excluded ? 'Wieder mitzählen' : 'Nicht mitzählen'}</button>
-          </div>`;
-  }).join('');
-  const nEx = pc.list.filter(f => f.excluded).length;
-  return `<div class="space-y-2">${tile}
-          <details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsProjListOpen ? 'open' : ''} data-on-toggle="setGsProjListOpen(this.open)">
-            <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Nicht geschaffte Projekte (${pc.list.length}${nEx ? `, davon ${nEx} nicht mitgezählt` : ''})</summary>
-            <div class="px-3 pb-3 space-y-1">
-              <p class="text-[10px] text-slate-500">Als nicht geschafft zählt ein Projekt, das du nach mindestens ${PROJECT_MIN_DAYS} Tagen streichst oder das ohne Top abgebaut wird. Früher Beendetes zählt nicht.</p>
-              ${rows}
-            </div>
-          </details>
-        </div>`;
-}
-export async function gsToggleProjectFail(routeId, kind, startedAt, endedAt, excluded) {
-  await projectEndsSetExcluded(routeId, kind, startedAt, endedAt, excluded);
-  gsRerenderPart('gs-part-projects', { html: gsProjectCard(gsScope()) });
-}
-
 // ---------- Sektion 3: Sessions & Training ----------
 // Datenbasis: Sessions (Datum, Dauer, Gravity). Tops = der Session zugeordnete Routen mit Top/Flash; ohne Zuordnung
 // die an diesem Tag in dieser Halle getoppten Karten-Routen. Versuche werden nicht ausgewertet (freiwillige Angabe).
@@ -1275,8 +1204,10 @@ export function gsRenderHeatmap(list, sc) {
   const body = !list.length
     ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
     : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1">${grid}</div>
-          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum · Tippe auf ein Feld für Details</p>`;
-  const sub = mode === 'tops' ? 'Farbintensität nach Tops je Tag (aus deinen Sessions) · Tippe auf einen Tag für Tops und Dauer' : 'Farbintensität nach Session-Dauer je Tag · Tippe auf einen Tag für Tops und Dauer';
+          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum · Tippe auf ein Feld für Details</p>
+          ${gsTrainingLines(list)}`;
+  const sub = (mode === 'tops' ? 'Farbintensität nach Tops je Tag (aus deinen Sessions) · Tippe auf einen Tag für Tops und Dauer' : 'Farbintensität nach Session-Dauer je Tag · Tippe auf einen Tag für Tops und Dauer')
+    + ` · Regeneration = Median der Ruhetage zwischen zwei Klettertagen (Pausen über ${GS_REST_MAX_GAP} Tage wie Urlaub zählen nicht)`;
   const right = list.length ? gsSeg([['dur', 'Dauer'], ['tops', 'Tops']], mode, 'gsSetHeatMode') : '';
   return { html: gsUCard('Aktivitäts-Kalender', sub, right, body),
     draw: () => {
@@ -1351,28 +1282,37 @@ export function gsDrawVolume(shown) {
   });
 }
 
-// ----- 3C: Trainingssteuerung -----
+// ----- 3C: Regeneration & Ø Session-Dauer -----
+// Seit 20.12.2026 keine eigene Karte mehr, sondern zwei kleine Zeilen unter dem Aktivitäts-Kalender (wie Höchster Grad /
+// Beste Flash-Begehung unter „Routenstatus“).
 // Regeneration: Median der Ruhetage zwischen zwei Klettertagen. Lücken über GS_REST_MAX_GAP Tagen (Urlaub, Krankheit)
 // zählen nicht – sie sind keine Regeneration und würden den Wert sonst stark verzerren (Statistik-Analyse 19.12.2026).
 export const GS_REST_MAX_GAP = 14;
-export function gsRenderTraining(list) {
+export function gsTrainingFigures(list) {
   const days = Array.from(new Set(list.map(x => x.date))).sort();
   const gaps = [];
   for (let i = 1; i < days.length; i++) gaps.push(Math.round((Date.parse(days[i] + 'T12:00:00') - Date.parse(days[i - 1] + 'T12:00:00')) / 86400000) - 1);
   const used = gaps.filter(g => g <= GS_REST_MAX_GAP).sort((a, b) => a - b);
-  const skipped = gaps.length - used.length;
   const mid = Math.floor(used.length / 2);
   const rest = used.length ? (used.length % 2 ? used[mid] : (used[mid - 1] + used[mid]) / 2) : null;
-  const restSub = rest != null
-    ? `Median der Ruhetage zwischen ${days.length} Klettertagen${skipped ? ` · ${skipped} ${skipped === 1 ? 'Pause' : 'Pausen'} über ${GS_REST_MAX_GAP} Tage nicht gezählt` : ''}`
-    : (gaps.length ? `nur Pausen über ${GS_REST_MAX_GAP} Tage` : 'mind. 2 Klettertage nötig');
   const durs = list.filter(x => x.dur > 0);
   const avgDur = durs.length ? durs.reduce((a, x) => a + x.dur, 0) / durs.length : null;
-  const grid = `<div class="grid grid-cols-2 gap-3">
-        ${gsTile('😴', 'Regeneration', rest != null ? `${gsDe1(rest)} ${Math.abs(rest - 1) < 0.05 ? 'Tag' : 'Tage'}` : '–', restSub, '')}
-        ${gsTile('⏱', 'Ø Session-Dauer', avgDur != null ? gsFmtDur(avgDur) : '–', avgDur != null ? `Ø über ${durs.length} Session${durs.length === 1 ? '' : 's'}` : 'noch keine Sessions', '')}
-      </div>`;
-  return { html: grid };
+  return { days: days.length, gaps: gaps.length, skipped: gaps.length - used.length, rest, avgDur, durCount: durs.length };
+}
+export function gsTrainingLines(list) {
+  const f = gsTrainingFigures(list);
+  const line = (icon, label, value, sub) => `<div class="flex items-baseline gap-2 text-xs min-w-0">
+          <span class="text-slate-400 flex-shrink-0">${icon} ${label}</span>
+          ${value ? `<span class="font-bold text-emerald-400 flex-shrink-0">${value}</span>` : ''}
+          <span class="text-slate-500 truncate">${sub}</span>
+        </div>`;
+  const restSub = f.rest != null
+    ? `Median zwischen ${f.days} Klettertagen${f.skipped ? ` · ${f.skipped} ${f.skipped === 1 ? 'Pause' : 'Pausen'} über ${GS_REST_MAX_GAP} Tage nicht gezählt` : ''}`
+    : (f.gaps ? `nur Pausen über ${GS_REST_MAX_GAP} Tage` : 'mind. 2 Klettertage nötig');
+  return `<div class="border-t border-slate-700/50 pt-2.5 space-y-1.5">
+          ${line('😴', 'Regeneration', f.rest != null ? `${gsDe1(f.rest)} ${Math.abs(f.rest - 1) < 0.05 ? 'Tag' : 'Tage'}` : '', restSub)}
+          ${line('⏱', 'Ø Session-Dauer', f.avgDur != null ? gsFmtDur(f.avgDur) : '', f.avgDur != null ? `über ${f.durCount} Session${f.durCount === 1 ? '' : 's'}` : 'noch keine Session mit Dauer')}
+        </div>`;
 }
 
 // Kachel „Ø Gravity“ (N/kg) entfernt (19.12.2026): sagte wenig aus und verwirrte eher. Gravity bleibt an den Sessions.
@@ -1390,7 +1330,7 @@ export function gsScaleMixHint(sc) {
 
 // Alle Karten in einer Liste, ohne Bereichsüberschriften (19.12.2026) – Reihenfolge vom Überblick ins Detail:
 // Ziele · Kennzahlen · Progressionsverlauf · Gradpyramide · Aktivitäts-Kalender · Tops je Session ·
-// Stärken & Schwächen · Projekte · Regeneration/Ø Session-Dauer. Jede Karte wird für sich abgesichert:
+// Stärken & Schwächen (Projekt-Konversion entfernt 20.12.2026; Regeneration/Ø Session-Dauer stehen im Kalender). Jede Karte wird für sich abgesichert:
 // scheitert eine, bleiben die anderen sichtbar.
 export function gsRenderCards(sc) {
   const el = document.getElementById('gs-cards');
@@ -1411,9 +1351,7 @@ export function gsRenderCards(sc) {
     safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
     safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess()))),
-    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc))),
-    safe('Projekte', () => gsPart('gs-part-projects', { html: gsProjectCard(sc) })),
-    safe('Training', () => gsRenderTraining(getSess()))
+    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
   ];
   el.innerHTML = parts.map(p => p.html).join('');
   parts.forEach(p => { try { if (p.draw) p.draw(); } catch (e) { console.error('Statistik-Diagramm fehlgeschlagen', e); } });
@@ -1949,7 +1887,6 @@ export function gsToggleCruxInfo(btn) {
   btn.setAttribute('aria-expanded', String(!b.classList.contains('hidden')));
 }
 export function setGsPerfListOpen(open) { gsPerfListOpen = open; }
-export function setGsProjListOpen(open) { gsProjListOpen = open; }
 export function setGsBasisOpen(open) { gsBasisOpen = open; }
 export function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }
 // Projektname bearbeiten: Enter speichert, Escape bricht ab

@@ -26,7 +26,7 @@ import { actFromRow, loadSessionExtras, projEndFromRow, projectEndsTableMissing,
 import { loadGymShares, renderEntries, renderGymScalesView } from './logbuch-hallen.js';
 import { initStatsGymFilter } from './statistik-basis.js';
 import { renderStatsAll, routeNamesTableMissing } from './statistik.js';
-import { chLoadInbox } from './challenges.js';
+import { chLoadInbox, chLoadLive } from './challenges.js';
 import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.js';
 // ---------- Ende Importe ----------
 
@@ -272,6 +272,7 @@ export async function fetchAllUserDataFromSupabase() {
     await Promise.all([loadPartnerAdminData(), loadPartnerProfiles()]);
     assignPartnerAccessKnown(true);   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
     partnerOps.key = null;  // Hallenplan beim nächsten Zeichnen neu laden
+    await chLoadLive();   // laufende Challenges für Routenkarte und Kartenmarkierung
     await loadFriendsAndSocialFeed();
 
   } catch (err) {

@@ -551,7 +551,10 @@ export let communityMergeOffers = [];    // Postfach: eigene Halle + Community-H
 export let communityMergeBusy = false;
 export let communityCopyNotices = [];    // Postfach: Hallenkopien nach Auflösen/Lösen/Austreten (supabase_community_copies.sql)
 export let gymSharesIn = [];             // Postfach: an mich gesendete Hallenprofil-Kopien (ohne Inhalt, der wird erst beim Übernehmen geladen)
-export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false };
+export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false,
+  pickSort: 'zone', pickDesc: false, mapPick: null,
+  live: [], ascentsMissing: false,   // laufende Challenges für Routenkarte + Kartenmarkierung (chLoadLive)
+  audienceMode: 'all', audiencePick: new Set(), hidden: new Set(), showHidden: false, addId: null };   // Community-Challenges: Zielgruppe, ausgeblendete (user_metadata.hidden_challenges)   // Routenauswahl (spezifische Challenge): Gruppierung + Auswahl auf der Karte
 export let statsDisplayMode = 'text';
 export let currentEntryFilter = 'ALL';
 export let chartInstances = {};

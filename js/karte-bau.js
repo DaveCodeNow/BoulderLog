@@ -4,7 +4,7 @@
 import './karte-ansicht.js'; // Ladereihenfolge: dieses Modul läuft direkt nach karte-ansicht.js
 import { supabaseClient } from './supabase-start.js';
 import { applySectorInclines, closestOnSegment, nearestEdgeOfPolygon, pointInPolygon } from './helfer.js';
-import { BASE_LEVEL, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTOR_FILL, LEGACY_CLIMB_MAT_FILL,
+import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTOR_FILL, LEGACY_CLIMB_MAT_FILL,
   activeLevelPlan, activeMapLevel, assignBuilderActive, assignBuilderDraft, assignBuilderLayout, assignBuilderLevelId,
   assignBuilderMatType, assignBuilderOriginal, assignBuilderPanelOpen, assignBuilderRenderQueued, assignBuilderRoot,
   assignBuilderSel, assignBuilderSelVertex, assignBuilderShowPlan, assignBuilderSnap, assignBuilderTool,
@@ -21,9 +21,9 @@ import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPop
   updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
-  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, pinStatusMarkEl,
-  renderMapVector, renderMapView, resetMapZoom, round1, stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo,
-  viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
+  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, pinBetaMarkEl,
+  pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, round1, stopMapAnim,
+  updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, openMapInteractionModal, openMapRouteModal, routeBetaList,
   routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -35,6 +35,7 @@ import { endMapSessionView, renderMapSessionPins, updateMapSessionViewUI } from 
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
+import { chMapPickTap, chRouteOpenInLive } from './challenges.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -1017,6 +1018,10 @@ export function renderMapPins(gymName) {
       if (cleanGrade.length > 3) pin.style.fontSize = '8px';
       const mark = pinStatusMarkEl(status);   // eigener Status als Abzeichen (abschaltbar: Design › Hallenkarte)
       if (mark) pin.appendChild(mark);
+      const cam = routeBetaList(route).length ? pinBetaMarkEl() : null;   // Beta-Video hinterlegt (abschaltbar: Design › Hallenkarte)
+      if (cam) pin.appendChild(cam);
+      const flag = currentAuthUser && chRouteOpenInLive(route) ? pinChallengeMarkEl() : null;   // laufende Challenge, fehlt mir noch (abschaltbar)
+      if (flag) pin.appendChild(flag);
     } else {
       // HERAUSGEZOOMT: Dezente farbige Punkte
       // Kleine Dots: ca. 1/3 der früheren Größe (vorher 14px -> jetzt 5px), exakt zentriert per Inline-Style
@@ -1030,7 +1035,11 @@ export function renderMapPins(gymName) {
       pin.innerText = '';
     }
 
-    if (mapSelectedRoutes.has(String(route.id))) {   // markierte Route: roter Ring, größer
+    if (CH.mapPick && CH.picked.has(String(route.id))) {   // für die Challenge gewählt: grüner Ring, größer
+      pin.style.boxShadow = '0 0 0 2px #fff, 0 0 0 5px #10b981, 0 3px 10px rgba(0,0,0,0.55)';
+      pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
+      pin.style.zIndex = '4';
+    } else if (mapSelectedRoutes.has(String(route.id))) {   // markierte Route: roter Ring, größer
       pin.style.boxShadow = '0 0 0 2px #fff, 0 0 0 4px #ef4444, 0 3px 8px rgba(0,0,0,0.55)';
       pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
       pin.style.zIndex = '4';
@@ -1047,6 +1056,7 @@ export function renderMapPins(gymName) {
     pin.onclick = (e) => {
       e.stopPropagation();
       if (mapGestureMoved) { assignMapGestureMoved(false); return; } // Karte wurde gezogen, kein Tipp
+      if (CH.mapPick) { chMapPickTap(route.id); return; }   // Routen für eine Challenge auswählen
       if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(route.id); return; }   // Auswahl aktiv: Tippen markiert/entmarkiert
       if (inRouteBuildMode()) { openMapRouteModal(route); return; }   // Baumodus: direkt Bearbeiten-Dialog
       openMapInteractionModal(route.id);
