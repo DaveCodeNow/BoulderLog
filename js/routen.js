@@ -1161,7 +1161,7 @@ export function updateMriProjectPanel() {
 }
 
 // „Projekt getoppt“ bzw. „Projekt streichen“ direkt aus der Routenansicht
-export async function mriProjectAction(action) {
+export async function mriProjectAction(action, keepOpen = false) {
   const sel = document.getElementById('mri-status');
   if (action === 'drop') {
     if (!await uiConfirm('Projekt wirklich streichen? Die Route wird wieder auf „Offen“ gesetzt.')) return;
@@ -1175,7 +1175,7 @@ export async function mriProjectAction(action) {
   clearTimeout(mriSaveTimer); mriSaveTimer = null; mriDirty = false;
   let guard = 0;
   while (mriSaving && guard++ < 100) await new Promise(r => setTimeout(r, 50));
-  await saveMapRouteInteraction({ preventDefault() {} }, { projectAction: action });
+  await saveMapRouteInteraction({ preventDefault() {} }, { projectAction: action, keepOpen });
 }
 
 // ---------- Konfetti beim getoppten Projekt (canvas-confetti, wird erst bei Bedarf nachgeladen) ----------
@@ -1316,12 +1316,15 @@ export function onMriStatusChange() {
   document.getElementById('mri-status-pending')?.classList.toggle('hidden', status === saved);
   chRenderRouteBox();   // Challenge-Kasten: „zählt, sobald du die Route schließt“
 }
-// Status sofort speichern (wie „Projekt getoppt“), z. B. für „Für Challenge abhaken“ an einer offenen Route
+// Status sofort speichern (wie „Projekt getoppt“), Routenkarte bleibt offen – für „Für Challenge abhaken“ und dessen ↺
 export async function mriSaveStatusNow() {
   clearTimeout(mriSaveTimer); mriSaveTimer = null; mriDirty = false;
   let guard = 0;
   while (mriSaving && guard++ < 100) await new Promise(r => setTimeout(r, 50));
-  return saveMapRouteInteraction({ preventDefault() {} }, {});
+  const ok = await saveMapRouteInteraction({ preventDefault() {} }, { keepOpen: true });
+  onMriStatusChange();
+  rememberToppedDate('mri');
+  return ok;
 }
 
 export async function saveMapRouteInteraction(e, opts = {}) {
@@ -1470,7 +1473,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   }
 
   if (route && status !== prevStatus && status !== 'open') await endGymPauseOnActivity(route.gymName);
-  if (!opts.auto) closeModal('map-interaction-modal');
+  if (!opts.auto && !opts.keepOpen) closeModal('map-interaction-modal');   // keepOpen: z. B. „Für Challenge abhaken“
   // Ziele: ein neuer Top kann Next Level, Any Percent oder Flash erfüllen, eine Wiederholung „Doppelt hält besser“
   const goalRelevant = (status !== prevStatus && goalIsTop(status)) || (repeatedAt || null) !== prevRepeat;
   const reachedGoals = (route && goalRelevant) ? await goalsCheckReached() : [];

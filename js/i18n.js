@@ -124,6 +124,7 @@ import { renderHomeGreeting } from './startseite.js';
     "Läuft deine Session noch?": "Is your session still running?",
     "Die Startzeit darf höchstens 6 Stunden zurückliegen.": "The start time can be at most 6 hours ago.",
     "Deine Session lief 6 Stunden und wurde beendet. Öffne die App, um sie zu speichern.": "Your session ran for 6 hours and was ended. Open the app to save it."});
+  I18N_PAT.unshift(["^Abhaken zurücknehmen\\? Die Route wird wieder auf „(.+)“ gesetzt\\.$", "Undo tick? The route will be set back to “$1”.", false]);
   I18N_PAT.unshift(["^Schon am (.+) geschafft – für die Challenge zählt nur ein neuer Durchstieg im Zeitraum\\. Dein ursprünglicher Durchstieg bleibt unverändert\\.$", "Already done on $1 – only a new ascent within the challenge period counts. Your original ascent stays unchanged.", false],
     ["^🏅 Challenge geschafft: (.+)! Glückwunsch!$", "🏅 Challenge done: $1! Congratulations!", false]);
   I18N_PAT.unshift(["^1 Versuch$", "1 attempt", false], ["^(\\d+) Versuche$", "$1 attempts", false],
@@ -168,7 +169,8 @@ import { renderHomeGreeting } from './startseite.js';
     "Abhaken zurücknehmen": "Undo tick", "schon mal geschafft": "done before", "✓ Nochmal geschafft": "✓ Done again",
     "Dafür fehlt noch das Supabase-Skript supabase_challenge_ascents.sql.": "This still needs the Supabase script supabase_challenge_ascents.sql.",
     "Fähnchen bei Routen laufender Challenges": "Flag on routes of running challenges",
-    "Kleines oranges Abzeichen oben links an Routen, die dir in einer laufenden Challenge noch fehlen.": "Small orange badge at the top left of routes you still need in a running challenge.",
+    "Kleines Abzeichen oben links an Routen laufender Challenges: orange, solange sie dir noch fehlen, grau, wenn du sie geschafft hast.": "Small badge at the top left of routes in running challenges: orange while you still need them, grey once you've done them.",
+    "↺ Zurücknehmen": "↺ Undo", "Abhaken zurücknehmen? Die Markierung „Wiederholt“ wird entfernt.": "Undo tick? The “Repeated” mark will be removed.",
     "Kamera bei Routen mit Beta-Video": "Camera on routes with a beta video", "Kleines pinkes Kamera-Abzeichen unten rechts am Routenpunkt.": "Small pink camera badge at the bottom right of the route dot.",
     "Der Beta-Link wird nicht erkannt. Erlaubt sind Links auf einzelne Beiträge bei Instagram, YouTube oder TikTok.": "The beta link isn't recognised. Links to single posts on Instagram, YouTube or TikTok are allowed.",
     "Der Beta-Link kann noch nicht gespeichert werden (Datenbank-Update fehlt). Die Route wird ohne Link angelegt.": "The beta link can't be saved yet (database update missing). The route is created without the link.",

@@ -901,13 +901,13 @@ export function pinBetaMarkHtml(extraClass = '') {
   return `<span class="pin-beta-mark${extraClass ? ' ' + extraClass : ''}" aria-hidden="true"><i></i><i></i></span>`;
 }
 // Laufende Challenge, Route fehlt mir noch: orangefarbenes Fähnchen oben links (challengeMarks, Standard an; Nutzer*in 21.12.2026)
-export function pinChallengeMarkHtml(extraClass = '') {
+export function pinChallengeMarkHtml(extraClass = '') {   // extraClass 'is-done': grau, Route für die Challenge geschafft
   return `<span class="pin-chal-mark${extraClass ? ' ' + extraClass : ''}" aria-hidden="true"><i></i><i></i></span>`;
 }
-export function pinChallengeMarkEl() {
+export function pinChallengeMarkEl(done = false) {
   if (!mapPrefs.challengeMarks) return null;
   const t = document.createElement('template');
-  t.innerHTML = pinChallengeMarkHtml();
+  t.innerHTML = pinChallengeMarkHtml(done ? 'is-done' : '');
   return t.content.firstElementChild;
 }
 export function pinBetaMarkEl() {

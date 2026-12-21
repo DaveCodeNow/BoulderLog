@@ -35,7 +35,7 @@ import { endMapSessionView, renderMapSessionPins, updateMapSessionViewUI } from 
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
-import { chMapPickTap, chRouteOpenInLive } from './challenges.js';
+import { chMapPickTap, chRouteMarkState } from './challenges.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -1020,7 +1020,8 @@ export function renderMapPins(gymName) {
       if (mark) pin.appendChild(mark);
       const cam = routeBetaList(route).length ? pinBetaMarkEl() : null;   // Beta-Video hinterlegt (abschaltbar: Design › Hallenkarte)
       if (cam) pin.appendChild(cam);
-      const flag = currentAuthUser && chRouteOpenInLive(route) ? pinChallengeMarkEl() : null;   // laufende Challenge, fehlt mir noch (abschaltbar)
+      const chMark = currentAuthUser ? chRouteMarkState(route) : null;   // laufende Challenge: orange = fehlt noch, grau = geschafft (abschaltbar)
+      const flag = chMark ? pinChallengeMarkEl(chMark === 'done') : null;
       if (flag) pin.appendChild(flag);
     } else {
       // HERAUSGEZOOMT: Dezente farbige Punkte

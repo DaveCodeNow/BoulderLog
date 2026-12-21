@@ -10,9 +10,9 @@ import { loadFriendsAndSocialFeed } from './sync.js';
 import { switchView } from './navigation.js';
 import { getMapGymName, renderMapView } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
-import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, TAG_HOLD_LABELS, escapeHtmlText,
-  inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, routeGroupsSorted, setMriStatus, styleLabel,
-  vibrateShort } from './routen.js';
+import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LABELS, TAG_HOLD_LABELS, escapeHtmlText,
+  inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, routeGroupsSorted, setMriStatus,
+  styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
 import { avatarCircle, renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
@@ -519,7 +519,8 @@ export async function chLoadLive() {
     });
   } catch (e) { CH.live = []; }   // Challenges-Backend evtl. nicht eingerichtet
 }
-export const chLiveRunning = x => !x.completed_at && chState(x.challenge, x).key === 'running';
+// Auch nach dem Abschluss bis zum Ende des Zeitraums: Kasten (mit ↺) und graue Wimpel bleiben sichtbar
+export const chLiveRunning = x => chState(x.challenge, { ...x, completed_at: null }).key === 'running';
 // Zeitraum in ms: fester Zeitraum bzw. ab dem eigenen Start
 export function chWindow(l) {
   const c = l.c;
@@ -543,8 +544,12 @@ export function chRouteDoneAt(l, route) {
     top && inWin(it.repeatedAt) && { at: it.repeatedAt, how: 'repeat' }].filter(Boolean);
   return hits.sort((x, y) => Date.parse(x.at) - Date.parse(y.at))[0] || null;
 }
-// Markierung am Routenpunkt: Route gehört zu einer laufenden Challenge und fehlt mir dort noch
-export const chRouteOpenInLive = route => chLiveFor(route).some(l => !chRouteDoneAt(l, route));
+// Markierung am Routenpunkt: 'open' = fehlt mir in einer laufenden Challenge noch (orange), 'done' = überall geschafft (grau), sonst null
+export function chRouteMarkState(route) {
+  const lives = chLiveFor(route);
+  if (!lives.length) return null;
+  return lives.some(l => !chRouteDoneAt(l, route)) ? 'open' : 'done';
+}
 
 // Kasten in der Routenkarte (über den Statusknöpfen)
 export function chRenderRouteBox() {
@@ -562,7 +567,7 @@ export function chRenderRouteBox() {
     let body;
     if (done) {
       body = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Für die Challenge geschafft · ${escapeHtmlText(chFmtDate(done.at))}</span>
-        ${done.how === 'ascent' ? `<button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺</button>` : ''}</div>`;
+        <button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺ Zurücknehmen</button></div>`;
     } else if (pendingTop) {
       body = `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Challenge, sobald du die Route schließt.</p>`;
     } else {
@@ -580,7 +585,8 @@ export async function chTickRoute(sid) {
   if (!route || !l) return;
   const it = route.interaction || {};
   if (!chIsTop(it.status)) {
-    if (it.status === 'project') await mriProjectAction('top');
+    CH.tickUndo.set(String(route.id), { status: it.status || 'open', attempts: it.attempts ?? null });   // für ↺
+    if (it.status === 'project') { await mriProjectAction('top', true); onMriStatusChange(); }
     else { setMriStatus('topped'); await mriSaveStatusNow(); }
     chRenderRouteBox();
     return;
@@ -596,6 +602,24 @@ export async function chUntickRoute(sid) {
   const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
   const l = CH.live.find(x => String(x.c.id) === String(sid));
   if (!route || !l) return;
+  const done = chRouteDoneAt(l, route);
+  if (!done) return chRenderRouteBox();
+  if (done.how === 'top') {   // zählte über den Durchstieg selbst → Status zurück (wie vor dem Abhaken, sonst „Offen“)
+    const prev = CH.tickUndo.get(String(route.id)) || { status: 'open', attempts: null };
+    if (!await uiConfirm(`Abhaken zurücknehmen? Die Route wird wieder auf „${STATUS_LABELS[prev.status].replace(/^\S+\s+/, '')}“ gesetzt.`)) return;
+    setMriStatus(prev.status);
+    document.getElementById('mri-attempts').value = prev.attempts || '';
+    document.getElementById('mri-repeated').checked = false;
+    await mriSaveStatusNow();
+    CH.tickUndo.delete(String(route.id));
+    return chRenderRouteBox();
+  }
+  if (done.how === 'repeat') {   // zählte über „Wiederholt“ → Markierung entfernen
+    if (!await uiConfirm('Abhaken zurücknehmen? Die Markierung „Wiederholt“ wird entfernt.')) return;
+    document.getElementById('mri-repeated').checked = false;
+    await mriSaveStatusNow();
+    return chRenderRouteBox();
+  }
   const { error } = await supabaseClient.from('challenge_ascents').delete().eq('challenge_id', l.c.id).eq('route_id', route.id).eq('user_id', currentAuthUser.id);
   if (error) return alert('Fehler beim Speichern: ' + error.message);
   l.ascents.delete(String(route.id));
