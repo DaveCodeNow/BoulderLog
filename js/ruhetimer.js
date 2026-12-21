@@ -1,7 +1,7 @@
 /* Boulderlytics – Ruhetimer (FAB auf der Hallenkarte).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
+import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social.js
 // ---------- Ende Importe ----------
 
 // --- RUHETIMER (FAB auf der Hallenkarte) ---

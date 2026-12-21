@@ -32,6 +32,7 @@ import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
 import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
+import { SOC_FEEL, socRenderRouteBox } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
@@ -827,7 +828,7 @@ export function mriSetSaveState(state, msg) {
 export const isSharedGym = g => !!(scales[g] && (scales[g].isPartner || scales[g].isCommunity));
 export async function loadSharedRouteRatings() {
   const routes = mapRoutes.concat(archivedRoutes);
-  routes.forEach(r => { r.ratingAvg = null; r.ratingCount = 0; });
+  routes.forEach(r => { r.ratingAvg = null; r.ratingCount = 0; r.ratingFeel = null; });
   if (!currentAuthUser || !Object.keys(scales).some(isSharedGym)) return;
   try {
     const { data, error } = await supabaseClient.rpc('route_rating_summary');
@@ -835,7 +836,12 @@ export async function loadSharedRouteRatings() {
     const byId = new Map(data.map(x => [String(x.route_id), x]));
     routes.forEach(r => {
       const x = byId.get(String(r.id));
-      if (x && isSharedGym(r.gymName)) { r.ratingAvg = Number(x.avg) || 0; r.ratingCount = parseInt(x.count, 10) || 0; }
+      if (x && isSharedGym(r.gymName)) {
+        r.ratingAvg = Number(x.avg) || 0; r.ratingCount = parseInt(x.count, 10) || 0;
+        // Soft/Fair/Hard (supabase_social_tab.sql): { soft, fair, hard } erst ab 3 Stimmen, sonst null
+        const f = x.feel && typeof x.feel === 'object' ? { soft: +x.feel.soft || 0, fair: +x.feel.fair || 0, hard: +x.feel.hard || 0 } : null;
+        r.ratingFeel = f && f.soft + f.fair + f.hard >= SHARED_RATING_MIN ? f : null;
+      }
     });
   } catch (e) { /* Bewertungen bleiben persönlich */ }
 }
@@ -873,14 +879,46 @@ export function syncMriRatingStars() {
   const cap = document.getElementById('mri-rating-caption');
   if (cap) cap.innerText = !v ? 'Keine Bewertung' : v === 1 ? '1 Stern' : `${v} Sterne`;
 }
-// Zusammengerechnete Bewertung aller Nutzer*innen (nur Community- und Partnerhallen)
+// Eigenes Schwierigkeitsempfinden (Soft/Fair/Hard, map_route_interactions.feel): erneutes Tippen entfernt es
+export function setMriFeel(v) {
+  const input = document.getElementById('mri-feel');
+  input.value = input.value === v ? '' : (SOC_FEEL[v] ? v : '');
+  syncMriFeel();
+  mriAutoSave();
+}
+export function syncMriFeel() {
+  const v = document.getElementById('mri-feel')?.value || '';
+  document.querySelectorAll('#mri-feel-btns .mri-feel-btn').forEach(b => {
+    const on = b.dataset.v === v;
+    b.classList.toggle('is-on', on);
+    b.style.setProperty('--fc', SOC_FEEL[b.dataset.v]?.color || '#94a3b8');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+// Anonyme Bewertung aller (nur Community- und Partnerhallen, erst ab 3 Stimmen): Sterne-Schnitt und Soft/Fair/Hard-Verteilung
 export function renderMriRatingAvg(route) {
   const el = document.getElementById('mri-rating-avg');
   if (!el) return;
   const agg = routeSharedRating(route);
-  el.classList.toggle('hidden', !agg);
-  if (!agg) { el.innerHTML = ''; return; }
-  el.innerHTML = `${ratingStarsHtml(agg.avg)}<span><b class="text-slate-200">Ø ${agg.avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> aus ${agg.count} ${agg.count === 1 ? 'Bewertung' : 'Bewertungen'} in der ${scales[route.gymName]?.isPartner ? 'Halle' : 'Community'}</span>`;
+  const feel = route && isSharedGym(route.gymName) ? route.ratingFeel : null;
+  el.classList.toggle('hidden', !agg && !feel);
+  if (!agg && !feel) { el.innerHTML = ''; return; }
+  const where = scales[route.gymName]?.isPartner ? 'Halle' : 'Community';
+  const fmt = n => n.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let feelHtml = '';
+  if (feel) {
+    const n = feel.soft + feel.fair + feel.hard;
+    const top = ['fair', 'soft', 'hard'].sort((a, b) => feel[b] - feel[a])[0];
+    const verdict = { soft: 'eher soft', fair: 'fair bewertet', hard: 'eher hart' }[top];
+    const pct = k => Math.round(feel[k] / n * 100);
+    feelHtml = `<div class="flex-1 min-w-0 space-y-1">
+        <p class="text-[12px] font-semibold" style="color:${SOC_FEEL[top].color}">${verdict}</p>
+        <div class="flex h-2 rounded-full overflow-hidden bg-slate-700">${['soft', 'fair', 'hard'].map(k => feel[k] ? `<span style="width:${feel[k] / n * 100}%;background:${SOC_FEEL[k].color}"></span>` : '').join('')}</div>
+        <p class="text-[10px] text-slate-400">${['soft', 'fair', 'hard'].map(k => `<span style="color:${SOC_FEEL[k].color}">${SOC_FEEL[k].label}</span> ${pct(k)} %`).join(' · ')}</p></div>`;
+  }
+  const starsHtml = agg ? `<div class="text-center flex-shrink-0"><p class="text-xl font-bold text-slate-100 leading-none">${fmt(agg.avg)}</p><div class="mt-1 flex justify-center">${ratingStarsHtml(agg.avg, '0.6rem')}</div><p class="text-[10px] text-slate-500 mt-0.5">${agg.count} ${agg.count === 1 ? 'Bewertung' : 'Bewertungen'}</p></div>` : '';
+  el.innerHTML = `<p class="text-xs font-bold text-slate-200 flex items-center gap-1.5">👥 ${where === 'Halle' ? 'Hallen' : 'Community'}-Bewertung <span class="text-[10px] font-normal text-slate-500">· anonym</span></p>
+      <div class="flex items-center gap-4">${starsHtml}${feelHtml}</div>`;
 }
 export function mriAutoSave(immediate) {
   if (activeInteractionRouteId == null) return;
@@ -1119,6 +1157,8 @@ export function openMapInteractionModal(routeId) {
   document.getElementById('mri-status').value = interaction.status || 'open';
   document.getElementById('mri-rating').value = interaction.rating || 0;
   syncMriRatingStars();
+  document.getElementById('mri-feel').value = SOC_FEEL[interaction.feel] ? interaction.feel : '';
+  syncMriFeel();
   renderMriRatingAvg(route);
   document.getElementById('mri-comment').value = interaction.comment || '';
   document.getElementById('mri-attempts').value = interaction.attempts || '';
@@ -1139,6 +1179,7 @@ export function openMapInteractionModal(routeId) {
   rememberToppedDate('mri');
 
   openModal('map-interaction-modal');
+  socRenderRouteBox(route);   // Social Tab: Kleingruppen-Bereich (lädt im Hintergrund)
 }
 
 // Projekt-Ansicht: zeigt Versuche/Dauer und die Aktionen „Projekt getoppt“ / „Projekt streichen“
@@ -1342,6 +1383,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const snapHolds = Array.from(document.querySelectorAll('input.mri-hold-check:checked')).map(el => el.value);
   const snapClimb = readClimbFields('mri');
   const rating = parseInt(document.getElementById('mri-rating').value) || 0;
+  const feel = SOC_FEEL[document.getElementById('mri-feel').value] ? document.getElementById('mri-feel').value : null;
   const comment = document.getElementById('mri-comment').value.trim();
   // Versuche hängen am Status (Flash = 1): solange der neue Status nicht gespeichert wird, bleiben sie unverändert
   const statusPending = statusDeferred && document.getElementById('mri-status').value !== savedStatus;
@@ -1428,6 +1470,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
         project_started_at: progress.projectAt || null,
         topped_at: progress.toppedAt || null,
         repeated_at: st === status ? repeatedAt : null,
+        feel,
         ...(unhide ? { hidden_in_stats: false } : {})
       });
       if (error && /column|schema cache/i.test(error.message || '')) {
@@ -1462,7 +1505,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   } else {
     if (route) {
       await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
-      route.interaction = { ...route.interaction, status, rating, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
+      route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();
       saveStorage('boulder_map_routes', mapRoutes);
@@ -1497,6 +1540,11 @@ export function rememberRouteRepeat(routeId, repeatedAt) {
 export async function upsertRouteInteraction(row) {
   const up = r => supabaseClient.from('map_route_interactions').upsert(r, { onConflict: 'route_id, user_id' });
   let { error } = await up(row);
+  if (error && 'feel' in row && /feel/i.test(error.message || '')) {   // supabase_social_tab.sql noch nicht ausgeführt
+    const { feel: _f, ...rest } = row;
+    row = rest;
+    ({ error } = await up(row));
+  }
   if (error && 'repeated_at' in row && /repeated_at/i.test(error.message || '')) {
     const { repeated_at: _r, ...rest } = row;
     ({ error } = await up(rest));

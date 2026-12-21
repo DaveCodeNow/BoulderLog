@@ -306,7 +306,7 @@ export function openGymShareModal(gymName) {
     ? friends.map((f, i) => `
             <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-700 bg-slate-900/50 px-3 py-2 hover:border-emerald-500/50">
               <input type="radio" name="gs-share-friend" value="${escapeHtmlText(f.id)}" ${i === 0 && friends.length === 1 ? 'checked' : ''} style="accent-color: var(--accent)">
-              ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]')}
+              ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]', f.id)}
               <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
             </label>`).join('')
     : '<p class="text-[11px] text-slate-500">Du hast noch keine Freund*innen. Füge zuerst jemanden über „＋ Freund*in“ hinzu.</p>';

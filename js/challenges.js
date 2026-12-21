@@ -14,13 +14,14 @@ import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LA
   inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, routeGroupsSorted, setMriStatus,
   styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
-import { avatarCircle, renderSocial } from './freunde.js';
+import { renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
+import { socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -661,7 +662,7 @@ export function chMemberRowsHtml(members, checked, disabled, cls, onChange) {
     const id = String(m.user_id), off = disabled.has(id);
     return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 ${off ? 'opacity-50' : 'cursor-pointer'}">
           <input type="checkbox" class="${cls}" value="${escapeHtmlText(id)}" ${checked.has(id) || off ? 'checked' : ''} ${off ? 'disabled' : ''} ${onChange ? `data-on-change="${onChange}"` : ''}>
-          ${avatarCircle(m.avatar_url, m.username, 'w-6 h-6 text-[10px]')}
+          ${socRoboHtml(m.user_id, 24)}
           <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span>${off ? '<span class="text-[10px] text-slate-500">schon dabei</span>' : ''}</label>`;
   }).join('');
 }
@@ -760,7 +761,7 @@ export function chRenderAudience() {
     list.innerHTML = members.length
       ? members.map(m => { const id = String(m.user_id); return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 cursor-pointer">
           <input type="checkbox" ${CH.audiencePick.has(id) ? 'checked' : ''} data-on-change="chToggleAudience(${jsAttrArg(id)}, this.checked)">
-          ${avatarCircle(m.avatar_url, m.username, 'w-6 h-6 text-[10px]')}
+          ${socRoboHtml(m.user_id, 24)}
           <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span></label>`; }).join('')
       : '<p class="text-slate-500 text-center py-2">Noch keine weiteren Mitglieder in dieser Community.</p>';
   }

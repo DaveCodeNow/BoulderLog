@@ -24,6 +24,7 @@ import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSel
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
 import { getSectorStatus } from './hallenplan.js';
 import { statTok } from './statistik-basis.js';
+import { socOnMapView } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -827,6 +828,7 @@ export function renderMapView() {
   setupMapZoomAndPan();
   updateMapEditModeUI();
   updateFilterResetFabUI();
+  socOnMapView();   // Social-Knopf statt Challenge-Knopf in Community-Hallen (social.js)
 
   const select = mapEl('map-gym-select');
   if (!select) return;

@@ -10,7 +10,7 @@ import { activeFriendData, assignActiveFriendData, assignFpStatsGym, assignFpSta
   todayLocalIso, uiLocale } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
 import { parseLevelNumber } from './karte-bau.js';
-import { escapeHtmlText } from './routen.js';
+import { escapeHtmlText, safeImageUrl } from './routen.js';
 import { closeModal, getActiveUserName, openAuthModal, openModal } from './anmeldung.js';
 import { acceptedCommunities, pendingCommunityInvites, renderFriendsListModal, renderInboxCommunityCopies,
   renderInboxCommunityInvites, renderInboxCommunityMerges, renderSocialFeed } from './community.js';
@@ -19,6 +19,7 @@ import { renderInboxGymShares } from './logbuch-hallen.js';
 import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
   statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
+import { renderSocialDrawer, socRobotOf, socRobotSvg } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -242,7 +243,7 @@ export async function viewFriendProfile(friendId, friendUsername) {
   assignFpStatsGym('ALL');
 
   document.getElementById('friend-profile-name').innerText = name;
-  document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name);
+  document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name, friendId);
   document.getElementById('fp-remove-wrap').classList.toggle('hidden', !(currentAuthUser && f.id));
   switchFriendProfileTab('projects');
   const loading = (t) => `<p class="text-xs text-slate-400 py-8 text-center">${t}</p>`;
@@ -526,13 +527,16 @@ export function toggleAddFriendRow(forceShow) {
 }
 
 // --- AVATARE ---
-export function avatarInnerHtml(url, name) {
-  if (url) return `<img src="${escapeHtmlText(url)}" alt="" class="w-full h-full object-cover">`;
+// Profilbild, sonst Roboter der Person (uid); nur ohne uid noch der Anfangsbuchstabe
+export function avatarInnerHtml(url, name, uid = null) {
+  const src = safeImageUrl(url);
+  if (src) return `<img src="${escapeHtmlText(src)}" alt="" class="w-full h-full object-cover">`;
+  if (uid) return `<span class="soc-robo w-full h-full">${socRobotSvg(socRobotOf(uid))}</span>`;
   return escapeHtmlText((name || '?').charAt(0).toUpperCase());
 }
 
-export function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs') {
-  return `<span class="${sizeCls} rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold flex items-center justify-center flex-shrink-0">${avatarInnerHtml(url, name)}</span>`;
+export function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs', uid = null) {
+  return `<span class="${sizeCls} rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold flex items-center justify-center flex-shrink-0">${avatarInnerHtml(url, name, uid)}</span>`;
 }
 
 export function openAvatarModal() {
@@ -545,7 +549,7 @@ export function openAvatarModal() {
 
 export function renderAvatarModal() {
   const prev = document.getElementById('avatar-modal-preview');
-  if (prev) prev.innerHTML = avatarInnerHtml(myAvatarUrl, getActiveUserName());
+  if (prev) prev.innerHTML = avatarInnerHtml(myAvatarUrl, getActiveUserName(), currentAuthUser?.id);
   const rm = document.getElementById('avatar-remove-btn');
   if (rm) rm.classList.toggle('hidden', !myAvatarUrl);
 }
@@ -615,6 +619,7 @@ export async function saveAvatar(dataUrlOrNull) {
   renderAvatarModal();
   renderHome();
   renderSocialFeed();
+  renderSocialDrawer();   // Social Tab: Bild ersetzt dort den Roboter
 }
 
 // --- FREUNDESLISTE (Popup) ---

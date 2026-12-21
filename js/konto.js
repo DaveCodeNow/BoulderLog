@@ -5,8 +5,8 @@ import './routen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach routen
 import { supabaseClient } from './supabase-start.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
   assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeShort, currentAuthUser,
-  entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, privacySettings, routeActivities, routeExtras,
-  routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed, todayLocalIso,
+  entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings, routeActivities,
+  routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed, todayLocalIso,
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed, renderAllViews } from './sync.js';
 import { switchSubView } from './navigation.js';
@@ -48,10 +48,11 @@ export async function exportMyData() {
     }
     if (currentAuthUser) {
       const uid = currentAuthUser.id;
-      out.account = { id: uid, email: currentAuthUser.email || null, createdAt: currentAuthUser.created_at || null, username: getActiveUserName() };
+      out.account = { id: uid, email: currentAuthUser.email || null, createdAt: currentAuthUser.created_at || null, username: getActiveUserName(), avatarUrl: myAvatarUrl || null };
       const q = {
         // ohne email und is_adult: per Spaltenrecht gesperrt (supabase_profiles_email_private.sql); E-Mail steht oben unter account.email
-        profile: supabaseClient.from('profiles').select('id, username, privacy_settings, avatar_url').eq('id', uid),
+        // avatar_url nur über visible_avatars lesbar (SQL 17t) – steht oben unter account.avatarUrl
+        profile: supabaseClient.from('profiles').select('id, username, privacy_settings').eq('id', uid),
         gyms: supabaseClient.from('gyms').select('*').eq('user_id', uid),
         sessions: supabaseClient.from('sessions').select('*').eq('user_id', uid),
         projects: supabaseClient.from('projects').select('*').eq('user_id', uid),
@@ -66,7 +67,10 @@ export async function exportMyData() {
         challengeParticipation: supabaseClient.from('challenge_participants').select('*').eq('user_id', uid),
         challengesCreated: supabaseClient.from('challenges').select('*').eq('created_by', uid),
         friendships: supabaseClient.from('friend_requests').select('*').or(`sender_id.eq.${uid},receiver_id.eq.${uid}`),
-        communityMemberships: supabaseClient.from('community_members').select('*').eq('user_id', uid)
+        communityMemberships: supabaseClient.from('community_members').select('*').eq('user_id', uid),
+        // Social Tab (supabase_social_tab.sql): eigene Einstellungen/Profil und eigene Kleingruppen-Mitgliedschaften
+        socialSettings: supabaseClient.from('social_settings').select('*').eq('user_id', uid),
+        smallGroupMemberships: supabaseClient.from('community_group_members').select('*, community_groups(name, community_id)').eq('user_id', uid)
       };
       const keys = Object.keys(q);
       const res = await Promise.all(keys.map(k => q[k]));

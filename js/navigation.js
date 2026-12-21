@@ -30,6 +30,7 @@ import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsAll } from './statistik.js';
 import { chState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalTitle } from './ziele.js';
+import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
@@ -115,9 +116,10 @@ export function switchView(viewName) {
   }
   setMapTopFabsVisible(tab === 'map' && !builderActive);
   updateMapSessionViewUI(tab);
+  socRenderViewUi(tab);
   renderPartnerRoleUi();
   updateMapSelectionUI();
-  if (tab !== 'map') closeMapPopovers();
+  if (tab !== 'map') { closeMapPopovers(); if (SOC.drawerOpen) socCloseDrawer(); }
 
   // View-spezifisches Rendering
   if (visibleViews.includes('map')) renderMapView();
@@ -570,6 +572,8 @@ export function updateFilterResetFabUI() {
 
 export function onMapGymChange() {
   if (mapSessionView && mapSessionView.gym !== getMapGymName()) endMapSessionView(true);
+  if (SOC.view && SOC.view.gym !== getMapGymName()) socEndView(true);
+  if (SOC.drawerOpen) socCloseDrawer();
   mapSelectedRoutes.clear();
   updateMapSelectionUI();
   resetMapZoom();
@@ -589,6 +593,7 @@ export function onMapGymChange() {
 export function toggleMapEditModeFAB() {
   if (builderActive) return;
   if (mapSessionView) endMapSessionView();
+  if (SOC.view) socEndView();
   if (mapEditMode) {
     assignMapEditMode(false);
     updateMapEditModeUI();
@@ -770,7 +775,7 @@ export function updateMapLevelUI() {
   // Kleine Zahl: so viele gefilterte Routen gibt es zusätzlich in den anderen Ebenen
   const others = Object.entries(mapLevelCounts).filter(([id]) => id !== cur).reduce((sum, [, n]) => sum + n, 0);
   const badge = mapEl('map-level-fab-badge');
-  const showBadge = !builderActive && (hasActiveMapFilters() || !!mapSessionView) && others > 0;
+  const showBadge = !builderActive && (hasActiveMapFilters() || !!mapSessionView || !!SOC.view) && others > 0;
   badge.textContent = others;
   badge.classList.toggle('hidden', !showBadge);
   badge.classList.toggle('flex', showBadge);
@@ -782,7 +787,7 @@ export function renderMapLevelList() {
   if (!list) return;
   const gym = getMapGymName();
   const cur = activeMapLevel(gym);
-  const filtered = hasActiveMapFilters() || !!mapSessionView;
+  const filtered = hasActiveMapFilters() || !!mapSessionView || !!SOC.view;
   list.innerHTML = gymLevels(gym).map(l => {
     const active = l.id === cur;
     const n = mapLevelCounts[l.id] || 0;
@@ -813,6 +818,7 @@ export function setMapLevel(levelId) {
   renderMapView();
   if (builderActive) { fitMapView(); renderBuilderUI(); }
   if (mapSessionView) setTimeout(fitMapSessionRoutes, 60);
+  if (SOC.view) setTimeout(socFitView, 60);
 }
 
 export function toggleBuilderPanel() {

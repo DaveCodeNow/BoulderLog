@@ -36,6 +36,7 @@ import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
 import { chMapPickTap, chRouteMarkState } from './challenges.js';
+import { SOC, renderSocialViewPins, socEndView, socRenderViewUi } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -951,6 +952,10 @@ export function renderMapPins(gymName) {
   if (mapSessionView && mapSessionView.gym !== gymName) endMapSessionView(true);
   if (mapSessionView && !builderActive && !mapEditMode) { renderMapSessionPins(gymName, layer); return; }
   updateMapSessionViewUI();
+  // Social Tab: Aktivität einer Person/Kleingruppe (social.js), aufgebaut wie die Session-Ansicht
+  if (SOC.view && SOC.view.gym !== gymName) socEndView(true);
+  if (SOC.view && !builderActive && !mapEditMode) { renderSocialViewPins(gymName, layer); return; }
+  socRenderViewUi();
 
   // Partnerhallen: Routen an Wänden "wird umgeschraubt" sind für Nutzer*innen ausgeblendet
   let filteredRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));

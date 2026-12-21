@@ -28,19 +28,38 @@ import { initStatsGymFilter } from './statistik-basis.js';
 import { renderStatsAll, routeNamesTableMissing } from './statistik.js';
 import { chLoadInbox, chLoadLive } from './challenges.js';
 import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.js';
+import { socLoadSettings } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- SUPABASE DATA SYNC ---
+// Profilbilder (id → Bild) für eine Liste von Personen; nur, was die Person für mich freigibt (eigenes immer,
+// Freund*innen immer, Community nach Freigabe „Profilbild“). Fehlt die Funktion noch (SQL 17t nicht ausgeführt),
+// wird wie früher direkt aus profiles gelesen.
+export async function fetchVisibleAvatars(ids) {
+  const list = [...new Set((ids || []).filter(Boolean).map(String))];
+  if (!list.length || !supabaseClient) return {};
+  const { data, error } = await supabaseClient.rpc('visible_avatars', { p_ids: list });
+  if (!error) return data || {};
+  const { data: rows } = await supabaseClient.from('profiles').select('id, avatar_url').in('id', list);
+  return Object.fromEntries((rows || []).filter(r => r.avatar_url).map(r => [String(r.id), r.avatar_url]));
+}
+
+// Gewählte Roboter (id → [5 Zahlen]) von Freund*innen; ohne Funktion (SQL 17u fehlt) leer → Roboter aus der ID
+export async function fetchRobots(ids) {
+  const list = [...new Set((ids || []).filter(Boolean).map(String))];
+  if (!list.length || !supabaseClient) return {};
+  const { data, error } = await supabaseClient.rpc('visible_robots', { p_ids: list });
+  return error ? {} : (data || {});
+}
+
 export async function fetchAllUserDataFromSupabase() {
   if (!currentAuthUser) return;
 
   try {
-    let { data: profData, error: profErr } = await supabaseClient.from('profiles').select('privacy_settings, avatar_url, username').eq('id', currentAuthUser.id).single();
-    if (profErr) {
-      // Spalte avatar_url noch nicht vorhanden → ohne Profilbild laden, damit das Profil weiterhin gefunden wird
-      ({ data: profData } = await supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single());
-    }
-    assignMyAvatarUrl(profData?.avatar_url || null);
+    // Profilbild nicht aus profiles: avatar_url ist nur über visible_avatars lesbar (Freigabe im Social Tab, SQL 17t)
+    const { data: profData } = await supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single();
+    assignMyAvatarUrl((await fetchVisibleAvatars([currentAuthUser.id]))[String(currentAuthUser.id)] || null);
+    await socLoadSettings();   // eigener Roboter (Startseite, Freundesliste) – ohne Tabelle Standardwerte
     assignMyProfileName(profData?.username || null);   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
     if (profData && profData.privacy_settings) {
       assignPrivacySettings(profData.privacy_settings);
@@ -173,6 +192,7 @@ export async function fetchAllUserDataFromSupabase() {
           interaction: {
             status: userInteraction.status || 'open',
             rating: userInteraction.rating || 0,
+            feel: userInteraction.feel || null,
             comment: userInteraction.comment || '',
             updatedAt: userInteraction.updated_at || userInteraction.created_at || null,
             attempts: userInteraction.attempts ?? null,
@@ -306,25 +326,24 @@ export async function loadFriendsAndSocialFeed() {
       })));
     }
 
-    // Freunde laden (mit Profilbild; fehlt die Spalte noch, wird ohne Bild geladen)
-    const friendSelect = (withAvatar) => `id, sender_id, receiver_id, sender_profile:profiles!friend_requests_sender_id_fkey(id, username${withAvatar ? ', avatar_url' : ''}), receiver_profile:profiles!friend_requests_receiver_id_fkey(id, username${withAvatar ? ', avatar_url' : ''})`;
-    const fetchFriendRows = (withAvatar) => supabaseClient
+    // Freunde laden (Profilbilder danach gesammelt über visible_avatars)
+    const { data: friendsData } = await supabaseClient
       .from('friend_requests')
-      .select(friendSelect(withAvatar))
+      .select('id, sender_id, receiver_id, sender_profile:profiles!friend_requests_sender_id_fkey(id, username), receiver_profile:profiles!friend_requests_receiver_id_fkey(id, username)')
       .or(`sender_id.eq.${currentAuthUser.id},receiver_id.eq.${currentAuthUser.id}`)
       .eq('status', 'accepted');
-    let { data: friendsData, error: friendsErr } = await fetchFriendRows(true);
-    if (friendsErr) ({ data: friendsData } = await fetchFriendRows(false));
 
     if (friendsData) {
       const friendsMap = new Map();
       friendsData.forEach(f => {
         if (f.sender_id === currentAuthUser.id && f.receiver_profile?.username) {
-          friendsMap.set(f.receiver_profile.id, { id: f.receiver_profile.id, username: f.receiver_profile.username, avatarUrl: f.receiver_profile.avatar_url || null });
+          friendsMap.set(f.receiver_profile.id, { id: f.receiver_profile.id, username: f.receiver_profile.username, avatarUrl: null });
         } else if (f.receiver_id === currentAuthUser.id && f.sender_profile?.username) {
-          friendsMap.set(f.sender_profile.id, { id: f.sender_profile.id, username: f.sender_profile.username, avatarUrl: f.sender_profile.avatar_url || null });
+          friendsMap.set(f.sender_profile.id, { id: f.sender_profile.id, username: f.sender_profile.username, avatarUrl: null });
         }
       });
+      const [avatars, robots] = await Promise.all([fetchVisibleAvatars([...friendsMap.keys()]), fetchRobots([...friendsMap.keys()])]);
+      friendsMap.forEach(f => { f.avatarUrl = avatars[String(f.id)] || null; f.robot = robots[String(f.id)] || null; });
       assignLocalFriendsList(Array.from(friendsMap.values()));
       assignFriendsCount(localFriendsList.length);
     }

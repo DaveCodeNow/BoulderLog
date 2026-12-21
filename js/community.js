@@ -6,8 +6,8 @@ import { supabaseClient } from './supabase-start.js';
 import { assignCommunityCopyNotices, assignCommunityFeed, assignCommunityMergeBusy, assignCommunityMergeOffers,
   assignFeedMode, assignMyCommunities, assignPendingMapGym, communityCopyNotices, communityFeed, communityIconHtml,
   communityMergeBusy, communityMergeOffers, communityStatsCache, currentAuthUser, ensureProfileExists, feedMode,
-  gymExtras, homeGym, localFriendsList, mapLayouts, myAvatarUrl, myCommunities, privacySettings, saveGymExtras,
-  saveStorage, scales, setHomeGym, socialFeed, todayLocalIso } from './kern.js';
+  gymExtras, homeGym, localFriendsList, mapLayouts, myCommunities, privacySettings, saveGymExtras, saveStorage,
+  scales, setHomeGym, socialFeed, todayLocalIso } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './navigation.js';
 import { saveMapLayouts } from './karte-bau.js';
@@ -18,6 +18,7 @@ import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, rend
 import { formatRelativeTime } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
+import { socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -148,7 +149,7 @@ export function cmRightsViewHtml(c) {
     const transferCtl = iAmOwner && !self && !pending
       ? `<button type="button" data-on-click="cmTransferOwner('${c.id}', '${id}')" class="flex-shrink-0 text-[11px] text-slate-500 hover:text-emerald-400 px-1" title="Gründung an diese Person übertragen">⇄</button>` : '';
     return `<div class="flex items-center gap-2.5 py-1.5">
-            ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
+            ${socRoboHtml(m.user_id, 28)}
             <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${isOwnerRow ? ' <span class="text-[10px] text-slate-500">· gegründet</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
             ${ctl}${transferCtl}
           </div>`;
@@ -185,7 +186,7 @@ export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
     return `<div class="flex items-center gap-2.5 rounded-lg border ${picked ? 'border-emerald-500/50' : 'border-slate-700'} bg-slate-900/50 px-3 py-2">
           <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
             <input type="checkbox" ${picked ? 'checked' : ''} data-on-change="cmToggleInvite('${id}', this.checked)" style="accent-color: var(--accent)">
-            ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]')}
+            ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]', f.id)}
             <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
           </label>
           ${picked && canGrant ? cmRightsPills(role, r => `cmSetInviteRole('${id}', '${r}')`) : ''}
@@ -295,7 +296,7 @@ export function renderCommunitiesModal() {
       const removeCtl = isAdmin && !self && !protectedRow
         ? `<button type="button" data-on-click="cmRemoveMember('${c.id}', '${id}')" class="flex-shrink-0 text-slate-500 hover:text-red-400 text-xs px-1" title="${pending ? 'Einladung zurückziehen' : 'Aus der Community entfernen'}">✕</button>` : '';
       return `<div class="flex items-center gap-2.5 py-1.5">
-            ${avatarCircle(m.avatar_url, m.username, 'w-7 h-7 text-[11px]')}
+            ${socRoboHtml(m.user_id, 28)}
             <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
             ${removeCtl}
           </div>`;
@@ -669,7 +670,7 @@ export function renderFriendsListModal() {
   const sorted = localFriendsList.slice().sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   body.innerHTML = sorted.map(f => `
         <button data-on-click="viewFriendProfile('${f.id}')" class="w-full flex items-center gap-3 bg-slate-900/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-emerald-500/60 rounded-xl px-3 py-2.5 text-left transition">
-          ${avatarCircle(f.avatarUrl, f.username, 'w-9 h-9 text-sm')}
+          ${avatarCircle(f.avatarUrl, f.username, 'w-9 h-9 text-sm', f.id)}
           <span class="flex-1 min-w-0 text-sm font-medium text-slate-200 truncate">${escapeHtmlText(f.username)}</span>
           <span class="text-slate-500 text-sm">›</span>
         </button>
@@ -678,18 +679,6 @@ export function renderFriendsListModal() {
 
 // --- FEED: Darstellung ---
 export const FEED_ICONS = { new_project: '🎯', ascend: '🏆', session: '⏱', friendship: '🫂', challenge: '🏅', goal: '🏁', community_routes: '📍', community_reset: '🏗️', community_build: '🗺️' };
-
-export function feedAvatarFor(userId) {
-  if (currentAuthUser && String(userId) === String(currentAuthUser.id)) return { url: myAvatarUrl, name: getActiveUserName() };
-  const f = localFriendsList.find(x => String(x.id) === String(userId));
-  if (f) return { url: f.avatarUrl, name: f.username };
-  // Community-Mitglieder sind nicht unbedingt befreundet: Profilbild aus der Mitgliederliste
-  for (const c of myCommunities) {
-    const m = (c.members || []).find(x => String(x.user_id) === String(userId));
-    if (m) return { url: m.avatar_url || null, name: m.username || '' };
-  }
-  return null;
-}
 
 // ---------- Community-Feed: Routen gesetzt, Umbau, Hallenkarte (supabase_community.sql) ----------
 // Aktivität protokollieren – nur in Community-Hallen; ein Fehler blockiert nie die eigentliche Aktion,
@@ -816,12 +805,11 @@ export function renderSocialFeed() {
     const textHtml = (user && headline.startsWith(user))
       ? `<b class="font-semibold text-slate-100">${escapeHtmlText(user)}</b>${escapeHtmlText(headline.slice(user.length))}`
       : escapeHtmlText(headline);
-    const av = feedAvatarFor(item.userId);
     const own = currentAuthUser && String(item.userId) === String(currentAuthUser.id);
 
     return `
           <div class="flex items-center gap-2.5 bg-slate-800/40 border border-slate-700/40 rounded-xl pl-2.5 pr-2 py-2">
-            ${avatarCircle(av ? av.url : null, av ? av.name : user, 'w-7 h-7 text-[11px]')}
+            ${item.userId ? socRoboHtml(item.userId, 28) : avatarCircle(null, user, 'w-7 h-7 text-[11px]')}
             <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
             ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" data-on-click="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}

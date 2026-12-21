@@ -124,7 +124,7 @@ export function renderHomeGreeting() {
   greetingEl.innerText = `${daytime}, ${name}!`;
   const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
   sublineEl.innerText = HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
-  avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name);
+  avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
 }
 
 export function homeRouteChip(r, ts) {

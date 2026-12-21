@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Nr99V/NrdUG0zBykwkMQp6T7E6u2rSMAy5E+0PbmKBk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-84f3Wu2bBR81bt4cG+M9u33yKPWTgTFTJzmdD9k+S9E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=5764f52956"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=4b85b070c7","./js/sync.js":"./js/sync.js?v=1d483ffcce","./js/navigation.js":"./js/navigation.js?v=3f77451dbe","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=69c89d4d95","./js/karte-bau.js":"./js/karte-bau.js?v=917d42c310","./js/routen.js":"./js/routen.js?v=258ac0652a","./js/konto.js":"./js/konto.js?v=62f2332958","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=abd506a93c","./js/community.js":"./js/community.js?v=60fb0dba90","./js/startseite.js":"./js/startseite.js?v=0aa397db0a","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=d6936df351","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=42f35e7224","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=411f00b762","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/ruhetimer.js":"./js/ruhetimer.js?v=f420ac90fe","./js/icons.js":"./js/icons.js?v=e98dab53a2","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=30c6990c09"}}</script>
+  <script type="importmap">{"imports":{"./js/supabase-start.js":"./js/supabase-start.js?v=ef7b1bd352","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=4b85b070c7","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=47d796e1bd","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=a7fa880391","./js/karte-bau.js":"./js/karte-bau.js?v=2054792a41","./js/routen.js":"./js/routen.js?v=29aa8c7826","./js/konto.js":"./js/konto.js?v=437490ad6c","./js/anmeldung.js":"./js/anmeldung.js?v=7e96df3737","./js/freunde.js":"./js/freunde.js?v=0ecd30c717","./js/community.js":"./js/community.js?v=0ff4bd1c26","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=af634533db","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=bf3812594a","./js/statistik.js":"./js/statistik.js?v=7ba141f23f","./js/challenges.js":"./js/challenges.js?v=443c42e9a1","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=4205f7429a","./js/ruhetimer.js":"./js/ruhetimer.js?v=2b24ccb5c7","./js/icons.js":"./js/icons.js?v=e98dab53a2","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=69d7fe2940","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/i18n.js":"./js/i18n.js?v=d67e29adfd"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=9058591e67">
+  <link rel="stylesheet" href="css/app.css?v=0980ce6b0e">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -483,12 +483,21 @@
       </div>
       <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
       <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
+      <!-- Social Tab: Aktivität einer Person/Kleingruppe auf der Karte (js/social.js, socRenderViewUi) -->
+      <div id="map-social-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <div id="map-social-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
 
       <!-- FLOATING ACTION BUTTONS (FABs) FÜR FILTER & BEARBEITEN -->
       <div id="map-fab-group" style="bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed right-6 z-40 items-center gap-2">
         <!-- Filter Zurücksetzen Button (erscheint nur wenn Filter aktiv) -->
         <button id="map-fab-reset-filter-btn" data-on-click="resetMapFilters()" class="hidden bg-slate-800 hover:bg-slate-700 text-red-400 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl transition-all duration-200 hover:scale-105 active:scale-95" title="Filter zurücksetzen">
           <span class="text-lg">🧹</span>
+        </button>
+
+        <!-- Social Button: ersetzt in Community-Hallen den Challenge-Knopf (js/social.js, socUpdateFab); grüner Punkt = neu -->
+        <button id="map-fab-social-btn" data-on-click="socOpenDrawer()" class="hidden relative bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl items-center transition-all duration-200 hover:scale-105 active:scale-95" title="Social">
+          <span class="text-lg">👥</span>
+          <span id="map-fab-social-dot" class="hidden soc-new-dot absolute -top-0.5 -right-0.5"></span>
         </button>
 
         <!-- Challenges Button -->
@@ -1075,6 +1084,11 @@
       </button>
     </div>
   </nav>
+
+  <!-- SOCIAL TAB (nur Community-Hallen): Seitenleiste + Profilkarte/Dialoge, Inhalt aus js/social.js -->
+  <div id="social-drawer-backdrop" data-on-click="socCloseDrawer()" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
+  <aside id="social-drawer" style="padding-top: env(safe-area-inset-top, 0px);" class="fixed inset-y-0 right-0 w-[340px] max-w-full bg-slate-800 border-l border-slate-700 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" aria-label="Social"></aside>
+  <div id="social-modal" data-on-click.self="socCloseModal()" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50"></div>
 
   <!-- AUSKLAPPBARES SEITENMENÜ (OFF-CANVAS FILTER DRAWER) -->
   <div id="map-filter-drawer-backdrop" data-on-click="toggleMapFilterDrawer()" class="fixed inset-0 bg-black/60 z-50 hidden transition-opacity"></div>
@@ -1826,7 +1840,36 @@
 
         <div id="mri-climb-fields" class="hidden"></div>
 
-        <!-- Erweiterte Informationen (zugeklappt): Bewertung, Schraubdatum, Kommentar, Einschätzung sowie Neigung/Stil/Grifftyp.
+        <!-- Eigene Bewertung (seit dem Social Tab wieder sichtbar, nicht mehr im Ausklappmenü): Sterne + Soft/Fair/Hard.
+             Sterne: antippen bewertet, erneutes Tippen auf denselben Stern entfernt die Bewertung; ebenso beim Empfinden -->
+        <div class="space-y-2">
+          <input type="hidden" id="mri-rating" value="0">
+          <div class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
+            <span class="text-xs text-slate-400">Meine Bewertung <span id="mri-rating-caption" class="sr-only">Keine Bewertung</span></span>
+            <div id="mri-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Deine Bewertung">
+              <button type="button" class="rt-star" data-v="1" aria-label="1 Stern" data-on-click="setMriRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+              <button type="button" class="rt-star" data-v="2" aria-label="2 Sterne" data-on-click="setMriRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+              <button type="button" class="rt-star" data-v="3" aria-label="3 Sterne" data-on-click="setMriRating(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+              <button type="button" class="rt-star" data-v="4" aria-label="4 Sterne" data-on-click="setMriRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+              <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setMriRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            </div>
+          </div>
+          <input type="hidden" id="mri-feel" value="">
+          <div class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
+            <span class="text-xs text-slate-400">Mein Empfinden</span>
+            <div id="mri-feel-btns" class="flex gap-1.5" role="radiogroup" aria-label="Mein Empfinden">
+              <button type="button" class="mri-feel-btn" data-v="soft" data-on-click="setMriFeel('soft')">Soft</button>
+              <button type="button" class="mri-feel-btn" data-v="fair" data-on-click="setMriFeel('fair')">Fair</button>
+              <button type="button" class="mri-feel-btn" data-v="hard" data-on-click="setMriFeel('hard')">Hard</button>
+            </div>
+          </div>
+          <!-- Community-/Partnerhallen: anonyme Bewertung aller (ab 3 Stimmen), renderMriRatingAvg -->
+          <div id="mri-rating-avg" class="hidden rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2"></div>
+          <!-- Social Tab: wer aus deinen Kleingruppen die Route schon hat (social.js, socRenderRouteBox) -->
+          <div id="mri-social-box" class="hidden rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2.5"></div>
+        </div>
+
+        <!-- Erweiterte Informationen (zugeklappt): Schraubdatum, Kommentar, Einschätzung sowie Neigung/Stil/Grifftyp.
              Neigung, Stil und Grifftyp sind Eigenschaften der Route: nur im Routen-Setzmodus änderbar, sonst leuchten die gesetzten Chips nur -->
         <details id="mri-tag-details" class="adv-details rounded-lg border border-slate-700 bg-slate-900/40">
           <summary class="flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer select-none text-xs font-semibold text-slate-300">
@@ -1836,24 +1879,6 @@
           <div class="space-y-3 px-3 pb-3 pt-1">
         <!-- Schraubdatum nur anzeigen (geändert wird es beim Routesetzen): Woche bzw. bei Partnerhallen der Tag -->
         <p id="mri-set-info" class="text-xs text-slate-400"></p>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Deine Bewertung</label>
-          <!-- Sterne wie im Filter: antippen bewertet, erneutes Tippen auf denselben Stern entfernt die Bewertung -->
-          <input type="hidden" id="mri-rating" value="0">
-          <div class="flex items-center gap-3 bg-slate-900 px-2.5 py-2 rounded border border-slate-700">
-            <div id="mri-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Deine Bewertung">
-              <button type="button" class="rt-star" data-v="1" aria-label="1 Stern" data-on-click="setMriRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-              <button type="button" class="rt-star" data-v="2" aria-label="2 Sterne" data-on-click="setMriRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-              <button type="button" class="rt-star" data-v="3" aria-label="3 Sterne" data-on-click="setMriRating(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-              <button type="button" class="rt-star" data-v="4" aria-label="4 Sterne" data-on-click="setMriRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-              <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setMriRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-            </div>
-            <span id="mri-rating-caption" class="text-[11px] text-slate-400">Keine Bewertung</span>
-          </div>
-          <!-- Community-/Partnerhallen: zusammengerechnete Bewertung aller Nutzer*innen -->
-          <p id="mri-rating-avg" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400"></p>
-        </div>
 
         <div>
           <label class="block text-xs text-slate-400 mb-1">Persönlicher Kommentar / Lösung</label>
@@ -3538,7 +3563,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=36fb061122"></script>
+  <script type="module" src="js/main.js?v=ac1ff0d831"></script>
 
 </body>
 </html>

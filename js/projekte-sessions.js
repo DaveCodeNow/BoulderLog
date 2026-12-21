@@ -29,6 +29,7 @@ import { renderEntries, updateImagePreview, updateProjectPinStatusUI } from './l
 import { endGymPauseOnActivity, routeCountsInStats, routeLabel } from './statistik-basis.js';
 import { ownProjectName, routeHangStartTs } from './statistik.js';
 import { celebrateActivity, closeLogbook, goalsCheckReached } from './ziele.js';
+import { SOC, socEndView, socUpdateHere } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- PROJEKTE ---
@@ -617,6 +618,7 @@ export function loadActiveSession() {
 export function saveActiveSession(a) {
   if (a) saveStorage(ACTIVE_SESSION_KEY, a);
   else { try { localStorage.removeItem(ACTIVE_SESSION_KEY); } catch (e) { /* ignore */ } }
+  socUpdateHere(a);   // Social Tab: „Heute in der Halle“ (nur in Community-Hallen und nur, wenn geteilt)
   renderActiveSession();
   renderHomeOnboarding();   // Nächste Schritte: „Session anlegen“
 }
@@ -1166,6 +1168,7 @@ export function startMapSessionView(id) {
   if (!scales[s.gym]) { alert('Die Halle dieser Session gibt es in deinen Hallenprofilen nicht mehr.'); return; }
   const day = String(s.date).slice(0, 10);
   const end = Date.parse(`${day}T23:59:59`);
+  if (SOC.view) socEndView(true);
   assignMapSessionView({ id: String(s.id), gym: s.gym, end: Number.isFinite(end) ? end : Date.now() });
   const groups = mapSessionGroups();
   if (!groups.length) { assignMapSessionView(null); alert('Dieser Session sind keine Routen aus der Hallenkarte zugeordnet.'); return; }
