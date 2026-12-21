@@ -50,7 +50,7 @@ import './rechtstexte.js'; // Ladereihenfolge: dieses Modul läuft direkt nach r
       var b = $('app-dialog-body');
       b.textContent = body;
       b.classList.toggle('hidden', !body);
-      b.className = (body ? '' : 'hidden ') + (title ? 'mt-2 text-xs text-slate-400 leading-relaxed' : 'text-sm text-slate-200 leading-relaxed');
+      b.className = (body ? '' : 'hidden ') + 'whitespace-pre-line ' + (title ? 'mt-2 text-xs text-slate-400 leading-relaxed' : 'text-sm text-slate-200 leading-relaxed');   // Absätze (\n\n) im Text bleiben sichtbar
       var input = $('app-dialog-input');
       input.classList.toggle('hidden', kind !== 'prompt');
       input.value = kind === 'prompt' ? (opts.value == null ? '' : String(opts.value)) : '';
@@ -75,7 +75,7 @@ import './rechtstexte.js'; // Ladereihenfolge: dieses Modul läuft direkt nach r
     queue = p.catch(function(){});
     return p;
   }
-  window.uiAlert = function(message){ return enqueue('alert', message); };
+  window.uiAlert = function(message, o){ return enqueue('alert', message, o); };   // o: { ok }
   window.uiConfirm = function(message, o){ return enqueue('confirm', message, o); };   // o: { ok, cancel, sticky }
   window.uiPrompt = function(message, value){ return enqueue('prompt', message, { value: value }); };
   window.alert = function(message){ return enqueue('alert', message, { translated: true }); };

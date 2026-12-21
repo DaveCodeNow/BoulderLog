@@ -2,6 +2,28 @@
    Installationsangebot früh merken. Klassisches Skript (kein Modul), lädt im <head> vor dem ersten Bild – die
    App-Module laufen erst nach dem HTML. Nach Änderungen bauen (build.ps1 setzt ?v= in index.html). */
 
+/* Demo-Modus (?demo, js/demo.js): eigener Browser-Speicher nur im RAM – echte Gastdaten und Einstellungen in
+   localStorage bleiben unberührt, beim Neuladen ist alles wieder im Ausgangszustand. Muss vor allem anderen laufen. */
+(function () {
+  if (!/[?&]demo(=|&|$)/.test(location.search)) return;
+  function speicher() {
+    var m = {};
+    return {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; },
+      clear: function () { m = {}; },
+      key: function (i) { var a = Object.keys(m); return i < a.length ? a[i] : null; },
+      get length() { return Object.keys(m).length; }
+    };
+  }
+  try {
+    Object.defineProperty(window, 'localStorage', { value: speicher(), configurable: true });
+    Object.defineProperty(window, 'sessionStorage', { value: speicher(), configurable: true });
+  } catch (e) {}
+  document.documentElement.setAttribute('data-demo', '1');
+})();
+
 (function () {
   var d = document.documentElement, mode = 'dark', acc = 'emerald', shade = 'grey';
   try {

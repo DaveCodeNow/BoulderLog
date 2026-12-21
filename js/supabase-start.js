@@ -1,6 +1,8 @@
 /* Boulderlytics – Supabase-Verbindung und Auswertung von Links aus Auth-Mails (vor createClient lesen – das entfernt den Hash).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './demo.js'; // Ladereihenfolge: dieses Modul läuft direkt nach demo.js
+import { DEMO_AKTIV, demoClientErstellen } from './demo.js';
 // ---------- Ende Importe ----------
 
 export const SUPABASE_URL = 'https://bjsaavuuxdzmldtaswft.supabase.co';
@@ -20,4 +22,5 @@ export const AUTH_LINK_ERROR = (() => {
   } catch (e) { return null; }
 })();
 
-export const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Demo-Modus (?demo): Nachbildung im Speicher statt Supabase – siehe js/demo.js
+export const supabaseClient = DEMO_AKTIV ? demoClientErstellen() : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

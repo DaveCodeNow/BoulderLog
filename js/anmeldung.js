@@ -2,6 +2,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './konto.js'; // Ladereihenfolge: dieses Modul läuft direkt nach konto.js
+import { DEMO_AKTIV, demoBeenden } from './demo.js';
 import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
   supabaseClient } from './supabase-start.js';
 import { assignCurrentAuthUser, currentAuthUser, ensureProfileExists, myProfileName, onbCongratsPending,
@@ -510,6 +511,7 @@ export function showSignupWelcome() {
 }
 
 export async function logoutUser() {
+  if (DEMO_AKTIV) return demoBeenden();   // Demo-Modus: „Demo beenden“ führt ohne Rückfrage zurück zur Website
   // „Abmelden“ steht dort, wo vorher „Anmelden“ stand – ohne Rückfrage meldet man sich leicht versehentlich ab
   if (!await uiConfirm('Wirklich abmelden?')) return;
   resetMapGymChoice();   // nächste Anmeldung (auch eines anderen Kontos) beginnt mit der Stammhalle
@@ -540,7 +542,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     const alreadyLoaded = (authLoadedUserId === session.user.id || authLoadingUserId === session.user.id)
       && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED');
     assignCurrentAuthUser(session.user);
-    mainBtn.innerText = 'Abmelden';
+    mainBtn.innerText = DEMO_AKTIV ? 'Demo beenden' : 'Abmelden';
     mainBtn.onclick = logoutUser;
     mainBtn.className = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-1.5 px-3 rounded-lg text-xs transition';
     if (alreadyLoaded) {

@@ -453,6 +453,15 @@ html[lang="en"] .only-de, html:not([lang="en"]) .only-en { display: none; }
 .lp-install { font-size: .8rem; font-weight: 600; color: rgb(var(--s-300)); border: 1px solid rgb(var(--lp-line));
   border-radius: 999px; padding: .5rem 1.1rem; transition: color .15s, border-color .15s; }
 .lp-install:hover { color: var(--accent); border-color: var(--accent); }
+/* Demo-Modus (?demo): Einstieg auf der Website und Plakette in der App */
+.lp-demo { display: block; text-align: center; font-size: .9rem; font-weight: 700; color: var(--accent);
+  border: 1.5px solid var(--accent); border-radius: 999px; padding: .6rem 1.1rem; margin-top: .25rem; transition: background .15s; }
+.lp-demo:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.demo-pill { display: none; }
+html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left: .75rem;
+  bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px)); padding: .3rem .75rem; border-radius: 999px;
+  font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #0b0b0c;
+  background: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .35); opacity: .92; }
 body.app-standalone .install-entry { display: none !important; }
 
 /* Handy: Panel kompakt oben (Features als waagerecht wischbare Liste), Anmeldung darunter */

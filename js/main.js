@@ -2,13 +2,14 @@
    Erzeugt von intern/tools/build.ps1 aus der Modul-Liste dort – nicht von Hand ändern.
    1) import der letzten Datei startet die Kette: jedes Modul importiert als Erstes sein voriges, so laufen alle
       in fester Reihenfolge:
-        supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
+        demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
         anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
         projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, social, listen, ruhetimer,
         icons, auswahl, theme, rechtstexte, dialoge, installieren, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
+import * as demo from './demo.js';
 import * as supabaseStart from './supabase-start.js';
 import * as helfer from './helfer.js';
 import * as ereignisse from './ereignisse.js';
@@ -44,8 +45,8 @@ import * as dialoge from './dialoge.js';
 import * as installieren from './installieren.js';
 import * as i18n from './i18n.js';
 
-uiRegisterActions(supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen, konto,
-  anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen,
+  konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, social, listen, ruhetimer, icons,
   auswahl, theme, rechtstexte, dialoge, installieren, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)
