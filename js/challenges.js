@@ -21,7 +21,7 @@ import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
-import { socRoboHtml, socToggle } from './social.js';
+import { socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
 // ---------- Ende Importe ----------
 
@@ -417,14 +417,14 @@ export function chPodiumHtml(rows, c, meId) {
   const top = rows.slice(0, 3).filter(r => r.progress > 0 || r.completed_at);
   if (!top.length) return '<p class="text-xs text-slate-500 text-center py-4">Noch hat niemand Routen geschafft – sei die/der Erste! 🚀</p>';
   const styles = [
-    { h: 'h-24', bg: 'from-gold/70 to-gold', medal: '🥇' },
-    { h: 'h-16', bg: 'from-slate-200 to-slate-400', medal: '🥈' },
-    { h: 'h-12', bg: 'from-slate-500 to-slate-600', medal: '🥉' }];
+    { h: 'h-24', bg: 'from-gold/70 to-gold' },
+    { h: 'h-16', bg: 'from-slate-200 to-slate-400' },
+    { h: 'h-12', bg: 'from-slate-500 to-slate-600' }];
   const order = [1, 0, 2].filter(i => top[i]);
   return `<div class="flex items-end justify-center gap-2 pt-2">${order.map(i => {
     const r = top[i], s = styles[i];
     return `<div class="flex-1 min-w-0 flex flex-col items-center text-center">
-          <span class="text-2xl">${s.medal}</span>
+          <span class="mb-1">${socLbRoboHtml(r, i === 0 ? 48 : 40)}</span>
           <p class="text-xs font-bold truncate w-full ${r.user_id === meId ? 'text-emerald-400' : 'text-slate-100'}">${escapeHtmlText(r.username || '?')}</p>
           <p class="text-[10px] text-slate-400 leading-tight mb-1">${escapeHtmlText(chRowMetric(r, c))}</p>
           <div class="w-full ${s.h} rounded-t-lg bg-gradient-to-b ${s.bg} flex items-start justify-center pt-1 text-slate-900 font-extrabold text-lg">${i + 1}</div></div>`;
@@ -456,7 +456,7 @@ export function chRenderLeaderboard() {
           ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
-        ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span><span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
+        ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span>${socLbRoboHtml(r, 22)}<span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
         ${privateRows.length ? `<p class="text-[11px] text-slate-500">🔒 Nehmen auch teil, Fortschritt privat: ${privateRows.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>

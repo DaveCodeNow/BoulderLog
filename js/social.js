@@ -22,8 +22,8 @@ import { refreshCommunities } from './community.js';
 import { formatRelativeTime } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
-import { chActiveGym, chLoadList, chRenderAudience, chSameGym, chState, chSwitchTab, chTimeText,
-  openChallengesModal } from './challenges.js';
+import { chActiveGym, chCountdown, chJoinOfficial, chLoadList, chRenderAudience, chRespond, chRowMetric, chRuleText,
+  chSameGym, chState, chSwitchTab, chTimeText, openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 // ---------- Ende Importe ----------
@@ -81,7 +81,7 @@ export const SOC = {
   cid: null, overview: null, feed: [], loadedAt: 0, loading: null, error: '',
   drawerOpen: false, sub: null, tab: 'community',
   q: '', open: { all: false }, select: false, sel: [],
-  roboChoices: null, chScope: 'community', chLoaded: false,
+  roboChoices: null, chScope: 'community', chLoaded: false, chOpen: null, chLb: {},
   view: null,            // Aktivität auf der Karte: { cid, gym, users, title, filter, acts, sel }
   routeReq: 0,           // laufende Abfrage der Routenkarte (veraltete Antworten verwerfen)
   hereKey: null,         // zuletzt gespeicherter „heute da“-Stand
@@ -1138,14 +1138,20 @@ export function socChallengesHtml() {
   const card = x => {
     const c = x.challenge, joined = x.status === 'accepted', pct = x.target ? Math.min(100, Math.round((x.progress / x.target) * 100)) : 0;
     const who = Array.isArray(c.audience) ? [String(c.created_by), ...c.audience.map(String)].filter(id => !socIsMe(id)) : [];
-    return `<button type="button" data-on-click="socOpenChallenges()" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 hover:border-slate-500 p-3 space-y-2">
+    const open = String(SOC.chOpen) === String(c.id), cid = jsAttrArg(String(c.id));
+    const invited = CH.list.some(y => String(y.challenge.id) === String(c.id) && y.status === 'invited');
+    return `<div class="rounded-xl border ${open ? 'border-emerald-600/60' : 'border-slate-700 hover:border-slate-500'} bg-slate-900/60">
+      <button type="button" data-on-click="socChToggle(${cid})" aria-expanded="${open}" class="w-full text-left p-3 space-y-2">
         <span class="flex items-start gap-2"><span class="soc-chal-ico w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">🏅</span>
           <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(c.title)}</span><span class="text-[10px] text-slate-400 block">${chTimeText(c)}</span></span>
-          ${who.length ? `<span class="flex">${socRoboStack(who, 20)}</span>` : ''}</span>
+          ${who.length ? `<span class="flex">${socRoboStack(who, 20)}</span>` : ''}
+          <span class="text-slate-500 text-xs pt-1 flex-shrink-0">${open ? '▼' : '▶'}</span></span>
         ${joined ? `<span class="block space-y-1"><span class="block h-1.5 rounded-full bg-slate-700 overflow-hidden"><span class="block h-full rounded-full soc-chal-bar" style="width:${pct}%"></span></span>
             <span class="block text-[10px] text-slate-400">${x.progress || 0} von ${x.target || '?'}</span></span>`
-          : `<span class="block text-[11px] text-slate-400">${x.status === 'invited' ? 'Eingeladen – antippen zum Annehmen' : 'Noch nicht dabei – antippen zum Mitmachen'}</span>`}
-      </button>`;
+          : open ? '' : `<span class="block text-[11px] text-slate-400">${invited ? 'Eingeladen – antippen für Details' : 'Noch nicht dabei – antippen für Details'}</span>`}
+      </button>
+      ${open ? socChDetailsHtml(x, invited) : ''}
+    </div>`;
   };
   return `${socSeg([['community', 'Ganze Community'], ['groups', 'Kleingruppen']], SOC.chScope, 'socSetChScope')}
     <div class="space-y-2.5">${items.map(card).join('') || `<p class="text-[11px] text-slate-500">${groups ? 'Keine laufenden Challenges für ausgewählte Mitglieder.' : 'Keine laufenden Community-Challenges.'}</p>`}</div>
@@ -1155,6 +1161,73 @@ export function socChallengesHtml() {
       <h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide flex items-center gap-1.5"><span class="rl-ico ico-cur">☑</span> Routenlisten</h4>
       ${rlSocialHtml()}
     </div>`;
+}
+// Aufgeklappte Challenge-Karte: alle Infos, kurze Bestenliste, passende Knöpfe (statt des Challenge-Fensters)
+export function socChDetailsHtml(x, invited) {
+  const c = x.challenge, st = chState(c, x), cid = jsAttrArg(String(c.id)), joined = x.status === 'accepted';
+  const btn = (fn, label, main = false) => `<button type="button" data-on-click="${fn}" class="${main ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-100'} font-bold px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
+  let actions = '';
+  if (invited) actions = btn(`socChRespond(${cid}, true)`, 'Annehmen', true) + btn(`socChRespond(${cid}, false)`, 'Ablehnen');
+  else if (!joined) actions = btn(`socChJoin(${cid})`, '✋ Teilnehmen', true);
+  else if (st.key === 'ready') actions = btn(`chStart(${cid})`, '⏵ Jetzt starten', true);
+  actions += btn(`chOpenLeaderboard(${cid})`, joined ? '🏆︎ Bestenliste &amp; Routen' : '🏆︎ Ganze Bestenliste');
+  const rows = SOC.chLb[String(c.id)];
+  const ranked = (rows || []).filter(r => r.status === 'accepted' && (!r.hidden || socIsMe(r.user_id)));
+  const lb = rows === undefined ? '<p class="text-[11px] text-slate-500">Bestenliste lädt …</p>'
+    : !ranked.length ? '<p class="text-[11px] text-slate-500">Noch niemand dabei – sei die/der Erste!</p>'
+    : `<div class="space-y-1">${socChTopRows(ranked).map(({ r, i }) => `<div class="flex items-center gap-2 text-[11px] rounded-lg px-2 py-1 ${socIsMe(r.user_id) ? 'bg-emerald-500/10' : ''}">
+          <span class="w-4 text-slate-500 font-bold">${i + 1}</span>${socLbRoboHtml(r, 20)}
+          <span class="flex-1 truncate ${socIsMe(r.user_id) ? 'text-emerald-400 font-bold' : 'text-slate-200'}">${escapeHtmlText(r.username || '?')}</span>
+          <span class="text-slate-400 whitespace-nowrap">${escapeHtmlText(chRowMetric(r, c).split(' · ')[0])}</span></div>`).join('')}
+        ${ranked.length > 5 ? `<p class="text-[10px] text-slate-500 px-2">${ranked.length} Teilnehmende</p>` : ''}</div>`;
+  return `<div class="px-3 pb-3 space-y-2.5 border-t border-slate-700/60 pt-2.5">
+      ${c.description ? `<p class="text-[12px] text-slate-300 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
+      <p class="text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p>
+      <p class="text-[11px] text-slate-400">${escapeHtmlText(st.label)}${st.key === 'running' && st.deadline ? ' · ' + chCountdown(st.deadline) : ''}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
+      <h5 class="text-[10px] uppercase font-bold text-slate-500 tracking-wide pt-1">Bestenliste</h5>
+      ${lb}
+      <div class="flex flex-wrap gap-2 pt-1">${actions}</div>
+    </div>`;
+}
+// Erste fünf; liegt der eigene Platz dahinter, kommt er als sechste Zeile dazu
+export function socChTopRows(ranked) {
+  const out = ranked.slice(0, 5).map((r, i) => ({ r, i }));
+  const mine = ranked.findIndex(r => socIsMe(r.user_id));
+  if (mine >= 5) out.push({ r: ranked[mine], i: mine });
+  return out;
+}
+export async function socChToggle(cid) {
+  SOC.chOpen = String(SOC.chOpen) === String(cid) ? null : cid;
+  renderSocialDrawer();
+  if (SOC.chOpen) await socChLoadLb(cid);
+}
+export async function socChLoadLb(cid) {
+  const id = String(cid);
+  try {
+    await supabaseClient.rpc('refresh_challenge_progress', { p_challenge_id: cid });
+    const { data, error } = await supabaseClient.rpc('get_challenge_leaderboard', { p_challenge_id: cid });
+    SOC.chLb[id] = error ? [] : (data || []);
+  } catch (e) { SOC.chLb[id] = []; }
+  if (SOC.drawerOpen && SOC.tab === 'challenges' && String(SOC.chOpen) === id) renderSocialDrawer();
+}
+export async function socChJoin(cid) {
+  await chJoinOfficial(cid);
+  await socChLoadLb(cid);
+  renderSocialDrawer();
+}
+export async function socChRespond(cid, accept) {
+  await chRespond(cid, accept);
+  if (accept) await socChLoadLb(cid); else SOC.chOpen = null;
+  renderSocialDrawer();
+}
+// Roboter für eine Zeile der Bestenliste: Wer dort mit Decknamen steht, bekommt einen zum Decknamen passenden Roboter –
+// der echte Roboter (oder ein Foto) würde die Person sonst verraten.
+export function socLbRoboHtml(r, size = 32) {
+  const uid = String(r.user_id || '');
+  if (socIsMe(uid)) return socRoboHtml(uid, size);
+  const m = socAnyMember(uid);
+  if (m && m.username && r.username && m.username !== r.username) return socRoboHtml(uid, size, { robot: socRobotFor('deckname:' + r.username, null), photo: false });
+  return socRoboHtml(uid, size);
 }
 export function socSetChScope(v) { SOC.chScope = v === 'groups' ? 'groups' : 'community'; renderSocialDrawer(); }
 export function socOpenChallenges() { socCloseDrawer(); openChallengesModal(); }
