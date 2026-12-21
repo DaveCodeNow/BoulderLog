@@ -8,12 +8,12 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   activeLevelPlan, activeMapLevel, assignBuilderActive, assignBuilderDraft, assignBuilderLayout, assignBuilderLevelId,
   assignBuilderMatType, assignBuilderOriginal, assignBuilderPanelOpen, assignBuilderRenderQueued, assignBuilderRoot,
   assignBuilderSel, assignBuilderSelVertex, assignBuilderShowPlan, assignBuilderSnap, assignBuilderTool,
-  assignMapEditMode, assignMapGesture, assignMapGestureMoved, builderActive, builderDraft, builderLayout,
-  builderLevelId, builderMatType, builderOriginal, builderRenderQueued, builderRoot, builderSel, builderSelVertex,
-  builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels, holdColorBg,
-  holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId, mapGesture,
-  mapGestureMoved, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes, mapSelectedRoutes, mapSessionView,
-  mapStageSize, mapView, mapWin, mapZoomScale, matDefaultFill, matFill, matType, normalizeLayout, routeIsClimb,
+  assignMapEditMode, assignMapGesture, assignMapGestureMoved, assignMapLastDetailed, builderActive, builderDraft,
+  builderLayout, builderLevelId, builderMatType, builderOriginal, builderRenderQueued, builderRoot, builderSel,
+  builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels,
+  holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId,
+  mapGesture, mapGestureMoved, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes, mapSelectedRoutes,
+  mapSessionView, mapStageSize, mapView, mapWin, matDefaultFill, matFill, matType, normalizeLayout, routeIsClimb,
   routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
   hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
@@ -21,9 +21,10 @@ import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPop
   updateBuilderPanelUI, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
-  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapToScreen, pinBetaMarkEl,
-  pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, round1, stopMapAnim,
-  updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
+  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen,
+  pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, round1,
+  stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets,
+  viewportIsDefault } from './karte-ansicht.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, openMapInteractionModal, openMapRouteModal, routeBetaList,
   routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -741,7 +742,7 @@ export function builderSetPinSize(kind, v, fromSlider) {
   const c = MAP_PIN_SIZE[kind];
   v = Math.min(c.max, Math.max(c.min, Math.round(Number(v) * 100) / 100));
   builderRoot[kind === 'large' ? 'pinSizeLarge' : 'pinSizeSmall'] = Math.abs(v - 1) < 0.001 ? null : v;
-  applyPinSizeVar(mapZoomScale >= getPinZoomThreshold());   // live, ohne die Pins neu zu zeichnen
+  applyPinSizeVar(mapPinsDetailed());   // live, ohne die Pins neu zu zeichnen
   if (fromSlider) { const el = mapEl(`bld-pinsize-${kind}-val`); if (el) el.innerText = Math.round(v * 100) + ' %'; }
   else renderBuilderContext();
 }
@@ -976,7 +977,8 @@ export function renderMapPins(gymName) {
   const curLevel = activeMapLevel(gymName);
   filteredRoutes = filteredRoutes.filter(r => routeLevel(r) === curLevel);
 
-  const isDetailed = mapZoomScale >= getPinZoomThreshold();
+  const isDetailed = mapPinsDetailed();
+  assignMapLastDetailed(isDetailed);
   applyPinSizeVar(isDetailed);
 
   // Auswahl nur für sichtbare Routen behalten (z. B. nach Filteränderung)
@@ -1088,7 +1090,7 @@ export function renderMapPins(gymName) {
 export function updateMapPinTapMode() {
   const layer = mapEl('map-pins-layer');
   if (!layer) return;
-  let passive = !mapSessionView && !builderActive && !mapEditMode && mapZoomScale < getPinZoomThreshold() && mapFocusedSectorId == null;
+  let passive = !mapSessionView && !builderActive && !mapEditMode && !mapPinsDetailed() && mapFocusedSectorId == null;
   if (passive) {
     const L = getMapLayout(getMapGymName());
     passive = !!(L && L.sectors && L.sectors.length);

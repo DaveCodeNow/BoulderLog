@@ -5,17 +5,17 @@ import './hallenstatistik.js'; // Ladereihenfolge: dieses Modul läuft direkt na
 import { supabaseClient } from './supabase-start.js';
 import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestamp, assignCurrentProjectPinX,
   assignCurrentProjectPinY, assignCurrentUploadedImage, assignMapEditMode, assignMapFocusedSectorId,
-  assignMapGestureMoved, assignMapHighlightRouteId, assignMapSessionDetailId, assignMapSessionView, assignProjectEnds,
-  assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing, assignSessions,
-  builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser, currentImageTimestamp, currentProjectPinX,
-  currentProjectPinY, currentUploadedImage, ensureProfileExists, holdColorBg, holdColorIsLight, holdColorLabel,
-  homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes,
-  mapSessionDetailId, mapSessionView, mapStageSize, mapView, mapZoomScale, privacySettings, projectEnds,
-  projectEndsDbMissing, projects, routeActivities, routeActsDbMissing, routeIsClimb, routeLevel, saveStorage, scales,
-  sessions, todayLocalIso, uiLocale } from './kern.js';
+  assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignMapSessionDetailId,
+  assignMapSessionView, assignProjectEnds, assignProjectEndsDbMissing, assignProjects, assignRouteActivities,
+  assignRouteActsDbMissing, assignSessions, builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser,
+  currentImageTimestamp, currentProjectPinX, currentProjectPinY, currentUploadedImage, ensureProfileExists,
+  holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels,
+  mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapView,
+  privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing, routeIsClimb,
+  routeLevel, saveStorage, scales, sessions, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
-import { animateWin, applyPinSizeVar, getMapGymName, getPinZoomThreshold, getVisibleArea, getWinBase, mapEl,
+import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
   renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel, updateMapRouteList,
@@ -1242,7 +1242,7 @@ export function mapSessionPinEl(route, detailed, opt) {
     pin.style.boxShadow = 'none';
     return pin;
   }
-  pin.classList.add('cursor-pointer', 'pointer-events-auto');
+  pin.classList.add('cursor-pointer', 'pointer-events-auto', 'pin-fest');   // bleibt immer groß: kein Übergang
   const sel = mapSessionDetailId === String(route.id);
   pin.style.boxShadow = sel ? '0 0 0 2px #fff, 0 0 0 5px rgb(var(--ac-500)), 0 3px 10px rgba(0,0,0,0.55)' : '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)';
   pin.style.zIndex = sel ? '6' : '4';
@@ -1261,7 +1261,8 @@ export function renderMapSessionPins(gymName, layer) {
   const ids = new Set(groups.map(g => String(g.route.id)));
   updateMapLevelCounts(groups.map(g => g.route));
   const cur = activeMapLevel(gymName);
-  const isDetailed = mapZoomScale >= getPinZoomThreshold();
+  const isDetailed = mapPinsDetailed();
+  assignMapLastDetailed(isDetailed);
   applyPinSizeVar(isDetailed);
   const end = mapSessionView.end;
   mapRoutes.filter(r => r.gymName === gymName && !ids.has(String(r.id)) && !routeHiddenBySectorStatus(r, gymName) && routeLevel(r) === cur)

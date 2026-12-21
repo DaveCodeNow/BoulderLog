@@ -4,13 +4,13 @@
 import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
-  assignMapGestureMoved, assignMapHighlightRouteId, assignPendingRequests, builderActive, climbGradeWithScale,
-  communityFeed, communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, localFriendsList,
-  mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, mapView, mapZoomScale,
-  myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb, routeLevel, saveStorage, scales,
-  uiLocale } from './kern.js';
+  assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignPendingRequests, builderActive,
+  climbGradeWithScale, communityFeed, communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight,
+  holdColorLabel, localFriendsList, mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionView,
+  mapStageSize, mapView, myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb, routeLevel,
+  saveStorage, scales, uiLocale } from './kern.js';
 import { closeMapPopovers, currentTab, switchView, updateMapLevelCounts } from './navigation.js';
-import { animateWin, applyPinSizeVar, getMapGymName, getPinZoomThreshold, getVisibleArea, getWinBase, mapEl,
+import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
   pinStatusMarkHtml } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { RT_STAR_POLY, SHARED_RATING_MIN, escapeHtmlText, inRouteBuildMode, jsAttrArg, loadSharedRouteRatings,
@@ -1399,7 +1399,7 @@ export function socViewPinEl(route, detailed, acts) {
     pin.style.boxShadow = 'none';
     return pin;
   }
-  pin.classList.add('cursor-pointer', 'pointer-events-auto');
+  pin.classList.add('cursor-pointer', 'pointer-events-auto', 'pin-fest');   // bleibt immer groß: kein Übergang
   const sel = SOC.view?.sel === String(route.id);
   pin.style.boxShadow = sel ? '0 0 0 2px #fff, 0 0 0 5px rgb(var(--ac-500)), 0 3px 10px rgba(0,0,0,0.55)' : '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)';
   pin.style.zIndex = sel ? '6' : '4';
@@ -1422,7 +1422,8 @@ export function renderSocialViewPins(gymName, layer) {
   const ids = new Set(groups.map(g => String(g.route.id)));
   updateMapLevelCounts(groups.map(g => g.route));
   const cur = activeMapLevel(gymName);
-  const isDetailed = mapZoomScale >= getPinZoomThreshold();
+  const isDetailed = mapPinsDetailed();
+  assignMapLastDetailed(isDetailed);
   applyPinSizeVar(isDetailed);
   mapRoutes.filter(r => r.gymName === gymName && !ids.has(String(r.id)) && !routeHiddenBySectorStatus(r, gymName) && routeLevel(r) === cur)
     .forEach(r => layer.appendChild(socViewPinEl(r, isDetailed, null)));

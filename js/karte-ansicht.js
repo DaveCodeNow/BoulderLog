@@ -12,7 +12,7 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   builderLayout, builderOverlayZoom, builderSel, builderShowPlan, builderTool, currentAuthUser, freshAuthUser,
   getMapSettingsLayout, levelLayoutOf, loadStorage, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag, mapGesture,
   mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
-  mapSpaceDown, mapStageSize, mapView, mapWin, matFill, saveStorage, scales, sectorDiscipline,
+  mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
   themedFill } from './kern.js';
 import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
@@ -254,9 +254,10 @@ export function applyMapTransform() {
   // Ecken-Werkzeug: Griffe hängen von der Bildschirmgröße der Kanten ab (○ erst bei langen Kanten)
   if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
 
-  const detailed = s >= getPinZoomThreshold();
+  const detailed = mapPinsDetailed(s);
   if (detailed !== mapLastDetailed && !mapAnimating) {
     assignMapLastDetailed(detailed);
+    mapPinMorphStart(detailed);   // weicher Übergang statt plötzlichem Umspringen
     renderMapPins(getMapGymName());
   }
   updateMapPinTapMode();
@@ -768,6 +769,28 @@ export function getPinSize(kind) {
 export function applyPinSizeVar(isDetailed) {
   const layer = document.getElementById('map-pins-layer');
   if (layer) layer.style.setProperty('--pin-f', String(getPinSize(isDetailed ? 'large' : 'small')));
+}
+// Große Punkte ab der Schwelle, zurück zu kleinen erst etwas darunter – kein Hin und Her, wenn man genau an der
+// Schwelle zoomt (Nutzer*in 22.12.2026). Überall statt „mapZoomScale >= getPinZoomThreshold()“ benutzen.
+export const MAP_PIN_HYST = 0.94;
+export function mapPinsDetailed(s = mapZoomScale) {
+  const th = getPinZoomThreshold();
+  return mapLastDetailed ? s >= th * MAP_PIN_HYST : s >= th;
+}
+// Übergang an der Schwelle: die neu gezeichneten Punkte starten in der Größe der alten und schrumpfen/wachsen auf ihre
+// eigene (CSS .pin-morph, Eigenschaft „scale“ zusätzlich zum transform der Punkte). Punkte, die in Personen-/Session-
+// Ansichten immer groß bleiben, tragen .pin-fest und machen nicht mit.
+export let mapPinMorphTimer = 0;
+export function mapPinMorphStart(grow) {
+  const layer = mapEl('map-pins-layer');
+  if (!layer) return;
+  const r = (28 * getPinSize('large')) / (5 * getPinSize('small'));   // großer Punkt 28 px, kleiner 5 px (je mit Größenfaktor)
+  layer.style.setProperty('--pin-morph', String(grow ? 1 / r : r));
+  layer.classList.remove('pin-morph');
+  void layer.offsetWidth;
+  layer.classList.add('pin-morph');
+  clearTimeout(mapPinMorphTimer);
+  mapPinMorphTimer = setTimeout(() => layer.classList.remove('pin-morph'), 320);
 }
 export function getPinZoomThreshold() {
   const L = getMapSettingsLayout();
