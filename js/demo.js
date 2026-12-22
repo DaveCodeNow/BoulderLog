@@ -5,6 +5,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1.
    Läuft als erstes Modul (vor supabase-start.js) – darf beim Laden nichts aus anderen Modulen brauchen. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import { localIsoOf, weekStartIso } from './kern.js';
 // ---------- Ende Importe ----------
 
 export const DEMO_AKTIV = /[?&]demo(=|&|$)/.test(location.search);
@@ -591,6 +592,20 @@ Object.assign(demoRpcFunktionen, {
     const me = demoIch(), c = demoErste('challenges', x => x.id === p_challenge_id);
     const p = demoErste('challenge_participants', x => x.challenge_id === p_challenge_id && x.user_id === me && x.status === 'accepted');
     if (!c || !p) return null;
+    if (c.type === 'streak') {   // Serie (wie challenge_recalc in supabase_challenge_streak.sql, ohne Sonderfälle nach dem Ende)
+      const von = weekStartIso(Date.parse(c.start_date)), bis = localIsoOf(new Date(c.end_date));
+      const folge = demoZeilen('gym_map_routes', r => r.gym_id === c.gym_id && demoStufe(r.grade) === c.grade_filter && r.set_date && r.set_date >= von && r.set_date <= bis)
+        .map(r => {
+          const st = demoErste('map_route_interactions', i => i.route_id === r.id && i.user_id === me)?.status || 'open';
+          const s = /topped|flashed/.test(st) && (c.streak_mode === 'top' || st === 'flashed') ? 0 : (c.streak_mode !== 'top' && st !== 'open') || r.archived_at ? 2 : 1;
+          return { d: r.set_date, s };
+        }).sort((a, b) => a.d.localeCompare(b.d) || a.s - b.s);
+      let cur = 0, best = 0;
+      for (const x of folge) { if (x.s === 0) best = Math.max(best, ++cur); else if (x.s === 2) cur = 0; }
+      p.progress = best; p.streak_current = cur; p.target = c.target_count || 0;
+      if (c.target_count && best >= c.target_count) p.completed_at = p.completed_at || new Date().toISOString();
+      return null;
+    }
     const von = c.duration_minutes ? p.started_at : c.start_date;
     const bis = c.duration_minutes && p.started_at ? new Date(Date.parse(p.started_at) + c.duration_minutes * 6e4).toISOString() : c.end_date;
     const routen = c.type === 'specific'

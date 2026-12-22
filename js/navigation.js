@@ -9,8 +9,9 @@ import { GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuil
   assignMapEditMode, assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft,
   builderLayout, builderPanelOpen, builderTool, currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals,
   gymHasLevels, gymHoldColors, gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter,
-  mapEditMode, mapFilters, mapGymManual, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
-  refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
+  mapEditMode, mapFilters, mapGymManual, mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView,
+  pendingMapGym, refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym,
+  scales } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
@@ -29,10 +30,11 @@ import { endMapSessionView, fitMapSessionRoutes, renderMapSessionBox, renderMapS
   updateMapSessionViewUI } from './projekte-sessions.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsAll } from './statistik.js';
-import { chState } from './challenges.js';
+import { chProgressText, chState, chStreakIn, chStreakState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goalTitle } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
 import { rlFilterItems } from './listen.js';
+import { endMapHeatView, renderMapHeatFilter } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
@@ -255,6 +257,7 @@ export function toggleMapFilterDrawer() {
     loadMapChallengeFilter(true);  // Beitritte können sich seit dem letzten Öffnen geändert haben
     renderMapGoalFilter();          // Ziele samt Routenzahl aktuell halten
     renderMapSessionFilter();
+    renderMapHeatFilter();
   } else {
     drawer.classList.add('translate-x-full');
     backdrop.classList.add('hidden');
@@ -355,6 +358,7 @@ export function syncFltRatingStars() {
 
 export function resetMapFilters() {
   endMapSessionView(true);
+  endMapHeatView(true);
   assignMapFilters({
     minLevel: '',
     maxLevel: '',
@@ -451,7 +455,7 @@ export async function loadMapChallengeFilter(force = false) {
     key, loading: false,
     items: joined.map(({ x, state }) => ({
       id: String(x.challenge.id), title: x.challenge.title, type: x.challenge.type, gradeFilter: x.challenge.grade_filter,
-      routeIds: routesByChallenge[x.challenge.id] || new Set(), state, progress: x.progress, target: x.target
+      routeIds: routesByChallenge[x.challenge.id] || new Set(), state, progress: x.progress, target: x.target, challenge: x.challenge
     })).sort((a, b) => a.title.localeCompare(b.title, 'de'))
   });
   // Auswahl von Challenges, die es hier nicht (mehr) gibt, verwerfen (Routenlisten 'list:…' prüft rlLoad)
@@ -546,6 +550,8 @@ export function renderMapGoalFilter() {
 export const mapChallengeFilterItems = gymName => [...mapChallengeFilter.items, ...rlFilterItems(gymName)];
 export function routeMatchesMapChallenge(route, item) {
   if (item.type === 'specific' || item.type === 'list') return item.routeIds.has(String(route.id));
+  // Serie: neu geschraubte Routen des Grads, die noch offen sind (wie der Kartenfilter des Ziels „Serie“)
+  if (item.type === 'streak') return !routeIsClimb(route) && !route.archivedAt && chStreakIn(item.challenge, route) && chStreakState(item.challenge, route) === 'open';
   return !routeIsClimb(route) && parseLevelNumber(route.grade) === Number(item.gradeFilter);
 }
 
@@ -565,8 +571,9 @@ export function renderMapChallengeFilter() {
     const n = `${count} ${count === 1 ? 'Route' : 'Routen'}`;
     const rule = item.type === 'list' ? `☑ Liste${item.own ? '' : ` von ${escapeHtmlText(item.username || 'Jemand')}`} · ${n}`
       : item.type === 'specific' ? `🎯 Spezifisch · ${n}`
+      : item.type === 'streak' ? `🔗 Serie · Level ${escapeHtmlText(item.gradeFilter)} · ${count} offen`
       : `🎲 Generisch · Level ${escapeHtmlText(item.gradeFilter)} · ${n}`;
-    const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : item.target ? ` · ${item.progress}/${item.target}` : '';
+    const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : item.type === 'streak' ? ` · ${chProgressText(item, item.challenge)}` : item.target ? ` · ${item.progress}/${item.target}` : '';
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `
           <label class="max-w-full cursor-pointer">
@@ -601,6 +608,7 @@ export function updateFilterResetFabUI() {
 
 export function onMapGymChange() {
   if (mapSessionView && mapSessionView.gym !== getMapGymName()) endMapSessionView(true);
+  if (mapHeatView && mapHeatView.gym !== getMapGymName()) endMapHeatView(true);
   if (SOC.view && SOC.view.gym !== getMapGymName()) socEndView(true);
   if (SOC.drawerOpen) socCloseDrawer();
   mapSelectedRoutes.clear();
@@ -610,6 +618,7 @@ export function onMapGymChange() {
   loadMapChallengeFilter();  // Challenges gelten je Halle – vor dem Zeichnen, damit die alte Auswahl verworfen ist
   renderMapGoalFilter();     // Ziele ebenfalls je Halle
   renderMapSessionFilter();  // Sessions ebenfalls je Halle
+  renderMapHeatFilter();     // Heatmap-Zahlen je Halle
   // Eigene Grifffarben gelten je Halle: eine Filterfarbe, die es hier nicht gibt, verwerfen
   const fc = document.getElementById('flt-hold-color');
   if (fc.value && !HOLD_COLOR_MAP[fc.value] && !gymHoldColors(getMapGymName()).some(c => c.v === fc.value)) { fc.value = ''; mapFilters.color = ''; updateFilterResetFabUI(); }
@@ -622,6 +631,7 @@ export function onMapGymChange() {
 export function toggleMapEditModeFAB() {
   if (builderActive) return;
   if (mapSessionView) endMapSessionView();
+  if (mapHeatView) endMapHeatView();
   if (SOC.view) socEndView();
   if (mapEditMode) {
     assignMapEditMode(false);
@@ -805,7 +815,7 @@ export function updateMapLevelUI() {
   // Kleine Zahl: so viele gefilterte Routen gibt es zusätzlich in den anderen Ebenen
   const others = Object.entries(mapLevelCounts).filter(([id]) => id !== cur).reduce((sum, [, n]) => sum + n, 0);
   const badge = mapEl('map-level-fab-badge');
-  const showBadge = !builderActive && (hasActiveMapFilters() || !!mapSessionView || !!SOC.view) && others > 0;
+  const showBadge = !builderActive && (hasActiveMapFilters() || !!mapSessionView || !!mapHeatView || !!SOC.view) && others > 0;
   badge.textContent = others;
   badge.classList.toggle('hidden', !showBadge);
   badge.classList.toggle('flex', showBadge);
@@ -817,7 +827,7 @@ export function renderMapLevelList() {
   if (!list) return;
   const gym = getMapGymName();
   const cur = activeMapLevel(gym);
-  const filtered = hasActiveMapFilters() || !!mapSessionView || !!SOC.view;
+  const filtered = hasActiveMapFilters() || !!mapSessionView || !!mapHeatView || !!SOC.view;
   list.innerHTML = gymLevels(gym).map(l => {
     const active = l.id === cur;
     const n = mapLevelCounts[l.id] || 0;

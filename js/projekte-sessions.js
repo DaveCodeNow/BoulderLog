@@ -10,9 +10,9 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   assignRouteActsDbMissing, assignSessions, builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser,
   currentImageTimestamp, currentProjectPinX, currentProjectPinY, currentUploadedImage, ensureProfileExists,
   holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels,
-  mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapView,
-  privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing, routeExtras,
-  routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
+  mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize,
+  mapView, privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
+  routeExtras, routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
@@ -31,6 +31,7 @@ import { endGymPauseOnActivity, routeCountsInStats, routeLabel } from './statist
 import { ownProjectName, routeHangStartTs } from './statistik.js';
 import { celebrateActivity, closeLogbook, goalsCheckReached } from './ziele.js';
 import { SOC, socEndView, socUpdateHere } from './social.js';
+import { endMapHeatView } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // --- PROJEKTE ---
@@ -790,8 +791,6 @@ export function routeActivityDiff(before, after) {
   } else if (!topNow && topBefore) { remove.add('top'); remove.add('flash'); }
   if (!b.projectAt && a.projectAt) add.push({ kind: 'project', attempts: 0, total: null, at: a.projectAt });
   else if (b.projectAt && !a.projectAt) remove.add('project');
-  if (!b.repeatedAt && a.repeatedAt) add.push({ kind: 'repeat', attempts: 0, total: null, at: nowIso });
-  else if (b.repeatedAt && !a.repeatedAt) remove.add('repeat');
   if (!topNow && !topBefore) {
     if (a1 > a0) add.push({ kind: 'attempt', attempts: a1 - a0, total: a1, at: nowIso });
     else if (a1 < a0) reduce = a0 - a1;
@@ -803,10 +802,20 @@ export async function logRouteActivity(route, before, after) {
   if (!route) return;
   await projectEndsOnChange(route, before, after);
   const d = routeActivityDiff(before, after);
-  if (!d.add.length && !d.remove.size && !d.reduce) return;
   const rid = String(route.id);
   const mine = routeActivities.filter(a => a.routeId === rid);
-  const gone = mine.filter(a => d.remove.has(a.kind));
+  // Wiederholungen (23.12.2026): je Begehung eine Zeile. after.repeats = gewünschte Anzahl (fehlt sie: unverändert,
+  // bzw. 0 ohne Top / ohne repeated_at). Weniger → die jüngsten fallen weg; mehr → neue Zeilen mit jetzt. Alt-Daten
+  // (repeated_at ohne Zeile) bekommen beim ersten Mehr ihre Zeile mit dem alten Zeitpunkt nachgetragen.
+  const reps = mine.filter(a => a.kind === 'repeat').sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
+  const wantReps = !actIsTop(after?.status) ? 0 : after.repeats ?? (after.repeatedAt ? Math.max(1, reps.length) : 0);
+  const repDrop = wantReps < reps.length ? reps.slice(wantReps) : [];
+  for (let k = reps.length; k < wantReps; k++) {
+    const legacy = k === 0 && before?.repeatedAt && !reps.length;
+    d.add.push({ kind: 'repeat', attempts: 0, total: null, at: legacy ? before.repeatedAt : new Date().toISOString() });
+  }
+  if (!d.add.length && !d.remove.size && !d.reduce && !repDrop.length) return;
+  const gone = mine.filter(a => d.remove.has(a.kind)).concat(repDrop);
   const changed = [];
   if (d.reduce) {   // weniger Versuche: zuerst bei den jüngsten Versuchs-Einträgen abziehen
     let left = d.reduce;
@@ -985,7 +994,8 @@ export function routeActResultHtml(list) {
   if (f) return '<span class="text-amber-300">⚡ Flash</span>';
   if (t) { const n = t.total || tries; return `<span class="text-emerald-400">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
   if (has('project')) return `<span class="text-sky-400">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
-  if (has('repeat')) return '<span class="text-emerald-400">🔁 Wiederholt</span>';
+  const nRep = list.filter(a => a.kind === 'repeat').length;
+  if (nRep) return `<span class="text-emerald-400">🔁 Wiederholt${nRep > 1 ? ` ×${nRep}` : ''}</span>`;
   return `<span class="text-slate-300">${nV(tries)}</span>`;
 }
 // Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
@@ -1171,6 +1181,7 @@ export function startMapSessionView(id) {
   const day = String(s.date).slice(0, 10);
   const end = Date.parse(`${day}T23:59:59`);
   if (SOC.view) socEndView(true);
+  if (mapHeatView) endMapHeatView(true);
   assignMapSessionView({ id: String(s.id), gym: s.gym, end: Number.isFinite(end) ? end : Date.now() });
   const groups = mapSessionGroups();
   if (!groups.length) { assignMapSessionView(null); alert('Dieser Session sind keine Routen aus der Hallenkarte zugeordnet.'); return; }
@@ -1214,7 +1225,7 @@ export function sessionPinBadgeHtml(acts) {
   if (has('flash')) { txt = '⚡'; cls = 'text-amber-300'; }
   else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
   else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'text-sky-400'; }
-  else if (has('repeat')) { txt = '🔁'; cls = 'text-emerald-400'; }
+  else if (has('repeat')) { const n = acts.filter(a => a.kind === 'repeat').length; txt = '🔁' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
   else { txt = `${tries}×`; cls = 'text-slate-200'; }
   return `<span class="sess-pin-badge ${cls} bg-slate-900" style="position:absolute;top:-9px;right:-15px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px;border-radius:9999px;border:1px solid currentColor;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)">${txt}</span>`;
 }

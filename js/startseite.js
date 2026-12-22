@@ -8,9 +8,9 @@ import { archivedRoutes, assignCurrentUploadedPlan, assignExpOpen, assignMapOnbO
   assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
   builderDraft, builderLayout, builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan,
   expOpen, freshAuthUser, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage,
-  mapEditMode, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen,
-  onboardingState, privacySettings, projects, renderProjectCountdownChip, replaceOnboardingState, routeDisplayName,
-  routeExtras, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso } from './kern.js';
+  mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew,
+  onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip, replaceOnboardingState,
+  routeDisplayName, routeExtras, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
@@ -918,14 +918,14 @@ export function updateMapOnboarding() {
   const box = document.getElementById('map-onboarding');
   if (!box) return;
   const gym = getMapGymName();
-  const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView ? tutPaused() : null;
+  const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView && !mapHeatView ? tutPaused() : null;
   if (paused) {
     box.classList.remove('hidden');
     box.innerHTML = `<div class="flex justify-center"><button type="button" data-on-click="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">${onbIcon('map', 14)}</span><span>Tutorial fortsetzen</span></button></div>`;
     return;
   }
-  const show = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView && !bTut && onbNeedsSetup(gym);
+  const show = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView && !mapHeatView && !bTut && onbNeedsSetup(gym);
   box.classList.toggle('hidden', !show);
   if (!show) { box.innerHTML = ''; return; }
   const steps = onbSteps(gym), done = steps.filter(s => s.done).length;

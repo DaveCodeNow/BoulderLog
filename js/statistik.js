@@ -25,6 +25,7 @@ import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, 
   statChartBox, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
   tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
+import { gsRenderSpots } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -1365,7 +1366,8 @@ export function gsRenderCards(sc) {
     safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
     safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess()))),
-    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
+    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc))),
+    safe('Wo du kletterst', () => gsPart('gs-part-spots', gsRenderSpots(sc)))
   ];
   el.innerHTML = parts.map(p => p.html).join('');
   parts.forEach(p => { try { if (p.draw) p.draw(); } catch (e) { console.error('Statistik-Diagramm fehlgeschlagen', e); } });

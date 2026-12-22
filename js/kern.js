@@ -565,7 +565,7 @@ export let communityMergeBusy = false;
 export let communityCopyNotices = [];    // Postfach: Hallenkopien nach Auflösen/Lösen/Austreten (supabase_community_copies.sql)
 export let gymSharesIn = [];             // Postfach: an mich gesendete Hallenprofil-Kopien (ohne Inhalt, der wird erst beim Übernehmen geladen)
 export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false,
-  pickSort: 'zone', pickDesc: false, mapPick: null,
+  pickSort: 'zone', pickDesc: false, mapPick: null, streakMode: 'flash',
   live: [], ascentsMissing: false, tickUndo: new Map(),   // laufende Challenges für Routenkarte + Kartenmarkierung (chLoadLive)
   audienceMode: 'all', audiencePick: new Set(), hidden: new Set(), showHidden: false, addId: null,
   removal: null };   // removal: seit Beginn abgeschraubt/gelöscht (challenge_removal_info) für die offene Bestenliste   // Community-Challenges: Zielgruppe, ausgeblendete (user_metadata.hidden_challenges)   // Routenauswahl (spezifische Challenge): Gruppierung + Auswahl auf der Karte
@@ -600,6 +600,7 @@ export let mapChallengeFilter = { key: null, loading: false, items: [] };
 
 // --- Hallenkarte: Ansicht & Zoom ---
 export let mapZoomScale = 1.0;                      // relativer Zoom (1.0 = Karte passt komplett ins Bild)
+export let mapHeatView = null;                      // Heatmap auf der Karte (heatmap.js): { gym, days }
 export let mapSessionView = null;                   // vergangene Session auf der Karte: { id, gym, end }
 export let mapSessionDetailId = null;               // angetippte Route in der Session-Ansicht
 export let mapHighlightRouteId = null;              // aus der Routenliste angesprungene Route (Akzent-Ring am Pin)
@@ -1234,6 +1235,7 @@ export function assignMapRouteDrag(v) { mapRouteDrag = v; }
 export function assignMapRoutes(v) { mapRoutes = v; }
 export function assignMapSessionDetailId(v) { mapSessionDetailId = v; }
 export function assignMapSessionView(v) { mapSessionView = v; }
+export function assignMapHeatView(v) { mapHeatView = v; }
 export function assignMapSpaceDown(v) { mapSpaceDown = v; }
 export function assignMapStageSize(v) { mapStageSize = v; }
 export function assignMapView(v) { mapView = v; }

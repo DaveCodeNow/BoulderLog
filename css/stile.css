@@ -141,6 +141,18 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
 @media (prefers-reduced-motion: reduce) { #map-pins-layer.pin-morph > [data-route-id] { animation: none; } }
 /* Session-Ansicht: Wandnamen zurücknehmen, damit Pins und Plaketten lesbar bleiben */
 #map-container.map-session-view #map-labels-layer { opacity: .3; transition: opacity .2s; }
+/* Heatmap (heatmap.js): Dichtefläche als Canvas (heatKdeDraw), Zahl an den Routen, Zeitraum-Umschalter */
+#map-heat-layer canvas { opacity: .74; image-rendering: auto; }   /* einheitliche Ebenen-Transparenz, Farben selbst deckend */
+.heat-legend-row { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; width: 7.5rem; }
+.heat-legend { display: flex; height: 6px; border-radius: 2px; overflow: hidden; }
+.heat-legend i { flex: 1; }
+.heat-legend-lbl { display: flex; justify-content: space-between; font-size: 9px; line-height: 1; color: rgb(var(--s-400)); }
+.heat-pin-badge { position: absolute; top: -9px; right: -13px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; line-height: 1;
+  background: var(--accent); color: #1c1c1e; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.heat-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9999px; background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-700)); }
+.heat-seg button { min-width: 1.75rem; height: 1.6rem; padding: 0 .35rem; border-radius: 9999px; font-size: 11px; font-weight: 700; color: rgb(var(--s-400)); }
+.heat-seg button.on { background: var(--accent); color: #1c1c1e; }
 /* ===== THEME-SYSTEM =====
    Dark Grey (Standard) + Light (gebrochenes Weiß). Akzent: Smaragd (Standard) / Lila / Blau / Orange.
    Dark = Neonfarben, Light = abgedunkelte Pastellvarianten derselben Farben. */
@@ -304,9 +316,20 @@ label.inc-chip.st-chip:has(> input:checked) .st-ico { filter: none; transform: s
 /* Schalter „Wiederholt“: Kasten leuchtet leicht in der Akzentfarbe, sobald aktiv */
 .repeat-toggle { transition: border-color .2s, background-color .2s, box-shadow .2s, color .2s; -webkit-tap-highlight-color: transparent; }
 .repeat-toggle:hover { border-color: rgb(var(--s-600)); }
-.repeat-toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.repeat-toggle:has(input:checked) > span { color: var(--accent); }
-.repeat-toggle:has(input:checked) {
+.repeat-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.repeat-toggle.on > span:first-child { color: var(--accent); }
+.repeat-plus { color: rgb(var(--s-500)); }
+.repeat-toggle.on .repeat-plus { color: color-mix(in srgb, var(--accent) 70%, rgb(var(--s-400))); }
+/* Anzahl der Wiederholungen: kleine Zahl neben dem Text */
+.repeat-count { min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; line-height: 1; background: var(--accent); color: #1c1c1e; }
+.repeat-count:empty { display: none; }
+.repeat-count.bump { animation: repeat-bump .25s ease-out; }
+@keyframes repeat-bump { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.repeat-minus { width: 2.75rem; flex-shrink: 0; border-radius: .5rem; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900));
+  color: rgb(var(--s-300)); font-size: 1.1rem; font-weight: 700; transition: border-color .2s, color .2s; -webkit-tap-highlight-color: transparent; }
+.repeat-minus:hover { border-color: rgb(var(--s-500)); color: rgb(var(--s-100)); }
+.repeat-toggle.on {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, rgb(var(--s-900)));
   box-shadow: 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -689,3 +712,8 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 /* Routenkarte: Soft/Fair/Hard (Farbe je Wert über --fc, syncMriFeel) */
 .mri-feel-btn { font-size: 11px; font-weight: 700; border-radius: .5rem; padding: 4px 10px; border: 1px solid rgb(var(--s-600)); color: rgb(var(--s-400)); transition: background .15s, color .15s; }
 .mri-feel-btn.is-on { color: var(--fc); border-color: var(--fc); background: color-mix(in srgb, var(--fc) 15%, transparent); }
+
+/* Ziele umsortieren (Logbuch › Ziele): Griff ohne Scrollen/Markieren, gezogene Zeile schwebt leicht */
+.goal-grip { touch-action: none; user-select: none; -webkit-user-select: none; }
+.goal-dragging { position: relative; z-index: 5; opacity: .92; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.goal-dragging .goal-grip { cursor: grabbing; }

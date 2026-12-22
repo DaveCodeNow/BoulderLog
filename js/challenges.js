@@ -4,15 +4,15 @@
 import './statistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, activeInteractionRouteId, assignChInboxInvites, chInboxInvites, communityGymMeta, currentAuthUser,
-  freshAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, mapRoutes, myCommunities, refreshColorPickers,
-  routeDisplayName, routeIsClimb, scales } from './kern.js';
+  freshAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, localIsoOf, mapRoutes, myCommunities,
+  refreshColorPickers, routeDisplayName, routeIsClimb, scales, weekStartIso } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
 import { switchView } from './navigation.js';
 import { getMapGymName, renderMapView } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
 import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LABELS, TAG_HOLD_LABELS, escapeHtmlText,
-  inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, routeGroupsSorted, setMriStatus,
-  styleLabel, vibrateShort } from './routen.js';
+  inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, repeatGet, repeatSet,
+  routeGroupsSorted, setMriStatus, styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
@@ -54,8 +54,37 @@ export function chFmtMinutes(min) {
   const h = Math.floor(min / 60), m = min % 60; return h && m ? `${h} Std ${m} Min` : h ? `${h} Std` : `${m} Min`;
 }
 export function chToLocalInput(d) { return `${d.getFullYear()}-${chPad(d.getMonth() + 1)}-${chPad(d.getDate())}T${chPad(d.getHours())}:${chPad(d.getMinutes())}`; }
+// ---------- Serien-Challenge (22.12.2026, SQL supabase_challenge_streak.sql) ----------
+// Gleiche Regeln wie das Ziel „Serie“ und challenge_recalc: Routen des Grads, die im Zeitraum neu geschraubt werden,
+// Reihenfolge nach Schraubdatum; geschafft / offen / gerissen. progress = beste Serie, streak_current = aktuelle.
+export const chIsStreak = c => c?.type === 'streak';
+export const chTypeLabel = c => chIsStreak(c) ? '🔗 Serie' : c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch';
+// Erste zählende Schraubwoche bzw. (Partnerhalle) erster Schraubtag
+export function chStreakFrom(c) {
+  const partner = Object.values(scales).some(s => s?.isPartner && String(s.db_id) === String(c.gym_id));
+  return partner ? localIsoOf(new Date(c.start_date)) : weekStartIso(Date.parse(c.start_date));
+}
+export function chStreakIn(c, route) {
+  const d = route?.setDate ? String(route.setDate).slice(0, 10) : '';
+  return !!d && d >= chStreakFrom(c) && d <= localIsoOf(new Date(c.end_date)) && parseLevelNumber(route.grade) === c.grade_filter;
+}
+export function chStreakState(c, route) {
+  const it = route.interaction || {}, st = it.status || 'open', end = Date.parse(c.end_date);
+  const after = chIsTop(st) && Date.parse(it.toppedAt || '') > end;   // erst nach dem Ende geschafft: zählt nicht, reißt nichts
+  if (chIsTop(st) && (c.streak_mode === 'top' || st === 'flashed') && !after) return 'done';
+  if ((c.streak_mode !== 'top' && st !== 'open' && !after) || (route.archivedAt && Date.parse(route.archivedAt) <= end)) return 'broken';
+  return 'open';
+}
+// Fortschritt als Text: mit Ziel „3/5 in Folge“, sonst „Bestwert 3“
+export function chProgressText(x, c) {
+  if (!chIsStreak(c)) return `${x.progress || 0}/${x.target || '?'}`;
+  if (x.target && x.progress >= x.target) return `${x.progress} in Folge · Ziel ${x.target} ✓`;
+  return x.target ? `${x.progress || 0}/${x.target} in Folge` : `Bestwert ${x.progress || 0}`;
+}
+export const chStreakNow = x => `aktuell ${x.streak_current || 0} in Folge`;
 export function chRuleText(c) {
-  return c.type === 'generic' ? `${c.target_percent}% aller ${c.grade_filter}er-Routen${c.gym_name ? ' in ' + c.gym_name : ''}` : `Feste Routenauswahl${c.gym_name ? ' in ' + c.gym_name : ''}`;
+  if (chIsStreak(c)) return `Jede neue ${c.grade_filter}er ${c.streak_mode === 'top' ? 'durchsteigen' : 'flashen'}${c.target_count ? ` · Ziel: ${c.target_count} in Folge` : ' · längste Serie gewinnt'}${c.gym_name ? ' in ' + c.gym_name : ''}`;
+  return c.type === 'generic' ?`${c.target_percent}% aller ${c.grade_filter}er-Routen${c.gym_name ? ' in ' + c.gym_name : ''}` : `Feste Routenauswahl${c.gym_name ? ' in ' + c.gym_name : ''}`;
 }
 export function chTimeText(c) {
   return chIsRelative(c) ? `⏱ ${chFmtMinutes(c.duration_minutes)} ab deinem Start` : `📅 ${chFmtDate(c.start_date)} – ${chFmtDate(c.end_date)}`;
@@ -135,7 +164,7 @@ export const chSameGym = (c, gym) => gym.id != null && String(c.gym_id) === Stri
 // ---------- Liste ----------
 export async function chFetchParticipations() {
   return await supabaseClient.from('challenge_participants')
-    .select('status, role, started_at, completed_at, progress, target, challenge:challenges(*)')
+    .select('*, challenge:challenges(*)')   // eigene Zeilen; * enthält streak_current (Serie), falls SQL schon ausgeführt
     .eq('user_id', currentAuthUser.id).neq('status', 'declined');
 }
 // Challenges für alle der aktiven Partner- bzw. Community-Halle (für alle Nutzer*innen mit Zugang sichtbar)
@@ -188,7 +217,7 @@ export function chCardHtml(x) {
   return `<div class="chal-card rounded-xl p-3 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0"><p class="text-sm font-bold text-slate-100 truncate">${escapeHtmlText(c.title)}</p>
-            <p class="chal-meta ico-cur text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p></div>
+            <p class="chal-meta ico-cur text-[11px] text-slate-400">${chTypeLabel(c)} · ${escapeHtmlText(chRuleText(c))}</p></div>
           <div class="flex gap-1 flex-shrink-0">
             ${official ? `<span class="chal-badge ico-cur text-[10px] rounded px-1.5 py-0.5 font-semibold">${lbl.icon} ${lbl.badge}</span>` : ''}
             ${isOwner ? '<span class="text-[10px] bg-slate-700/60 text-slate-200 border border-slate-600 rounded px-1.5 py-0.5 font-semibold">von dir</span>' : ''}
@@ -196,8 +225,9 @@ export function chCardHtml(x) {
         </div>
         ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
         <p class="chal-time ico-cur text-[11px]">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
-        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="chal-meta ico-cur text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="chal-count font-bold">${x.progress}/${x.target || '?'}</span></div>
-          <div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div></div>` : ''}
+        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="chal-meta ico-cur text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="chal-count font-bold">${chProgressText(x, c)}</span></div>
+          ${!chIsStreak(c) || x.target ? `<div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div>` : ''}
+          ${chIsStreak(c) ? `<p class="text-[10px] text-slate-400">${chStreakNow(x)}</p>` : ''}</div>` : ''}
         <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
 }
 export function chRenderList() {
@@ -392,6 +422,11 @@ export async function chLoadLeaderboard() {
   const { data, error } = await supabaseClient.rpc('get_challenge_leaderboard', { p_challenge_id: cid });
   if (error) { document.getElementById('ch-lb-body').innerHTML = `<p class="text-xs text-red-400">${escapeHtmlText(error.message)}</p>`; return; }
   CH.lbRows = data || [];
+  const item = CH.list.find(x => x.challenge.id === cid);
+  if (item && chIsStreak(item.challenge)) {   // aktuelle Serie steht nicht in der Bestenliste → eigene Zeile frisch lesen
+    const { data: own } = await supabaseClient.from('challenge_participants').select('*').eq('challenge_id', cid).eq('user_id', currentAuthUser.id).maybeSingle();
+    if (own) Object.assign(item, own);
+  }
   CH.removal = null;
   try {   // Hinweis „seit Beginn abgeschraubt/gelöscht“ (SQL 17v; fehlt es, bleibt der Hinweis weg)
     const { data: info } = await supabaseClient.rpc('challenge_removal_info', { p_ids: [cid] });
@@ -445,12 +480,13 @@ export function chLbModeHtml(c, myRow) {
 export function chRemovalNoteHtml() {
   const r = CH.removal;
   if (!r || (!r.archived && !r.deleted)) return '';
+  if (chIsStreak(CH.list.find(x => x.challenge.id === CH.activeId)?.challenge)) return '';   // Serie: Abschrauben ohne Durchstieg reißt sie (steht in der Routenliste)
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
   const parts = [r.archived ? n(r.archived, 'Route abgeschraubt', 'Routen abgeschraubt') : '', r.deleted ? n(r.deleted, 'Route gelöscht', 'Routen gelöscht') : ''].filter(Boolean);
   return `<p class="text-[10px] text-slate-500 leading-snug">Seit Beginn: ${parts.join(' · ')}. Sie zählen nur noch, wenn du sie vorher geschafft hattest.</p>`;
 }
 export function chRowMetric(r, c) {
-  let s = `${r.progress}/${r.target || '?'} Routen`;
+  let s = chIsStreak(c) ? `${r.progress || 0} in Folge` : `${r.progress}/${r.target || '?'} Routen`;
   if (r.completed_at) s += chIsRelative(c) && r.duration_seconds != null ? ` · ⏱ ${chFmtDuration(r.duration_seconds)}` : ` · ${chFmtDate(r.completed_at)}`;
   return s;
 }
@@ -490,8 +526,9 @@ export function chRenderLeaderboard() {
 
   document.getElementById('ch-lb-body').innerHTML = `
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
-          <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${mine.progress || 0}/${mine.target || '?'}</span></div>
-          <div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+          <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${chProgressText(mine, c)}</span></div>
+          ${!chIsStreak(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
+          ${chIsStreak(c) ? `<p class="text-[11px] text-slate-400">${chStreakNow({ streak_current: item.streak_current })} · Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}
           ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}
@@ -514,7 +551,7 @@ export async function chToggleRoutes() {
 }
 export async function chLoadRoutes() {
   const c = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge; if (!c) return;
-  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, archived_at, map_route_interactions(user_id, status, topped_at, repeated_at)');
+  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, archived_at, set_date, map_route_interactions(user_id, status, topped_at, repeated_at)');
   if (c.type === 'specific') {
     const { data: cr } = await supabaseClient.from('challenge_routes').select('route_id').eq('challenge_id', c.id);
     const ids = (cr || []).map(r => r.route_id);
@@ -527,6 +564,18 @@ export async function chLoadRoutes() {
   CH.lbAscents = new Map((asc.data || []).map(a => [String(a.route_id), a.at]));
   // Abgeschraubte Routen bleiben ausgegraut in der Liste (seit 21.12.2026); bei „Halle + Level“ nur die seit Beginn der Challenge
   const since = Date.parse(c.start_date || c.created_at) || 0;
+  if (chIsStreak(c)) {   // Serie: neu geschraubte Routen des Grads in Schraubreihenfolge, abgeschraubte bleiben (reißen ggf.)
+    const order = { done: 0, open: 1, broken: 2 };
+    CH.lbRoutes = (data || []).map(r => {
+      const i = (r.map_route_interactions || []).find(x => x.user_id === currentAuthUser.id);
+      const route = { id: r.id, grade: r.grade, color: r.hold_color, name: r.name, sector: r.sector_name, archived: !!r.archived_at,
+        archivedAt: r.archived_at, setDate: r.set_date, status: i?.status || 'open', toppedAt: i?.topped_at || null };
+      route.interaction = { status: route.status, toppedAt: route.toppedAt };
+      route.streak = chStreakIn(c, route) ? chStreakState(c, route) : null;
+      return route;
+    }).filter(r => r.streak).sort((a, b) => String(a.setDate).localeCompare(String(b.setDate)) || order[a.streak] - order[b.streak]);
+    return;
+  }
   CH.lbRoutes = (data || [])
     .filter(r => c.type === 'specific' || parseLevelNumber(r.grade) === c.grade_filter)
     .filter(r => !r.archived_at || c.type === 'specific' || Date.parse(r.archived_at) >= since)
@@ -536,12 +585,15 @@ export async function chLoadRoutes() {
 }
 // Stand im Zeitraum der Challenge (wie die Hallenkarte, chRouteDoneAt): früher geschaffte Routen zählen erst nach einem neuen Durchstieg
 export function chRoutesHtml(canLog, st) {
+  const sc = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge;
+  if (chIsStreak(sc) && !CH.lbRoutes.length) return `<p class="text-xs text-slate-500 text-center py-3">Seit dem Start wurde noch keine neue ${sc.grade_filter}er geschraubt – die Serie beginnt mit der ersten.</p>`;
   if (!CH.lbRoutes.length) return '<p class="text-xs text-slate-500 text-center py-3">Keine Routen gefunden.</p>';
   const item = CH.list.find(x => x.challenge.id === CH.activeId);
   const l = item ? { c: item.challenge, p: item, ascents: CH.lbAscents || new Map() } : null;
   const hasWindow = l && (!chIsRelative(l.c) || l.p.started_at);
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
-  return hint + `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+  if (l && chIsStreak(l.c)) return hint + chStreakRoutesHtml(l.c, canLog);
+  return hint +`<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
     const done = hasWindow ? chRouteDoneAt(l, { id: r.id, interaction: r }) : null, before = !done && chIsTop(r.status);
     const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
     const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
@@ -555,6 +607,23 @@ export function chRoutesHtml(canLog, st) {
     return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${r.archived ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
+          <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
+          ${right}</div>`;
+  }).join('')}</div>`;
+}
+// Serie: Routen in Schraubreihenfolge mit Stand; Eintragen nur, was die Serie fortsetzt (im Flash-Modus nur ⚡)
+export function chStreakRoutesHtml(c, canLog) {
+  const flash = c.streak_mode !== 'top';
+  return `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+    const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
+    const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    let right;
+    if (r.streak === 'done') right = `<span class="ico-cur" style="color: var(--chal)">${r.status === 'flashed' ? '⚡' : '✓'}</span>${btn('open', '↺', 'bg-slate-700 text-slate-300')}`;
+    else if (r.streak === 'broken') right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">${r.archived ? 'abgeschraubt' : 'nicht geflasht'} · gerissen</span>`;
+    else right = flash ? btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur') : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white ico-cur') + btn('flashed', '⚡', 'bg-gold text-slate-900 ico-cur');
+    return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
+          <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
+          <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.setDate ? new Date(r.setDate + 'T00:00:00').toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
           ${right}</div>`;
   }).join('')}</div>`;
@@ -644,7 +713,8 @@ export function chLiveFor(route) {
   const gymId = scales[route.gymName]?.db_id;
   return CH.live.filter(l => chLiveRunning(l.p) && (l.routeIds
     ? l.routeIds.has(String(route.id))
-    : gymId != null && String(gymId) === String(l.c.gym_id) && !routeIsClimb(route) && parseLevelNumber(route.grade) === l.c.grade_filter));
+    : gymId != null && String(gymId) === String(l.c.gym_id) && !routeIsClimb(route) && parseLevelNumber(route.grade) === l.c.grade_filter
+      && (!chIsStreak(l.c) || chStreakIn(l.c, route))));
 }
 // Zählt die Route schon für diese Challenge? → { at, how: 'ascent' | 'top' | 'repeat' } oder null
 export function chRouteDoneAt(l, route) {
@@ -657,9 +727,10 @@ export function chRouteDoneAt(l, route) {
 }
 // Markierung am Routenpunkt: 'open' = fehlt mir in einer laufenden Challenge noch (orange), 'done' = überall geschafft (grau), sonst null
 export function chRouteMarkState(route) {
-  const lives = chLiveFor(route);
-  if (!lives.length) return null;
-  return lives.some(l => !chRouteDoneAt(l, route)) ? 'open' : 'done';
+  // Serie: gerissene Routen bekommen keinen Wimpel (dort ist nichts mehr zu holen)
+  const marks = chLiveFor(route).map(l => !chIsStreak(l.c) ? (chRouteDoneAt(l, route) ? 'done' : 'open')
+    : ({ done: 'done', open: 'open', broken: null })[chStreakState(l.c, route)]);
+  return marks.includes('open') ? 'open' : marks.includes('done') ? 'done' : null;
 }
 
 // Kasten in der Routenkarte (über den Statusknöpfen)
@@ -676,7 +747,8 @@ export function chRenderRouteBox() {
     const head = `<div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-slate-100 truncate"><span class="chal-ico ico-cur">🏁</span> ${escapeHtmlText(c.title)}</p>
       <span class="text-[11px] text-slate-400 flex-shrink-0">${chCountdown(w.end)}</span></div>`;
     let body;
-    if (done) {
+    if (chIsStreak(c)) body = chStreakBoxBody(l, route, cid);
+    else if (done) {
       body = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Für die Challenge geschafft · ${escapeHtmlText(chFmtDate(done.at))}</span>
         <button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺ Zurücknehmen</button></div>`;
     } else if (pendingTop) {
@@ -689,12 +761,33 @@ export function chRenderRouteBox() {
   }).join('');
   chStartTick();
 }
-// „Für Challenge abhaken“: offene Route → als Durchstiegen speichern (zählt dann von selbst); schon getoppte → Challenge-Durchstieg
-export async function chTickRoute(sid) {
+// Serie in der Routenkarte: Stand dieser Route + aktuelle Serie; im Flash-Modus nur „Als Flash abhaken“
+export function chStreakBoxBody(l, route, cid) {
+  const c = l.c, s = chStreakState(c, route), flash = c.streak_mode !== 'top';
+  const pending = document.getElementById('mri-status')?.value, saved = route.interaction?.status || 'open';
+  const now = `<p class="text-[11px] text-slate-400">${chStreakNow(l.p)}${l.p.target ? ` · Ziel ${l.p.target}` : ''} · Bestwert ${l.p.progress || 0}</p>`;
+  if (s === 'done') return `<p class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Zählt für die Serie</p>${now}`;
+  if (s === 'broken') return `<p class="text-xs text-slate-400 ico-cur">✕ Hier ist die Serie gerissen (${route.archivedAt ? 'abgeschraubt' : 'nicht geflasht'}).</p>${now}`;
+  if (pending && pending !== saved) {   // Status gewählt, noch nicht gespeichert
+    const ok = flash ? pending === 'flashed' : chIsTop(pending);
+    if (ok) return `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Serie, sobald du die Route schließt.</p>${now}`;
+    if (flash && pending !== 'open') return `<p class="text-xs text-slate-300">Achtung: ohne Flash reißt hier die Serie.</p>${now}`;
+  }
+  return `<button type="button" data-on-click="chTickRoute(${cid}, '${flash ? 'flashed' : 'topped'}')" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">${flash ? '⚡ Als Flash abhaken' : '✓ Für die Serie abhaken'}</button>${now}`;
+}
+// „Für Challenge abhaken“: offene Route → als Durchstiegen speichern (zählt dann von selbst); schon getoppte → Challenge-Durchstieg.
+// status 'flashed': Serie im Flash-Modus
+export async function chTickRoute(sid, status = 'topped') {
   const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
   const l = CH.live.find(x => String(x.c.id) === String(sid));
   if (!route || !l) return;
   const it = route.interaction || {};
+  if (status === 'flashed') {
+    if (it.status && it.status !== 'open') return chRenderRouteBox();
+    setMriStatus('flashed'); await mriSaveStatusNow();
+    vibrateShort();
+    return chRenderRouteBox();
+  }
   if (!chIsTop(it.status)) {
     CH.tickUndo.set(String(route.id), { status: it.status || 'open', attempts: it.attempts ?? null });   // für ↺
     if (it.status === 'project') { await mriProjectAction('top', true); onMriStatusChange(); }
@@ -720,14 +813,14 @@ export async function chUntickRoute(sid) {
     if (!await uiConfirm(`Abhaken zurücknehmen? Die Route wird wieder auf „${STATUS_LABELS[prev.status].replace(/^\S+\s+/, '')}“ gesetzt.`)) return;
     setMriStatus(prev.status);
     document.getElementById('mri-attempts').value = prev.attempts || '';
-    document.getElementById('mri-repeated').checked = false;
+    repeatSet('mri', 0);
     await mriSaveStatusNow();
     CH.tickUndo.delete(String(route.id));
     return chRenderRouteBox();
   }
-  if (done.how === 'repeat') {   // zählte über „Wiederholt“ → Markierung entfernen
-    if (!await uiConfirm('Abhaken zurücknehmen? Die Markierung „Wiederholt“ wird entfernt.')) return;
-    document.getElementById('mri-repeated').checked = false;
+  if (done.how === 'repeat') {   // zählte über „Wiederholt“ → die letzte Wiederholung zurücknehmen
+    if (!await uiConfirm('Abhaken zurücknehmen? Die letzte Wiederholung wird zurückgenommen.')) return;
+    repeatSet('mri', repeatGet('mri') - 1);
     await mriSaveStatusNow();
     return chRenderRouteBox();
   }
@@ -740,7 +833,7 @@ export async function chUntickRoute(sid) {
 export async function chAfterLiveChange(ids) {
   const before = new Set(CH.live.filter(l => !l.p.completed_at).map(l => String(l.c.id)));
   await Promise.all(ids.map(id => supabaseClient.rpc('refresh_challenge_progress', { p_challenge_id: id })));
-  const { data } = await supabaseClient.from('challenge_participants').select('challenge_id, completed_at, progress, target')
+  const { data } = await supabaseClient.from('challenge_participants').select('*')
     .eq('user_id', currentAuthUser.id).in('challenge_id', ids);
   const doneNow = (data || []).filter(r => r.completed_at && before.has(String(r.challenge_id)));
   (data || []).forEach(r => { const l = CH.live.find(x => String(x.c.id) === String(r.challenge_id)); if (l) Object.assign(l.p, r); });
@@ -833,12 +926,24 @@ export function chSegment(ids, active) {
 }
 export function chSetType(t) {
   CH.createType = t;
-  chSegment({ generic: 'ch-type-generic', specific: 'ch-type-specific' }, t);
+  chSegment({ generic: 'ch-type-generic', specific: 'ch-type-specific', streak: 'ch-type-streak' }, t);
   document.getElementById('ch-block-generic').classList.toggle('hidden', t !== 'generic');
   document.getElementById('ch-block-specific').classList.toggle('hidden', t !== 'specific');
-  if (t === 'generic') chUpdateGenericHint(); else chRenderRoutePicker();
+  document.getElementById('ch-block-streak').classList.toggle('hidden', t !== 'streak');
+  // Serie: nur fester Zeitraum (es zählen die im Zeitraum neu geschraubten Routen)
+  document.getElementById('ch-time-relative').classList.toggle('hidden', t === 'streak');
+  if (t === 'streak') { chSetTimeMode('fixed'); chSetStreakMode(CH.streakMode); }
+  else if (t === 'generic') chUpdateGenericHint(); else chRenderRoutePicker();
+}
+export function chSetStreakMode(m) {
+  CH.streakMode = m === 'top' ? 'top' : 'flash';
+  chSegment({ flash: 'ch-streak-flash', top: 'ch-streak-top' }, CH.streakMode);
+  const partner = chActiveGym().isPartner;
+  document.getElementById('ch-streak-hint').textContent = `Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ${partner ? 'ab dem Starttag' : 'ab der Startwoche'}), in der Reihenfolge, in der sie geschraubt wurden. `
+    + (CH.streakMode === 'flash' ? 'Wer eine neue Route ohne Flash probiert, startet die Serie neu.' : 'Wird eine Route abgeschraubt, bevor man sie geschafft hat, startet die Serie neu.');
 }
 export function chSetTimeMode(m) {
+  if (CH.createType === 'streak') m = 'fixed';
   CH.timeMode = m;
   chSegment({ fixed: 'ch-time-fixed', relative: 'ch-time-relative' }, m);
   document.getElementById('ch-block-fixed').classList.toggle('hidden', m !== 'fixed');
@@ -1076,7 +1181,12 @@ export async function chSubmitCreate() {
     row.audience = [...CH.audiencePick];
   }
   let routeIds = null;   // feste Routenliste (spezifisch oder generisch mit Tags)
-  if (CH.createType === 'generic') {
+  if (CH.createType === 'streak') {
+    const grade = parseInt(document.getElementById('ch-streak-grade').value);
+    if (!(grade > 0)) return chShowCreateError('Bitte gib das Level der Serie an.');
+    const tgt = parseInt(document.getElementById('ch-streak-target').value);
+    row.grade_filter = grade; row.streak_mode = CH.streakMode; row.target_count = tgt > 0 ? Math.min(500, tgt) : null;
+  } else if (CH.createType === 'generic') {
     const f = chGenericFilters(), matches = chGenericMatches();
     if (!matches.length) return chShowCreateError('Für diese Merkmale gibt es in der Hallenkarte keine Routen.');
     if (f.min && f.max && f.min > f.max) return chShowCreateError('Das Mindest-Level darf nicht größer als das Maximal-Level sein.');
@@ -1106,6 +1216,7 @@ export async function chSubmitCreate() {
   const { data, error } = await supabaseClient.from('challenges').insert(row).select('id').single();
   if (error) {
     btn.disabled = false;
+    if (row.type === 'streak' && /streak|challenge_type|enum|target_count/i.test(error.message)) return chShowCreateError('Serien-Challenges brauchen noch ein Datenbank-Update (supabase_challenge_streak.sql ausführen).');
     if (official && /is_official/i.test(error.message)) return chShowCreateError('Offizielle Challenges sind noch nicht eingerichtet (supabase_challenges_official.sql ausführen).');
     if (official && chActiveGym().isCommunity && /Partnerhalle|audience/i.test(error.message)) return chShowCreateError('Community-Challenges für alle Mitglieder brauchen noch ein Datenbank-Update (supabase_challenges_audience.sql ausführen).');
     return chShowCreateError(/relation|does not exist|schema cache/i.test(error.message) ? 'Das Challenges-Backend ist noch nicht eingerichtet (challenges.sql ausführen).' : error.message);
@@ -1116,7 +1227,7 @@ export async function chSubmitCreate() {
   }
   btn.disabled = false;
   CH.lastCreatedId = data.id; CH.lastCreatedTitle = title; CH.picked.clear();
-  ['ch-title', 'ch-desc'].forEach(id => document.getElementById(id).value = '');
+  ['ch-title', 'ch-desc', 'ch-streak-target'].forEach(id => document.getElementById(id).value = '');
   CH.audienceMode = 'all'; CH.audiencePick.clear();
   document.querySelectorAll('.ch-incline-check, .ch-style-check, .ch-hold-check').forEach(el => el.checked = false);
   document.getElementById('ch-color').value = '';

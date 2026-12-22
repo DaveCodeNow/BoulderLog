@@ -31,7 +31,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
     /* Fels aus dem Boulderlytics-Logo (ohne Pfeil, vereinfacht), Quelle: intern/assets/favicon.svg – steht für Bouldern */
     // Statistik = Pfeil aus dem Logo (Linie mit vier Punkten + Spitze), 19.12.2026 – ersetzt 📊/📈
-    trend:'<path d="M2.5 20.5 9.1 12.8l3.4 1.2 7.4-8.1" stroke-width="1.6"/><path d="M18.9 4.5 21.8 3.5 21.2 6.5Z" stroke-width="1.6"/><circle cx="5.7" cy="16.6" r=".45" stroke-width="2.5"/><circle cx="9.1" cy="12.8" r=".45" stroke-width="2.5"/><circle cx="12.5" cy="14" r=".45" stroke-width="2.5"/><circle cx="15.6" cy="10.5" r=".45" stroke-width="2.5"/>',
+    trend:'<path d="M2.5 20.5 9.1 12.8l3.4 1.2 7.4-8.1" stroke-width="1.6"/><path d="M18.9 4.5 21.8 3.5 21.2 6.5Z" stroke-width="1.6"/>',
     rock:'<path d="M2.3 14.7 5.7 7.25 12.7 3.9 17.3 6.25 20.3 10.05 21.7 15.2 16.35 20.2H6.4Z"/><path d="M2.3 14.7 9.1 9.2 12.7 3.9"/><path d="M5.7 7.25 9.1 9.2 17.3 6.25"/><path d="M6.4 20.2 12.7 17.65 18 14.25 20.3 10.05"/><path d="M16.35 20.2 12.7 17.65"/><path d="M16.35 20.2 18 14.25 21.7 15.2"/>',
     reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     flower:'<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/>',

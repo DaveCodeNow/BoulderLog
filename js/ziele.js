@@ -447,7 +447,10 @@ export function goalCardHtml(g) {
   const onMap = g.gym && scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id));
   const mapBtn = onMap ? `<button type="button" data-gym="${escapeHtmlText(g.gym)}" data-on-click="openMapFiltered(this.dataset.gym, 'goal', '${id}')" title="In der Hallenkarte zeigen" aria-label="In der Hallenkarte zeigen"
       class="flex-shrink-0 w-10 flex items-center justify-center bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
-  return `<div class="flex items-stretch gap-1.5"><div class="flex-1 min-w-0 bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
+  // Griff zum Umsortieren (nur aktive Ziele): gedrückt halten und ziehen – mit Finger und Maus
+  const grip = goalIsDone(g) ? '' : `<span data-on-pointerdown="goalDragStart(event, '${id}')" title="Ziehen zum Umsortieren" aria-label="Ziehen zum Umsortieren"
+      class="goal-grip flex-shrink-0 w-6 flex items-center justify-center text-slate-500 hover:text-slate-300 cursor-grab"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
+  return `<div class="goal-row flex items-stretch gap-1.5" data-goal-id="${id}">${grip}<div class="flex-1 min-w-0 bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
           <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
             <span class="flex items-start gap-2.5">
               <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
@@ -463,6 +466,57 @@ export function goalCardHtml(g) {
         </div>${mapBtn}</div>`;
 }
 
+// Aktive Ziele in eigener Reihenfolge (sort aus params); noch nie sortierte (neue) Ziele oben, untereinander neueste zuerst
+export function goalsActiveSorted() {
+  const ts = v => (v ? Date.parse(v) : 0) || 0;
+  return goals.filter(g => !goalIsDone(g)).sort((a, b) => (a.sort ?? -1) - (b.sort ?? -1) || ts(b.createdAt) - ts(a.createdAt));
+}
+// ---------- Ziele umsortieren: Griff gedrückt halten und ziehen (Pointer-Ereignisse, gehen auch auf dem Handy) ----------
+export let goalDrag = null;
+export function goalDragStart(e, id) {
+  const row = e.target.closest('.goal-row'), list = document.getElementById('goal-sort-list');
+  if (!row || !list || goalDrag) return;
+  e.preventDefault();
+  const r = row.getBoundingClientRect();
+  goalDrag = { id: String(id), row, list, offset: e.clientY - r.top, pointerId: e.pointerId, moved: false };
+  row.classList.add('goal-dragging');
+  document.addEventListener('pointermove', goalDragMove, { passive: false });
+  document.addEventListener('pointerup', goalDragEnd);
+  document.addEventListener('pointercancel', goalDragEnd);
+}
+export function goalDragMove(e) {
+  const d = goalDrag;
+  if (!d || e.pointerId !== d.pointerId) return;
+  e.preventDefault();
+  // Zeile folgt dem Finger; über der Mitte einer Nachbarzeile tauscht sie den Platz
+  const rows = Array.from(d.list.children).filter(x => x !== d.row);
+  const y = e.clientY;
+  const before = rows.find(x => { const b = x.getBoundingClientRect(); return y < b.top + b.height / 2; }) || null;
+  if (before !== d.row.nextElementSibling) { d.list.insertBefore(d.row, before); d.moved = true; }
+  const b = d.row.getBoundingClientRect();
+  d.row.style.transform = `translateY(${(y - d.offset - b.top + (parseFloat(d.row.dataset.dy) || 0)).toFixed(1)}px)`;
+  d.row.dataset.dy = String(y - d.offset - b.top + (parseFloat(d.row.dataset.dy) || 0));
+  // Am Rand des Logbuchs mitscrollen
+  const sc = d.list.closest('.overflow-y-auto');
+  if (sc) { const sb = sc.getBoundingClientRect(); if (y < sb.top + 40) sc.scrollTop -= 8; else if (y > sb.bottom - 40) sc.scrollTop += 8; }
+}
+export async function goalDragEnd(e) {
+  const d = goalDrag;
+  if (!d || (e && e.pointerId !== d.pointerId)) return;
+  document.removeEventListener('pointermove', goalDragMove);
+  document.removeEventListener('pointerup', goalDragEnd);
+  document.removeEventListener('pointercancel', goalDragEnd);
+  d.row.classList.remove('goal-dragging');
+  d.row.style.transform = ''; delete d.row.dataset.dy;
+  goalDrag = null;
+  if (!d.moved) return;
+  const ids = Array.from(d.list.children).map(x => x.dataset.goalId);
+  const changed = [];
+  ids.forEach((gid, i) => { const g = goals.find(x => String(x.id) === gid); if (g && g.sort !== i) { g.sort = i; changed.push(g); } });
+  saveGoalsLocal();
+  renderLogbookGoals();
+  for (const g of changed) await goalPersist(g, true);
+}
 export function renderLogbookGoals() {
   renderStatsGoals();   // Kurzübersicht in der Statistik bleibt mit jeder Änderung aktuell
   renderHomeStreak();   // ebenso die Flamme auf der Startseite
@@ -475,10 +529,10 @@ export function renderLogbookGoals() {
     return;
   }
   const ts = v => (v ? Date.parse(v) : 0) || 0;
-  const active = goals.filter(g => !goalIsDone(g)).sort((a, b) => ts(b.createdAt) - ts(a.createdAt));
+  const active = goalsActiveSorted();
   const done = goals.filter(goalIsDone).sort((a, b) => ts(b.endedAt || b.achievedAt) - ts(a.endedAt || a.achievedAt));
-  const section = (title, list) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4>${list.map(goalCardHtml).join('')}</div>` : '';
-  box.innerHTML = hint + section('Aktive Ziele', active) + section('Erreicht & beendet', done);
+  const section = (title, list, sortable) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4><div class="space-y-2"${sortable ? ' id="goal-sort-list"' : ''}>${list.map(goalCardHtml).join('')}</div></div>` : '';
+  box.innerHTML = hint + section('Aktive Ziele', active, true) + section('Erreicht & beendet', done);
 }
 // Statistik: aktive Ziele als aufklappbare Karte in Sektion 1 (unter den globalen Filtern, die für Ziele nicht gelten);
 // ohne Ziele eine Einladung mit Beispielen.
@@ -487,7 +541,7 @@ export const STATS_GOALS_OPEN_KEY = 'boulder_stats_goals_open';
 export function renderStatsGoals() {
   const box = document.getElementById('stats-goals');
   if (!box) return;
-  const active = goals.filter(g => !goalIsDone(g));
+  const active = goalsActiveSorted();
   let open = null;
   try { const v = localStorage.getItem(STATS_GOALS_OPEN_KEY); if (v != null) open = v === '1'; } catch (e) { /* egal */ }
   if (open == null) open = !active.length;
@@ -558,6 +612,7 @@ export function goalFromRow(row) {
     targets: Array.isArray(p.targets) ? p.targets : null,   // Regular: Zielwert-Verlauf (frühere Wochen behalten ihren Wert)
     pauses: Array.isArray(p.pauses) ? p.pauses : [],         // Regular: Pausen der Flamme
     mode: p.mode === 'top' ? 'top' : 'flash',                // Serie: Flash oder Durchstieg
+    sort: Number.isFinite(+p.sort) && p.sort !== null && p.sort !== '' ? +p.sort : null,   // eigene Reihenfolge (Ziehen im Logbuch)
     startDate: row.start_date, achievedAt: row.achieved_at || null, endedAt: row.ended_at || null, createdAt: row.created_at || null };
 }
 // Angemeldet: in die Datenbank; als Gast nur auf diesem Gerät (saveGoalsLocal)
@@ -570,6 +625,7 @@ export async function goalPersist(g, silent) {
     user_id: currentAuthUser.id, type: g.type, gym: g.gym || null,
     params: { grade: g.grade || null, target: g.target ?? null, ...(g.type === 'repeat' ? { gradeTo: g.gradeTo || g.grade || null } : {}),
       ...(g.type === 'streak' ? { mode: g.mode === 'top' ? 'top' : 'flash' } : {}),
+      ...(g.sort != null ? { sort: g.sort } : {}),
       ...(g.type === 'regular' && g.weekDone ? { weekDone: g.weekDone } : {}),
       ...(g.type === 'regular' && g.targets && g.targets.length ? { targets: g.targets } : {}),
       ...(g.type === 'regular' && g.pauses && g.pauses.length ? { pauses: g.pauses } : {}) },

@@ -12,9 +12,9 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   builderLayout, builderLevelId, builderMatType, builderOriginal, builderRenderQueued, builderRoot, builderSel,
   builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels,
   holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId,
-  mapGesture, mapGestureMoved, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes, mapSelectedRoutes,
-  mapSessionView, mapStageSize, mapView, mapWin, matDefaultFill, matFill, matType, normalizeLayout, routeIsClimb,
-  routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
+  mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes,
+  mapSelectedRoutes, mapSessionView, mapStageSize, mapView, mapWin, matDefaultFill, matFill, matType, normalizeLayout,
+  routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
   hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
   pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, setMapTopFabsVisible,
@@ -39,6 +39,7 @@ import { routeHangStartTs } from './statistik.js';
 import { chMapPickTap, chRouteMarkState } from './challenges.js';
 import { SOC, renderSocialViewPins, socEndView, socRenderViewUi } from './social.js';
 import { rlPinMarkEl } from './listen.js';
+import { endMapHeatView, renderMapHeatPins, updateMapHeatViewUI } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -951,6 +952,9 @@ export function renderMapPins(gymName) {
   requestAnimationFrame(() => mapPinsClipUpdate(true));   // Pins außerhalb eines beschnittenen Fensters ausblenden
   applySectorInclines();
 
+  if (mapHeatView && mapHeatView.gym !== gymName) endMapHeatView(true);
+  if (mapHeatView && !builderActive && !mapEditMode) { renderMapHeatPins(gymName, layer); return; }
+  updateMapHeatViewUI();
   if (mapSessionView && mapSessionView.gym !== gymName) endMapSessionView(true);
   if (mapSessionView && !builderActive && !mapEditMode) { renderMapSessionPins(gymName, layer); return; }
   updateMapSessionViewUI();
@@ -1090,7 +1094,7 @@ export function renderMapPins(gymName) {
 export function updateMapPinTapMode() {
   const layer = mapEl('map-pins-layer');
   if (!layer) return;
-  let passive = !mapSessionView && !builderActive && !mapEditMode && !mapPinsDetailed() && mapFocusedSectorId == null;
+  let passive = !mapSessionView && !mapHeatView && !builderActive && !mapEditMode && !mapPinsDetailed() && mapFocusedSectorId == null;
   if (passive) {
     const L = getMapLayout(getMapGymName());
     passive = !!(L && L.sectors && L.sectors.length);

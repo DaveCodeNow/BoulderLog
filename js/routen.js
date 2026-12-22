@@ -13,10 +13,10 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters,
   mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
   mapStageSize, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields,
-  refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeDisplayName, routeExtras,
-  routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields,
-  tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint,
-  weekStartIsoAgo } from './kern.js';
+  refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeActivities,
+  routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales,
+  sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale,
+  updateMrSetHint, weekStartIsoAgo } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -520,7 +520,7 @@ export function openMapRouteModal(editRoute) {
   document.getElementById('mr-status').value = own.status || 'open';
   document.getElementById('mr-attempts').value = own.attempts || '';
   document.getElementById('mr-topped-date').value = isoLocalDate(own.toppedAt);
-  document.getElementById('mr-repeated').checked = !!own.repeatedAt;
+  repeatSet('mr', editRoute ? routeRepeatCount(editRoute) : 0);
   syncRouteStatusFields('mr');
   rememberToppedDate('mr');
   document.getElementById('mr-advanced').open = false;
@@ -585,7 +585,7 @@ export async function saveMapRoute(e) {
     status: document.getElementById('mr-status').value || 'open',
     attempts: parseInt(document.getElementById('mr-attempts').value) || null,
     toppedDate: changedToppedDate('mr'),
-    repeated: document.getElementById('mr-repeated').checked
+    repeats: repeatGet('mr')
   };
   const selectedStyles = Array.from(document.querySelectorAll('input[name="mr-styles"]:checked')).map(el => el.value);
   const selectedHolds = Array.from(document.querySelectorAll('input[name="mr-holds"]:checked')).map(el => el.value);
@@ -735,8 +735,9 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
   const attempts = status === 'open' ? null : (status === 'flashed' ? 1 : own.attempts);
   const toppedDate = isTop(status) ? own.toppedDate : null;
   const prevRepeat = i.repeatedAt || null;
-  const repeatedAt = routeRepeatValue(route, status, own.repeated);
-  const unchanged = status === prev && (attempts || null) === (i.attempts || null) && !!repeatedAt === !!prevRepeat
+  const repeats = isTop(status) ? (own.repeats || 0) : 0;
+  const repeatedAt = routeRepeatAt(route, status, repeats);
+  const unchanged = status === prev && (attempts || null) === (i.attempts || null) && repeats === routeRepeatCount(route)
     && (!isTop(status) || !toppedDate || toppedDate === isoLocalDate(i.toppedAt));
   if (unchanged) return;
 
@@ -748,12 +749,12 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
     let error = await upsertRouteInteraction({ ...base, attempts: progress.attempts ?? null, project_started_at: progress.projectAt || null, topped_at: progress.toppedAt || null, repeated_at: repeatedAt });
     if (error && /column|schema cache/i.test(error.message || '')) ({ error } = await up(base));   // neue Spalten fehlen: Rest bleibt lokal
     if (error) { alert('Dein Status für die Route konnte nicht gespeichert werden: ' + error.message); return; }
-    await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
+    await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
     await postRouteFeedEvents(route, prev, status);
     await challengesOnRouteSaved();
     if (refresh) await fetchAllUserDataFromSupabase();
   } else {
-    await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
+    await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
     route.interaction = { ...i, status, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
     saveStorage('boulder_map_routes', mapRoutes);
     renderMapView();
@@ -761,7 +762,7 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
     renderStatsAll();
   }
   if (status !== prev && status !== 'open') await endGymPauseOnActivity(route.gymName);
-  if ((status !== prev && goalIsTop(status)) || !!repeatedAt !== !!prevRepeat) celebrateActivity(null, await goalsCheckReached());
+  if ((status !== prev && goalIsTop(status)) || (repeatedAt || null) !== prevRepeat) celebrateActivity(null, await goalsCheckReached());
 }
 
 // Bestehende Route aktualisieren (Baumodus-Bearbeiten-Dialog)
@@ -1166,7 +1167,7 @@ export function openMapInteractionModal(routeId) {
   document.getElementById('mri-comment').value = interaction.comment || '';
   document.getElementById('mri-attempts').value = interaction.attempts || '';
   document.getElementById('mri-topped-date').value = isoLocalDate(interaction.toppedAt);
-  document.getElementById('mri-repeated').checked = !!interaction.repeatedAt;
+  repeatSet('mri', routeRepeatCount(route));
   initClimbFieldPlaceholders();
   document.getElementById('mri-climb-fields').classList.toggle('hidden', !routeIsClimb(route));
   if (routeIsClimb(route)) setClimbFields('mri', route.climb);
@@ -1394,7 +1395,6 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const statusPending = statusDeferred && document.getElementById('mri-status').value !== savedStatus;
   const attempts = statusPending ? (savedRoute?.interaction?.attempts ?? null) : (parseInt(document.getElementById('mri-attempts').value) || null);
   const toppedDate = statusPending ? null : changedToppedDate('mri');
-  const wantRepeat = document.getElementById('mri-repeated').checked;
   const incline = document.getElementById('mri-incline').value || null;
 
   const route = mapRoutes.find(r => String(r.id) === String(routeId));
@@ -1403,7 +1403,8 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const prevStatus = route?.interaction?.status || 'open';
   const progress = recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate);
   const prevRepeat = route.interaction?.repeatedAt || null;
-  const repeatedAt = statusPending ? (goalIsTop(status) ? prevRepeat : null) : routeRepeatValue(route, status, wantRepeat);
+  const repeats = statusPending ? undefined : (goalIsTop(status) ? repeatGet('mri') : 0);   // undefined: unverändert lassen
+  const repeatedAt = statusPending ? (goalIsTop(status) ? prevRepeat : null) : routeRepeatAt(route, status, repeats);
   rememberRouteRepeat(routeId, repeatedAt);
   // Neue Aktivität an einer ausgeblendeten Route blendet sie in der eigenen Statistik wieder ein
   const unhide = !!route?.interaction?.hiddenInStats && status !== prevStatus && status !== 'open';
@@ -1503,13 +1504,13 @@ export async function saveMapRouteInteraction(e, opts = {}) {
       alert("Fehler beim Speichern der Interaktion: " + error.message);
       return false;
     }
-    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
+    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
     await postRouteFeedEvents(route, prevStatus, status);
     await challengesOnRouteSaved();
     await fetchAllUserDataFromSupabase();
   } else {
     if (route) {
-      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt });
+      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
       route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();
@@ -1529,11 +1530,49 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   return true;
 }
 
-// ---- Wiederholung (nur bei Durchstieg/Flash) ----
-// Zeitpunkt der ersten Markierung bleibt erhalten; ohne Top gibt es keine Wiederholung
-export function routeRepeatValue(route, status, want) {
-  if (!goalIsTop(status) || !want) return null;
-  return route?.interaction?.repeatedAt || new Date().toISOString();
+// ---- Wiederholungen (nur bei Durchstieg/Flash, 23.12.2026: mehrere Begehungen) ----
+// Jede Wiederholung ist eine eigene Zeile kind 'repeat' in route_activities (mit Zeitpunkt und Session – Grundlage für
+// die spätere Heatmap). map_route_interactions.repeated_at = Zeitpunkt der LETZTEN Wiederholung (Challenges zählen
+// so auch eine zweite Wiederholung im Zeitraum; „Doppelt hält besser“ prüft nur, ob es eine gibt).
+// Alt-Daten: repeated_at ohne Zeile zählt als eine Wiederholung.
+export function routeRepeatActs(routeId) {
+  const id = String(routeId);
+  return routeActivities.filter(a => a.routeId === id && a.kind === 'repeat').sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
+}
+export function routeRepeatCount(route) {
+  if (!route) return 0;
+  return Math.max(routeRepeatActs(route.id).length, route.interaction?.repeatedAt ? 1 : 0);
+}
+// repeated_at für n gewünschte Wiederholungen: mehr → jetzt, gleich → bisher, weniger → die dann letzte
+export function routeRepeatAt(route, status, n) {
+  const prev = route?.interaction?.repeatedAt || null;
+  if (!goalIsTop(status)) return null;
+  if (n === undefined) return prev;
+  if (!(n > 0)) return null;
+  const cur = routeRepeatCount(route), acts = routeRepeatActs(route?.id);
+  if (n > cur) return new Date().toISOString();
+  if (n === cur) return prev || acts[acts.length - 1]?.at || new Date().toISOString();
+  return acts[n - 1]?.at || prev;
+}
+// Knopf „🔁 Wiederholt“ (p = 'mri' Routenkarte, 'mr' Setz-Dialog): Tippen = +1, „−“ nimmt die letzte zurück
+export const repeatGet = p => Math.max(0, parseInt(document.getElementById(`${p}-repeats`)?.value, 10) || 0);
+export function repeatSet(p, n, bump = false) {
+  n = Math.max(0, n | 0);
+  const input = document.getElementById(`${p}-repeats`); if (!input) return;
+  input.value = String(n);
+  document.getElementById(`${p}-repeat-btn`)?.classList.toggle('on', n > 0);
+  const c = document.getElementById(`${p}-repeat-count`);
+  if (c) { c.textContent = n > 0 ? String(n) : ''; c.classList.remove('bump'); if (bump && n > 0) { void c.offsetWidth; c.classList.add('bump'); } }
+  document.getElementById(`${p}-repeat-minus`)?.classList.toggle('hidden', n === 0);
+}
+export function repeatAdd(p) {
+  repeatSet(p, repeatGet(p) + 1, true);
+  vibrateShort();
+  if (p === 'mri') mriAutoSave();
+}
+export function repeatRemove(p) {
+  repeatSet(p, repeatGet(p) - 1);
+  if (p === 'mri') mriAutoSave();
 }
 // Lokal mitschreiben: Gastmodus und Datenbank ohne Spalte repeated_at (false = nicht wiederholt)
 export function rememberRouteRepeat(routeId, repeatedAt) {

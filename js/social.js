@@ -6,9 +6,9 @@ import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignPendingRequests, builderActive,
   climbGradeWithScale, communityFeed, communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight,
-  holdColorLabel, localFriendsList, mapActiveLevels, mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionView,
-  mapStageSize, mapView, myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb, routeLevel,
-  saveStorage, scales, uiLocale } from './kern.js';
+  holdColorLabel, localFriendsList, mapActiveLevels, mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes,
+  mapSessionView, mapStageSize, mapView, myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb,
+  routeLevel, saveStorage, scales, uiLocale } from './kern.js';
 import { closeMapPopovers, currentTab, switchView, updateMapLevelCounts } from './navigation.js';
 import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
   pinStatusMarkHtml } from './karte-ansicht.js';
@@ -22,10 +22,12 @@ import { refreshCommunities } from './community.js';
 import { formatRelativeTime } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
-import { chActiveGym, chCountdown, chJoinOfficial, chLoadList, chRenderAudience, chRespond, chRowMetric, chRuleText,
-  chSameGym, chState, chSwitchTab, chTimeText, openChallengesModal } from './challenges.js';
+import { chActiveGym, chCountdown, chIsStreak, chJoinOfficial, chLoadList, chProgressText, chRenderAudience,
+  chRespond, chRowMetric, chRuleText, chSameGym, chState, chStreakNow, chSwitchTab, chTimeText, chTypeLabel,
+  openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
+import { endMapHeatView } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -1147,8 +1149,8 @@ export function socChallengesHtml() {
           <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(c.title)}</span><span class="chal-time ico-cur text-[10px] block">${chTimeText(c)}</span></span>
           ${who.length ? `<span class="flex">${socRoboStack(who, 20)}</span>` : ''}
           <span class="text-slate-500 text-xs pt-1 flex-shrink-0">${open ? '▼' : '▶'}</span></span>
-        ${joined ? `<span class="block space-y-1"><span class="chal-track block h-1.5 rounded-full overflow-hidden"><span class="block h-full rounded-full chal-bar" style="width:${pct}%"></span></span>
-            <span class="block text-[10px] text-slate-400">${x.progress || 0} von ${x.target || '?'}</span></span>`
+        ${joined ? `<span class="block space-y-1">${!chIsStreak(c) || x.target ? `<span class="chal-track block h-1.5 rounded-full overflow-hidden"><span class="block h-full rounded-full chal-bar" style="width:${pct}%"></span></span>` : ''}
+            <span class="block text-[10px] text-slate-400">${chIsStreak(c) ? `${chProgressText(x, c)} · ${chStreakNow(x)}` : `${x.progress || 0} von ${x.target || '?'}`}</span></span>`
           : open ? '' : `<span class="block text-[11px] text-slate-400">${invited ? 'Eingeladen – antippen für Details' : 'Noch nicht dabei – antippen für Details'}</span>`}
       </button>
       ${open ? socChDetailsHtml(x, invited) : ''}
@@ -1183,7 +1185,7 @@ export function socChDetailsHtml(x, invited) {
         ${ranked.length > 5 ? `<p class="text-[10px] text-slate-500 px-2">${ranked.length} Teilnehmende</p>` : ''}</div>`;
   return `<div class="px-3 pb-3 space-y-2.5 border-t border-slate-700/60 pt-2.5">
       ${c.description ? `<p class="text-[12px] text-slate-300 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
-      <p class="text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p>
+      <p class="text-[11px] text-slate-400 ico-cur">${chTypeLabel(c)} · ${escapeHtmlText(chRuleText(c))}</p>
       <p class="text-[11px] text-slate-400">${escapeHtmlText(st.label)}${st.key === 'running' && st.deadline ? ' · ' + chCountdown(st.deadline) : ''}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
       <h5 class="text-[10px] uppercase font-bold text-slate-500 tracking-wide pt-1">Bestenliste</h5>
       ${lb}
@@ -1330,6 +1332,7 @@ export async function socStartView(users, title) {
   socCloseModal();
   socCloseDrawer();
   if (mapSessionView) endMapSessionView(true);
+  if (mapHeatView) endMapHeatView(true);
   SOC.view = { cid, gym, users, title, filter: { top: true, flash: true, project: false, days: 7, stars: 0 }, acts: Array.isArray(acts) ? acts : [], sel: null };
   mapSelectedRoutes.clear();
   assignMapHighlightRouteId(null);
@@ -1491,7 +1494,7 @@ export function socRenderViewUi(tab) {
   }
   if (!show) {
     bar.innerHTML = ''; det.classList.add('hidden'); det.innerHTML = '';
-    if (!v && !mapSessionView) { const edit = document.getElementById('map-fab-edit-btn'); if (edit) edit.style.display = ''; mapEl('map-container')?.classList.remove('map-session-view'); }
+    if (!v && !mapSessionView && !mapHeatView) { const edit = document.getElementById('map-fab-edit-btn'); if (edit) edit.style.display = ''; mapEl('map-container')?.classList.remove('map-session-view'); }
     return;
   }
   const groups = socViewGroups(), f = v.filter;
