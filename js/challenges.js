@@ -174,30 +174,30 @@ export function chCardHtml(x) {
   const canAddPeople = official && isOwner && Array.isArray(c.audience);   // Community-Challenge für ausgewählte Mitglieder
   const hidden = CH.hidden.has(String(c.id));
   if (x.status === 'available') {
-    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>
+    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>
                    <button data-on-click="chSetHidden('${c.id}', ${hidden ? 'false' : 'true'})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">${hidden ? 'Einblenden' : 'Ausblenden'}</button>`;
   } else if (x.status === 'invited') {
-    actions = `<button data-on-click="chRespond('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
+    actions = `<button data-on-click="chRespond('${c.id}', true)" class="chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
                    <button data-on-click="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
   } else {
-    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">⏵ Jetzt starten</button>`;
+    if (st.key === 'ready') actions += `<button data-on-click="chStart('${c.id}')" class="chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">⏵ Jetzt starten</button>`;
     actions += `<button data-on-click="chOpenLeaderboard('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">🏆︎ Bestenliste</button>`;
     if (canAddPeople && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">＋ Personen</button>`;
     actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
-  return `<div class="bg-slate-900 border ${official ? 'border-emerald-700/50' : 'border-slate-700'} rounded-xl p-3 space-y-2">
+  return `<div class="chal-card rounded-xl p-3 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0"><p class="text-sm font-bold text-slate-100 truncate">${escapeHtmlText(c.title)}</p>
-            <p class="text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p></div>
+            <p class="chal-meta ico-cur text-[11px] text-slate-400">${c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch'} · ${escapeHtmlText(chRuleText(c))}</p></div>
           <div class="flex gap-1 flex-shrink-0">
-            ${official ? `<span class="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 rounded px-1.5 py-0.5 font-semibold">${lbl.icon} ${lbl.badge}</span>` : ''}
+            ${official ? `<span class="chal-badge ico-cur text-[10px] rounded px-1.5 py-0.5 font-semibold">${lbl.icon} ${lbl.badge}</span>` : ''}
             ${isOwner ? '<span class="text-[10px] bg-slate-700/60 text-slate-200 border border-slate-600 rounded px-1.5 py-0.5 font-semibold">von dir</span>' : ''}
           </div>
         </div>
         ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
-        <p class="text-[11px] text-slate-500">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
-        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${x.progress}/${x.target || '?'}</span></div>
-          <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div></div>` : ''}
+        <p class="chal-time ico-cur text-[11px]">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
+        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="chal-meta ico-cur text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="chal-count font-bold">${x.progress}/${x.target || '?'}</span></div>
+          <div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div></div>` : ''}
         <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
 }
 export function chRenderList() {

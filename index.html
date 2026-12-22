@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OQBU1rrzjHCq3zJW9GLhrcGYtyvSlolmGyLRrHOmAsU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FeNku9lm0we0JWxaPLXhH+OAu63JTMz0sraLLuD9cmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=9676f6b7bf","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e298e62d19","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=ad8e22a220","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=bb8a774a0e","./js/karte-bau.js":"./js/karte-bau.js?v=a1b6618c6e","./js/routen.js":"./js/routen.js?v=fc6b61f34d","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=0ad0c79c1e","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=b4ecf17bb7","./js/challenges.js":"./js/challenges.js?v=ef094d9338","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=ed3c9814a3","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=f92b2c6aaf","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=9676f6b7bf","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e298e62d19","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=a67c08e319","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=bb8a774a0e","./js/karte-bau.js":"./js/karte-bau.js?v=a1b6618c6e","./js/routen.js":"./js/routen.js?v=fc6b61f34d","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f4f1fe67ae","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=b4ecf17bb7","./js/challenges.js":"./js/challenges.js?v=23e69506cf","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=4681c88770","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=f92b2c6aaf","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=aaf631f048">
+  <link rel="stylesheet" href="css/app.css?v=bbab25cc45">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -2266,18 +2266,14 @@
         <p class="text-xs text-slate-400 -mt-1">Dauer: <b id="s-duration-label" class="text-slate-200">2 Std</b></p>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Gravity</label>
-          <div class="bg-slate-900 border border-slate-700 rounded-lg px-3 pt-3 pb-2">
-            <div class="text-center mb-2"><span id="s-gv-value" class="font-mono font-bold text-slate-100 text-base">9,81 N/kg</span></div>
+          <div class="bg-slate-900 border border-slate-700 rounded-lg px-3 pt-3 pb-4">
             <input type="hidden" id="s-rating" value="9.81">
-            <div style="display:grid;grid-template-columns:1.9rem minmax(0,1fr) 1.9rem;column-gap:.75rem;align-items:center;">
-              <span id="s-gv-fall" class="gv-fig" style="color:#f87171"></span>
-              <input type="range" id="s-gv-slider" min="0" max="100" step="0.5" value="50" class="gv-range w-full block" data-on-input="sessionGravityInput()" data-on-keydown="setGvKey(true)" data-on-pointerdown="setGvKey(false)" aria-label="Gravitationskraft (links Jupiter, Mitte Erde, rechts Mond)">
-              <span id="s-gv-climb" class="gv-fig" style="color:var(--accent)"></span>
-              <div style="grid-column:2;position:relative;height:2rem;margin:.35rem 12px 0;font-size:10px;line-height:1.2;white-space:nowrap;">
-                <span style="position:absolute;left:0;transform:translateX(-50%);text-align:center;" class="text-red-400/80"><b class="block">Jupiter</b>(24,79 N/kg)</span>
-                <span style="position:absolute;left:50%;transform:translateX(-50%);text-align:center;" class="text-slate-200"><b class="block">Earth</b>(9,81 N/kg)</span>
-                <span style="position:absolute;left:100%;transform:translateX(-50%);text-align:center;color:var(--accent);"><b class="block">Moon</b>(1,62 N/kg)</span>
-              </div>
+            <!-- Gravity-Regler (22.12.2026): links High (Gewicht), Mitte klein „gravity“, rechts Low (Feder); nur Akzentfarbe -->
+            <div class="gv-labels"><span id="s-gv-high" class="gv-lbl-high">High</span><span class="gv-lbl-mid">gravity</span><span id="s-gv-low" class="gv-lbl-low">Low</span></div>
+            <div class="gv-row">
+              <span id="s-gv-fall" class="gv-fig gv-heavy"></span>
+              <input type="range" id="s-gv-slider" min="0" max="100" step="0.5" value="50" class="gv-range w-full block" data-on-input="sessionGravityInput()" data-on-keydown="setGvKey(true)" data-on-pointerdown="setGvKey(false)" aria-label="Gravity: links hoch (zäher Tag), Mitte normal, rechts niedrig (leichter Tag)">
+              <span id="s-gv-climb" class="gv-fig gv-light"></span>
             </div>
           </div>
         </div>

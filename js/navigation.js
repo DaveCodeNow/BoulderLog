@@ -2,6 +2,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './sync.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sync.js
+import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
 import { GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
   assignBuilderLevelId, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter,
@@ -608,7 +609,8 @@ export function toggleMapEditModeFAB() {
   const gym = getMapGymName();
   if (!canCreatePartnerRoute(gym)) return;
   mapEl('map-edit-menu-builder')?.classList.toggle('hidden', !canEditPartnerGym(gym));
-  mapEl('map-edit-menu-sector-status')?.classList.toggle('hidden', !canSetSectorStatus(gym));
+  // Sektorstatus in der Demo ausgeblendet (22.12.2026, Wunsch Nutzer*in) – sonst für Partnerhallen und Community-Mitglieder mit Routenrecht
+  mapEl('map-edit-menu-sector-status')?.classList.toggle('hidden', DEMO_AKTIV || !canSetSectorStatus(gym));
   mapEl('map-edit-menu').classList.toggle('hidden');
 }
 

@@ -364,13 +364,12 @@ export async function addAttempt(id) {
 }
 
 // --- SESSIONS ---
-// Gravity-Meter: 1 = High gravity (fallendes Männchen) … 5 = Low gravity (kletterndes Männchen)
+// Gravity-Regler: links High gravity (Gewicht, zäher Tag) … rechts Low gravity (Feder, leichter Tag). Gespeichert wird weiter ein Wert in N/kg.
 export const GV_MIN = 1.62, GV_MAX = 24.79, GV_EARTH = 9.81;
-export const fmtGv = v => v.toFixed(2).replace('.', ',') + ' N/kg';
-// Männchen aus Climber_Icon_High_gravity.svg (fallend) und Climber_Icon_Low_gravity.svg (steigend), viewBox 0 0 800 800, gefüllt mit currentColor
-export const GRAVITY_ICON_FALL = '<circle cx="186.57" cy="606.01" r="61.21"/><path d="M671.58,255.43h0L665.24,243a27.92,27.92,0,0,0-37.55-12.19h0l-111.55,57a28,28,0,0,0-11.6,11.12,28,28,0,0,0-9.83,12.33l-32.24,79.3-6.15-8.76a27.9,27.9,0,0,0-3.54-10.42l-59.85-102.6V145.2A27.92,27.92,0,0,0,365,117.29H351.07a27.92,27.92,0,0,0-27.91,27.91V270.55A27.9,27.9,0,0,0,325.7,282a27.9,27.9,0,0,0,3.72,16.27l49.18,84.38L285.54,448l7.18-57.28A27.94,27.94,0,0,0,283.07,366L205,269.45a27.89,27.89,0,0,0-39.24-4.13h0l-10.83,8.77a27.92,27.92,0,0,0-4.18,39.25l0,0,70.43,87.06-13.26,106a27.94,27.94,0,0,0,14.69,28.13l44.14,63a29.17,29.17,0,0,0,2.76,3.31,27.94,27.94,0,0,0,16,23.64l113.46,53a27.86,27.86,0,0,0,11.74,2.62,27.88,27.88,0,0,0,27.72-2.43l102.68-71.79A27.93,27.93,0,0,0,548,567h0l-8-11.42a27.89,27.89,0,0,0-38.84-6.92L415.9,608.36l-69.58-32.54,142.06-99.7a27.66,27.66,0,0,0,6.52-6.48,27.89,27.89,0,0,0,17.23-16L556,345.8,659.42,293A27.9,27.9,0,0,0,671.58,255.43Z"/>';
-export const GRAVITY_ICON_CLIMB = '<path d="M653,560.11l-36-144.4c-5-20.3-30-36.3-49.4-26.9l-73.1,33.9V287.91l130.3-208.1a32.53,32.53,0,0,0-10.3-45c-15.3-9.7-35.3-5-43.8,9.7l-110.6,176.9-66.6.3a30.74,30.74,0,0,0-12.8,2.5l-115.3,44.7-59.4-90a32.76,32.76,0,0,0-55,35.6l74.1,112.2a32.42,32.42,0,0,0,40,12.5l84.1-32.8V423l-.3,24.4-113.8,261.1c-8.8,19.7.9,44.7,21.3,56.3,20.3,11.2,43.8,4.7,52.2-15l92.8-213.4a91.72,91.72,0,0,0,26.3,3.4,67.89,67.89,0,0,0,24.1-4.4l104.1-49.1,22.8,92.2a38.69,38.69,0,0,0,46.6,27.8C645.52,601.41,658,580.71,653,560.11Z"/><circle cx="411.7" cy="151.7" r="57.8"/>';
-export const gravityIconSvg = (fall, size) => `<svg viewBox="0 0 800 800" ${size ? `width="${size}" height="${size}"` : ''} fill="currentColor" aria-hidden="true">${fall ? GRAVITY_ICON_FALL : GRAVITY_ICON_CLIMB}</svg>`;
+// Symbole (22.12.2026, ersetzen die Männchen): Gewicht = Lucide „weight“ mit „kg“, Feder selbst gezeichnet im Lucide-Strichstil
+export const GRAVITY_ICON_FALL = '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" fill="currentColor" fill-opacity=".15"/><text x="12" y="17.6" text-anchor="middle" font-size="6.5" font-weight="700" font-family="Arial, sans-serif" fill="currentColor" stroke="none">kg</text>';
+export const GRAVITY_ICON_CLIMB = '<path d="M20 3C12 4 6.5 9.5 6 18l1 1c8.5-.5 14-6 13-16Z" fill="currentColor" fill-opacity=".12"/><path d="M3 21 15.5 8.5"/><path d="M10.5 13.5H15"/><path d="M13 11h4"/><path d="M8.5 15.5v-4"/>';
+export const gravityIconSvg = (fall, size) => `<svg viewBox="0 0 24 24" ${size ? `width="${size}" height="${size}"` : ''} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${fall ? GRAVITY_ICON_FALL : GRAVITY_ICON_CLIMB}</svg>`;
 // Alte Sessions (Skala 1–5 bzw. „Super/Gut/Weniger Gut“) werden auf N/kg abgebildet; neue Werte sind Dezimalzahlen
 export function gravityValue(raw) {
   const t = String(raw == null ? '' : raw).trim().replace(',', '.');
@@ -409,12 +408,15 @@ export function sessionGravityUpdate() {
   const hid = document.getElementById('s-rating');
   if (!hid) return;
   const v = gravityValue(hid.value), t = gvValueToPos(v) / 100;
-  document.getElementById('s-gv-value').innerText = fmtGv(v);
   const fall = document.getElementById('s-gv-fall'), climb = document.getElementById('s-gv-climb');
   if (fall && !fall.firstChild) fall.innerHTML = gravityIconSvg(true);
   if (climb && !climb.firstChild) climb.innerHTML = gravityIconSvg(false);
-  if (fall) fall.style.opacity = (0.3 + 0.7 * (1 - t)).toFixed(2);
-  if (climb) climb.style.opacity = (0.3 + 0.7 * t).toFixed(2);
+  if (fall) fall.style.opacity = (0.55 + 0.45 * (1 - t)).toFixed(2);
+  if (climb) climb.style.opacity = (0.4 + 0.6 * t).toFixed(2);
+  // Seite, auf der der Regler steht, hervorheben (Mitte: beide gedämpft)
+  document.getElementById('s-gv-high')?.classList.toggle('on', t < 0.35);
+  document.getElementById('s-gv-low')?.classList.toggle('on', t > 0.65);
+  climb?.classList.toggle('on', t > 0.65);
 }
 export function sessionGravitySet(raw) {
   const v = gravityValue(raw);
@@ -423,15 +425,14 @@ export function sessionGravitySet(raw) {
   if (sl) sl.value = gvValueToPos(v).toFixed(1);
   sessionGravityUpdate();
 }
-// Sessionkarte: nur das Männchen – fallend (High gravity, links vom Slider), steigend (Low gravity, rechts), Erde = neutral.
-// Ohne Kasten und in derselben Darstellung (.gv-fig) wie im Session-Dialog. Bei Erdgravitation (neutral) vorerst kein Männchen.
+// Sessionkarte: nur das Symbol – Gewicht (High gravity), Feder (Low gravity), normal = nichts.
+// Ohne Kasten und in derselben Darstellung (.gv-fig) wie im Session-Dialog.
 export function gravityBadgeHtml(raw) {
   const v = gravityValue(raw);
   if (Math.abs(v - GV_EARTH) < 0.005) return '';
   const fall = v > GV_EARTH;
-  const color = fall ? '#f87171' : 'var(--accent)';
   const label = fall ? 'Gravity: hoch (zäher Tag)' : 'Gravity: niedrig (leichter Tag)';
-  return `<span class="gv-fig" role="img" style="color:${color}" title="${label}" aria-label="${label}">${gravityIconSvg(fall)}</span>`;
+  return `<span class="gv-fig ${fall ? 'gv-heavy' : 'gv-light on'}" role="img" title="${label}" aria-label="${label}">${gravityIconSvg(fall)}</span>`;
 }
 
 // ---- Session-Disziplinen (Bouldern / Klettern, Mehrfachauswahl) ----

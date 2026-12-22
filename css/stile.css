@@ -356,11 +356,21 @@ html[data-theme="light"] #mri-tag-fields .grid > label[data-crux]:has(> input:ch
 .adv-details .adv-chevron { transition: transform .15s; }
 .adv-details[open] > summary .adv-chevron { transform: rotate(180deg); }   /* nur das eigene Menü (Crux steckt in „Erweiterte Einstellungen“) */
 
-/* Session: Gravity-Meter */
-.gv-fig { width: 1.9rem; height: 1.9rem; flex-shrink: 0; display: block; transition: opacity .15s; }
+/* Session: Gravity-Regler – links High (Gewicht, gedämpfter Akzent mit leichtem Schimmer), rechts Low (Feder, voller Akzent) */
+.gv-fig { width: 1.9rem; height: 1.9rem; flex-shrink: 0; display: block; transition: opacity .15s, filter .15s; }
 .gv-fig svg { width: 100%; height: 100%; display: block; }
+.gv-heavy { color: color-mix(in srgb, var(--accent) 35%, rgb(var(--s-400))); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)); }
+.gv-light { color: var(--accent); filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 30%, transparent)); }
+.gv-light.on { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 65%, transparent)); }
+.gv-row { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) 1.9rem; column-gap: .75rem; align-items: center; }
+.gv-labels { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; margin: 0 .1rem .6rem; font-weight: 700; font-size: 15px; }
+.gv-lbl-high { text-align: left; color: color-mix(in srgb, var(--accent) 35%, rgb(var(--s-400))); opacity: .6; transition: opacity .15s; }
+.gv-lbl-low { text-align: right; color: var(--accent); opacity: .55; transition: opacity .15s, text-shadow .15s; }
+.gv-lbl-high.on { opacity: 1; }
+.gv-lbl-low.on { opacity: 1; text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
+.gv-lbl-mid { font-size: 10px; font-weight: 400; letter-spacing: .08em; color: rgb(var(--s-400)); }
 .gv-range { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; outline: none; cursor: pointer;
-  background: linear-gradient(90deg, #f87171, rgb(var(--s-700)) 50%, var(--accent)); }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 15%, rgb(var(--s-700))), color-mix(in srgb, var(--accent) 45%, rgb(var(--s-600))) 50%, var(--accent)); }
 .gv-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%;
   background: rgb(var(--s-100)); border: 3px solid var(--accent); box-shadow: 0 1px 6px rgba(0,0,0,.5); }
 .gv-range::-moz-range-thumb { width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: rgb(var(--s-100)); border: 3px solid var(--accent); box-shadow: 0 1px 6px rgba(0,0,0,.5); }
@@ -660,8 +670,16 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .soc-chip.on { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .15); }
 /* Person in der Liste: gedrückt halten wählt aus – kein Textmarkieren/Kontextmenü dabei */
 .soc-person { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.soc-chal-ico { background: color-mix(in srgb, var(--chal) 18%, transparent); color: var(--chal); }
-.soc-chal-bar { background: var(--chal); }
+/* Challenge-Karten (Social Tab + Fenster „Challenges“): dunkler Grund, Rand leicht leuchtend + Symbole/Texte in Neon-Orange (--chal) */
+.chal-card { background: rgb(var(--s-900) / .6); border: 1px solid color-mix(in srgb, var(--chal) 70%, transparent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--chal) 22%, transparent); }
+.chal-card .chal-meta svg, .chal-card [data-ch-deadline] { color: var(--chal); }
+.chal-time { color: color-mix(in srgb, var(--chal) 75%, rgb(var(--s-300))); }
+.chal-badge { color: var(--chal); background: color-mix(in srgb, var(--chal) 15%, transparent); border: 1px solid color-mix(in srgb, var(--chal) 45%, transparent); }
+.chal-count { color: var(--chal); }
+.chal-track { background: rgb(var(--s-700)); }
+.chal-bar { background: var(--chal); border-radius: 9999px; box-shadow: 0 0 3px color-mix(in srgb, var(--chal) 50%, transparent); }
+.soc-chal-ico { background: var(--chal); color: #1c1c1e; box-shadow: 0 0 5px color-mix(in srgb, var(--chal) 20%, transparent); }
 /* Aktivität auf der Karte: Roboter unten links am Routenpunkt, „+n“ oben rechts */
 .soc-pin-robo { position: absolute; left: -9px; bottom: -8px; display: flex; pointer-events: none; }
 .soc-pin-robo .soc-robo { box-shadow: 0 0 0 1.5px #fff; }

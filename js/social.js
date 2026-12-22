@@ -1118,7 +1118,8 @@ export function socSetNotifScope(v) {
 // ---------- Challenges ----------
 export async function socLoadChallenges() {
   if (!currentAuthUser) return;
-  try { await Promise.all([chLoadList(false), rlLoad(true)]); } catch (e) { /* Challenges-/Listen-Backend fehlt: Liste bleibt leer */ }
+  // chLoadList(true): Fortschritt laufender Challenges vorher neu rechnen (wie beim Öffnen des Challenge-Fensters) – sonst alter Stand
+  try { await Promise.all([chLoadList(true), rlLoad(true)]); } catch (e) { /* Challenges-/Listen-Backend fehlt: Liste bleibt leer */ }
   SOC.chLoaded = true;
   if (SOC.drawerOpen && SOC.tab === 'challenges') renderSocialDrawer();
 }
@@ -1140,13 +1141,13 @@ export function socChallengesHtml() {
     const who = Array.isArray(c.audience) ? [String(c.created_by), ...c.audience.map(String)].filter(id => !socIsMe(id)) : [];
     const open = String(SOC.chOpen) === String(c.id), cid = jsAttrArg(String(c.id));
     const invited = CH.list.some(y => String(y.challenge.id) === String(c.id) && y.status === 'invited');
-    return `<div class="rounded-xl border ${open ? 'border-emerald-600/60' : 'border-slate-700 hover:border-slate-500'} bg-slate-900/60">
+    return `<div class="chal-card rounded-xl${open ? ' open' : ''}">
       <button type="button" data-on-click="socChToggle(${cid})" aria-expanded="${open}" class="w-full text-left p-3 space-y-2">
-        <span class="flex items-start gap-2"><span class="soc-chal-ico w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">🏅</span>
-          <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(c.title)}</span><span class="text-[10px] text-slate-400 block">${chTimeText(c)}</span></span>
+        <span class="flex items-start gap-2"><span class="soc-chal-ico ico-cur w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">🏅</span>
+          <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(c.title)}</span><span class="chal-time ico-cur text-[10px] block">${chTimeText(c)}</span></span>
           ${who.length ? `<span class="flex">${socRoboStack(who, 20)}</span>` : ''}
           <span class="text-slate-500 text-xs pt-1 flex-shrink-0">${open ? '▼' : '▶'}</span></span>
-        ${joined ? `<span class="block space-y-1"><span class="block h-1.5 rounded-full bg-slate-700 overflow-hidden"><span class="block h-full rounded-full soc-chal-bar" style="width:${pct}%"></span></span>
+        ${joined ? `<span class="block space-y-1"><span class="chal-track block h-1.5 rounded-full overflow-hidden"><span class="block h-full rounded-full chal-bar" style="width:${pct}%"></span></span>
             <span class="block text-[10px] text-slate-400">${x.progress || 0} von ${x.target || '?'}</span></span>`
           : open ? '' : `<span class="block text-[11px] text-slate-400">${invited ? 'Eingeladen – antippen für Details' : 'Noch nicht dabei – antippen für Details'}</span>`}
       </button>
@@ -1165,7 +1166,7 @@ export function socChallengesHtml() {
 // Aufgeklappte Challenge-Karte: alle Infos, kurze Bestenliste, passende Knöpfe (statt des Challenge-Fensters)
 export function socChDetailsHtml(x, invited) {
   const c = x.challenge, st = chState(c, x), cid = jsAttrArg(String(c.id)), joined = x.status === 'accepted';
-  const btn = (fn, label, main = false) => `<button type="button" data-on-click="${fn}" class="${main ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-100'} font-bold px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
+  const btn = (fn, label, main = false) => `<button type="button" data-on-click="${fn}" class="${main ? 'chal-btn ico-cur' : 'bg-slate-700 hover:bg-slate-600 text-slate-100'} font-bold px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
   let actions = '';
   if (invited) actions = btn(`socChRespond(${cid}, true)`, 'Annehmen', true) + btn(`socChRespond(${cid}, false)`, 'Ablehnen');
   else if (!joined) actions = btn(`socChJoin(${cid})`, '✋ Teilnehmen', true);
