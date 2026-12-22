@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FeNku9lm0we0JWxaPLXhH+OAu63JTMz0sraLLuD9cmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rh6Vpco6w+JJ0D9SuXeLkMbJQCZsAPYzZs3wmcgv1Qw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=9676f6b7bf","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e298e62d19","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=a67c08e319","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=bb8a774a0e","./js/karte-bau.js":"./js/karte-bau.js?v=a1b6618c6e","./js/routen.js":"./js/routen.js?v=fc6b61f34d","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f4f1fe67ae","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=b4ecf17bb7","./js/challenges.js":"./js/challenges.js?v=23e69506cf","./js/ziele.js":"./js/ziele.js?v=6bb2cf87b2","./js/social.js":"./js/social.js?v=4681c88770","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=f92b2c6aaf","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=9676f6b7bf","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=a9b22fc36d","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=a701c2a1bf","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=bb8a774a0e","./js/karte-bau.js":"./js/karte-bau.js?v=a1b6618c6e","./js/routen.js":"./js/routen.js?v=fc6b61f34d","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=01666a6d27","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f4f1fe67ae","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=b4ecf17bb7","./js/challenges.js":"./js/challenges.js?v=23e69506cf","./js/ziele.js":"./js/ziele.js?v=a6c4cad7b4","./js/social.js":"./js/social.js?v=4681c88770","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/ruhetimer.js":"./js/ruhetimer.js?v=0f8533d64f","./js/icons.js":"./js/icons.js?v=3646279006","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=bbab25cc45">
+  <link rel="stylesheet" href="css/app.css?v=de5ac0ee2a">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -2413,6 +2413,15 @@
             <div class="dual-range-fill" id="g-range-fill"></div>
             <input type="range" id="g-range-from" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('from')" aria-label="Von Level">
             <input type="range" id="g-range-to" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('to')" aria-label="Bis Level">
+          </div>
+        </div>
+        <!-- Serie: Flash oder Durchstieg -->
+        <div id="g-mode-wrap" class="hidden">
+          <input type="hidden" id="g-mode" value="flash">
+          <label class="block text-xs text-slate-400 mb-1">Jede neue Route …</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="g-mode-flash" data-on-click="goalSetMode('flash')" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">⚡ flashen</button>
+            <button type="button" id="g-mode-top" data-on-click="goalSetMode('top')" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">✓ durchsteigen</button>
           </div>
         </div>
         <div id="g-target-wrap">

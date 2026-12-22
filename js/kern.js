@@ -486,6 +486,7 @@ export const GOAL_TYPES = {
   any_percent: { icon: '📊', name: 'Any Percent', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du getoppt haben? Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
   flash: { icon: '⚡', name: 'Flash', desc: 'Welchen Anteil deiner Begehungen in einem Grad willst du flashen? Es zählen alle Begehungen ab dem Startdatum, auch an inzwischen abgeschraubten Bouldern.' },
   regular: { icon: '📅', name: 'Regular', desc: 'Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
+  streak: { icon: '🔗', name: 'Serie', desc: 'Schaffe jede neu geschraubte Route eines Grads – als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Wann du welche Route probierst, ist egal.' },
   repeat: { icon: '🔁', name: 'Doppelt hält besser', desc: 'Wie viel Prozent deiner Tops willst du wiederholt haben? Für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.' }
 };
 export const GOAL_FLASH_MIN = 5;          // Flash-Quote wird erst ab so vielen Begehungen bewertet

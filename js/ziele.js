@@ -9,7 +9,7 @@ import { GOAL_DB_MISSING_MSG, GOAL_FLASH_MIN, GOAL_PERIODS, GOAL_REGULAR_STREAK,
   goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym, levelLabel, mapRoutes,
   pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale,
   weekStartIso, weekStartOf } from './kern.js';
-import { SUB_ACTIVE, SUB_INACTIVE } from './navigation.js';
+import { SUB_ACTIVE, SUB_INACTIVE, mapGoalFilterItems } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
 import { celebrateWithConfetti, escapeHtmlText, showProjectToppedModal } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
@@ -65,7 +65,11 @@ export function renderLogbookProjects() {
   const done = records.filter(x => x.kind === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
   const section = (title, list) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4>${list.map(projectRowHtml).join('')}</div>` : '';
   const tip = Object.keys(privateRouteNames).length ? '' : '<p class="text-[11px] text-slate-500">Tipp: Über den Stift rechts gibst du einem Projekt einen eigenen Namen – nur für dich sichtbar.</p>';
-  container.innerHTML = tip + section('Aktive Projekte', active) + section('Abgeschlossene Projekte', done);
+  // Je Halle mit aktiven Projekten ein Knopf: Hallenkarte mit Filter „Projekt“ öffnen
+  const projGyms = [...new Set(active.map(x => x.r.gymName).filter(g => g && scales[g]))];
+  const mapBtns = projGyms.length ? `<div class="flex flex-wrap gap-2">${projGyms.map(g => `<button type="button" data-gym="${escapeHtmlText(g)}" data-on-click="openMapFiltered(this.dataset.gym, 'projects')"
+      class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition"><span class="ico-cur">🗺️</span> ${projGyms.length > 1 ? escapeHtmlText(g) : 'Projekte in der Hallenkarte'}</button>`).join('')}</div>` : '';
+  container.innerHTML = tip + mapBtns + section('Aktive Projekte', active) + section('Abgeschlossene Projekte', done);
 }
 // --- ZIELE (Logbuch › Ziele) ---
 // Next Level ist einmalig; Any Percent, Flash und Regular sind kontinuierlich und lassen sich über einen Zeitraum auswerten.
@@ -82,12 +86,14 @@ export function goalTopTs(r) {
 export function goalColor(g) {
   if (g && g.type === 'flash') return 'rgb(var(--gold))';
   if (g && g.type === 'any_percent') return '#34d399';
+  if (g && g.type === 'streak') return g.mode === 'top' ? '#34d399' : 'rgb(var(--gold))';
   return 'var(--accent)';
 }
 
 export function goalTitle(g) {
   if (g.type === 'next_level') return `Next Level ${g.grade || ''}`.trim();
   if (g.type === 'regular') return `Regular ${goalNum(g.target, 1)}× pro Woche`;
+  if (g.type === 'streak') return `Serie · jede neue ${g.grade || ''} ${g.mode === 'top' ? 'durchsteigen' : 'flashen'}`;
   if (g.type === 'repeat') return `Doppelt hält besser ${goalNum(g.target)} % · ${goalRepeatSpanLabel(g)}`;
   return `${GOAL_TYPES[g.type]?.name || ''} ${goalNum(g.target)} % · ${g.grade || ''}`;
 }
@@ -136,7 +142,34 @@ export function goalRepeatStats(grades, routes, target) {
 }
 
 // Aktueller Stand eines Ziels
+// Serie: neu geschraubte Routen des Grads (Schraubdatum ab Start; eigene Hallen sind wochengenau → ab Montag der
+// Startwoche), in Schraubreihenfolge. Je Route: geschafft (Flash bzw. Top), gerissen (bei Flash: probiert, aber nicht
+// geflasht; immer: abgeschraubt, ohne geschafft) oder offen (hängt noch, nichts verloren). Gerissen setzt die Serie auf 0.
+export function goalStreakRoutes(g) {
+  const sc = scales[g.gym] || {};
+  const from = sc.isPartner ? String(g.startDate || '').slice(0, 10) : weekStartIso(goalStartMs(g) || Date.now());
+  return goalRoutes(g.gym, true).filter(r => r.grade === g.grade && r.setDate && String(r.setDate).slice(0, 10) >= from);
+}
+export function goalStreakState(g, r) {
+  const st = r.interaction?.status || 'open';
+  const done = g.mode === 'top' ? goalIsTop(st) : st === 'flashed';
+  if (done) return 'done';
+  if ((g.mode !== 'top' && st !== 'open') || r.archivedAt) return 'broken';
+  return 'open';
+}
+export function goalStreakEval(g) {
+  const order = { done: 0, open: 1, broken: 2 };   // gleiches Schraubdatum: Geschafftes zuerst (zu deinen Gunsten)
+  const seq = goalStreakRoutes(g).map(r => ({ r, s: goalStreakState(g, r) }))
+    .sort((a, b) => String(a.r.setDate).localeCompare(String(b.r.setDate)) || order[a.s] - order[b.s]);
+  let cur = 0, best = 0, breaks = 0, lastBreak = null;
+  for (const x of seq) {
+    if (x.s === 'done') { cur++; best = Math.max(best, cur); }
+    else if (x.s === 'broken') { cur = 0; breaks++; lastBreak = x.r; }
+  }
+  return { cur, best, breaks, lastBreak, seq, open: seq.filter(x => x.s === 'open').length, done: seq.filter(x => x.s === 'done').length, met: false };
+}
 export function goalEval(g) {
+  if (g.type === 'streak') return goalStreakEval(g);
   if (g.type === 'repeat') {
     const grades = goalRepeatGrades(g);
     const tops = goalRoutes(g.gym, false).filter(r => grades.includes(r.grade) && goalIsTop(r.interaction?.status));
@@ -332,6 +365,7 @@ export function goalStatusHtml(g, ev) {
   else if (g.type === 'next_level' && g.achievedAt) { label = '🏆 Erreicht'; cls = 'text-emerald-400'; }
   else if (goalNotStarted(g)) { label = `Ab ${new Date(goalStartMs(g)).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' })}`; cls = 'text-slate-400'; }
   else if (g.type === 'next_level') { label = 'Offen'; cls = 'text-sky-400'; }
+  else if (g.type === 'streak') { label = `<span class="ico-cur" style="color:${goalColor(g)}">${g.mode === 'top' ? '✓' : '⚡'}</span> ${ev.cur} in Folge`; cls = ev.cur ? 'text-slate-100' : 'text-slate-400'; }
   else if (ev.met) { label = g.type === 'regular' ? '✓ Woche erfüllt' : '✓ Erfüllt'; cls = 'text-emerald-400'; }
   else { label = 'Noch nicht erfüllt'; cls = 'text-slate-400'; }
   return `<span class="text-[11px] font-semibold flex-shrink-0 max-w-[6.5rem] text-right leading-tight ${cls}">${label}</span>`;
@@ -350,6 +384,17 @@ export function goalProgressHtml(g, ev) {
   if (g.type === 'next_level') {
     const sub = g.achievedAt ? `Erreicht am ${goalDate(Date.parse(g.achievedAt))}` : `Offene Boulder ab diesem Grad: ${ev.open}`;
     return `<p class="text-[11px] text-slate-400">${escapeHtmlText(sub)}</p>`;
+  }
+  if (g.type === 'streak') {
+    // Letzte Routen der Serie als Punkte: geschafft = Zielfarbe, offen = Ring, gerissen = dunkel mit ✕
+    const dots = ev.seq.slice(-14).map(x => x.s === 'done'
+      ? `<span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background:${col}" title="${escapeHtmlText(ownRouteLabel(x.r))}"></span>`
+      : x.s === 'open'
+        ? `<span class="w-3.5 h-3.5 rounded-full flex-shrink-0 border-2" style="border-color:color-mix(in srgb, ${col} 55%, transparent)" title="${escapeHtmlText(ownRouteLabel(x.r))} · noch offen"></span>`
+        : `<span class="w-3.5 h-3.5 rounded-full flex-shrink-0 bg-slate-700 text-slate-400 text-[8px] leading-[14px] text-center ico-cur" title="${escapeHtmlText(ownRouteLabel(x.r))} · Serie gerissen">✕</span>`).join('');
+    const info = [ev.best > ev.cur ? `Bestwert: ${ev.best}` : '', ev.open ? `${ev.open} neue ${ev.open === 1 ? 'Route hängt' : 'Routen hängen'} noch offen` : ''].filter(Boolean);
+    if (!ev.seq.length) return `<p class="text-[11px] text-slate-400">Noch keine neu geschraubte Route in diesem Grad seit dem Start.</p>`;
+    return `<div class="flex flex-wrap gap-1">${dots}</div>` + (info.length ? `<p class="text-[11px] text-slate-400">${escapeHtmlText(info.join(' · '))}</p>` : '');
   }
   if (g.type === 'any_percent') {
     if (!ev.total) return `<p class="text-[11px] text-slate-400">Gerade hängt kein Boulder in diesem Grad.</p>`;
@@ -388,7 +433,7 @@ export function goalCardHtml(g) {
     detail = `<div class="border-t border-slate-700/60 px-3 py-2.5 space-y-2.5">
             <p class="text-[11px] text-slate-500 leading-snug">${escapeHtmlText(GOAL_TYPES[g.type]?.desc || '')}</p>
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
-            ${g.type !== 'next_level' && !g.endedAt ? goalPeriodHtml(g) : ''}
+            ${g.type !== 'next_level' && g.type !== 'streak' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
               ${g.endedAt ? '' : `<button type="button" data-on-click="openGoalModal('${id}')" class="${btn}">Bearbeiten</button>`}
               ${g.type === 'regular' && !goalIsDone(g) ? `<button type="button" data-on-click="toggleRegularPause('${id}')" class="${btn}">${goalRegularPauseOpen(g) ? '⏵ Pause beenden' : '⏸ Flamme pausieren'}</button>` : ''}
@@ -398,7 +443,11 @@ export function goalCardHtml(g) {
             </div>
           </div>`;
   }
-  return `<div class="bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
+  // Kartensymbol: Hallenkarte der Ziel-Halle mit gesetztem Zielfilter (nur Ziele, die der Kartenfilter anbietet)
+  const onMap = g.gym && scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id));
+  const mapBtn = onMap ? `<button type="button" data-gym="${escapeHtmlText(g.gym)}" data-on-click="openMapFiltered(this.dataset.gym, 'goal', '${id}')" title="In der Hallenkarte zeigen" aria-label="In der Hallenkarte zeigen"
+      class="flex-shrink-0 w-10 flex items-center justify-center bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
+  return `<div class="flex items-stretch gap-1.5"><div class="flex-1 min-w-0 bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
           <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
             <span class="flex items-start gap-2.5">
               <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
@@ -408,10 +457,10 @@ export function goalCardHtml(g) {
               </span>
               ${goalStatusHtml(g, ev)}
             </span>
-            ${(goalIsDone(g) && g.type !== 'next_level') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}</span>`}
+            ${(goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}</span>`}
           </button>
           ${detail}
-        </div>`;
+        </div>${mapBtn}</div>`;
 }
 
 export function renderLogbookGoals() {
@@ -508,6 +557,7 @@ export function goalFromRow(row) {
     weekDone: p.weekDone || null,   // Regular: Montag der zuletzt gefeierten Woche
     targets: Array.isArray(p.targets) ? p.targets : null,   // Regular: Zielwert-Verlauf (frühere Wochen behalten ihren Wert)
     pauses: Array.isArray(p.pauses) ? p.pauses : [],         // Regular: Pausen der Flamme
+    mode: p.mode === 'top' ? 'top' : 'flash',                // Serie: Flash oder Durchstieg
     startDate: row.start_date, achievedAt: row.achieved_at || null, endedAt: row.ended_at || null, createdAt: row.created_at || null };
 }
 // Angemeldet: in die Datenbank; als Gast nur auf diesem Gerät (saveGoalsLocal)
@@ -519,6 +569,7 @@ export async function goalPersist(g, silent) {
   const row = {
     user_id: currentAuthUser.id, type: g.type, gym: g.gym || null,
     params: { grade: g.grade || null, target: g.target ?? null, ...(g.type === 'repeat' ? { gradeTo: g.gradeTo || g.grade || null } : {}),
+      ...(g.type === 'streak' ? { mode: g.mode === 'top' ? 'top' : 'flash' } : {}),
       ...(g.type === 'regular' && g.weekDone ? { weekDone: g.weekDone } : {}),
       ...(g.type === 'regular' && g.targets && g.targets.length ? { targets: g.targets } : {}),
       ...(g.type === 'regular' && g.pauses && g.pauses.length ? { pauses: g.pauses } : {}) },
@@ -528,7 +579,8 @@ export async function goalPersist(g, silent) {
   const { data, error } = await supabaseClient.from('goals').upsert(row).select('id').single();
   if (error && /goals_type_check/i.test(error.message || '')) {
     // Tabelle da, neuer Zieltyp aber noch nicht erlaubt
-    if (!silent) alert('Für dieses Ziel fehlt noch eine Erweiterung der Datenbank. Bitte supabase_route_repeats.sql im Supabase SQL-Editor ausführen.');
+    if (!silent) alert(g.type === 'streak' ? 'Für das Ziel „Serie“ fehlt noch eine Erweiterung der Datenbank. Bitte konto/supabase_goal_streak.sql im Supabase SQL-Editor ausführen.'
+      : 'Für dieses Ziel fehlt noch eine Erweiterung der Datenbank. Bitte supabase_route_repeats.sql im Supabase SQL-Editor ausführen.');
     return false;
   }
   if (error) {
@@ -560,7 +612,9 @@ export function goalFormFill(type) {
   document.getElementById('g-grade-col').classList.toggle('hidden', type === 'repeat');
   document.getElementById('g-gym-wrap').classList.toggle('grid-cols-2', type !== 'repeat');   // Halle dann über die volle Breite
   document.getElementById('g-range-wrap').classList.toggle('hidden', type !== 'repeat');
-  document.getElementById('g-target-wrap').classList.toggle('hidden', type === 'next_level');
+  document.getElementById('g-target-wrap').classList.toggle('hidden', type === 'next_level' || type === 'streak');
+  document.getElementById('g-mode-wrap').classList.toggle('hidden', type !== 'streak');
+  if (!editing) goalSetMode('flash');
   const t = document.getElementById('g-target');
   const label = document.getElementById('g-target-label'), unit = document.getElementById('g-target-unit');
   if (type === 'regular') { label.innerText = 'Sessions pro Woche'; unit.innerText = 'pro Woche'; t.min = '0.5'; t.max = '14'; t.step = '0.5'; }
@@ -633,6 +687,7 @@ export function openGoalModal(editId, presetType) {
     document.getElementById('g-target').value = g.target ?? '';
     goalFormFill(g.type);
     if (g.grade) document.getElementById('g-grade').value = g.grade;
+    if (g.type === 'streak') goalSetMode(g.mode);
     if (g.type === 'repeat') {
       const lv = goalGymLevels(gymSel.value);
       if (lv.includes(g.grade)) goalRangeSet(lv.indexOf(g.grade), lv.indexOf(g.gradeTo || g.grade));
@@ -641,6 +696,17 @@ export function openGoalModal(editId, presetType) {
     goalFormFill(presetType && GOAL_TYPES[presetType] ? presetType : 'next_level');
   }
   openModal('goal-modal');
+}
+// Serie: Flash oder Durchstieg (beim Bearbeiten fest, sonst änderte sich die laufende Serie rückwirkend)
+export function goalSetMode(m) {
+  const mode = m === 'top' ? 'top' : 'flash';
+  document.getElementById('g-mode').value = mode;
+  const editing = !!document.getElementById('g-edit-id').value;
+  for (const k of ['flash', 'top']) {
+    const b = document.getElementById('g-mode-' + k), on = k === mode;
+    b.className = `px-3 py-2 rounded-xl border text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'} ${editing && !on ? 'opacity-40 cursor-not-allowed' : ''}`;
+    b.disabled = editing && !on;
+  }
 }
 export function goalFormError(msg) {
   const el = document.getElementById('g-error');
@@ -659,7 +725,8 @@ export async function saveGoal(e) {
     grade = lv[+document.getElementById('g-range-from').value] || null;
     gradeTo = lv[+document.getElementById('g-range-to').value] || grade;
   }
-  const target = type === 'next_level' ? null : parseFloat(String(document.getElementById('g-target').value).replace(',', '.'));
+  const mode = document.getElementById('g-mode').value === 'top' ? 'top' : 'flash';
+  const target = type === 'next_level' || type === 'streak' ? null : parseFloat(String(document.getElementById('g-target').value).replace(',', '.'));
   const startDate = document.getElementById('g-start').value || todayLocalIso();
   if (type !== 'regular' && !gym) return goalFormError('Bitte wähle eine Halle.');
   if (type !== 'regular' && !grade) return goalFormError('Diese Halle hat im Hallenprofil keine Grade.');
@@ -668,6 +735,7 @@ export async function saveGoal(e) {
 
   const prev = id ? goals.find(x => String(x.id) === String(id)) : null;
   const g = prev ? { ...prev } : { createdAt: new Date().toISOString(), achievedAt: null, endedAt: null };
+  if (type === 'streak') g.mode = prev ? prev.mode : mode;
   Object.assign(g, { type, gym, grade, gradeTo, target: type === 'regular' ? Math.round(target * 2) / 2 : (target != null ? Math.round(target) : null), startDate });
   // Regular: neuer Zielwert gilt ab dieser Woche, frühere Wochen behalten ihren Wert (sonst änderte sich die Flamme rückwirkend)
   if (prev && type === 'regular' && prev.target != null && prev.target !== g.target) {

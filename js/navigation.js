@@ -30,7 +30,7 @@ import { endMapSessionView, fitMapSessionRoutes, renderMapSessionBox, renderMapS
 import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsAll } from './statistik.js';
 import { chState } from './challenges.js';
-import { closeLogbook, goalRepeatGrades, goalTitle } from './ziele.js';
+import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goalTitle } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
 import { rlFilterItems } from './listen.js';
 // ---------- Ende Importe ----------
@@ -464,6 +464,28 @@ export async function loadMapChallengeFilter(force = false) {
   if (mapFilters.challenges?.length) renderMapPins(gymName);
 }
 
+// ---------- Aus dem Logbuch in die Hallenkarte: Halle öffnen und Filter setzen (22.12.2026) ----------
+// what = 'projects' (Status „Projekt“) oder 'goal' (Zielfilter mit goalId). Alle übrigen Filter werden zurückgesetzt.
+export function openMapFiltered(gym, what, goalId = '') {
+  if (!gym || !scales[gym]) return;
+  const changed = getMapGymName() !== gym;
+  assignPendingMapGym(gym);
+  initMapGymDropdown();
+  populateFilterLevelDropdowns();
+  switchView('map');
+  if (changed) onMapGymChange();
+  resetMapFilters();
+  if (what === 'projects') {
+    const box = document.querySelector('.flt-status-check[value="project"]');
+    if (box) box.checked = true;
+  } else if (what === 'goal') {
+    renderMapGoalFilter();
+    const box = Array.from(document.querySelectorAll('.flt-goal-check')).find(el => el.value === String(goalId));
+    if (box) box.checked = true;
+  }
+  applyMapFilters();
+}
+
 // ---------- Kartenfilter: eigene Ziele ----------
 // Aktive, schon gestartete Ziele dieser Halle; Regular zählt Sessions und hat deshalb keine Routen
 export function mapGoalFilterItems(gym) {
@@ -479,10 +501,11 @@ export function routeMatchesMapGoal(route, g) {
   }
   if (g.type === 'any_percent') return route.grade === g.grade && !goalIsTop(st);   // noch nicht getoppt
   if (g.type === 'flash') return route.grade === g.grade && st === 'open';          // noch unversucht = flashbar
+  if (g.type === 'streak') return route.grade === g.grade && !route.archivedAt && goalStreakRoutes(g).some(r => String(r.id) === String(route.id)) && goalStreakState(g, route) === 'open';
   if (g.type === 'repeat') return goalRepeatGrades(g).includes(route.grade) && goalIsTop(st) && !route.interaction?.repeatedAt;
   return false;
 }
-export const MAP_GOAL_RULE = { next_level: 'noch nicht getoppt', any_percent: 'noch nicht getoppt', flash: 'noch unversucht', repeat: 'getoppt, noch nicht wiederholt' };
+export const MAP_GOAL_RULE = { streak: 'neu geschraubt, noch offen', next_level: 'noch nicht getoppt', any_percent: 'noch nicht getoppt', flash: 'noch unversucht', repeat: 'getoppt, noch nicht wiederholt' };
 // Auswahl, die in dieser Halle nicht (mehr) gilt, verwerfen
 export function pruneMapGoalFilter(gym) {
   if (!mapFilters.goals?.length) return;
