@@ -11,8 +11,9 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   currentImageTimestamp, currentProjectPinX, currentProjectPinY, currentUploadedImage, ensureProfileExists,
   holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels,
   mapGestureMoved, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapView,
-  privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing, routeIsClimb,
-  routeLevel, saveStorage, scales, sessions, todayLocalIso, uiLocale } from './kern.js';
+  privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing, routeExtras,
+  routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
+  uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
 import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
@@ -1327,6 +1328,7 @@ export function updateMapSessionViewUI(tab) {
 
 // Details zur angetippten Route: Ergebnis und was wann eingetragen wurde
 export function showMapSessionDetail(id) {
+  mapSessMoveOpen = false;
   assignMapSessionDetailId(id ? String(id) : null);
   const g = getMapGymName();
   if (g) renderMapPins(g); else renderMapSessionDetail();
@@ -1355,7 +1357,97 @@ export function renderMapSessionDetail(tab) {
           </div>
           <ul class="space-y-0.5 text-[11px] text-slate-300 px-1.5">${lines}</ul>
           ${gone ? '<p class="text-[10px] text-slate-500 px-1.5">Diese Route hängt nicht mehr.</p>' : ''}
+          ${mapSessMoveHtml()}
         </div>`;
+}
+
+// ---- Route einer anderen Session zuweisen (22.12.2026, Wunsch Nutzer*in) ----
+// Häufiger Fall: in der laufenden Session eine Route nachgetragen, die eigentlich in einer früheren probiert wurde. In der
+// Session-Ansicht verschiebt „Andere Session“ alle Einträge dieser Route aus der angezeigten Session in eine andere Session
+// derselben Halle (Auswahl mit Wochentag + Datum, neueste zuerst). Das Datum wandert mit (Tag der Ziel-Session, Uhrzeit bleibt).
+export let mapSessMoveOpen = false;
+export function mapSessMoveTargets() {
+  if (!mapSessionView) return [];
+  return (sessions || []).filter(s => s.gym === mapSessionView.gym && String(s.id) !== mapSessionView.id)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.time || '').localeCompare(String(a.time || '')));
+}
+export function mapSessMoveHtml() {
+  const targets = mapSessMoveTargets();
+  if (!targets.length) return '';
+  if (!mapSessMoveOpen) return `<button type="button" data-on-click="toggleMapSessMove()" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-1.5 text-[11px] font-semibold text-slate-300 transition">⇅ Andere Session zuweisen</button>`;
+  const longLabel = s => {
+    const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    const txt = Number.isFinite(d.getTime()) ? d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) }) : String(s.date || '');
+    return txt + (s.time ? ` · ${String(s.time).slice(0, 5)} Uhr` : '');
+  };
+  const count = s => routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id))).length;
+  return `<div class="space-y-1.5 border-t border-slate-700 pt-2">
+          <div class="flex items-center justify-between px-1"><span class="text-[11px] font-bold text-slate-200">Welcher Session zuweisen?</span>
+            <button type="button" data-on-click="toggleMapSessMove()" class="text-[11px] text-slate-400 hover:text-slate-200">Abbrechen</button></div>
+          <div class="max-h-48 overflow-y-auto space-y-1 pr-0.5">${targets.map(s => { const n = count(s); return `<button type="button" data-on-click="moveMapSessionRoute(${jsAttrArg(String(s.id))})"
+              class="w-full flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-900 hover:border-emerald-500 px-2.5 py-1.5 text-left transition">
+              <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(longLabel(s))}</span>
+              <span class="text-[10px] text-slate-500 flex-shrink-0">${n ? `${n} ${n === 1 ? 'Route' : 'Routen'}` : 'keine Routen'}</span></button>`; }).join('')}</div>
+        </div>`;
+}
+// Top-, Projekt- und Wiederholungsdatum an der Route mitziehen, wenn sie zu einem verschobenen Eintrag gehören (gleicher Tag)
+export async function moveRouteStatusDates(rid, acts, prev) {
+  const route = routeByIdAny(rid); const i = route?.interaction; if (!i) return;
+  const x = routeExtras[String(rid)];
+  const patch = {}, map = { toppedAt: ['top', 'flash'], projectAt: ['project'], repeatedAt: ['repeat'] };
+  const col = { toppedAt: 'topped_at', projectAt: 'project_started_at', repeatedAt: 'repeated_at' };
+  Object.entries(map).forEach(([field, kinds]) => {
+    const k = acts.findIndex(a => kinds.includes(a.kind));
+    if (k < 0 || !i[field] || actDay(i[field]) !== actDay(prev[k].at)) return;
+    i[field] = acts[k].at; patch[col[field]] = acts[k].at;
+    if (x && x[field]) x[field] = acts[k].at;
+  });
+  if (!Object.keys(patch).length) return;
+  if (x) saveRouteExtras();
+  if (currentAuthUser) {
+    try { const { error } = await supabaseClient.from('map_route_interactions').update(patch).eq('route_id', rid).eq('user_id', currentAuthUser.id); if (error) throw error; }
+    catch (err) { console.warn('Statusdatum nicht verschoben:', err?.message || err); }
+  }
+}
+export function toggleMapSessMove() { mapSessMoveOpen = !mapSessMoveOpen; renderMapSessionDetail(); }
+export async function moveMapSessionRoute(targetId) {
+  if (!mapSessionView || !mapSessionDetailId) return;
+  const target = (sessions || []).find(s => String(s.id) === String(targetId));
+  if (!target) return;
+  const from = mapSessionView.id, rid = mapSessionDetailId;
+  const acts = routeActivities.filter(a => a.sessionId === from && a.routeId === rid);
+  if (!acts.length) return;
+  // Datum wandert mit (22.12.2026): Einträge bekommen den Tag der Ziel-Session, die Uhrzeit bleibt (Reihenfolge stimmt so weiter)
+  const day = String(target.date).slice(0, 10);
+  const shiftIso = iso => {
+    const d = new Date(iso); const [y, m, dd] = day.split('-').map(Number);
+    if (!Number.isFinite(d.getTime()) || !y) return iso;
+    d.setFullYear(y, m - 1, dd); return d.toISOString();
+  };
+  const prev = acts.map(a => ({ sessionId: a.sessionId, at: a.at }));
+  acts.forEach(a => { a.sessionId = String(target.id); a.at = shiftIso(a.at); });
+  if (routeActsUseDb()) {
+    try {
+      for (const a of acts.filter(x => !x.id.startsWith('loc-'))) {
+        const { error } = await supabaseClient.from('route_activities').update({ session_id: target.id, happened_at: a.at }).eq('id', a.id);
+        if (error) throw error;
+      }
+    } catch (err) {
+      acts.forEach((a, i) => { a.sessionId = prev[i].sessionId; a.at = prev[i].at; });
+      alert('Die Route konnte nicht verschoben werden: ' + (err?.message || err));
+      return;
+    }
+  }
+  routeActsSaveLocal();
+  await moveRouteStatusDates(rid, acts, prev);
+  mapSessMoveOpen = false;
+  assignMapSessionDetailId(null);
+  if (typeof showAppToast === 'function') showAppToast(`Route der Session vom ${sessionDateLabel(target, false)} zugewiesen.`);
+  renderEntries();
+  if (!mapSessionGroups().length) { endMapSessionView(); renderMapSessionDetail(); return; }
+  renderMapSessionFilter();
+  const g = getMapGymName(); if (g) renderMapPins(g); else renderMapSessionDetail();
 }
 
 // Filter „Meine Sessions“: Sessions dieser Halle mit Routen aus der Hallenkarte, neueste zuerst

@@ -461,8 +461,8 @@ export function socPrivacyHtml() {
         <input id="soc-bio" maxlength="160" value="${escapeHtmlText(st.bio)}" placeholder="z. B. „meist Di + Do abends“" data-on-change="socSetBio(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100"></label>
       <label class="block space-y-1"><span class="text-[11px] text-slate-400">Instagram (optional)</span>
         <span class="relative block"><span class="absolute left-2.5 top-1/2 -translate-y-1/2" style="color:#e1306c">${socIgIcon(14)}</span>
-        <input id="soc-ig" maxlength="31" value="${escapeHtmlText(st.instagram)}" placeholder="dein.name" data-on-change="socSetInstagram(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 p-2 text-xs text-slate-100"></span></label>
-      <p class="text-[10px] text-slate-500">Andere sehen Kurztext und Instagram nur, wenn du unten „Profilangaben“ teilst.</p>
+        <input id="soc-ig" maxlength="120" value="${escapeHtmlText(st.instagram)}" placeholder="dein.name oder Link zum Profil" data-on-change="socSetInstagram(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 p-2 text-xs text-slate-100"></span></label>
+      <p class="text-[10px] text-slate-500">Andere sehen Kurztext und Instagram (als Knopf „Mein Instagram“) nur, wenn du unten „Profilangaben“ teilst.</p>
     </div>
     <button type="button" data-on-click="socGoPrivacySettings()" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 hover:border-slate-500 px-3 py-2.5 flex items-center gap-3">
       <span>🔒</span><span class="flex-1 min-w-0"><span class="text-[12px] font-semibold text-slate-200 block">Privatsphäre-Einstellungen</span>
@@ -711,7 +711,7 @@ export function socFriendNowHtml(d) {
   };
   return `${since ? `<div class="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-300">📍 Heute in ${escapeHtmlText(d.here.gym_name || 'der Halle')} · seit ${escapeHtmlText(since)}</div>` : ''}
     ${d.profile?.bio ? `<p class="text-sm text-slate-300 leading-snug">${escapeHtmlText(d.profile.bio)}</p>` : ''}
-    ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer">${socIgIcon(16)} @${escapeHtmlText(ig)}</a>` : ''}
+    ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer" title="@${escapeHtmlText(ig)}">${socIgIcon(16)} Mein Instagram</a>` : ''}
     ${sees.tops || sees.flash || sees.attempts ? `<p class="text-[10px] uppercase font-semibold text-slate-400 pt-1">Letzte 14 Tage</p>
       ${items.length ? `<div class="space-y-1.5">${items.map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">In den letzten 14 Tagen nichts Geteiltes.</p>'}` : ''}`;
 }
@@ -722,8 +722,8 @@ export function socSetBio(v) {
   SOC.settings.bio = bio;
 }
 export function socSetInstagram(v) {
-  const ig = String(v || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
-  if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { socToast('Instagram: nur Buchstaben, Zahlen, Punkt und Unterstrich (höchstens 30).'); renderSocialDrawer(); return; }
+  const ig = String(v || '').trim().replace(/^@/, '').replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\//i, '').replace(/[?#].*$/, '').replace(/\/.*$/, '');
+  if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { socToast('Instagram: Benutzername (Buchstaben, Zahlen, Punkt, Unterstrich) oder Link zum Profil eintragen.'); renderSocialDrawer(); return; }
   if (ig === (SOC.settings.instagram || '')) return;
   socSaveSettings({ instagram: ig || null }, true);
   SOC.settings.instagram = ig;
@@ -1295,7 +1295,7 @@ export function socProfileHtml(m, acts) {
         ${off ? '<span class="text-[11px] text-slate-500 border border-slate-600 rounded-full px-2.5 py-0.5">Social Tab ausgeschaltet</span>' : ''}
         ${since ? `<span class="text-[11px] text-emerald-300 border border-emerald-500/40 rounded-full px-2.5 py-0.5">Heute in der Halle · seit ${escapeHtmlText(since)}</span>` : ''}</div>
       ${m.bio ? `<p class="text-sm text-slate-300 text-center leading-snug">${escapeHtmlText(m.bio)}</p>` : ''}
-      ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer">${socIgIcon(16)} @${escapeHtmlText(ig)}</a>` : ''}
+      ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer" title="@${escapeHtmlText(ig)}">${socIgIcon(16)} Mein Instagram</a>` : ''}
       ${groups.length ? `<div class="flex flex-wrap justify-center gap-1.5">${groups.map(g => `<span class="soc-chip">👥 ${escapeHtmlText(g.name)}</span>`).join('')}</div>` : ''}
       ${socFriendButtonHtml(uid)}
       ${socHideButtonHtml(uid)}
