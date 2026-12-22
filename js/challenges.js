@@ -16,7 +16,7 @@ import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LA
 import { closeModal, openModal } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
-import { loadPartnerProfiles, partnerRoleFor } from './partnerhallen.js';
+import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
@@ -320,9 +320,49 @@ export async function chDelete(cid, asOwner) {
 // ---------- Postfach (Einladungen) ----------
 export async function chLoadInbox() {
   if (!currentAuthUser) { assignChInboxInvites([]); return; }
-  const { data, error } = await supabaseClient.from('inbox_messages').select('id, challenge_id, payload, created_at')
-    .eq('recipient_id', currentAuthUser.id).eq('type', 'challenge_invite').order('created_at', { ascending: false });
-  assignChInboxInvites(error ? [] : (data || []));
+  const [{ data, error }, picked] = await Promise.all([
+    supabaseClient.from('inbox_messages').select('id, challenge_id, payload, created_at')
+      .eq('recipient_id', currentAuthUser.id).eq('type', 'challenge_invite').order('created_at', { ascending: false }),
+    chLoadPickedFor()
+  ]);
+  const old = error ? [] : (data || []);
+  const seen = new Set(old.map(m => String(m.challenge_id)));
+  assignChInboxInvites([...old, ...picked.filter(m => !seen.has(String(m.challenge_id)))]
+    .sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || ''))));
+}
+// Community-Challenges, für die dich jemand ausgewählt hat (audience enthält dich), gelten als Einladung, solange du weder
+// teilnimmst noch sie ausgeblendet hast und sie nicht beendet ist (22.12.2026: vorher gab es dafür keinerlei Hinweis, weil
+// seit dem Zielgruppen-Modell keine Postfach-Nachrichten mehr verschickt werden). Rein aus den Challenges abgeleitet –
+// kein SQL nötig; die Lese-Policy zeigt nur Challenges, deren Zielgruppe dich enthält. Gleiche Form wie inbox_messages,
+// dazu picked: true (Knöpfe Teilnehmen/Ausblenden statt Annehmen/Ablehnen).
+export async function chLoadPickedFor() {
+  const me = currentAuthUser?.id; if (!me) return [];
+  try {
+    const [{ data: list, error }, { data: parts }] = await Promise.all([
+      supabaseClient.from('challenges').select('id, title, gym_id, created_by, created_at, start_date, end_date, duration_minutes, audience')
+        .eq('is_official', true).contains('audience', [me]).neq('created_by', me),
+      supabaseClient.from('challenge_participants').select('challenge_id').eq('user_id', me),
+      chLoadHidden()
+    ]);
+    if (error || !list?.length) return [];
+    const mine = new Set((parts || []).map(x => String(x.challenge_id)));
+    const open = list.filter(c => !mine.has(String(c.id)) && !CH.hidden.has(String(c.id)) && chState(c, null).key !== 'ended');
+    if (!open.length) return [];
+    const ids = [...new Set(open.map(c => c.created_by))];
+    const { data: profs } = await supabaseClient.from('profiles').select('id, username').in('id', ids);
+    const nameOf = uid => (profs || []).find(p => String(p.id) === String(uid))?.username || 'Jemand';
+    return open.map(c => ({ id: 'picked-' + c.id, challenge_id: c.id, created_at: c.created_at, picked: true, inviter_id: c.created_by,
+      payload: { inviter_username: nameOf(c.created_by), challenge_title: c.title, gym_name: partnerGymKeyById(c.gym_id) || '' } }));
+  } catch (e) { console.warn('Challenge-Auswahl nicht geladen:', e); return []; }
+}
+export async function chPickedJoin(cid) {
+  await chJoinOfficial(cid);
+  await chLoadInbox(); renderSocial();   // renderSocial zeichnet auch den Feed neu
+}
+export async function chPickedHide(cid) {
+  await chSetHidden(cid, true);
+  assignChInboxInvites(chInboxInvites.filter(m => String(m.challenge_id) !== String(cid)));
+  renderSocial();
 }
 export function renderInboxChallengeInvites() {
   chUpdateFabBadge();
@@ -332,8 +372,9 @@ export function renderInboxChallengeInvites() {
     const p = m.payload || {};
     return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
           <p class="text-xs text-slate-200">🏅 <b>${escapeHtmlText(p.inviter_username || 'Jemand')}</b> lädt dich zur Challenge <b>„${escapeHtmlText(p.challenge_title || '')}“</b> ein${p.gym_name ? ` <span class="text-slate-500">(${escapeHtmlText(p.gym_name)})</span>` : ''}.</p>
-          <div class="flex gap-1.5"><button data-on-click="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-          <button data-on-click="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`;
+          ${m.picked ? `<div class="flex gap-1.5"><button data-on-click="chPickedJoin('${m.challenge_id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">✋ Teilnehmen</button>
+          <button data-on-click="chPickedHide('${m.challenge_id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ausblenden</button></div></div>` : `<div class="flex gap-1.5"><button data-on-click="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
+          <button data-on-click="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`}`;
   }).join('');
 }
 

@@ -4,10 +4,10 @@
 import './freunde.js'; // Ladereihenfolge: dieses Modul läuft direkt nach freunde.js
 import { supabaseClient } from './supabase-start.js';
 import { assignCommunityCopyNotices, assignCommunityFeed, assignCommunityMergeBusy, assignCommunityMergeOffers,
-  assignFeedMode, assignMyCommunities, assignPendingMapGym, communityCopyNotices, communityFeed, communityIconHtml,
-  communityMergeBusy, communityMergeOffers, communityStatsCache, currentAuthUser, ensureProfileExists, feedMode,
-  gymExtras, homeGym, localFriendsList, mapLayouts, myCommunities, privacySettings, saveGymExtras, saveStorage,
-  scales, setHomeGym, socialFeed, todayLocalIso } from './kern.js';
+  assignFeedMode, assignMyCommunities, assignPendingMapGym, chInboxInvites, communityCopyNotices, communityFeed,
+  communityIconHtml, communityMergeBusy, communityMergeOffers, communityStatsCache, currentAuthUser,
+  ensureProfileExists, feedMode, gymExtras, homeGym, localFriendsList, mapLayouts, myCommunities, privacySettings,
+  saveGymExtras, saveStorage, scales, setHomeGym, socialFeed, todayLocalIso } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './navigation.js';
 import { saveMapLayouts } from './karte-bau.js';
@@ -678,7 +678,7 @@ export function renderFriendsListModal() {
 }
 
 // --- FEED: Darstellung ---
-export const FEED_ICONS = { new_project: '🎯', ascend: '🏆', session: '⏱', friendship: '🫂', challenge: '🏅', goal: '🏁', community_routes: '📍', community_reset: '🏗️', community_build: '🗺️' };
+export const FEED_ICONS = { challenge_invite: '🏅', new_project: '🎯', ascend: '🏆', session: '⏱', friendship: '🫂', challenge: '🏅', goal: '🏁', community_routes: '📍', community_reset: '🏗️', community_build: '🗺️' };
 
 // ---------- Community-Feed: Routen gesetzt, Umbau, Hallenkarte (supabase_community.sql) ----------
 // Aktivität protokollieren – nur in Community-Hallen; ein Fehler blockiert nie die eigentliche Aktion,
@@ -741,6 +741,19 @@ export function feedTimeLabel(item) {
   return item.date || '';
 }
 
+// Offene Challenge-Einladungen (Postfach, auch „für dich ausgewählt“) stehen zusätzlich im Freundes-Feed, nach Zeit einsortiert,
+// mit Knopf „Ansehen“ (öffnet das Postfach) – 22.12.2026, vorher bekam man von einer Einladung nichts mit
+export function chInviteFeedItems() {
+  if (!chInboxInvites.length) return socialFeed;
+  const inv = chInboxInvites.map(m => {
+    const p = m.payload || {}, user = p.inviter_username || 'Jemand';
+    return { id: 'chinv-' + m.id, inviteCid: m.challenge_id, userId: m.inviter_id || p.inviter_id || null, user, type: 'challenge_invite',
+      text: `${user} lädt dich zur Challenge „${p.challenge_title || ''}“ ein${p.gym_name ? ` (${p.gym_name})` : ''}`, createdAt: m.created_at };
+  });
+  const ts = x => { const t = Date.parse(x.createdAt || x.date || ''); return Number.isFinite(t) ? t : 0; };
+  return [...inv, ...socialFeed].sort((a, b) => ts(b) - ts(a));
+}
+
 export function renderSocialFeed() {
   const container = document.getElementById('social-feed-list');
   const toggleBtn = document.getElementById('social-feed-toggle');
@@ -764,7 +777,7 @@ export function renderSocialFeed() {
   const ft = document.getElementById('feed-title'), fs = document.getElementById('feed-sub');
   if (ft) ft.innerText = community ? 'Was in deinen Communities passiert 🏗️' : 'Was deine Freunde gerade treiben 👀';
   if (fs) fs.innerText = community ? 'Neue Routen, Umbauten und Änderungen an den gemeinsamen Hallen' : 'Neue Projekte, Durchstiege und Sessions deiner Freunde';
-  const feedItems = community ? communityFeed : socialFeed;
+  const feedItems = community ? communityFeed : chInviteFeedItems();
 
   if (feedItems.length === 0) {
     container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center bg-slate-800/30 border border-slate-700/40 rounded-xl">${community
@@ -820,6 +833,7 @@ export function renderSocialFeed() {
             <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
             ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" data-on-click="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
+            ${item.inviteCid ? `<button data-on-click="openModal('friend-requests-modal')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2 py-1 rounded-md text-[11px] transition flex-shrink-0">Ansehen</button>` : ''}
             ${own ? `<button data-on-click="deleteSocialFeedEntry('${item.id}')" class="text-slate-600 hover:text-red-400 px-1 text-xs transition flex-shrink-0" title="Beitrag entfernen">✕</button>` : ''}
           </div>
         `;

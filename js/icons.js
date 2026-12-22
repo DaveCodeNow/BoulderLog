@@ -89,6 +89,8 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     /* Routenlisten (21.12.2026): Lucide „list-checks“ */
+    /* Freundschaftsanfrage (22.12.2026): Lucide „user-plus“ statt 👋 */
+    userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
     listchecks:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
     handshake:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>'
   };
@@ -101,7 +103,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     '✉️':'mail','📧':'mail','🔥':'flame','🧭':'compass','🔒':'lock','🎨':'palette','📷':'camera','🚀':'rocket','📋':'clip','🗺️':'map','🧹':'eraser',
     '🎛️':'sliders','📊':'trend','📈':'trend','⚠️':'alert','⏰':'alarm','🕒':'clock','📝':'notepen','🎬':'video','👀':'eye','🐾':'paw','✋':'hand','▭':'rect','◩':'panel',
     '↶':'undo','✓':'check','✅':'circlecheck','→':'arrowr','↑':'arrowu','↓':'arrowd','↔':'arrowlr','⇅':'arrowud','🏠':'home','⚙️':'settings','👍':'thumb',
-    '😐':'meh','🔍':'search','🚫':'ban','👤':'user','🌱':'sprout','💪':'dumbbell','📌':'pin','👑':'crown','🏁':'flag','🎲':'dice','🔁':'repeat','○':'circle0','🪵':'circle0','🗂':'history','😴':'bed','🌍':'orbit','☑':'listchecks'
+    '😐':'meh','🔍':'search','🚫':'ban','👤':'user','👋':'userplus','🌱':'sprout','💪':'dumbbell','📌':'pin','👑':'crown','🏁':'flag','🎲':'dice','🔁':'repeat','○':'circle0','🪵':'circle0','🗂':'history','😴':'bed','🌍':'orbit','☑':'listchecks'
   };
   for (const k in DOT) M[k] = 'dot';
   const keys = Object.keys(M).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

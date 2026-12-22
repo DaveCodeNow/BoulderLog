@@ -817,6 +817,8 @@ export function gsCruxBasisHtml(list) {
 // alle gezählten Boulder des Grads (grün = geschafft, grau = noch offen; laufende Projekte zählen als noch offen).
 // Am Balkenende die Abschlussquote, ganz rechts als eigene Spalte „geschafft/gesamt“ je Grad (z. B. 0/5; seit
 // 20.12.2026, vorher nur die Anzahl). Schwerster Grad immer oben (kein Umschalter mehr).
+// Seit 22.12.2026 sind alle Balken gleich lang (100 % = alle Boulder des Grads, unabhängig von der Anzahl); die
+// absolute Anzahl steht nur noch rechts als geschafft/gesamt.
 // Im Live-Modus mit einer gewählten Halle ist das der Ist-Stand der Halle. Nur Level, von denen Boulder hängen
 // (19.12.2026: leere Level des Hallenprofils nicht als 0-Zeile zeigen).
 export function gsPyramidRows(sc) {
@@ -831,7 +833,7 @@ export function gsRenderPyramid(sc) {
   const rows = gsPyramidRows(sc);
   const word = gsN('Boulder', 'Routen');
   const basis = sc.live ? `${word} in der Halle` : sc.range.mode !== 'ALL' ? `${word}, die im Zeitraum hingen,` : `alle bekannten ${word}`;
-  const sub = `Je Grad: geschafft (grün) und noch offen (grau) – der ganze Balken sind die ${basis.replace(/,$/, '')} · Prozentwert = Abschlussquote · ganz rechts = geschafft/gesamt je Grad`
+  const sub = `Je Grad: geschafft (grün) und noch offen (grau) – jeder Balken = 100 % der ${basis.replace(/,$/, '')} des Grads · Prozentwert = Abschlussquote · ganz rechts = geschafft/gesamt je Grad`
     + (sc.live && gStats.gym === 'ALL' ? ' · für den Stand einer einzelnen Halle oben eine Halle wählen' : '')
     + (sc.range.mode !== 'ALL' ? ' · geschafft nur im Zeitraum' : '');
   const total = rows.reduce((t, r) => t + r.exist, 0), tops = rows.reduce((t, r) => t + r.tops, 0);
@@ -863,7 +865,7 @@ export function gsDrawPyramid(rows, sc, pct) {
         ctx.shadowColor = onGrey ? 'rgba(0,0,0,.55)' : 'transparent';
         ctx.shadowBlur = onGrey ? 3 : 0;
         ctx.fillStyle = p === 100 ? STAT_EMERALD : statTok('--s-100');
-        ctx.fillText(p + ' %', x.getPixelForValue(r.tops) + (onGrey ? 5 : 7), y.getPixelForValue(i));
+        ctx.fillText(p + ' %', x.getPixelForValue(r.tops / r.exist * 100) + (onGrey ? 5 : 7), y.getPixelForValue(i));
       });
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
@@ -882,8 +884,8 @@ export function gsDrawPyramid(rows, sc, pct) {
     data: {
       labels: rows.map(r => gsLabel(info, r.n)),
       datasets: [
-        { label: 'Geschafft', data: rows.map(r => r.tops), backgroundColor: STAT_EMERALD, borderRadius: 4, borderSkipped: false },
-        { label: 'Noch offen', data: rows.map(r => r.open), backgroundColor: STAT_OPEN, borderRadius: 4, borderSkipped: false }
+        { label: 'Geschafft', data: rows.map(r => r.exist ? r.tops / r.exist * 100 : 0), backgroundColor: STAT_EMERALD, borderRadius: 4, borderSkipped: false },
+        { label: 'Noch offen', data: rows.map(r => r.exist ? r.open / r.exist * 100 : 0), backgroundColor: STAT_OPEN, borderRadius: 4, borderSkipped: false }
       ]
     },
     options: {
@@ -895,8 +897,8 @@ export function gsDrawPyramid(rows, sc, pct) {
         tooltip: { enabled: false }
       },
       scales: {
-        x: { stacked: true, beginAtZero: true, border: { display: false }, grid: { color: STAT_GRID },
-             ticks: { precision: 0, color: statTok('--s-500') }, title: { display: true, text: gsN('Anzahl Boulder', 'Anzahl Routen'), color: statTok('--s-500') } },
+        x: { stacked: true, beginAtZero: true, max: 100, border: { display: false }, grid: { color: STAT_GRID },
+             ticks: { stepSize: 25, color: statTok('--s-500'), callback: v => v + ' %' }, title: { display: true, text: gsN('Anteil der Boulder je Grad', 'Anteil der Routen je Grad'), color: statTok('--s-500') } },
         y: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { color: ctx => rows[ctx.index]?.exist ? statTok('--s-300') : statTok('--s-500') } }
       }
     },
@@ -1280,7 +1282,9 @@ export function gsDrawVolume(shown) {
       responsive: true, maintainAspectRatio: false, animation: { duration: 500, easing: 'easeOutQuart' },
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'bottom' },
+        // Legende wie die Achsen: Durchstiege (linke Achse) links, Dauer (rechte Achse) rechts – Chart.js sortiert sonst nach
+        // „order“ (Linie über den Säulen) und zeigte die Dauer zuerst (22.12.2026)
+        legend: { position: 'bottom', labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex } },
         tooltip: { enabled: false }
       },
       scales: {

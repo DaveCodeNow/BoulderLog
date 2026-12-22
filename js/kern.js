@@ -169,7 +169,9 @@ export const CLIMB_GRADE_TABLE = [
   { uiaa: "11+", french: "9a+/9b" }, { uiaa: "12-", french: "9b+" }, { uiaa: "12", french: "9c" }
 ];
 export const CLIMB_BELAY_LABELS = { toprope: 'Toprope', lead: 'Vorstieg (Lead)', autobelay: 'Autobelay (Selbstsicherung)' };
-export const DEFAULT_CLIMB_MAT_FILL = '#30343a';   // neutrales Anthrazit (etwas heller als Boulder-Matte)
+// Seit 22.12.2026 haben Kletter- und Bouldermatten dieselbe Standardfarbe (getrennt werden sie durch die Ränder). Der
+// frühere eigene Kletterton bleibt als Konstante, damit gespeicherte Matten mit ihm wie Standard behandelt werden.
+export const DEFAULT_CLIMB_MAT_FILL = '#30343a';   // früherer Kletterton (etwas heller als Boulder-Matte)
 export const LEGACY_CLIMB_MAT_FILL = '#26323d';    // früherer Blau-Ton: wird automatisch durch den neutralen ersetzt
 export let tempMapDiscipline = 'boulder';
 export let mrClimbOptions = [];
@@ -271,8 +273,8 @@ export const routeDisplayName = r => r.name || `${climbGradeWithScale(r)} ${hold
 
 // --- Mattentyp & Sektor-Zuordnung ---
 export const matType = m => (m && m.type === 'climb') ? 'climb' : 'boulder';
-export const matDefaultFill = t => t === 'climb' ? DEFAULT_CLIMB_MAT_FILL : DEFAULT_MAT_FILL;
-export const matFill = m => (m.fill && m.fill !== LEGACY_CLIMB_MAT_FILL) ? m.fill : matDefaultFill(matType(m));
+export const matDefaultFill = () => DEFAULT_MAT_FILL;   // gleiche Farbe für Kletter- und Bouldermatten
+export const matFill = m => (m.fill && m.fill !== LEGACY_CLIMB_MAT_FILL && m.fill.toLowerCase() !== DEFAULT_CLIMB_MAT_FILL) ? m.fill : matDefaultFill(matType(m));
 // Ein Sektor gehört zu dem Bereich, auf dessen Mattenflächen mehrheitlich seine Fläche liegt (Raster-Abtastung)
 export function sectorDiscipline(layout, sec) {
   if (!layout || !sec || !sec.points) return 'boulder';
@@ -647,7 +649,7 @@ export const DEFAULT_MAT_FILL = '#2a2e33';   // dunkles Anthrazit
 export const DEFAULT_SECTOR_FILL = '#cfd4da';  // helles Grau
 // Light Mode: eigene Standardfarben (Matten hell, Sektoren dunkel; neutrale Grautöne nach Vorlage der Nutzer*in, 20.12.2026).
 // Selbst gewählte Farben bleiben unverändert. Sektorränder dunkel wie in der Vorlage (eine Farbe, Stärke wie im Dark Mode).
-export const LIGHT_MAT_FILL = '#bebebf', LIGHT_CLIMB_MAT_FILL = '#cacacb', LIGHT_SECTOR_FILL = '#494948', LIGHT_SECTOR_STROKE = '#0b0b0c';
+export const LIGHT_MAT_FILL = '#bebebf', LIGHT_CLIMB_MAT_FILL = LIGHT_MAT_FILL, LIGHT_SECTOR_FILL = '#494948', LIGHT_SECTOR_STROKE = '#0b0b0c';
 export const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: LIGHT_MAT_FILL, [DEFAULT_CLIMB_MAT_FILL]: LIGHT_CLIMB_MAT_FILL, [DEFAULT_SECTOR_FILL]: LIGHT_SECTOR_FILL };
 export function themedFill(color) {
   if (document.documentElement.getAttribute('data-theme') !== 'light') return color;

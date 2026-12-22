@@ -522,6 +522,10 @@ body.guest-mode .ws-auth-demo:hover { text-decoration: underline; }
 .ws-faq summary::after { content: '+'; color: var(--accent); font-size: 1.35rem; line-height: 1; transition: transform .2s; }
 .ws-faq details[open] summary::after { transform: rotate(45deg); }
 .ws-faq p { padding: 0 0 1.15rem; color: rgb(var(--s-400)); line-height: 1.6; font-size: .93rem; max-width: 46rem; }
+.ws-faq details p + p { margin-top: -.4rem; }
+.ws-faq ol { list-style: decimal; padding: 0 0 1.15rem 1.25rem; margin-top: -.4rem; color: rgb(var(--s-400)); line-height: 1.6; font-size: .93rem; max-width: 46rem; }
+.ws-faq li + li { margin-top: .35rem; }
+.ws-faq li b { color: rgb(var(--s-200)); font-weight: 600; }
 
 .ws-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease-out, transform .7s ease-out; }
 .ws-reveal.is-in { opacity: 1; transform: none; }
