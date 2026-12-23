@@ -130,7 +130,7 @@ html[data-theme="light"] .streak-pill.streak-lit { color: #e0360b; }
    overflow-x: clip: nichts darf breiter als der Bildschirm sein – sonst lässt iOS die Seite herauszoomen. */
 /* Kein „Zum Aktualisieren ziehen“: kräftiges Ziehen am Seitenanfang lud sonst die ganze App neu (offene Fenster und
    Eingaben weg) – Apps verhalten sich so nicht. contain lässt den Dehneffekt am Rand stehen. */
-html, body { overscroll-behavior-y: contain; }
+html { overscroll-behavior-y: contain; }   /* nur html: am body blockiert Chrome am PC das Mausrad */
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
 #map-container, #map-container * { touch-action: none; }
 /* Kein Weichzeichner im Kartenfenster: sonst wird die Karte als Bitmap skaliert und ist beim Zoomen unscharf */
