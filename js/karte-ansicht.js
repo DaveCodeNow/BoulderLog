@@ -265,8 +265,9 @@ export function applyMapTransform() {
       lop = Math.min(1, Math.max(0, (s - from) / (lth - from)));
       if (builderActive) lop = Math.max(lop, 0.35);   // im Baumodus nur abgeschwächt, damit die Namen bearbeitbar bleiben
     }
+    // Nur Deckkraft, nie visibility: hidden – sonst zeichnet Chrome alle Schilder erst beim Einblenden (Ruck mitten in der
+    // Kamerafahrt am Handy). Jedes Schild ist eine eigene Ebene (css/stile.css) und wird nur einmal gezeichnet.
     mapStil(lst, 'opacity', lop >= 1 ? '' : lop.toFixed(3));
-    mapStil(lst, 'visibility', lop <= 0 ? 'hidden' : '');
   }
   const uiS = (1 / s).toFixed(4);
   container.querySelectorAll('[data-frame-handle]').forEach(h => mapStil(h, '--ui-s', uiS));

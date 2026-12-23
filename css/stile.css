@@ -137,6 +137,11 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
 #map-pins-layer.pins-passive [data-route-id] { pointer-events: none !important; }
 /* Routenpunkte auf der Canvas (karte-canvas.js): HTML-Punkte bleiben zum Antippen, sind aber unsichtbar */
 #map-pins-layer.kc-an { opacity: 0; }
+/* Wandnamen: jedes Schild eine eigene Grafikebene, die Stufe der Namen ebenso. Gegenskaliert bleibt ihre Bildschirmgröße
+   gleich – Chrome zeichnet Leuchtrand und Schrift einmal und verschiebt danach nur das fertige Bild. Ohne das wurde jedes
+   Schild in jedem Bild der Kamerafahrt neu gemalt (am Handy 10–15 Bilder/s, gemessen 23.12.2026 auf Galaxy A36). */
+#map-labels-stage { will-change: opacity; }
+#map-labels-layer > div { will-change: transform; }
 /* … und ohne Abzeichen (zum Antippen reicht der Punkt): Chrome muss nach einer Geste nur ~180 statt ~830 Elemente anpassen */
 #map-pins-layer.kc-an > * > * { display: none; }
 /* Routenpunkte an der Zoom-Schwelle: aus der Größe der alten Punkte auf die eigene schrumpfen/wachsen (mapPinMorphStart) */
