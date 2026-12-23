@@ -503,12 +503,43 @@ export function sessionDurationUpdate() {
     : '<span class="text-red-300">Endzeit = Startzeit</span>';
 }
 
+// ---------- Sessions in Hallen ohne Hallenprofil (Nutzer*in 23.12.2026) ----------
+// Auswahl: Hallen mit Profil, darunter schon benutzte Hallen ohne Profil, zuletzt „Andere Halle …“ mit Freitext.
+// Gespeichert wird nur der Name (sessions.gym ist Text) – ohne Karte, also ohne Routenliste.
+export const SESSION_OTHER_GYM = '__other__';
+export function sessionGymOptionsHtml(current) {
+  const opt = g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`;
+  const extra = [...new Set(sessions.map(s => s.gym).filter(g => g && !scales[g]))];
+  if (current && current !== SESSION_OTHER_GYM && !scales[current] && !extra.includes(current)) extra.push(current);
+  extra.sort((a, b) => a.localeCompare(b));
+  return Object.keys(scales).map(opt).join('')
+    + (extra.length ? `<optgroup label="Ohne Hallenprofil">${extra.map(opt).join('')}</optgroup>` : '')
+    + `<option value="${SESSION_OTHER_GYM}">＋ Andere Halle (ohne Hallenprofil) …</option>`;
+}
+// Freitextfeld zeigen, wenn „Andere Halle …“ gewählt ist
+export function sessionGymOtherSync(selId, inputId) {
+  const sel = document.getElementById(selId), inp = document.getElementById(inputId);
+  if (!sel || !inp) return;
+  const other = sel.value === SESSION_OTHER_GYM;
+  inp.classList.toggle('hidden', !other);
+  inp.required = other;
+  if (other) setTimeout(() => inp.focus(), 0);
+}
+// Gewählter Hallenname (bei „Andere Halle …“ der eingetippte)
+export function sessionGymValue(selId, inputId) {
+  const v = document.getElementById(selId)?.value || '';
+  return v === SESSION_OTHER_GYM ? (document.getElementById(inputId)?.value || '').trim() : v;
+}
+export function onSessionStartGymChange() { sessionGymOtherSync('ss-gym', 'ss-gym-other'); }
+
 export function openSessionModal(editId = null) {
   sessionActCtx = { editId: editId ? String(editId) : null, timer: null };
   document.getElementById('s-from-timer').value = '';   // setzt endActiveSession danach wieder
   document.getElementById('s-timer-discard').classList.add('hidden');
   const gymSelect = document.getElementById('s-gym');
-  gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
+  const editSess = editId ? sessions.find(s => String(s.id) === String(editId)) : null;
+  gymSelect.innerHTML = sessionGymOptionsHtml(editSess?.gym);
+  document.getElementById('s-gym-other').value = '';
 
   if (editId) {
     const sess = sessions.find(s => s.id === editId || s.id === String(editId));
@@ -529,6 +560,8 @@ export function openSessionModal(editId = null) {
     document.getElementById('s-edit-id').value = '';
     document.getElementById('session-form').reset();
     sessionGravitySet(GV_EARTH);
+    const pre = [homeGym, getMapGymName()].find(g => g && scales[g]);
+    if (pre) gymSelect.value = pre;
     document.getElementById('s-date').valueAsDate = new Date();
     // Nachtragen: Ende = jetzt, Start 2 Std. vorher
     const start = new Date(Date.now() - 120 * 60000);
@@ -541,7 +574,13 @@ export function openSessionModal(editId = null) {
 }
 
 // Halle gewechselt: Routenliste neu (die Zählung je Grad gibt es seit Phase 4 nicht mehr)
-export function onSessionGymChange() { renderSessionRouteList(true); }
+export function onSessionGymChange() {
+  sessionGymOtherSync('s-gym', 's-gym-other');
+  // ohne Hallenprofil keine Karte → keine Routen zum Zuordnen
+  const gym = document.getElementById('s-gym').value;
+  document.getElementById('s-route-block')?.classList.toggle('hidden', !scales[gym]);
+  renderSessionRouteList(true);
+}
 
 export async function saveSession(e) {
   e.preventDefault();
@@ -552,8 +591,10 @@ export async function saveSession(e) {
   const disciplines = readSessionDisciplines();
   if (!disciplines.length) { alert('Bitte mindestens „Bouldern“ oder „Klettern“ auswählen.'); return; }
   if (!parseInt(document.getElementById('s-duration').value)) { alert('Endzeit und Startzeit sind gleich.\n\nBitte gib an, wann die Session geendet hat.'); return; }
+  const gymName = sessionGymValue('s-gym', 's-gym-other');
+  if (!gymName) { alert('Bitte gib den Namen der Halle an.'); return; }
   const sessionData = {
-    gym: document.getElementById('s-gym').value,
+    gym: gymName,
     date: document.getElementById('s-date').value,
     time: document.getElementById('s-time').value,
     duration_minutes: parseInt(document.getElementById('s-duration').value) || 60,
@@ -654,11 +695,11 @@ export const fmtClock = ts => { const d = new Date(ts); return `${String(d.getHo
 export function openSessionStart() {
   const gyms = Object.keys(scales);
   const sel = document.getElementById('ss-gym');
-  sel.innerHTML = gyms.length
-    ? gyms.map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('')
-    : '<option value="">Keine Halle</option>';
-  const preset = [homeGym, getMapGymName()].find(g => g && scales[g]) || gyms[0] || '';
+  sel.innerHTML = sessionGymOptionsHtml();
+  const preset = [homeGym, getMapGymName()].find(g => g && scales[g]) || gyms[0] || SESSION_OTHER_GYM;
   sel.value = preset;
+  document.getElementById('ss-gym-other').value = '';
+  onSessionStartGymChange();
   document.getElementById('ss-time').value = fmtClock(Date.now());
   openModal('session-start-modal');
 }
@@ -680,7 +721,8 @@ export async function beginActiveSession(gym, hhmm) {
   return true;
 }
 export async function startActiveSession() {
-  const gym = document.getElementById('ss-gym').value || '';
+  const gym = sessionGymValue('ss-gym', 'ss-gym-other');
+  if (document.getElementById('ss-gym').value === SESSION_OTHER_GYM && !gym) { alert('Bitte gib den Namen der Halle an.'); return; }
   if (await beginActiveSession(gym, document.getElementById('ss-time').value)) closeModal('session-start-modal');
 }
 export function toggleActiveSessionPause() {
@@ -697,7 +739,12 @@ export function endActiveSession() {
   openSessionModal();
   const d = new Date(a.startedAt);
   document.getElementById('session-modal-title').innerText = a.endedAt ? 'Session nach 6 Std. beendet' : 'Session beenden';
-  if (a.gym && scales[a.gym]) { document.getElementById('s-gym').value = a.gym; onSessionGymChange(); }
+  if (a.gym) {
+    const sel = document.getElementById('s-gym');
+    if (!scales[a.gym]) sel.innerHTML = sessionGymOptionsHtml(a.gym);   // Halle ohne Profil: als Eintrag anbieten
+    sel.value = a.gym;
+    onSessionGymChange();
+  }
   document.getElementById('s-date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // Ende = jetzt (bzw. nach 6 Std. automatisch); Pausen werden von der Dauer abgezogen
   const now = a.endedAt || Date.now(), active = Math.max(1, Math.round(activeSessionMs(a) / 60000));
@@ -721,12 +768,13 @@ export function renderActiveSession() {
   const paused = !!(a && a.pausedAt);
   const btn = 'flex items-center justify-center rounded-full transition';
   if (home) home.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800/60 border border-slate-700/70 hover:border-emerald-500/50 rounded-full px-4 py-1.5 transition">⏵ Session starten</button>`
-    : `<div class="flex items-center gap-1 rounded-full border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-3 pr-1 py-0.5 text-xs" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
-            <span class="w-1.5 h-1.5 rounded-full ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
-            <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-0.5">${fmtElapsed(activeSessionMs(a))}</span>
-            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur w-7 h-7 text-slate-300 hover:bg-slate-700 hover:text-emerald-300" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
-            <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur w-7 h-7 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+    ? `<button type="button" data-on-click="openSessionStart()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-xl text-sm shadow-lg transition">⏵ Session starten</button>`
+    : `<div class="w-full flex items-center gap-1.5 rounded-xl border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-4 pr-1.5 py-1.5 text-sm" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
+            <span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
+            <span class="flex-1 min-w-0 truncate text-xs text-slate-300">${paused ? 'Pausiert' : 'Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
+            <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-1">${fmtElapsed(activeSessionMs(a))}</span>
+            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-slate-700 hover:text-emerald-300" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
+            <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
     ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">⏵ Session starten</button>`

@@ -3,12 +3,12 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './challenges.js'; // Ladereihenfolge: dieses Modul läuft direkt nach challenges.js
 import { supabaseClient } from './supabase-start.js';
-import { GOAL_DB_MISSING_MSG, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes, assignGoals,
-  assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
-  getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNotStarted, goalNum, goalStartMs,
-  goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym, levelLabel, mapFilters,
-  mapRoutes, pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales, sessions, todayLocalIso,
-  uiLocale, weekStartIso, weekStartOf } from './kern.js';
+import { GOAL_DB_MISSING_MSG, GOAL_NL_STEPS, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes,
+  assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
+  getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
+  goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym,
+  levelLabel, mapFilters, mapRoutes, pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales,
+  sessions, todayLocalIso, uiLocale, weekStartIso, weekStartOf } from './kern.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
   renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
@@ -102,7 +102,7 @@ export function goalColor(g) {
 }
 
 export function goalTitle(g) {
-  if (g.type === 'next_level') return `Next Level ${g.grade || ''}`.trim();
+  if (g.type === 'next_level') return `Next Level ${g.grade || ''}${goalNlNeed(g) > 1 ? ` · ${goalNlNeed(g)} Routen` : ''}`.trim();
   if (g.type === 'regular') return `Regular ${goalNum(g.target, 1)}× pro Woche`;
   if (g.type === 'streak') return `Serie · jede neue ${g.grade || ''} ${g.mode === 'top' ? 'durchsteigen' : 'flashen'}`;
   if (g.type === 'repeat') return `Doppelt hält besser ${goalNum(g.target)} % · ${goalRepeatSpanLabel(g)}`;
@@ -193,7 +193,8 @@ export function goalEval(g) {
     const tops = goalRoutes(g.gym, true).filter(r => (routeGradeValue(g.gym, r) || 0) >= ti && goalTopTs(r) >= start)
       .sort((a, b) => goalTopTs(a) - goalTopTs(b));
     const open = goalRoutes(g.gym, false).filter(r => (routeGradeValue(g.gym, r) || 0) >= ti && !goalIsTop(r.interaction?.status)).length;
-    return { met: tops.length > 0, open, first: tops[0] || null };
+    const need = goalNlNeed(g);
+    return { met: tops.length >= need, open, first: tops[0] || null, n: tops.length, need };
   }
   if (g.type === 'any_percent') {
     const pool = goalRoutes(g.gym, false).filter(r => r.grade === g.grade);
@@ -388,7 +389,9 @@ export function goalProgressHtml(g, ev) {
         </div>`;
   if (g.type === 'next_level') {
     const sub = g.achievedAt ? `Erreicht am ${goalDate(Date.parse(g.achievedAt))}` : `Offene Boulder ab diesem Grad: ${ev.open}`;
-    return `<p class="text-[11px] text-slate-400">${escapeHtmlText(sub)}</p>`;
+    // Mehrere Routen: Balken mit Tops ab dem Zielgrad (seit Start)
+    const prog = ev.need > 1 && !g.achievedAt ? row(`Tops ab ${g.grade}`, goalNum(Math.min(ev.n, ev.need)), goalNum(ev.need), '') + bar(ev.n / ev.need * 100, null, ev.met) : '';
+    return prog + `<p class="text-[11px] text-slate-400">${escapeHtmlText(sub)}</p>`;
   }
   if (g.type === 'streak') {
     // Letzte Routen der Serie als Punkte: geschafft = Zielfarbe, offen = Ring, gerissen = dunkel mit ✕
@@ -496,7 +499,7 @@ export function goalNeedText(g, ev) {
     if (n > ev.total - ev.done - ev.lost) return `Noch ${n} ${n === 1 ? 'Flash' : 'Flashes'} – mit den hängenden Bouldern nicht mehr erreichbar`;
     return `Noch ${n} ${n === 1 ? 'Flash' : 'Flashes'} bis zur Zielerfüllung`;
   }
-  if (g.type === 'next_level') return g.achievedAt ? '' : `Noch 1 Top bis zur Zielerfüllung`;
+  if (g.type === 'next_level') { const k = Math.max(1, (ev.need || 1) - (ev.n || 0)); return g.achievedAt ? '' : `Noch ${k} ${k === 1 ? 'Top' : 'Tops'} bis zur Zielerfüllung`; }
   if (g.type === 'regular') { const k = Math.ceil(g.target - ev.n); return ev.met || k <= 0 ? '' : `Noch ${k} ${k === 1 ? 'Session' : 'Sessions'} diese Woche bis zur Zielerfüllung`; }
   return '';
 }
@@ -678,7 +681,7 @@ export function renderStatsGoals() {
       ? `<div class="px-4 pb-4 pt-1 space-y-3">
               <p class="text-xs text-slate-300 leading-snug">Lege jetzt Ziele für deinen Kletterfortschritt an – die App verfolgt sie automatisch mit deinen Routen und Sessions. Zum Beispiel:</p>
               <ul class="space-y-1.5 text-[11px] text-slate-400">
-                <li class="flex gap-2"><span>${GOAL_TYPES.next_level.icon}</span><span><b class="text-slate-200">Next Level:</b> deinen ersten Boulder im nächsten Grad toppen</span></li>
+                <li class="flex gap-2"><span>${GOAL_TYPES.next_level.icon}</span><span><b class="text-slate-200">Next Level:</b> 1, 5 oder 10 Boulder im nächsten Grad toppen – das Ziel stuft sich selbst hoch (1 → 5 → 10)</span></li>
                 <li class="flex gap-2"><span>${GOAL_TYPES.any_percent.icon}</span><span><b class="text-slate-200">Any Percent:</b> 70 % der hängenden Boulder eines Grades getoppt haben</span></li>
                 <li class="flex gap-2"><span>${GOAL_TYPES.regular.icon}</span><span><b class="text-slate-200">Regular:</b> jede Woche 2-mal bouldern gehen</span></li>
               </ul>
@@ -793,7 +796,8 @@ export function goalFormFill(type) {
   document.getElementById('g-range-wrap').classList.toggle('hidden', type !== 'repeat');
   document.getElementById('g-target-wrap').classList.toggle('hidden', type === 'next_level' || type === 'streak');
   document.getElementById('g-mode-wrap').classList.toggle('hidden', type !== 'streak');
-  if (!editing) goalSetMode('flash');
+  document.getElementById('g-nl-wrap').classList.toggle('hidden', type !== 'next_level');
+  if (!editing) { goalSetMode('flash'); goalSetNlCount(1); }
   const t = document.getElementById('g-target');
   const label = document.getElementById('g-target-label'), unit = document.getElementById('g-target-unit');
   if (type === 'regular') { label.innerText = 'Sessions pro Woche'; unit.innerText = 'pro Woche'; t.min = '0.5'; t.max = '14'; t.step = '0.5'; }
@@ -867,6 +871,7 @@ export function openGoalModal(editId, presetType) {
     goalFormFill(g.type);
     if (g.grade) document.getElementById('g-grade').value = g.grade;
     if (g.type === 'streak') goalSetMode(g.mode);
+    if (g.type === 'next_level') goalSetNlCount(goalNlNeed(g));
     if (g.type === 'repeat') {
       const lv = goalGymLevels(gymSel.value);
       if (lv.includes(g.grade)) goalRangeSet(lv.indexOf(g.grade), lv.indexOf(g.gradeTo || g.grade));
@@ -887,6 +892,15 @@ export function goalSetMode(m) {
     b.disabled = editing && !on;
   }
 }
+// Next Level: wie viele Routen ab dem Zielgrad (1 / 5 / 10)
+export function goalSetNlCount(n) {
+  const v = [1, 5, 10].includes(+n) ? +n : 1;
+  document.getElementById('g-nl').value = String(v);
+  for (const k of [1, 5, 10]) {
+    const b = document.getElementById('g-nl-' + k), on = k === v;
+    if (b) b.className = `px-3 py-2 rounded-xl border text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'}`;
+  }
+}
 export function goalFormError(msg) {
   const el = document.getElementById('g-error');
   el.innerText = msg;
@@ -905,7 +919,7 @@ export async function saveGoal(e) {
     gradeTo = lv[+document.getElementById('g-range-to').value] || grade;
   }
   const mode = document.getElementById('g-mode').value === 'top' ? 'top' : 'flash';
-  const target = type === 'next_level' || type === 'streak' ? null : parseFloat(String(document.getElementById('g-target').value).replace(',', '.'));
+  const target = type === 'streak' ? null : type === 'next_level' ? ([1, 5, 10].includes(+document.getElementById('g-nl').value) ? +document.getElementById('g-nl').value : 1) : parseFloat(String(document.getElementById('g-target').value).replace(',', '.'));
   const startDate = document.getElementById('g-start').value || todayLocalIso();
   if (type !== 'regular' && !gym) return goalFormError('Bitte wähle eine Halle.');
   if (type !== 'regular' && !grade) return goalFormError('Diese Halle hat im Hallenprofil keine Grade.');
@@ -926,7 +940,9 @@ export async function saveGoal(e) {
   if (changed) {
     g.achievedAt = null;
     // Schon beim Anlegen erfüllt: still als erreicht vermerken – gefeiert wird nur, was eine neue Aktivität erreicht
-    if (!goalNotStarted(g) && goalEval(g).met) g.achievedAt = new Date().toISOString();
+    // Next Level: still bis zur nächsten offenen Stufe hochstufen (1 → 5 → 10)
+    if (!goalNotStarted(g) && g.type === 'next_level') Object.assign(g, goalNlAdvance(g).g);
+    else if (!goalNotStarted(g) && goalEval(g).met) g.achievedAt = new Date().toISOString();
     if (g.type === 'regular') g.weekDone = g.achievedAt ? weekStartIso(Date.now()) : null;   // laufende Woche ebenso still
   }
   if (!await goalPersist(g)) return;
@@ -1043,6 +1059,25 @@ export async function deleteGoal(id) {
   renderLogbookGoals();
 }
 
+// Next Level stuft sich selbst hoch (Wunsch 23.12.2026): 1 geschafft → Ziel springt auf 5, dann auf 10; erst die 10 ist
+// „erreicht“. Gezählt wird ab dem Startdatum, die schon geschafften Routen zählen für die nächste Stufe mit.
+// Gibt die höchste gerade geschaffte Stufe zurück (oder 0) und das Ziel mit der neuen Stufe.
+export function goalNlAdvance(g) {
+  if (g.type !== 'next_level' || g.achievedAt) return { done: 0, g };
+  const ev = goalEval(g);
+  let need = goalNlNeed(g), done = 0;
+  while ((ev.n || 0) >= need) {
+    done = need;
+    const next = GOAL_NL_STEPS.find(s => s > need);
+    if (!next) break;
+    need = next;
+  }
+  if (!done) return { done: 0, g };
+  const upd = { ...g, target: need };
+  if (done === need) upd.achievedAt = new Date().toISOString();   // letzte Stufe (10) geschafft
+  return { done, g: upd };
+}
+
 // ---------- Erreicht: Gratulation & Feed ----------
 // Nach einem Top bzw. einer Session: Ziele, die jetzt zum ersten Mal erfüllt sind (kontinuierliche nur einmal).
 // Regular: jede Woche, in der das Ziel erfüllt wird (weekDone), mit Serie für die Gratulation; Feed nur beim ersten Mal.
@@ -1057,6 +1092,15 @@ export async function goalsCheckReached() {
       if (!await goalPersist(upd, true)) continue;
       goals[goals.indexOf(g)] = upd;
       reached.push({ ...upd, first: !g.achievedAt, streak: ev.streak });
+      continue;
+    }
+    if (g.type === 'next_level' && !g.achievedAt) {
+      const { done, g: upd } = goalNlAdvance(g);
+      if (!done) continue;
+      if (!await goalPersist(upd, true)) continue;
+      goals[goals.indexOf(g)] = upd;
+      // Gratulation/Feed für die geschaffte Stufe, mit Hinweis auf die nächste
+      reached.push({ ...upd, target: done, first: true, nlNext: upd.achievedAt ? null : upd.target });
       continue;
     }
     if (g.achievedAt || !goalEval(g).met) continue;
@@ -1092,7 +1136,8 @@ export function showGoalReachedModal(list) {
   title.textContent = nl ? 'Neues Level!' : 'Ziel erreicht!';
   const streak = list.find(goalRegularMilestone);
   document.getElementById('grm-text').innerText = nl
-    ? 'Du hast den nächsten Grad geschafft – starke Leistung! 💪'
+    ? (goalNlNeed(nl) > 1 ? `${goalNlNeed(nl)} Routen im nächsten Grad geschafft – starke Leistung! 💪` : 'Du hast den nächsten Grad geschafft – starke Leistung! 💪')
+      + (nl.nlNext ? `\nNächste Stufe: Dein Ziel geht jetzt weiter bis ${nl.nlNext} Routen.` : '')
     : streak ? `${streak.streak} Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit! 🔥`
     : list.every(g => g.first) ? 'Du hast dein Ziel zum ersten Mal erfüllt – jetzt heißt es dranbleiben! 💪'
     : 'Wochenziel erfüllt – weiter so! 💪';

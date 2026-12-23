@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0s8REwHG9OD2ITvX1rx1MjEMtChMuXWvGVqSbmjlpgM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YknwUtcACoyxM4xQN3kqGDLt/96Q/drIqHXSDhxRiGU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fe9ed40760","./js/sync.js":"./js/sync.js?v=b3a8819a44","./js/navigation.js":"./js/navigation.js?v=08768abb45","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=3fdd4052b6","./js/karte-bau.js":"./js/karte-bau.js?v=235362b985","./js/routen.js":"./js/routen.js?v=64c1cb7584","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=7f1a18b45b","./js/startseite.js":"./js/startseite.js?v=570b48a428","./js/partnerhallen.js":"./js/partnerhallen.js?v=20401dd02f","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=a2412ca00d","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=682f40265d","./js/social.js":"./js/social.js?v=22eaa72306","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=d33c3ea4cb","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=32493c57f3"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=6456d097a1","./js/navigation.js":"./js/navigation.js?v=08768abb45","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=3fdd4052b6","./js/karte-bau.js":"./js/karte-bau.js?v=235362b985","./js/routen.js":"./js/routen.js?v=16f872c2ba","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=c9e49aea74","./js/startseite.js":"./js/startseite.js?v=e1e177b63f","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=d64596c2a0","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=75f24e3a71","./js/trophaeen.js":"./js/trophaeen.js?v=f57550f8f8","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=d33c3ea4cb","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=32493c57f3"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=20ac6bb1f8">
+  <link rel="stylesheet" href="css/app.css?v=6f20a0543f">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -358,6 +358,8 @@
           </button>
           <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
           <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
+          <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
+          <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
           <div class="ml-auto flex items-center gap-2">
             <button data-on-click="toggleAddFriendRow()" class="text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition">＋ Freund*in</button>
             <button data-on-click="openModal('friend-requests-modal')" class="relative text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition flex items-center gap-1.5" title="Offene Anfragen">
@@ -381,45 +383,31 @@
       <!-- SESSION STARTEN / LAUFENDE SESSION: zwischen Profilkarte und Feed (renderActiveSession) -->
       <!-- margin-top inline: space-y-8 des Containers würde eine mt-Klasse überstimmen -->
       <section data-user-home-only style="margin-top: 0.5rem">
-        <div id="home-active-session" class="flex justify-start"></div>
+        <div id="home-active-session" class="flex"></div>
       </section>
+
+      <!-- DEINE LETZTEN SCHRITTE: was du in den letzten 2 Wochen geschafft hast (renderHomeHighlights) -->
+      <section id="home-highlights" class="hidden space-y-3"></section>
+
+      <!-- DEIN FOKUS: die 3 Ziele/Challenges, die am nächsten dran sind (renderHomeFocus) -->
+      <section id="home-focus" class="hidden space-y-3"></section>
+
+      <!-- HALLEN- & ROUTENBAU: neue Routen seit dem letzten Besuch, Projekte bald weg, Wandstatus (renderHomeToday) -->
+      <section id="home-today" class="hidden space-y-3"></section>
 
       <!-- ERSTE SCHRITTE: „Los geht's“ (noch keine Halle) bzw. Einrichtungs-Checkliste der eigenen Halle -->
       <section id="home-onboarding" class="hidden"></section>   <!-- nur Nutzer*innen-Ansicht: prüft renderHomeOnboarding selbst -->
 
-      <!-- LETZTE AKTIVITÄT -->
-      <section data-user-home-only class="space-y-3">
-        <div>
-          <h3 class="text-lg font-bold text-slate-100">Deine letzten Schritte 🐾</h3>
-          <p class="text-xs text-slate-500">Was du zuletzt an der Wand erlebt hast</p>
-        </div>
-        <div id="home-activity" class="bg-slate-800/40 border border-slate-700/50 rounded-2xl divide-y divide-slate-700/40"></div>
-      </section>
-
       <!-- AKTIVE PROJEKTE (aus der Hallenkarte) -->
       <section data-user-home-only class="space-y-3">
-        <div>
-          <h3 class="text-lg font-bold text-slate-100">Weiter geht's! 🚀</h3>
-          <p class="text-xs text-slate-500">Deine offenen Projekte aus der Hallenkarte – Zeit für den nächsten Versuch</p>
+        <div class="flex items-baseline justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2"><span class="ico-cur hp-proj-ico">🎯</span>Projekte</h3>
+          <button type="button" data-on-click="openLogbook('projects')" class="text-xs text-emerald-400 hover:text-emerald-300">Alle ›</button>
         </div>
         <div id="home-active-projects" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </section>
-      <!-- FEED: WAS DEINE FREUNDE MACHEN -->
-      <section data-user-home-only class="space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h3 id="feed-title" class="text-lg font-bold text-slate-100">Was deine Freunde gerade treiben 👀</h3>
-            <p id="feed-sub" class="text-xs text-slate-500">Neue Projekte, Durchstiege und Sessions deiner Freunde</p>
-          </div>
-          <!-- Umschalter nur mit mindestens einer Community -->
-          <div id="feed-mode-switch" class="hidden flex-shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900/70 p-0.5 text-[11px] font-semibold" role="tablist" aria-label="Feed">
-            <button type="button" data-feed-mode="friends" data-on-click="setFeedMode('friends')" role="tab" class="rounded-md px-2.5 py-1 transition">Freunde</button>
-            <button type="button" data-feed-mode="community" data-on-click="setFeedMode('community')" role="tab" class="rounded-md px-2.5 py-1 transition">Community</button>
-          </div>
-        </div>
-        <div id="social-feed-list" class="space-y-2"></div>
-        <button id="social-feed-toggle" data-on-click="toggleSocialFeedExpanded()" class="hidden w-full text-xs text-slate-400 hover:text-emerald-400 py-2 transition"></button>
-      </section>
+
+      <!-- Feed der Freund*innen steht im Social Tab (Startseite ohne Feed seit 23.12.2026) -->
 
           <!-- FOOTER: IMPRESSUM -->
       <div class="text-center text-[11px] text-slate-500 pt-2 pb-2">
@@ -889,6 +877,8 @@
 
         <!-- Matrix Freund*innen | Community | Kleingruppen: socPrivacyMatrixHtml() in js/social.js, gefüllt von renderPrivacySettingsUI -->
         <div id="priv-matrix" class="text-xs"></div>
+        <!-- Trophäen an/aus, Gratulation, „Nur zum Spaß“ (renderTrophySettings, js/trophaeen.js) -->
+        <div id="priv-trophies"></div>
       </section>
 
       <!-- ABSCHNITT MEINE AKTIVITÄTSDATEN: Einträge ansehen, bearbeiten, ausblenden -->
@@ -2290,6 +2280,7 @@
         <div>
           <label class="block text-xs text-slate-400 mb-1">Boulderhalle</label>
           <select id="s-gym" data-on-change="onSessionGymChange()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
+          <input type="text" id="s-gym-other" maxlength="80" placeholder="Name der Halle" class="hidden mt-2 w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 focus:outline-none focus:border-emerald-500">
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Datum</label>
@@ -2386,7 +2377,8 @@
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">In welcher Halle bist du?</label>
-        <select id="ss-gym" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-100"></select>
+        <select id="ss-gym" data-on-change="onSessionStartGymChange()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-100"></select>
+        <input type="text" id="ss-gym-other" maxlength="80" placeholder="Name der Halle" class="hidden mt-2 w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">Startzeit</label>
@@ -2461,6 +2453,15 @@
           </div>
         </div>
         <!-- Serie: Flash oder Durchstieg -->
+        <div id="g-nl-wrap" class="hidden">
+          <input type="hidden" id="g-nl" value="1">
+          <label class="block text-xs text-slate-400 mb-1">Wie viele Routen in diesem Grad (oder höher)?</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="g-nl-1" data-on-click="goalSetNlCount(1)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">1 Route</button>
+            <button type="button" id="g-nl-5" data-on-click="goalSetNlCount(5)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">5 Routen</button>
+            <button type="button" id="g-nl-10" data-on-click="goalSetNlCount(10)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">10 Routen</button>
+          </div>
+        </div>
         <div id="g-mode-wrap" class="hidden">
           <input type="hidden" id="g-mode" value="flash">
           <label class="block text-xs text-slate-400 mb-1">Jede neue Route …</label>
@@ -2510,6 +2511,29 @@
       <p id="grm-text" class="text-xs text-slate-400"></p>
       <div class="flex flex-col gap-2 pt-1">
         <button type="button" data-on-click="closeModal('goal-reached-modal')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition active:scale-95">Weiter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TROPHÄENKAMMER (js/trophaeen.js) -->
+  <div id="trophy-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center sm:p-4 z-50" data-on-click.self="closeModal('trophy-modal')">
+    <div class="tro-panel bg-slate-950 border border-slate-800 w-full h-full sm:h-[92vh] sm:max-w-md sm:rounded-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 pt-4 pb-2">
+        <h3 class="text-xl font-bold text-slate-100 flex items-center gap-2"><span class="ico-cur" style="color:rgb(var(--gold))">🏆</span> Trophäen</h3>
+        <button type="button" data-on-click="closeModal('trophy-modal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition" aria-label="Schließen">✕</button>
+      </div>
+      <div id="tro-body" class="flex-1 overflow-y-auto px-4 pb-6"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEUE TROPHÄE (js/trophaeen.js) -->
+  <!-- Farbe der Stufe: --tc am Modal (troShowNew); Schein über dem Bildschirm per .tro-new-scrim::after -->
+  <div id="trophy-new-modal" class="tro-new-scrim fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]">
+    <div class="tro-new max-w-sm w-full text-center">
+      <div id="tro-new-body"></div>
+      <div class="tro-new-btns">
+        <button type="button" data-on-click="closeModal('trophy-new-modal')" class="tro-new-ghost">Weiter</button>
+        <button type="button" data-on-click="troOpenFromNew()" class="tro-new-main">Zur Kammer</button>
       </div>
     </div>
   </div>
@@ -3773,7 +3797,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=1609c8d166"></script>
+  <script type="module" src="js/main.js?v=f5340ed36f"></script>
 
 </body>
 </html>

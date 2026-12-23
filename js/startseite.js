@@ -4,14 +4,16 @@
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
 import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
-import { archivedRoutes, assignCurrentUploadedPlan, assignExpOpen, assignMapOnbOpen, assignOnbCongratsCrew,
-  assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
-  builderDraft, builderLayout, builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan,
-  expOpen, freshAuthUser, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage,
+import { CH, CONSTRUCTION_ICON_SVG, GOAL_TYPES, archivedRoutes, assignCurrentUploadedPlan, assignExpOpen,
+  assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending, assignOnbCrewOpen,
+  assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout, builderOriginal, builderSel,
+  builderTool, currentAuthUser, currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop,
+  goalNotStarted, goalNum, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage,
   mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew,
   onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip, replaceOnboardingState,
-  routeDisplayName, routeExtras, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso } from './kern.js';
-import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, partnerUiRole,
+  routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
+  todayLocalIso } from './kern.js';
+import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
@@ -21,12 +23,17 @@ import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml, toggleAddFriendRow } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, renderCommunitiesModal } from './community.js';
 import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
-import { openPartnerGymModal } from './hallenplan.js';
+import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
+import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
 import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
-import { openGoalModal, openLogbook, renderHomeStreak } from './ziele.js';
+import { chCleanGrade, chCountUnit, chFetchParticipations, chFmtRemaining, chIsCount, chIsStreak, chLiveRunning,
+  chProgressText, chWindow, openChallengesModal } from './challenges.js';
+import { goalColor, goalEval, goalNeon, goalSessionsBetween, goalTitle, goalTopTs, goalsActiveSorted, openGoalModal,
+  openLogbook, renderHomeStreak } from './ziele.js';
+import { trophyCheck } from './trophaeen.js';
 // ---------- Ende Importe ----------
 
 // --- HOME: BEGRÜSSUNG, LETZTE AKTIVITÄT, AKTIVE PROJEKTE (nur Routen der Hallenkarte) ---
@@ -129,7 +136,7 @@ export function renderHomeGreeting() {
   const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Schön, dich zu sehen' : 'Guten Abend');
   greetingEl.innerText = `${daytime}, ${name}!`;
   const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-  sublineEl.innerText = HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
+  sublineEl.innerText = homeSessionLine() || HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
 }
 
@@ -199,8 +206,8 @@ export function renderHomeActiveProjects() {
 
   const active = mapRoutes
     .filter(r => r.interaction?.status === 'project')
-    .map(r => ({ r, ts: getRouteStatusTimestamp(r) }))
-    .sort((a, b) => b.ts - a.ts);
+    .map(r => ({ r, ts: getRouteStatusTimestamp(r), d: r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null }))
+    .sort((a, b) => (a.d ?? 999) - (b.d ?? 999) || b.ts - a.ts);
 
   if (active.length === 0) {
     container.innerHTML = `<div class="sm:col-span-2 text-center py-5 px-4 bg-slate-800/30 border border-slate-700/40 rounded-2xl space-y-3">
@@ -210,6 +217,7 @@ export function renderHomeActiveProjects() {
     return;
   }
 
+  // Längliche Karten wie früher (Nutzer*in 23.12.2026), schmaler Streifen links in der Projektfarbe; „bald weg“ zuerst
   container.innerHTML = active.map(({ r, ts }) => {
     const colorHex = holdColorBg(r.holdColor);
     const isLight = holdColorIsLight(r.holdColor);
@@ -219,7 +227,7 @@ export function renderHomeActiveProjects() {
     const tags = [...tagArr(r.styles).map(styleLabel), ...tagArr(r.holdTypes).map(h => TAG_HOLD_LABELS[h] || h)].slice(0, 3);
     const rating = r.interaction?.rating || 0;
     return `
-          <button data-on-click="openMapInteractionModal('${r.id}')" class="text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 hover:border-emerald-500/40 rounded-2xl p-3.5 transition">
+          <button data-on-click="openMapInteractionModal('${r.id}')" class="hp-proj text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 rounded-2xl p-3.5 pl-4 transition">
             <span class="w-11 h-11 rounded-full border-2 flex items-center justify-center font-bold text-sm flex-shrink-0 shadow" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
             <span class="flex-1 min-w-0 space-y-0.5">
               <span class="block text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeDisplayName(r))}</span>
@@ -1231,12 +1239,341 @@ export function expTipRender() {
         </div>`;
 }
 
+// ---------- Startseite: Begrüßung mit Inhalt, „Dein Fokus“, „Heute in deiner Halle“ (Entwurf 23.12.2026) ----------
+// Begrüßungszeile aus der letzten Session: heute/gestern mit Tops, sonst Tage seit der letzten Session; ohne Session null
+export function homeSessionLine() {
+  const list = sessions.filter(s => s.date && !s.hiddenInStats);
+  if (!list.length) return null;
+  const last = list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  const day = String(last.date).slice(0, 10);
+  const days = Math.round((Date.parse(todayLocalIso() + 'T12:00:00') - Date.parse(day + 'T12:00:00')) / 864e5);
+  const tops = mapRoutes.concat(archivedRoutes).filter(r => goalIsTop(r.interaction?.status) && r.interaction?.toppedAt && isoLocalDate(r.interaction.toppedAt) === day);
+  const fl = tops.filter(r => r.interaction.status === 'flashed').length;
+  const topTxt = tops.length ? `${tops.length} ${tops.length === 1 ? 'Top' : 'Tops'}${fl ? `, davon ${fl} ${fl === 1 ? 'Flash' : 'Flashes'}` : ''}` : '';
+  if (days <= 0) return tops.length ? `Starke Session heute: ${topTxt}.` : 'Heute schon an der Wand gewesen – schön!';
+  if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Gestern warst du klettern – heute Pause oder weiter?';
+  if (days < 7) return `${days} Tage seit deiner letzten Session.`;
+  if (days < 14) return 'Über eine Woche seit deiner letzten Session – die Wand vermisst dich.';
+  return `Deine letzte Session ist ${Math.floor(days / 7)} Wochen her – Zeit für ein Comeback?`;
+}
+
+// ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------
+// Nicht nur zeigen, was noch fehlt, sondern präsent machen, was schon geleistet ist: letzte 14 Tage
+export const HOME_HL_DAYS = 14;
+export let homeHlCh = { uid: null, loading: false, list: [] };   // abgeschlossene Challenges (einmal je Anmeldung geladen)
+export function homeHlLoadChallenges() {
+  const uid = currentAuthUser?.id || null;
+  if (!uid || homeHlCh.uid === uid || homeHlCh.loading) return;
+  homeHlCh.loading = true;
+  chFetchParticipations().then(({ data, error }) => {
+    homeHlCh.list = error ? [] : (data || []).filter(x => x.challenge && x.completed_at);
+    homeHlCh.uid = uid;
+  }).catch(() => { homeHlCh.uid = uid; }).finally(() => { homeHlCh.loading = false; renderHomeHighlights(); });
+}
+export function homeHlRouteHtml(r) {
+  const bg = holdColorBg(r.holdColor), light = holdColorIsLight(r.holdColor);
+  const name = ownProjectName(r) || routeDisplayName(r);
+  return `<span class="flex items-center gap-1.5 min-w-0" style="flex: 0 1 auto">
+      <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center font-bold text-[9px] flex-shrink-0" style="background:${bg};border-color:${light ? '#1c1c1e' : '#ffffff'};color:${light ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(chCleanGrade(r.grade))}</span>
+      <span class="text-xs text-slate-100 truncate">${escapeHtmlText(name)}</span></span>`;
+}
+export function homeHighlightItems() {
+  const since = Date.now() - HOME_HL_DAYS * 864e5;
+  const items = [];
+  const seen = new Set();
+  const all = mapRoutes.concat(archivedRoutes).filter(r => { const k = String(r.id); if (seen.has(k)) return false; seen.add(k); return true; });
+  const sends = all.filter(r => goalIsTop(r.interaction?.status) && !r.interaction?.hiddenInStats && goalTopTs(r) >= since);
+  // Projekte geknackt: Top mit vorherigem Projektstart
+  const cracked = sends.filter(r => r.interaction.projectAt && Date.parse(r.interaction.projectAt) < goalTopTs(r));
+  cracked.forEach(r => {
+    const att = r.interaction.attempts || 0;
+    items.push({ ts: goalTopTs(r), color: '#a78bfa', icon: '🎯', label: 'Projekt geknackt', route: r,
+      sub: att > 1 ? `nach ${att} Versuchen` : '', open: `openMapInteractionModal('${r.id}')` });
+  });
+  // die schwersten übrigen Durchstiege (bis zu 3), Flash in Gold
+  const rest = sends.filter(r => !cracked.includes(r))
+    .sort((a, b) => (routeGradeValue(b.gymName, b) || 0) - (routeGradeValue(a.gymName, a) || 0) || goalTopTs(b) - goalTopTs(a)).slice(0, 3);
+  rest.forEach(r => {
+    const fl = r.interaction.status === 'flashed';
+    items.push({ ts: goalTopTs(r), color: fl ? 'rgb(var(--gold))' : '#34d399', icon: fl ? '⚡' : '🏆', label: fl ? 'Flash' : 'Durchstiegen', route: r,
+      sub: r.sectorName || '', open: `openMapInteractionModal('${r.id}')` });
+  });
+  // erreichte Ziele
+  (goals || []).forEach(g => {
+    const t = g.achievedAt ? Date.parse(g.achievedAt) : 0;
+    if (t >= since) items.push({ ts: t, color: goalNeon(g) ? '#22d3ee' : goalColor(g), neon: goalNeon(g), icon: GOAL_TYPES[g.type]?.icon || '🎯',
+      label: 'Ziel erreicht', text: goalTitle(g), open: `homeFocusOpen('goal', '${escapeHtmlText(String(g.id))}')` });
+  });
+  // abgeschlossene Challenges
+  homeHlCh.list.forEach(x => {
+    const t = Date.parse(x.completed_at);
+    if (t >= since) items.push({ ts: t, color: 'var(--chal)', icon: '🏅', label: 'Challenge geschafft', text: x.challenge.title || 'Challenge', open: 'openChallengesModal()' });
+  });
+  // gesetzte Routen in geteilten Hallen (Community/Partner), je Halle eine Karte
+  const me = currentAuthUser?.id;
+  const sinceIso = isoLocalDate(new Date(since).toISOString());
+  const setByGym = new Map();
+  mapRoutes.filter(r => me && r.createdBy === me && r.setDate && String(r.setDate).slice(0, 10) >= sinceIso && (scales[r.gymName]?.isCommunity || scales[r.gymName]?.isPartner))
+    .forEach(r => { const a = setByGym.get(r.gymName) || []; a.push(r); setByGym.set(r.gymName, a); });
+  setByGym.forEach((list, gym) => {
+    const ts = Math.max(...list.map(r => Date.parse(String(r.setDate).slice(0, 10) + 'T12:00:00')));
+    const walls = [...new Set(list.map(r => r.sectorName).filter(Boolean))];
+    items.push({ ts, color: 'var(--accent)', icon: '🔧', label: list.length === 1 ? 'Route gesetzt' : `${list.length} Routen gesetzt`,
+      text: walls.length ? walls.join(', ') : gym, sub: walls.length ? gym : '', open: '' });
+  });
+  // letzte Session
+  const lastS = goalSessionsBetween(since, Date.now()).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  if (lastS) {
+    const mins = parseInt(lastS.durationMinutes) || 0;
+    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'rgb(var(--s-400))', icon: '📅', label: 'Letzte Session',
+      text: [lastS.gym, mins ? `${mins} Min` : ''].filter(Boolean).join(' · '), open: "openLogbook('entries')" });
+  }
+  return { items: items.sort((a, b) => b.ts - a.ts), sends };
+}
+export let homeHlMore = false;   // „Mehr anzeigen“ in „Deine letzten Schritte“
+export function homeHlToggleMore() { homeHlMore = !homeHlMore; renderHomeHighlights(); }
+export function renderHomeHighlights() {
+  const box = document.getElementById('home-highlights');
+  if (!box) return;
+  if (!currentAuthUser || partnerUiRole !== 'user') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  homeHlLoadChallenges();
+  const { items, sends } = homeHighlightItems();
+  const since = Date.now() - HOME_HL_DAYS * 864e5;
+  const sess = goalSessionsBetween(since, Date.now()).length;
+  box.classList.remove('hidden');
+  const head = `<div>
+        <h3 class="text-lg font-bold text-slate-100">Deine letzten Schritte 🐾</h3>
+        <p class="text-xs text-slate-500">Was du in den letzten 2 Wochen geschafft hast</p>
+      </div>`;
+  if (!items.length && !sess) {
+    box.innerHTML = head + `<div class="hl-list"><p class="px-4 py-4 text-xs text-slate-500 italic">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p></div>`;
+    return;
+  }
+  const fl = sends.filter(r => r.interaction.status === 'flashed').length;
+  const num = (n, l) => `<span><b class="text-emerald-400">${n}</b> ${l}</span>`;
+  const summary = `<div class="hl-sum">${[num(sends.length, sends.length === 1 ? 'Top' : 'Tops'), fl ? num(fl, fl === 1 ? 'Flash' : 'Flashes') : '', num(sess, sess === 1 ? 'Session' : 'Sessions')].filter(Boolean).join('<span class="text-slate-600">·</span>')}</div>`;
+  const LIMIT = 5;
+  const shown = homeHlMore ? items.slice(0, 15) : items.slice(0, LIMIT);
+  const rows = shown.map(x => {
+    const sub = x.sub ? `<span class="text-slate-500 truncate min-w-0" style="flex: 0 100 auto"><span class="text-slate-600" aria-hidden="true">·</span> ${escapeHtmlText(x.sub)}</span>` : '';
+    const main = x.route ? `<span class="flex items-baseline gap-1 min-w-0 text-xs">${homeHlRouteHtml(x.route)}${sub}</span>`
+      : `<span class="block text-xs text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(x.text || '')}${x.sub ? ` <span class="text-slate-500">· ${escapeHtmlText(x.sub)}</span>` : ''}</span>`;
+    const meta = formatRelativeTime(x.ts);
+    const inner = `<span class="hl-ico ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}">${x.icon}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-[11px] uppercase tracking-wide font-semibold text-slate-500 mb-1">${escapeHtmlText(x.label)}</span>
+          ${main}
+        </span>
+        <span class="text-[10px] text-slate-500 flex-shrink-0 whitespace-nowrap">${escapeHtmlText(meta)}</span>`;
+    return x.open ? `<button type="button" data-on-click="${x.open}" class="hl-row">${inner}</button>` : `<div class="hl-row">${inner}</div>`;
+  }).join('');
+  const more = items.length > LIMIT
+    ? `<button type="button" data-on-click="homeHlToggleMore()" class="w-full text-xs text-slate-400 hover:text-emerald-400 py-2.5 transition">${homeHlMore ? 'Weniger anzeigen' : `${Math.min(items.length, 15) - LIMIT} weitere anzeigen`}</button>` : '';
+  box.innerHTML = head + `<div class="hl-list">${summary}${rows}${more}</div>`;
+}
+
+// Fortschrittsring (SVG): frac 0…1 oder null (ohne Bogen), Farbe als CSS-Wert; neon = Verlauf wie Next Level
+export function homeRingHtml(frac, color, label, neon, idx, faint) {
+  const C = 94.25, off = frac == null ? C : C * (1 - Math.max(0, Math.min(1, frac)));
+  const gid = `hf-neon-${idx}`;
+  const stroke = neon ? `url(#${gid})` : color;
+  return `<span class="hf-ring"><svg viewBox="0 0 36 36" aria-hidden="true">${neon ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3e635"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#e879f9"/></linearGradient></defs>` : ''}
+      <circle class="hf-ring-bg" cx="18" cy="18" r="15" fill="none" stroke-width="3.5"/>
+      <circle cx="18" cy="18" r="15" fill="none" stroke="${stroke}"${faint ? ' opacity=".45"' : ''} stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}"/></svg>
+    <span class="hf-ring-lbl">${label}</span></span>`;
+}
+
+// Kandidaten für „Dein Fokus“: aktive Ziele und laufende Challenges mit Anteil geschafft (frac) – ohne festes Ziel frac = null
+export function homeFocusItems() {
+  const out = [];
+  for (const g of goalsActiveSorted()) {
+    if (goalNotStarted(g)) continue;
+    const ev = goalEval(g);
+    const col = goalColor(g), neon = goalNeon(g);
+    const base = { kind: 'goal', id: String(g.id), title: goalTitle(g), color: col, neon, end: Infinity, gym: g.gym || '' };
+    const need = (pct, total, done) => Math.max(0, Math.ceil(pct / 100 * total - 1e-9) - done);
+    if (g.type === 'any_percent' || g.type === 'flash') {
+      if (!ev.total || ev.met) continue;
+      const n = need(g.target, ev.total, ev.done), goalN = ev.done + n;
+      const unit = g.type === 'flash' ? (n === 1 ? 'Flash' : 'Flashes') : (n === 1 ? 'Top' : 'Tops');
+      out.push({ ...base, frac: goalN ? ev.done / goalN : 0, ring: `${ev.done}/${goalN}`, need: `Noch ${n} ${unit}`, sub: g.gym && g.gym !== homeTodayGym() ? g.gym : '' });
+    } else if (g.type === 'repeat') {
+      const rows = (ev.rows || []).filter(x => x.total);
+      if (!rows.length || ev.met) continue;
+      const n = rows.reduce((s, x) => s + (x.pct < g.target ? need(g.target, x.total, x.done) : 0), 0), done = ev.done;
+      out.push({ ...base, frac: done + n ? done / (done + n) : 0, ring: `${done}/${done + n}`, need: `Noch ${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'}`, sub: g.gym && g.gym !== homeTodayGym() ? g.gym : '' });
+    } else if (g.type === 'regular') {
+      if (ev.met || ev.paused) continue;
+      const t = Math.ceil(g.target), k = Math.max(0, t - ev.n);
+      out.push({ ...base, frac: t ? ev.n / t : 0, ring: `${goalNum(ev.n)}/${t}`, need: `Noch ${k} ${k === 1 ? 'Session' : 'Sessions'}`, sub: 'diese Woche' });
+    } else if (g.type === 'next_level') {
+      const sub = ev.open ? `${ev.open} offene ab ${g.grade}` : '';
+      if (ev.need > 1) {   // 5 oder 10 Routen: echter Anteil
+        const k = ev.need - ev.n;
+        out.push({ ...base, frac: ev.n / ev.need, ring: `${ev.n}/${ev.need}`, need: `Noch ${k} ${k === 1 ? 'Top' : 'Tops'}`, sub });
+      } else {             // ein Top reicht: kein Anteil, zählt in der Reihenfolge wie „halb geschafft“
+        out.push({ ...base, frac: 0.5, noArc: true, ring: escapeHtmlText(chCleanGrade(g.grade)), need: 'Noch 1 Top', sub });
+      }
+    } else if (g.type === 'streak') {
+      out.push({ ...base, frac: null, ring: String(ev.cur), need: `${ev.cur} in Folge`, sub: ev.open ? `${ev.open} neue ${ev.open === 1 ? 'Route hängt' : 'Routen hängen'} offen` : '' });
+    }
+  }
+  for (const l of (CH.live || [])) {
+    const p = l.p, c = l.c;
+    if (!p || p.completed_at || !chLiveRunning(p)) continue;
+    const end = chWindow(l).end, n = p.progress || 0, t = p.target || 0;
+    const left = `noch ${chFmtRemaining((end - Date.now()) / 1000)}`;
+    const base = { kind: 'challenge', id: String(c.id), title: c.title || 'Challenge', color: 'var(--chal)', neon: false, end, left };
+    if (t && n < t) {
+      const k = t - n, unit = chIsCount(c) || chIsStreak(c) ? chCountUnit(c, k) : (k === 1 ? 'Route' : 'Routen');
+      out.push({ ...base, frac: n / t, ring: `${n}/${t}`, need: `Noch ${k} ${unit}`, sub: chIsStreak(c) ? 'in Folge' : '' });
+    } else if (!t) {
+      out.push({ ...base, frac: null, ring: String(n), need: chProgressText(p, c), sub: '' });
+    }
+  }
+  return out;
+}
+// Die drei, die am nächsten dran sind (Nutzer*in 23.12.2026); bei Gleichstand endet früher zuerst.
+// Ohne festes Ziel (Serie, Challenge ohne Zielwert) nur als Auffüller – oder in den letzten 3 Tagen einer Challenge.
+export function homeFocusPick() {
+  const all = homeFocusItems();
+  const soon = x => x.end - Date.now() < 3 * 864e5;
+  const ranked = all.filter(x => x.frac != null || soon(x))
+    .sort((a, b) => (b.frac ?? 0.95) - (a.frac ?? 0.95) || a.end - b.end);
+  const rest = all.filter(x => !ranked.includes(x)).sort((a, b) => a.end - b.end);
+  const pick = ranked.concat(rest).slice(0, 3);
+  return { pick, more: all.length - pick.length };
+}
+export function homeFocusOpen(kind, id) {
+  if (kind === 'challenge') { openChallengesModal(); return; }
+  assignGoalsOpenId(String(id));
+  openLogbook('goals');
+}
+export function renderHomeFocus() {
+  const box = document.getElementById('home-focus');
+  if (!box) return;
+  const { pick, more } = currentAuthUser && partnerUiRole === 'user' ? homeFocusPick() : { pick: [], more: 0 };
+  box.classList.toggle('hidden', !pick.length);
+  if (!pick.length) { box.innerHTML = ''; return; }
+  const cards = pick.map((x, i) => {
+    const hot = x.frac != null && !x.noArc && x.frac >= 0.85;
+    const needCls = x.neon ? 'neon-text' : '';
+    const right = x.kind === 'challenge'
+      ? `${hot ? '<span class="hf-pill">fast!</span>' : ''}<span class="block text-[10px] text-slate-400 mt-1">${escapeHtmlText(x.left)}</span>`
+      : (hot ? '<span class="hf-pill">fast!</span>' : '<span class="text-slate-500">›</span>');
+    return `<button type="button" data-on-click="homeFocusOpen('${x.kind}', '${escapeHtmlText(x.id)}')" class="hf-goal${hot ? ' hf-hot' : ''}${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
+        ${homeRingHtml(x.noArc ? 1 : x.frac, x.color, x.noArc ? x.ring : escapeHtmlText(x.ring), x.neon, i, x.noArc)}
+        <span class="flex-1 min-w-0 text-left">
+          <span class="block text-sm text-slate-100 leading-snug truncate">${x.kind === 'challenge' ? '<span class="ico-cur" style="color:var(--chal)">🏆︎</span> ' : ''}${escapeHtmlText(x.title)}</span>
+          <span class="block text-[11px] text-slate-400 truncate"><b class="hf-need ${needCls}">${escapeHtmlText(x.need)}</b>${x.sub ? ` · ${escapeHtmlText(x.sub)}` : ''}</span>
+        </span>
+        <span class="flex-shrink-0 text-right text-[11px]">${right}</span>
+      </button>`;
+  }).join('');
+  box.innerHTML = `<div class="flex items-baseline justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-100">Fokus <span class="text-xs font-normal text-slate-500">Challenges &amp; Ziele</span></h3>
+        <button type="button" data-on-click="openLogbook('goals')" class="text-xs text-emerald-400 hover:text-emerald-300">Alle Ziele ›</button>
+      </div>
+      <div class="space-y-2">${cards}</div>
+      <p class="text-[11px] text-slate-500 px-1">Woran du am nächsten dran bist${more > 0 ? ` · ${more} ${more === 1 ? 'weiteres' : 'weitere'} unter „Alle Ziele“` : ''}</p>`;
+}
+
+// Halle für „Heute in deiner Halle“: Stammhalle, sonst die Halle der letzten Session
+export function homeTodayGym() {
+  if (homeGym && scales[homeGym]) return homeGym;
+  const last = sessions.filter(s => s.date && s.gym && scales[s.gym]).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  return last ? last.gym : '';
+}
+// Eigener Gradbereich in einer Halle: von der leichtesten bis eine Stufe über der schwersten der letzten 15 Tops
+export function homeGradeRange(gym) {
+  const lv = gymGradeLevels(gym);
+  const vals = mapRoutes.concat(archivedRoutes).filter(r => r.gymName === gym && goalIsTop(r.interaction?.status))
+    .sort((a, b) => goalTopTs(b) - goalTopTs(a)).slice(0, 15)
+    .map(r => routeGradeValue(gym, r)).filter(v => v > 0);
+  if (!vals.length || !lv.length) return null;
+  const lo = Math.min(...vals), hi = Math.min(lv.length, Math.max(...vals) + 1);
+  return { lo, hi, label: lo === hi ? lv[lo - 1] : `${lv[lo - 1]}–${lv[hi - 1]}` };
+}
+export function homeTodayOpen(what) {
+  const gym = homeTodayGym();
+  if (!gym) return;
+  openMapFiltered(gym, what === 'projects' ? 'projects' : 'open');
+}
+export function renderHomeToday() {
+  const box = document.getElementById('home-today');
+  if (!box) return;
+  const gym = currentAuthUser && partnerUiRole === 'user' ? homeTodayGym() : '';
+  box.classList.toggle('hidden', !gym);
+  if (!gym) { box.innerHTML = ''; return; }
+  const visits = sessions.filter(s => s.gym === gym && s.date).map(s => String(s.date).slice(0, 10)).sort();
+  const lastVisit = visits[visits.length - 1] || '';
+  const since = lastVisit || isoLocalDate(new Date(Date.now() - 7 * 864e5).toISOString());
+  const routes = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym));
+  const fresh = routes.filter(r => r.setDate && String(r.setDate).slice(0, 10) > since && !goalIsTop(r.interaction?.status));
+  const range = homeGradeRange(gym);
+  const inRange = range ? fresh.filter(r => { const v = routeGradeValue(gym, r); return v >= range.lo && v <= range.hi; }) : [];
+  const soon = routes.filter(r => r.interaction?.status === 'project').map(r => {
+    const sec = r.sectorName && getSectorStatus(gym, r.sectorName);
+    const days = getDaysUntilReset(r.setDate, gym);
+    return { r, sec, days };
+  }).filter(x => x.sec === 'resetting' || x.sec === 'outdated' || (x.days != null && x.days <= 7));
+  const secs = Object.keys(scales[gym]?.sectorStatus || {}).map(n => ({ n, st: getSectorStatus(gym, n) })).filter(x => x.st);
+
+  const rows = [];
+  if (fresh.length) {
+    const dots = fresh.slice(0, 10).map(r => `<i style="background:${holdColorBg(r.holdColor)}"></i>`).join('');
+    rows.push(`<button type="button" data-on-click="homeTodayOpen('new')" class="ht-row">
+        <span class="ht-ico ht-ico-ac">✨</span>
+        <span class="flex-1 min-w-0 text-left">
+          <span class="block text-sm text-slate-100"><b class="ht-big">${fresh.length}</b> ${fresh.length === 1 ? 'neue Route' : 'neue Routen'} ${lastVisit ? 'seit deinem Besuch' : 'diese Woche'}</span>
+          <span class="block text-[11px] text-slate-400">${range ? `${inRange.length} davon in deinem Bereich (${escapeHtmlText(range.label)})` : 'Noch offen für dich'}</span>
+          <span class="ht-dots">${dots}</span>
+        </span>
+        <span class="text-slate-500">›</span>
+      </button>`);
+  }
+  if (soon.length) {
+    const why = soon.some(x => x.sec === 'resetting') ? 'Wand wird gerade umgeschraubt'
+      : soon.some(x => x.sec === 'outdated') ? 'Wand als veraltet markiert' : 'Laut Umschraubzyklus in den nächsten 7 Tagen';
+    rows.push(`<button type="button" data-on-click="homeTodayOpen('projects')" class="ht-row">
+        <span class="ht-ico ht-ico-chal">⏳</span>
+        <span class="flex-1 min-w-0 text-left">
+          <span class="block text-sm text-slate-100">${soon.length === 1 ? '1 deiner Projekte ist bald weg' : `${soon.length} deiner Projekte sind bald weg`}</span>
+          <span class="block text-[11px] text-slate-400">${escapeHtmlText(why)}</span>
+        </span>
+        <span class="text-slate-500">›</span>
+      </button>`);
+  }
+  if (secs.length) {
+    const lbl = { resetting: 'Umbau', new: 'Neu', outdated: 'Veraltet' };
+    rows.push(`<div class="ht-row">
+        <span class="ht-ico">${CONSTRUCTION_ICON_SVG}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm text-slate-100">Wandstatus</span>
+          <span class="flex flex-wrap gap-1.5 mt-1">${secs.map(x => `<span class="ht-sec ht-sec-${x.st}">${lbl[x.st]}: ${escapeHtmlText(x.n)}</span>`).join('')}</span>
+        </span>
+      </div>`);
+  }
+  const visitTxt = lastVisit ? `zuletzt da: ${formatRelativeTime(Date.parse(lastVisit + 'T12:00:00'))}` : '';
+  box.innerHTML = `<div class="flex items-baseline justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-100">Hallen- &amp; Routenbau</h3>
+      </div>
+      <div class="ht-card">
+        <div class="ht-head"><span class="flex items-center gap-2 min-w-0"><span class="text-sm text-slate-100 truncate">${escapeHtmlText(gym)}</span>${gym === homeGym ? '<span class="ht-tag flex-shrink-0">Stammhalle</span>' : ''}</span><span class="text-[11px] text-slate-500 flex-shrink-0">${escapeHtmlText(visitTxt)}</span></div>
+        ${rows.length ? rows.join('') : `<p class="px-4 py-3 text-xs text-slate-400">Nichts Neues seit deinem letzten Besuch.</p>`}
+      </div>`;
+}
+
 export function renderHome() {
   renderHomeGreeting();
   renderHomeStreak();
   renderHomeOnboarding();
+  renderHomeHighlights();
+  renderHomeFocus();
+  renderHomeToday();
   renderHomeActivity();
   renderHomeActiveProjects();
+  trophyCheck();   // Pille neben der Flamme + neue Trophäen feiern (js/trophaeen.js)
   renderPartnerRoleUi();
 }
 

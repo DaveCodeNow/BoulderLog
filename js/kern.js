@@ -485,7 +485,7 @@ export let onbCongratsPending = null;      // Glückwunsch wartet, bis das offen
 export let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade die Info „Gemeinsam bouldern“
 // Ziele: Typen, Zustand und kleine Helfer hier oben (vor dem ersten Rendern); die Logik steht bei „ZIELE (Logbuch › Ziele)“
 export const GOAL_TYPES = {
-  next_level: { icon: '🚀', name: 'Next Level', desc: 'Lege den nächsten Grad fest, den du in einer Halle schaffen willst. Beim ersten Top in diesem Grad (oder höher) gibt es eine Gratulation.' },
+  next_level: { icon: '🚀', name: 'Next Level', desc: 'Lege den nächsten Grad fest, den du in einer Halle schaffen willst – und wie viele Routen in diesem Grad (oder höher) du toppen willst: 1, 5 oder 10. Ist eine Stufe geschafft, gibt es eine Gratulation und das Ziel springt auf die nächste (1 → 5 → 10).' },
   any_percent: { icon: '📊', name: 'Any Percent', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du getoppt haben? Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
   flash: { icon: '⚡', name: 'Flash', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du geflasht haben? Abgeschraubte Boulder fallen mitsamt ihren Flashes heraus.' },
   regular: { icon: '📅', name: 'Regular', desc: 'Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
@@ -508,6 +508,9 @@ export function goalDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); re
 export function goalAddDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
 export function goalStartMs(g) { const t = g.startDate ? Date.parse(String(g.startDate).slice(0, 10) + 'T00:00:00') : NaN; return Number.isFinite(t) ? t : 0; }
 export const goalNotStarted = g => goalStartMs(g) > Date.now();
+// Next Level: Anzahl Tops ab dem Zielgrad (1, 5 oder 10; ältere Ziele ohne Angabe = 1)
+export const GOAL_NL_STEPS = [1, 5, 10];
+export const goalNlNeed = g => GOAL_NL_STEPS.includes(Number(g?.target)) ? Number(g.target) : 1;
 export const goalIsDone = g => !!g.endedAt || (g.type === 'next_level' && !!g.achievedAt);
 export const goalsTableMissing = err => /goals|relation|schema cache|does not exist/i.test(err?.message || '');
 // Formatierung von Datum/Zahlen in der gewählten Sprache (DE/EN-Umschalter)

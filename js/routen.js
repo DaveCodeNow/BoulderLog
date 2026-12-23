@@ -1300,7 +1300,9 @@ export async function celebrateWithConfetti(palette) {
   let confetti;
   try { confetti = await loadConfetti(); } catch (e) { return; }   // ohne Konfetti weiter – der Glückwunsch steht trotzdem
   // Farben aus dem App-Design: Akzent (zwei Töne), Gold und ein helles Weiß – passt in Dark und Light
-  const colors = palette === 'neon' ? ['#a3e635', '#22d3ee', '#e879f9', '#c084fc', '#f8fafc']
+  // Array: eigene Farben (z. B. Stufenfarbe einer Trophäe), als CSS-Farben
+  const colors = Array.isArray(palette) ? palette.map(cssColorHex).filter(Boolean)
+    : palette === 'neon' ? ['#a3e635', '#22d3ee', '#e879f9', '#c084fc', '#f8fafc']
     : ['var(--accent)', 'rgb(var(--ac-300))', 'rgb(var(--ac-500))', 'rgb(var(--gold))', '#f8fafc'].map(cssColorHex).filter(Boolean);
   const base = { colors, zIndex: 90, disableForReducedMotion: true };
   // 1) Zwei Konfetti-Kanonen von links und rechts unten

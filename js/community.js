@@ -775,7 +775,8 @@ export function renderSocialFeed() {
 
   // Freunde | Community: Community zeigt nur Hallen-Aktivitäten (Routen gesetzt, Umbau, Hallenkarte)
   const hasCommunities = acceptedCommunities().length > 0;
-  const community = hasCommunities && feedMode === 'community';
+  // Community-Feed auf der Startseite entfernt (Nutzer*in 23.12.2026): nur noch Freund*innen
+  const community = false && hasCommunities && feedMode === 'community';
   const sw = document.getElementById('feed-mode-switch');
   if (sw) {
     sw.classList.toggle('hidden', !hasCommunities);

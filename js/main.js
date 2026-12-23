@@ -4,8 +4,8 @@
       in fester Reihenfolge:
         demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
         anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
-        projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, social, listen, heatmap,
-        ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n.
+        projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, social, listen,
+        heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -34,6 +34,7 @@ import * as statistikBasis from './statistik-basis.js';
 import * as statistik from './statistik.js';
 import * as challenges from './challenges.js';
 import * as ziele from './ziele.js';
+import * as trophaeen from './trophaeen.js';
 import * as social from './social.js';
 import * as listen from './listen.js';
 import * as heatmap from './heatmap.js';
@@ -49,6 +50,6 @@ import * as i18n from './i18n.js';
 
 uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen,
   konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
-  projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, social, listen, heatmap, ruhetimer,
-  icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n);
+  projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, social, listen, heatmap,
+  ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

@@ -1,7 +1,7 @@
 /* Boulderlytics – Social Tab in Community-Hallen (Seitenleiste, Kleingruppen, Aktivität auf der Karte, Routenkarte).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
+import './trophaeen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach trophaeen.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignPendingRequests, builderActive,
