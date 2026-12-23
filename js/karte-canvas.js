@@ -77,6 +77,13 @@ export function kcInit() {
   window.addEventListener('resize', () => { kcGroesse(); kcNeuZeichnen(); });
   // Vor jedem Antippen/Ziehen prüfen, ob die HTML-Punkte gebraucht werden (Route verschieben, Baumodus)
   document.getElementById('map-container')?.addEventListener('pointerdown', () => kcModusPruefen(), true);
+  // Android verwirft im Hintergrund (App gewechselt, Bildschirm aus) den Grafikspeicher von Canvas-Flächen – die Vorlagen
+  // enthielten danach Müll (23.12.2026: zerstückelte Punkte). Darum beim Zurückkommen und bei Verlust alles neu rastern.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kcNeuAufbau(); });
+  document.addEventListener('resume', kcNeuAufbau);
+  window.addEventListener('pageshow', e => { if (e.persisted) kcNeuAufbau(); });
+  cv.addEventListener('contextlost', kcNeuAufbau);
+  cv.addEventListener('contextrestored', () => kcNeuZeichnen());
   KC.obs = new MutationObserver(recs => {
     for (const r of recs) {
       if (r.type === 'attributes' && r.target === layer) continue;   // eigene Klassen/Variablen der Ebene
@@ -168,6 +175,15 @@ export const KC_TRANSFORM = /^scale\(calc\(var\(--pin-s, 1\) \* var\(--pin-f, 1\
 // Punkte aus dem HTML lesen; fehlende Vorlagen bauen
 export const KC_PIXEL_MAX = 6e6;   // ≈ 24 MB Vorlagen
 export function kcLeeren() { KC.vorlagen.clear(); KC.plaene.clear(); KC.pixel = 0; KC.vorbauSig = ''; }
+
+// Alle Vorlagen verwerfen und neu bauen lassen; bis sie fertig sind, zeigen die HTML-Punkte die Karte
+export function kcNeuAufbau() {
+  if (!KC.init) return;
+  kcLeeren();
+  KC.bereit = false;
+  kcModusPruefen();
+  kcVormerken();
+}
 
 export function kcAktualisieren() {
   if (!KC.init) return;
@@ -449,9 +465,13 @@ export async function kcVorlagenBauen(fehlen, ersatz) {
         img.src = url;
         await img.decode();
         if (gen !== KC.gen) break;   // Hell/Dunkel gewechselt: Ergebnis veraltet
-        const bmp = document.createElement('canvas');   // einmal rastern → schnelles drawImage
-        bmp.width = img.naturalWidth; bmp.height = img.naturalHeight;
-        bmp.getContext('2d').drawImage(img, 0, 0);
+        // einmal rastern → schnelles drawImage. Größe ausdrücklich vorgeben (nicht naturalWidth): sonst verrutschen die
+        // Ausschnitte, falls der Browser das Bild in anderer Größe liefert
+        const bmp = document.createElement('canvas');
+        bmp.width = Math.ceil(job.W * job.R); bmp.height = Math.ceil(job.H * job.R);
+        const bctx = bmp.getContext('2d');
+        bctx.drawImage(img, 0, 0, bmp.width, bmp.height);
+        bmp.addEventListener('contextlost', kcNeuAufbau);   // Grafikspeicher verloren (Android) → Vorlagen neu
         KC.pixel += bmp.width * bmp.height;
         for (const it of job.teil) {
           KC.vorlagen.set(it.key, { bmp, sx: it.x * job.R, sy: it.y * job.R, sw: it.m.cw * job.R, sh: it.m.ch * job.R,
