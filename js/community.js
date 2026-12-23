@@ -17,6 +17,7 @@ import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, rend
   socialFeedExpanded } from './freunde.js';
 import { formatRelativeTime } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
+import { startMapBackfill } from './projekte-sessions.js';
 import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
 import { socAnyMember, socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
@@ -512,9 +513,22 @@ export async function respondCommunityInvite(cid, accept) {
   await fetchAllUserDataFromSupabase();
   if (!accept) return;
   const merge = communityMergeOffers.some(o => o.community_name === c?.name);
-  showAppToast(merge
-    ? `Willkommen in „${c?.name || 'der Community'}“! Du hast schon eine eigene Fassung dieser Halle – im Postfach kannst du deinen Fortschritt übernehmen.`
-    : `Willkommen in „${c?.name || 'der Community'}“! Die gemeinsame Halle findest du in der Hallenkarte.`);
+  if (merge) { showAppToast(`Willkommen in „${c?.name || 'der Community'}“! Du hast schon eine eigene Fassung dieser Halle – im Postfach kannst du deinen Fortschritt übernehmen.`); return; }
+  await communityOfferBackfill(cid, c?.name);
+}
+
+// Nach dem Beitritt (23.12.2026): schon geschaffte Routen nachtragen – ohne Session und Datum (Nachtragen-Modus)
+export async function communityOfferBackfill(cid, name) {
+  const gym = Object.keys(scales).find(k => scales[k]?.isCommunity && String(scales[k].communityId) === String(cid));
+  const welcome = `Willkommen in „${name || 'der Community'}“!`;
+  if (!gym) { showAppToast(`${welcome} Die gemeinsame Halle findest du in der Hallenkarte.`); return; }
+  const go = await uiConfirm(`${welcome}\n\nHast du in „${gym}“ schon Routen geschafft? Trag sie jetzt nach – sie zählen für deinen Stand und die Pyramide, aber nicht für Sessions, Challenges und Zeiträume.`,
+    { ok: 'Jetzt nachtragen', cancel: 'Später' });
+  if (!go) { showAppToast('Die gemeinsame Halle findest du in der Hallenkarte. Nachtragen geht später über ⏱ in der Karte.'); return; }
+  assignPendingMapGym(gym);
+  initMapGymDropdown();
+  switchView('map');
+  setTimeout(() => startMapBackfill(), 300);
 }
 
 // Postfach: eigene Halle und Community-Halle stammen von derselben Halle – Fortschritt zusammenführen

@@ -27,8 +27,8 @@ import { canCreatePartnerRoute, canEditPartnerGym, canSetSectorStatus, partnerPr
   renderPartnerRoleUi } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
-import { endMapSessionView, fitMapSessionRoutes, renderMapSessionBox, renderMapSessionFilter,
-  updateMapSessionViewUI } from './projekte-sessions.js';
+import { endMapBackfill, endMapSessionView, fitMapSessionRoutes, mapBackfill, renderMapSessionBox,
+  renderMapSessionFilter, updateMapSessionViewUI } from './projekte-sessions.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsAll } from './statistik.js';
 import { chCountFlash, chCountFlashState, chCountGradeText, chGradeMatch, chProgressText, chRouteDoneAt, chState,
@@ -684,6 +684,7 @@ export function updateFilterResetFabUI() {
 }
 
 export function onMapGymChange() {
+  if (mapBackfill && mapBackfill.gym !== getMapGymName()) endMapBackfill();
   if (mapSessionView && mapSessionView.gym !== getMapGymName()) endMapSessionView(true);
   if (mapHeatView && mapHeatView.gym !== getMapGymName()) endMapHeatView(true);
   if (SOC.view && SOC.view.gym !== getMapGymName()) socEndView(true);

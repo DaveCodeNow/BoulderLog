@@ -8,6 +8,7 @@ import { communityMergeOffers, currentAuthUser, myCommunities, partnerAdminData,
 import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed } from './sync.js';
 import { escapeHtmlText } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
+import { communityOfferBackfill } from './community.js';
 import { maybeShowWelcome } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { activatePartnerGymCode, openPartnerGymModal } from './hallenplan.js';
@@ -306,9 +307,9 @@ export async function confirmCommunityLink() {
     await fetchAllUserDataFromSupabase();   // Community, gemeinsame Hallen und Freund*innen neu laden
     if (res.status !== 'ok') return;
     const merge = communityMergeOffers.some(o => o.community_name === res.community_name);
-    showAppToast(merge
-      ? `Willkommen in „${res.community_name || 'der Community'}“! Du hast schon eine eigene Fassung dieser Halle – im Postfach kannst du deinen Fortschritt übernehmen.`
-      : `Willkommen in „${res.community_name || 'der Community'}“! Die gemeinsame Halle findest du in der Hallenkarte.`);
+    if (merge) { showAppToast(`Willkommen in „${res.community_name || 'der Community'}“! Du hast schon eine eigene Fassung dieser Halle – im Postfach kannst du deinen Fortschritt übernehmen.`); return; }
+    const cid = res.community_id || myCommunities.find(c => c.name === res.community_name && c.my_status === 'accepted')?.id;
+    await communityOfferBackfill(cid, res.community_name);
   }, 1400);
 }
 export function partnerQrUrl(code) { return APP_PUBLIC_URL + '?partner_code=' + encodeURIComponent(code); }

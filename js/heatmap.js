@@ -36,7 +36,7 @@ export function heatGroups(gym, days) {
   const since = Date.now() - days * DAY_MS;
   const by = new Map();
   for (const a of routeActivities) {
-    if (!HEAT_KINDS.has(a.kind)) continue;
+    if (!HEAT_KINDS.has(a.kind) || a.origin === 'backfill') continue;   // nachgetragen: Zeitpunkt unbekannt
     const t = Date.parse(a.at);
     if (!(t >= since)) continue;
     let g = by.get(a.routeId);

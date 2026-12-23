@@ -31,7 +31,7 @@ import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, openMapInteractionModa
 import { loadCommunityFeed, logCommunityActivity } from './community.js';
 import { bTut, bTutAfterSave, bTutRender, onbAfterFirstBuild, tutPausing, tutQuit } from './startseite.js';
 import { canEditPartnerGym } from './partnerhallen.js';
-import { routeHiddenBySectorStatus } from './hallenplan.js';
+import { routeHiddenBySectorStatus, routeInOutdatedSector } from './hallenplan.js';
 import { endMapSessionView, renderMapSessionPins, updateMapSessionViewUI } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
@@ -996,6 +996,8 @@ export function renderMapPins(gymName) {
   // innerhalb davon liegt die neueste Route (Schraubdatum, sonst Anlegedatum) oben. Die Routenliste behält ihre eigene Sortierung.
   // Gradbereich festgesetzt (navigation.js): Routen außerhalb grau, ganz unten und nicht in der Routenliste
   const lockedOut = new Set(filteredRoutes.filter(r => routeOutsideLevelLock(r, gymName)).map(r => String(r.id)));
+  // Wand als „Routen veraltet“ markiert (hallenplan.js): Punkte abgeblendet, bleiben aber antippbar
+  const outdated = new Set(filteredRoutes.filter(r => routeInOutdatedSector(r, gymName)).map(r => String(r.id)));
   const stackRank = r => lockedOut.has(String(r.id)) ? -1 : isTopStatus(r.interaction?.status || 'open') ? 0 : 1;
   const stackOrder = filteredRoutes.slice().sort((a, b) =>
     stackRank(a) - stackRank(b) || routeHangStartTs(a) - routeHangStartTs(b) || String(a.id).localeCompare(String(b.id)));
@@ -1071,6 +1073,7 @@ export function renderMapPins(gymName) {
 
     if (builderActive) { pin.style.pointerEvents = 'none'; pin.style.opacity = '0.45'; }
     else if (lockedOut.has(String(route.id)) && !(CH.mapPick && CH.mapPick.picked.has(String(route.id)))) pin.classList.add('pin-locked');
+    else if (outdated.has(String(route.id))) { pin.classList.add('pin-veraltet'); pin.title += ' · Wand als „Routen veraltet“ markiert'; }
 
     pin.onclick = (e) => {
       e.stopPropagation();

@@ -4,12 +4,12 @@
 import './partnerhallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach partnerhallen.js
 import { supabaseClient } from './supabase-start.js';
 import { findRouteSector } from './helfer.js';
-import { CONSTRUCTION_ICON_SVG, PLAN_ENTRY_COLUMNS, PLAN_MONTHS_AHEAD, SECTOR_NEW_DAYS, assignPartnerOps,
-  assignPartnerPlanEditingId, assignPartnerPlanHighlightDay, assignPartnerPlanListOpen, assignPartnerPlanMonthOffset,
-  assignPartnerPlanSelectedDay, assignPartnerWishEditMode, currentAuthUser, gymAllSectors, gymHasLevels, gymLevels,
-  levelLayoutOf, mapLayouts, mapLevelName, partnerAdminData, partnerOps, partnerPlanEditingId,
-  partnerPlanHighlightDay, partnerPlanListOpen, partnerPlanMonthOffset, partnerPlanSelectedDay, partnerWishEditMode,
-  routeLevel, scales, uiLocale } from './kern.js';
+import { CONSTRUCTION_ICON_SVG, OUTDATED_ICON_SVG, PLAN_ENTRY_COLUMNS, PLAN_MONTHS_AHEAD, SECTOR_NEW_DAYS,
+  assignPartnerOps, assignPartnerPlanEditingId, assignPartnerPlanHighlightDay, assignPartnerPlanListOpen,
+  assignPartnerPlanMonthOffset, assignPartnerPlanSelectedDay, assignPartnerWishEditMode, currentAuthUser,
+  gymAllSectors, gymHasLevels, gymLevels, levelLayoutOf, mapLayouts, mapLevelName, partnerAdminData, partnerOps,
+  partnerPlanEditingId, partnerPlanHighlightDay, partnerPlanListOpen, partnerPlanMonthOffset, partnerPlanSelectedDay,
+  partnerWishEditMode, routeLevel, scales, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
 import { closeMapEditMenu, partnerUiRole } from './navigation.js';
 import { getMapGymName, renderMapVector } from './karte-ansicht.js';
@@ -1059,7 +1059,7 @@ export async function setPartnerPlanPublished(on) {
   renderPartnerPlan();
 }
 
-// ---------- Sektorstatus: "wird umgeschraubt" / "diese Woche neu" ----------
+// ---------- Sektorstatus: "wird umgeschraubt" / "diese Woche neu" / "Routen veraltet" ----------
 
 export function getSectorStatus(gymName, sectorName) {
   const gym = scales[gymName];
@@ -1077,6 +1077,16 @@ export function routeHiddenBySectorStatus(route, gymName) {
   let sector = route.sectorName;
   if (!sector) sector = findRouteSector(gymName, null, Number(route.posX), Number(route.posY), routeLevel(route))?.name || null;
   return !!sector && getSectorStatus(gymName, sector) === 'resetting';
+}
+
+// Wand als „Routen veraltet“ markiert: Routen bleiben für alle sichtbar, aber abgeblendet (karte-bau.js)
+export function routeInOutdatedSector(route, gymName) {
+  const gym = scales[gymName];
+  if (!(gym?.isPartner || gym?.isCommunity)) return false;
+  if (!Object.values(gym.sectorStatus || {}).some(e => e.status === 'outdated')) return false;
+  let sector = route.sectorName;
+  if (!sector) sector = findRouteSector(gymName, null, Number(route.posX), Number(route.posY), routeLevel(route))?.name || null;
+  return !!sector && getSectorStatus(gymName, sector) === 'outdated';
 }
 
 
@@ -1109,10 +1119,11 @@ export function renderSectorStatusList() {
   const row = sec => `
         <div class="flex flex-wrap items-center justify-between gap-2 py-2">
           <span class="text-sm font-semibold text-slate-100">${escapeHtmlText(sec)}</span>
-          <div class="flex gap-1">
+          <div class="flex flex-wrap gap-1">
             ${opt(sec, '', 'Normal', 'border-slate-400 bg-slate-700 text-slate-100')}
             ${opt(sec, 'resetting', CONSTRUCTION_ICON_SVG + ' Umbau','border-amber-400 bg-amber-500/20 text-amber-300')}
             ${opt(sec, 'new', '✨ Neu', 'border-emerald-400 bg-emerald-500/20 text-emerald-300')}
+            ${opt(sec, 'outdated', OUTDATED_ICON_SVG + ' Veraltet', 'border-slate-300 bg-slate-500/25 text-slate-200')}
           </div>
         </div>`;
   if (!gymHasLevels(gym)) { list.innerHTML = names.map(row).join(''); return; }

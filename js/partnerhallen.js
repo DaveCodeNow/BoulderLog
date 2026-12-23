@@ -3,10 +3,10 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './startseite.js'; // Ladereihenfolge: dieses Modul läuft direkt nach startseite.js
 import { supabaseClient } from './supabase-start.js';
-import { CONSTRUCTION_ICON_SVG, PARTNER_MAX_SETTERS, PARTNER_ROLE_RANK, PARTNER_VIEW_CAP, assignMapEditMode,
-  assignPartnerAdminData, assignPartnerOfficialChallenges, assignPartnerProfiles, assignPendingMapGym,
-  assignPendingPartnerCreate, currentAuthUser, fillPartnerIcons, gymLevelLayouts, loadStorage, mapEditMode,
-  partnerAdminData, partnerIconHtml, partnerOfficialChallenges, partnerProfiles, saveStorage, scales,
+import { CONSTRUCTION_ICON_SVG, OUTDATED_ICON_SVG, PARTNER_MAX_SETTERS, PARTNER_ROLE_RANK, PARTNER_VIEW_CAP,
+  assignMapEditMode, assignPartnerAdminData, assignPartnerOfficialChallenges, assignPartnerProfiles,
+  assignPendingMapGym, assignPendingPartnerCreate, currentAuthUser, fillPartnerIcons, gymLevelLayouts, loadStorage,
+  mapEditMode, partnerAdminData, partnerIconHtml, partnerOfficialChallenges, partnerProfiles, saveStorage, scales,
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
 import { PARTNER_UI_ROLES, assignPartnerUiRole, closeMapEditMenu, currentTab, initMapGymDropdown, partnerUiRole,
@@ -845,11 +845,13 @@ export function renderPartnerSetterHome() {
   }
   container.innerHTML = gyms.map(name => {
     const resetting = Object.keys(scales[name].sectorStatus || {}).filter(sec => getSectorStatus(name, sec) === 'resetting');
+    const outdated = Object.keys(scales[name].sectorStatus || {}).filter(sec => getSectorStatus(name, sec) === 'outdated');
     return `
           <div class="flex flex-wrap items-center justify-between gap-2 py-1.5">
             <div class="min-w-0">
               <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-100">${escapeHtmlText(name)}${partnerIconHtml('text-base')}</p>
               <p class="text-[11px] text-slate-400">${resetting.length ? `${CONSTRUCTION_ICON_SVG} In Umbau: ${escapeHtmlText(resetting.join(', '))}` : 'Keine Wand im Umbau'}</p>
+              ${outdated.length ? `<p class="text-[11px] text-slate-400">${OUTDATED_ICON_SVG} Routen veraltet: ${escapeHtmlText(outdated.join(', '))}</p>` : ''}
             </div>
             <div class="flex gap-1.5">
               <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>

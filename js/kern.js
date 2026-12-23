@@ -428,7 +428,10 @@ export const PARTNER_ROLE_RANK = { guest: 0, setter: 1, admin: 2 };
 export const PARTNER_VIEW_CAP = { user: 'guest', counter_staff: 'guest', routesetter: 'setter', hall_admin: 'admin' };
 // Baustellen-Icon „construction“ aus Lucide (ISC-Lizenz), inline – färbt sich über currentColor
 export const CONSTRUCTION_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg>';
-export const SECTOR_STATUS_LABELS = { resetting: CONSTRUCTION_ICON_SVG + ' Wird umgeschraubt', new: '✨ Diese Woche neu' };
+// Uhr mit Rückwärtspfeil „history“ aus Lucide (ISC-Lizenz) für den Sektorstatus „veraltet“ – färbt sich über currentColor
+export const OUTDATED_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
+// outdated = Routen an der Wand sind nicht mehr aktuell (z. B. Community konnte nach dem Umschrauben noch nicht nachtragen)
+export const SECTOR_STATUS_LABELS = { resetting: CONSTRUCTION_ICON_SVG + ' Wird umgeschraubt', new: '✨ Diese Woche neu', outdated: OUTDATED_ICON_SVG + ' Routen veraltet' };
 
 // Handschlag-Symbol für Partnerhallen (Linienicon, färbt sich über currentColor in der Akzentfarbe)
 export const PARTNER_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>';

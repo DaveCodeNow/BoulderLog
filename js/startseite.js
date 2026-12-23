@@ -22,7 +22,7 @@ import { avatarInnerHtml, toggleAddFriendRow } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, renderCommunitiesModal } from './community.js';
 import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
 import { openPartnerGymModal } from './hallenplan.js';
-import { loadActiveSession, openSessionModal, openSessionStart } from './projekte-sessions.js';
+import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
 import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
@@ -46,13 +46,18 @@ export function recordRouteProgress(routeId, prevStatus, status, attempts, toppe
     x.toppedAt = null;
   } else if (isTop(status)) {
     // Zeitpunkt aus der DB (anderes Gerät) zählt wie ein lokal gemerkter
-    const prevTop = x.toppedAt || mapRoutes.find(r => String(r.id) === id)?.interaction?.toppedAt || null;
+    const route = mapRoutes.find(r => String(r.id) === id);
+    const prevTop = x.toppedAt || route?.interaction?.toppedAt || null;
     if (isTop(prevStatus) && prevTop) x.toppedAt = prevTop;
-    if (toppedDate && /^\d{4}-\d{2}-\d{2}$/.test(toppedDate)) {
+    // „Früher – weiß nicht mehr wann“ (toppedDate 'unknown'): kein Datum; bleibt so, bis ein Datum gewählt wird
+    const keepUnknown = isTop(prevStatus) && !prevTop && route && routeToppedUnknown(route);
+    if (toppedDate === 'unknown') x.toppedAt = null;
+    else if (toppedDate && /^\d{4}-\d{2}-\d{2}$/.test(toppedDate)) {
       if (!isTop(prevStatus) || isoLocalDate(prevTop) !== toppedDate) {
         x.toppedAt = toppedDate >= todayLocalIso() ? nowIso : new Date(`${toppedDate}T12:00:00`).toISOString();
       }
-    } else if (!isTop(prevStatus) || !x.toppedAt) x.toppedAt = nowIso;
+    } else if (keepUnknown) x.toppedAt = null;
+    else if (!isTop(prevStatus) || !x.toppedAt) x.toppedAt = nowIso;
   } else {
     x.projectAt = null;
     x.toppedAt = null;
@@ -74,6 +79,7 @@ export function getRouteStatusTimestamp(route) {
   if (st === 'project' && i.projectAt) ts = Date.parse(i.projectAt);
   else if ((st === 'topped' || st === 'flashed') && i.toppedAt) ts = Date.parse(i.toppedAt);
   if (ts && Number.isFinite(ts)) return ts;
+  if (routeToppedUnknown(route)) return 0;   // nachgetragen ohne Datum: nicht „zuletzt geändert“ = heute
 
   // Fallback: ältere lokale Zeitstempel bzw. DB-Zeitstempel
   const local = routeStatusTimes[String(route.id)];

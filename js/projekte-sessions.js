@@ -14,7 +14,7 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   mapView, privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
   routeExtras, routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
   uiLocale } from './kern.js';
-import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
+import { fetchAllUserDataFromSupabase, refreshInBackground, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
 import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
   renderMapView, resetMapZoom } from './karte-ansicht.js';
@@ -581,12 +581,30 @@ export async function saveSession(e) {
       alert("Fehler beim Speichern der Session in Supabase: " + error.message);
       return;
     }
-    await assignSessionActivities(editId || (savedRows && savedRows[0] && savedRows[0].id));
-    if (!editId) {
-      const where = sessionData.gym ? ` in ${sessionData.gym}` : '';
-      await postFeedEvent('session', 'Neue Session', `${getActiveUserName()} hat eine Session${where} angelegt!`, sessionData.date);
+    // Ab hier im Hintergrund (23.12.2026): Session sofort im Logbuch, Fenster zu; Routen zuordnen, Feed und Neuladen danach.
+    // assignSessionActivities liest die Auswahl gleich beim Aufruf (vor dem ersten await) – ein neu geöffneter Dialog stört nicht.
+    const sid = editId || (savedRows && savedRows[0] && savedRows[0].id);
+    const assigning = assignSessionActivities(sid);
+    if (sid != null) {
+      const local = { ...sessionData, id: sid, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts };
+      const idx = sessions.findIndex(s => String(s.id) === String(sid));
+      if (idx !== -1) sessions[idx] = { ...sessions[idx], ...local }; else sessions.push(local);
     }
-    await fetchAllUserDataFromSupabase();
+    const fromTimer = document.getElementById('s-from-timer').value;
+    if (fromTimer) clearActiveSession();
+    endGymPauseOnActivity(sessionData.gym, Date.parse(`${sessionData.date}T12:00:00`));
+    closeModal('session-modal');
+    renderAllViews();
+    (async () => {
+      await assigning;
+      if (!editId) {
+        const where = sessionData.gym ? ` in ${sessionData.gym}` : '';
+        await postFeedEvent('session', 'Neue Session', `${getActiveUserName()} hat eine Session${where} angelegt!`, sessionData.date);
+      }
+      await refreshInBackground();
+      celebrateActivity(null, await goalsCheckReached());   // Regular
+    })().catch(err => console.warn('Session im Hintergrund:', err?.message || err));
+    return;
   } else {
     let localId = editId;
     if (editId) {
@@ -763,6 +781,16 @@ export async function deleteSession(id) {
 // gleiche Halle; vom Session-Tag bzw. aus der Zeit einer laufenden Session vorausgewählt. Es wird nie
 // automatisch der letzten Session zugeordnet. Die Zählung je Grad gibt es nicht mehr.
 // =====================================================================
+// Nachgetragen (origin 'backfill', SQL 17zg, 23.12.2026): „Früher – weiß nicht mehr wann“, Nachtragen-Modus oder „nicht aus
+// einer Session“. Gehört zu keiner Session, fehlt in Heatmap/Challenges/Zeiträumen; ein solcher Top hat kein Datum (toppedAt null).
+export const actIsBackfill = a => a.origin === 'backfill';
+// Top/Flash ohne Datum, weil nachgetragen („Früher“) – Zeitstempel dann 0 statt „zuletzt geändert“ (getRouteStatusTimestamp)
+export function routeToppedUnknown(route) {
+  const i = route?.interaction || {};
+  if (!actIsTop(i.status) || i.toppedAt) return false;
+  const rid = String(route.id);
+  return routeActivities.some(a => a.routeId === rid && (a.kind === 'top' || a.kind === 'flash') && actIsBackfill(a));
+}
 export const actFromRow = a => ({ id: String(a.id), routeId: String(a.route_id), kind: a.kind, attempts: +a.attempts || 0,
   total: a.total_attempts ?? null, at: a.happened_at, sessionId: a.session_id != null ? String(a.session_id) : null, origin: a.origin || 'app' });
 export function routeActsTableMissing(err) { return /route_activities|relation|schema cache|does not exist/i.test(err?.message || ''); }
@@ -789,13 +817,15 @@ export function routeActivityDiff(before, after) {
     const total = flash ? 1 : Math.max(1, a1 || 1);
     add.push({ kind: flash ? 'flash' : 'top', attempts: flash ? 1 : Math.max(1, total - (topBefore ? total : a0)), total, at: a.toppedAt || nowIso });
   } else if (!topNow && topBefore) { remove.add('top'); remove.add('flash'); }
+  // Gleicher Top, anderes Datum (Heute/Gestern/Datum/Früher in der Routenkarte): bestehenden Eintrag umdatieren
+  const retime = topNow && topBefore && a.status === b.status && (a.toppedAt || null) !== (b.toppedAt || null) ? { at: a.toppedAt || null } : null;
   if (!b.projectAt && a.projectAt) add.push({ kind: 'project', attempts: 0, total: null, at: a.projectAt });
   else if (b.projectAt && !a.projectAt) remove.add('project');
   if (!topNow && !topBefore) {
     if (a1 > a0) add.push({ kind: 'attempt', attempts: a1 - a0, total: a1, at: nowIso });
     else if (a1 < a0) reduce = a0 - a1;
   }
-  return { add, remove, reduce };
+  return { add, remove, reduce, retime };
 }
 
 export async function logRouteActivity(route, before, after) {
@@ -814,7 +844,18 @@ export async function logRouteActivity(route, before, after) {
     const legacy = k === 0 && before?.repeatedAt && !reps.length;
     d.add.push({ kind: 'repeat', attempts: 0, total: null, at: legacy ? before.repeatedAt : new Date().toISOString() });
   }
-  if (!d.add.length && !d.remove.size && !d.reduce && !repDrop.length) return;
+  // Umdatieren: mit Datum → Eintrag wandert mit (Session eines anderen Tages wird gelöst); ohne Datum → nachgetragen
+  const retimed = [];
+  if (d.retime) mine.filter(x => x.kind === 'top' || x.kind === 'flash').forEach(x => {
+    if (d.retime.at) {
+      x.at = d.retime.at;
+      if (actIsBackfill(x)) x.origin = 'app';
+      const sess = x.sessionId && (sessions || []).find(s => String(s.id) === x.sessionId);
+      if (sess && String(sess.date).slice(0, 10) !== actDay(x.at)) x.sessionId = null;
+    } else { x.origin = 'backfill'; x.sessionId = null; }
+    retimed.push(x);
+  });
+  if (!d.add.length && !d.remove.size && !d.reduce && !repDrop.length && !retimed.length) return;
   const gone = mine.filter(a => d.remove.has(a.kind)).concat(repDrop);
   const changed = [];
   if (d.reduce) {   // weniger Versuche: zuerst bei den jüngsten Versuchs-Einträgen abziehen
@@ -829,16 +870,18 @@ export async function logRouteActivity(route, before, after) {
   }
   const goneIds = new Set(gone.map(a => a.id));
   const fresh = d.add.map(e => ({ id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), routeId: rid,
-    kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null, origin: 'app' }));
+    kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null,
+    origin: after?.backfill || (after?.toppedUnknown && (e.kind === 'top' || e.kind === 'flash')) ? 'backfill' : 'app' }));
   assignRouteActivities(routeActivities.filter(a => !goneIds.has(a.id)).concat(fresh));
   if (routeActsUseDb()) {
     try {
       const dbIds = [...goneIds].filter(id => !id.startsWith('loc-'));
       if (dbIds.length) await supabaseClient.from('route_activities').delete().in('id', dbIds);
       for (const a of changed) if (!a.id.startsWith('loc-')) await supabaseClient.from('route_activities').update({ attempts: a.attempts, total_attempts: a.total }).eq('id', a.id);
+      for (const a of retimed) if (!a.id.startsWith('loc-')) await supabaseClient.from('route_activities').update({ happened_at: a.at, origin: a.origin, session_id: a.sessionId }).eq('id', a.id);
       if (fresh.length) {
         const { data, error } = await supabaseClient.from('route_activities')
-          .insert(fresh.map(a => ({ user_id: currentAuthUser.id, route_id: route.id, kind: a.kind, attempts: a.attempts, total_attempts: a.total, happened_at: a.at })))
+          .insert(fresh.map(a => ({ user_id: currentAuthUser.id, route_id: route.id, kind: a.kind, attempts: a.attempts, total_attempts: a.total, happened_at: a.at, origin: a.origin })))
           .select();
         if (error) { if (routeActsTableMissing(error)) assignRouteActsDbMissing(true); else console.warn('route_activities:', error.message); }
         else (data || []).forEach((row, i) => { if (fresh[i]) Object.assign(fresh[i], actFromRow(row)); });
@@ -846,7 +889,7 @@ export async function logRouteActivity(route, before, after) {
     } catch (err) { console.warn('route_activities:', err?.message || err); }
   }
   routeActsSaveLocal();
-  if (fresh.length && activeSessionCovers(route)) showAppToast('Gespeichert · zur laufenden Session');
+  if (fresh.some(a => !actIsBackfill(a)) && activeSessionCovers(route)) showAppToast('Gespeichert · zur laufenden Session');
 }
 
 // Routen weg (Aktivitätsdaten löschen / zurücksetzen): zugehörige Einträge ebenfalls löschen
@@ -1046,6 +1089,7 @@ export function sessionActCandidates(gym, dateIso, editId) {
   if (!gym || !Number.isFinite(t)) return [];
   const from = t - 8 * 86400000, to = t + 1.5 * 86400000;
   return routeActivities.filter(a => {
+    if (actIsBackfill(a)) return false;   // nachgetragen: gehört zu keiner Session
     if (a.sessionId && a.sessionId !== editId) return false;
     const at = Date.parse(a.at);
     if (!Number.isFinite(at) || at < from || at > to) return false;
@@ -1058,7 +1102,9 @@ export function renderSessionRouteList(resetSelection = false) {
   const gym = document.getElementById('s-gym').value, dateIso = document.getElementById('s-date').value;
   const editId = sessionActCtx.editId;
   const cands = sessionActCandidates(gym, dateIso, editId);
+  sessionActCtx.candIds = cands.map(a => a.id);
   if (resetSelection) {
+    sessionActCtx.backfillRest = false;
     const tm = sessionActCtx.timer;
     sessionActSel = new Set(cands.filter(a => editId ? a.sessionId === editId
       : (actDay(a.at) === dateIso || (tm && Date.parse(a.at) >= tm.start && Date.parse(a.at) <= tm.end))).map(a => a.id));
@@ -1082,10 +1128,26 @@ export function renderSessionRouteList(resetSelection = false) {
     }).join('');
   }).join('');
   box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine freien Routen aus der Hallenkarte für diese Halle in den Tagen um die Session. Was du während einer laufenden Session in der Hallenkarte einträgst, erscheint hier.' : 'Wähle zuerst eine Halle.'}</p>`;
-  if (html) box.insertAdjacentHTML('beforeend', '<p class="text-[10px] text-slate-500 leading-snug pt-1">Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.</p>');
+  if (html) {
+    // Alle (ab)wählen + „Nicht gewählte als nachgetragen“ (23.12.2026): sonst erscheinen sie bei jeder Session wieder
+    const all = picked === total;
+    box.insertAdjacentHTML('afterbegin', `<div class="flex justify-end"><button type="button" data-on-click="sessionActsSelectAll(${all ? 'false' : 'true'})"
+            class="text-[11px] font-semibold text-slate-400 hover:text-slate-200">${all ? 'Alle abwählen' : 'Alle auswählen'}</button></div>`);
+    box.insertAdjacentHTML('beforeend', picked < total
+      ? `<label class="flex items-start gap-2 pt-2 mt-1 border-t border-slate-700/60 cursor-pointer">
+            <input type="checkbox" ${sessionActCtx.backfillRest ? 'checked' : ''} data-on-change="setSessionBackfillRest(this.checked)" class="mt-0.5" style="accent-color: var(--accent)">
+            <span class="text-[11px] text-slate-300 leading-snug">Nicht gewählte als nachgetragen markieren<span class="block text-[10px] text-slate-500">Sie gehören dann zu keiner Session und erscheinen hier nicht mehr.</span></span>
+          </label>`
+      : '<p class="text-[10px] text-slate-500 leading-snug pt-1">Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.</p>');
+  }
   const cnt = document.getElementById('s-route-count');
   if (cnt) cnt.textContent = total ? `${picked} von ${total}` : '';
 }
+export function sessionActsSelectAll(on) {
+  (sessionActCtx.candIds || []).forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
+  renderSessionRouteList(false);
+}
+export function setSessionBackfillRest(on) { sessionActCtx.backfillRest = !!on; }
 export function toggleSessionActs(idList, on) {
   String(idList).split(',').forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
   renderSessionRouteList(false);
@@ -1098,6 +1160,9 @@ export async function assignSessionActivities(sessionId) {
   const toClear = routeActivities.filter(a => a.sessionId === sid && !sessionActSel.has(a.id));
   toSet.forEach(a => { a.sessionId = sid; });
   toClear.forEach(a => { a.sessionId = null; });
+  const rest = sessionActCtx.backfillRest
+    ? routeActivities.filter(a => (sessionActCtx.candIds || []).includes(a.id) && !sessionActSel.has(a.id)) : [];
+  sessionActCtx.backfillRest = false;   // gleich zurücksetzen (Speichern läuft ggf. im Hintergrund weiter)
   if (routeActsUseDb()) {
     const db = list => list.map(a => a.id).filter(id => !id.startsWith('loc-'));
     try {
@@ -1105,6 +1170,31 @@ export async function assignSessionActivities(sessionId) {
       for (let i = 0; i < setIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: sessionId }).in('id', setIds.slice(i, i + 200));
       for (let i = 0; i < clearIds.length; i += 200) await supabaseClient.from('route_activities').update({ session_id: null }).in('id', clearIds.slice(i, i + 200));
     } catch (err) { console.warn('route_activities:', err?.message || err); }
+  }
+  if (rest.length) await markActsBackfill(rest);
+  routeActsSaveLocal();
+}
+// Einträge als nachgetragen markieren: keine Session mehr; ein Top vom selben Tag verliert sein Datum („Früher“)
+export async function markActsBackfill(acts) {
+  if (!acts.length) return;
+  acts.forEach(a => { a.origin = 'backfill'; a.sessionId = null; });
+  const db = acts.map(a => a.id).filter(id => !id.startsWith('loc-'));
+  if (routeActsUseDb() && db.length) {
+    try { for (let i = 0; i < db.length; i += 200) await supabaseClient.from('route_activities').update({ origin: 'backfill', session_id: null }).in('id', db.slice(i, i + 200)); }
+    catch (err) { console.warn('route_activities:', err?.message || err); }
+  }
+  const tops = new Map();
+  acts.filter(a => a.kind === 'top' || a.kind === 'flash').forEach(a => tops.set(a.routeId, a));
+  for (const [rid, a] of tops) {
+    const route = routeByIdAny(rid), i = route?.interaction;
+    if (!i || !i.toppedAt || actDay(i.toppedAt) !== actDay(a.at)) continue;
+    i.toppedAt = null;
+    const x = routeExtras[rid];
+    if (x && x.toppedAt) { x.toppedAt = null; saveRouteExtras(); }
+    if (currentAuthUser) {
+      try { const { error } = await supabaseClient.from('map_route_interactions').update({ topped_at: null }).eq('route_id', rid).eq('user_id', currentAuthUser.id); if (error) throw error; }
+      catch (err) { console.warn('Durchstiegsdatum nicht entfernt:', err?.message || err); }
+    }
   }
   routeActsSaveLocal();
 }
@@ -1310,7 +1400,38 @@ export function fitMapSessionRoutes() {
 }
 
 // Leiste oben (welche Session, ✕) – der Stift zum Bearbeiten ist solange ausgeblendet
+// ---- Nachtragen-Modus (23.12.2026): alles, was man in der Hallenkarte einträgt, zählt als „früher geschafft“ ----
+// Start nach dem Community-Beitritt oder über das Session-Popover (⏱); Band oben auf der Karte, endet mit „Fertig“,
+// beim Hallenwechsel oder beim Verlassen der Karte. Kein dauerhafter Knopf.
+export let mapBackfill = null;   // { gym } oder null
+export function mapBackfillOn(gym) { return !!mapBackfill && mapBackfill.gym === gym; }
+export function startMapBackfill() {
+  const gym = getMapGymName();
+  if (!gym) return;
+  if (mapSessionView) endMapSessionView(true);
+  mapBackfill = { gym };
+  closeMapPopovers();
+  updateMapBackfillUI();
+}
+export function endMapBackfill() { mapBackfill = null; updateMapBackfillUI(); }
+export function updateMapBackfillUI(tab) {
+  const bar = document.getElementById('map-backfill-bar');
+  if (!bar) return;
+  if (mapBackfill && ((tab || currentTab) !== 'map' || mapBackfill.gym !== getMapGymName())) mapBackfill = null;
+  const show = !!mapBackfill && !builderActive;
+  bar.classList.toggle('hidden', !show);
+  bar.classList.toggle('flex', show);
+  bar.innerHTML = show ? `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-slate-400/60 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+          <span class="text-slate-300 flex-shrink-0">🕘</span>
+          <span class="min-w-0 flex flex-col leading-tight">
+            <span class="text-xs font-bold text-slate-100 truncate">Nachtragen</span>
+            <span class="text-[10px] text-slate-400 truncate">Ohne Datum und Session</span>
+          </span>
+          <button type="button" data-on-click="endMapBackfill()" class="h-8 px-3 flex-shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Fertig</button>
+        </div>` : '';
+}
 export function updateMapSessionViewUI(tab) {
+  updateMapBackfillUI(tab);
   const bar = document.getElementById('map-session-bar');
   if (!bar) return;
   const v = mapSessionView;
@@ -1506,7 +1627,8 @@ export function renderMapSessionBox() {
             <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
             <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">⏵ Starten</button>
           </div>
-          <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>`;
+          <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>
+          ${gym && !mapBackfillOn(gym) ? `<button type="button" data-on-click="startMapBackfill()" class="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 pt-1">🕘 Alte Routen nachtragen <span class="text-slate-500">– ohne Session und Datum</span></button>` : ''}`;
     return;
   }
   const paused = !!a.pausedAt;

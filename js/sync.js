@@ -52,6 +52,21 @@ export async function fetchRobots(ids) {
   return error ? {} : (data || {});
 }
 
+// Neuladen im Hintergrund (23.12.2026): nach dem Speichern schließt das Fenster sofort, die übrigen Daten kommen
+// nach. Mehrere Aufrufe kurz hintereinander (z. B. Routen am Stück setzen) ergeben höchstens einen weiteren Lauf.
+export let bgRefreshPromise = null;
+export let bgRefreshAgain = false;
+export function refreshInBackground() {
+  if (bgRefreshPromise) { bgRefreshAgain = true; return bgRefreshPromise; }
+  bgRefreshPromise = (async () => {
+    try {
+      do { bgRefreshAgain = false; await fetchAllUserDataFromSupabase(); } while (bgRefreshAgain);
+    } catch (err) { console.warn('Neuladen im Hintergrund:', err?.message || err); }
+    finally { bgRefreshPromise = null; }
+  })();
+  return bgRefreshPromise;
+}
+
 export async function fetchAllUserDataFromSupabase() {
   if (!currentAuthUser) return;
 

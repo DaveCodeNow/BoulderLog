@@ -19,7 +19,8 @@ import { renderInboxGymShares } from './logbuch-hallen.js';
 import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
   statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
-import { renderSocialDrawer, socFriendNowHtml, socRobotOf, socRobotSvg } from './social.js';
+import { SOC, renderSocialDrawer, socFriendNowHtml, socRandomRobot, socRobotOf, socRobotSvg,
+  socSaveSettings } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -561,6 +562,7 @@ export function avatarCircle(url, name, sizeCls = 'w-8 h-8 text-xs', uid = null)
 
 export function openAvatarModal() {
   if (!currentAuthUser) { openAuthModal('login'); return; }
+  avatarRoboChoices = null;
   renderAvatarModal();
   const st = document.getElementById('avatar-modal-status');
   if (st) st.classList.add('hidden');
@@ -572,6 +574,41 @@ export function renderAvatarModal() {
   if (prev) prev.innerHTML = avatarInnerHtml(myAvatarUrl, getActiveUserName(), currentAuthUser?.id);
   const rm = document.getElementById('avatar-remove-btn');
   if (rm) rm.classList.toggle('hidden', !myAvatarUrl);
+  renderAvatarRobot();
+}
+
+// Roboter im Profilbild-Fenster wechseln (Nutzer*in 23.12.2026) – gleiche Speicherung wie im Social Tab (social_settings.robot)
+export let avatarRoboChoices = null;
+export function renderAvatarRobot() {
+  const box = document.getElementById('avatar-robot-box');
+  if (!box) return;
+  const me = currentAuthUser?.id;
+  if (!me || SOC.missing) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const robo = (r, px) => `<span class="soc-robo block rounded-full overflow-hidden" style="width:${px}px;height:${px}px">${socRobotSvg(r)}</span>`;
+  const choices = avatarRoboChoices ? `<div class="grid grid-cols-4 gap-2">${avatarRoboChoices.map((r, i) => `<button type="button" data-on-click="avatarPickRobot(${i})"
+          class="rounded-full p-0.5 border border-slate-700 hover:border-emerald-400 flex items-center justify-center" aria-label="Diesen Roboter nehmen">${robo(r, 52)}</button>`).join('')}</div>
+        <button type="button" data-on-click="avatarRobotDice()" class="text-[11px] text-emerald-400 font-semibold">🎲 Neue Vorschläge</button>` : '';
+  box.innerHTML = `<div class="flex items-center gap-3">
+        ${robo(socRobotOf(me), 48)}
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-slate-100">Dein Roboter</p>
+          <p class="text-[10px] text-slate-500 leading-snug">${myAvatarUrl ? 'Sehen alle, denen dein Profilbild nicht freigegeben ist.' : 'Dein Bild, solange du kein Foto hast.'}</p>
+        </div>
+        <button type="button" data-on-click="avatarRobotOpen()" class="flex-shrink-0 text-[11px] text-emerald-400 font-semibold">${avatarRoboChoices ? 'Schließen' : '🎲 Wechseln'}</button>
+      </div>${choices}`;
+}
+export function avatarRobotOpen() { avatarRoboChoices = avatarRoboChoices ? null : Array.from({ length: 8 }, socRandomRobot); renderAvatarRobot(); }
+export function avatarRobotDice() { avatarRoboChoices = Array.from({ length: 8 }, socRandomRobot); renderAvatarRobot(); }
+export async function avatarPickRobot(i) {
+  const r = avatarRoboChoices?.[i];
+  if (!r) return;
+  avatarRoboChoices = null;
+  const saving = socSaveSettings({ robot: r }, true);
+  renderAvatarModal();
+  renderHome();
+  renderSocialDrawer();
+  await saving;
 }
 
 export function setAvatarStatus(msg) {

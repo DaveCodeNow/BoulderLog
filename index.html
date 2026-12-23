@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sEHQeKXGkc1VlVPN2hpRp7NT8lAr+D0fg74kn82SDJU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0s8REwHG9OD2ITvX1rx1MjEMtChMuXWvGVqSbmjlpgM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=1762b09b55","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=651dc1c830","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=1bda4e3308","./js/karte-bau.js":"./js/karte-bau.js?v=de48f2abe4","./js/routen.js":"./js/routen.js?v=c76cd224a8","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=5364e7e827","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=211a03c81b","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=682f40265d","./js/social.js":"./js/social.js?v=22eaa72306","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=8fc5362074","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=d33c3ea4cb","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=fbf2961224"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fe9ed40760","./js/sync.js":"./js/sync.js?v=b3a8819a44","./js/navigation.js":"./js/navigation.js?v=08768abb45","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=3fdd4052b6","./js/karte-bau.js":"./js/karte-bau.js?v=235362b985","./js/routen.js":"./js/routen.js?v=64c1cb7584","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=7f1a18b45b","./js/startseite.js":"./js/startseite.js?v=570b48a428","./js/partnerhallen.js":"./js/partnerhallen.js?v=20401dd02f","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=a2412ca00d","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=682f40265d","./js/social.js":"./js/social.js?v=22eaa72306","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=d33c3ea4cb","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=32493c57f3"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=95e071fd4d">
+  <link rel="stylesheet" href="css/app.css?v=20ac6bb1f8">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -634,6 +634,8 @@
         <button type="button" data-on-click="chEndMapPick(true)" class="h-9 flex-shrink-0 flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5" title="Auswahl übernehmen" aria-label="Auswahl übernehmen">✓ Übernehmen</button>
       </div>
       <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <!-- Nachtragen-Modus (projekte-sessions.js updateMapBackfillUI) -->
+      <div id="map-backfill-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
       <div id="map-heat-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-14 right-14 z-40 justify-center pointer-events-none"></div>
       <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
       <!-- Social Tab: Aktivität einer Person/Kleingruppe auf der Karte (js/social.js, socRenderViewUi) -->
@@ -1554,7 +1556,7 @@
         </div>
         <button type="button" data-on-click="closeModal('sector-status-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
       </div>
-      <p class="text-[11px] text-slate-400 leading-snug"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg> <b class="text-amber-300">Wird umgeschraubt</b>: Nutzer*innen sehen an dieser Wand keine Routen, bis der Status entfernt wird. ✨ <b class="text-emerald-300">Diese Woche neu</b>: Markierung verschwindet nach 7 Tagen automatisch.</p>
+      <p class="text-[11px] text-slate-400 leading-snug"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg> <b class="text-amber-300">Wird umgeschraubt</b>: Nutzer*innen sehen an dieser Wand keine Routen, bis der Status entfernt wird. ✨ <b class="text-emerald-300">Diese Woche neu</b>: Markierung verschwindet nach 7 Tagen automatisch. <b class="text-slate-200">Veraltet</b>: Wand ist umgeschraubt, die neuen Routen sind aber noch nicht eingetragen – alle sehen die alten Routen blass, bis der Status entfernt wird.</p>
       <div id="sector-status-list" class="divide-y divide-slate-700/60"></div>
       <p id="sector-status-msg" class="hidden text-xs text-red-300" role="status"></p>
     </div>
@@ -1878,7 +1880,7 @@
 
   <!-- MODAL MAP ROUTE INTERAKTION -->
   <div id="map-interaction-modal" data-on-click.self="closeMriModal()" class="fixed inset-0 bg-black/40 hidden items-end justify-center p-4 z-50" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full max-h-full overflow-y-auto space-y-4 shadow-2xl">
+    <div id="mri-card" data-st="open" class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full max-h-full overflow-y-auto space-y-4 shadow-2xl">
       <div class="flex justify-between items-start gap-3 border-b border-slate-700 pb-2">
         <div class="min-w-0">
           <h3 class="text-base font-bold text-slate-100 flex items-center flex-wrap gap-x-2.5 gap-y-1" id="mri-title">Route</h3>
@@ -1933,9 +1935,18 @@
               <button type="button" data-step-for="mri-attempts" data-on-click="stepAttempts('mri-attempts', 1)" aria-label="Ein Versuch mehr">+</button>
             </div>
           </div>
-          <div id="mri-topped-wrap" class="hidden">
+          <!-- Wann durchstiegen? Heute · Gestern · Datum · Früher (= weiß nicht mehr wann, nachgetragen; routen.js mriSetToppedWhen) -->
+          <div id="mri-topped-wrap" class="hidden col-span-2">
             <label id="mri-topped-label" class="block text-xs text-slate-400 mb-1">Durchstiegen am</label>
-            <input type="date" id="mri-topped-date" class="w-full h-10 bg-slate-900 border border-slate-700 rounded px-2 text-slate-100">
+            <input type="hidden" id="mri-topped-unknown" value="">
+            <div id="mri-topped-seg" class="topped-seg" role="group" aria-label="Wann durchstiegen?">
+              <button type="button" data-when="today" data-on-click="mriSetToppedWhen('today')">Heute</button>
+              <button type="button" data-when="yesterday" data-on-click="mriSetToppedWhen('yesterday')">Gestern</button>
+              <span class="topped-seg-date" data-when="date"><span id="mri-topped-date-txt">Datum</span>
+                <input type="date" id="mri-topped-date" data-on-click="mriPickToppedDate(this)" data-on-change="mriSetToppedWhen('date')" aria-label="Datum wählen"></span>
+              <button type="button" data-when="unknown" data-on-click="mriSetToppedWhen('unknown')" title="Weiß nicht mehr wann">Früher</button>
+            </div>
+            <p id="mri-topped-unknown-hint" class="hidden mt-1.5 text-[11px] text-slate-400 leading-snug">Weiß nicht mehr wann: zählt für deinen Stand und die Pyramide, aber nicht für Sessions, Challenges und Zeiträume.</p>
           </div>
         </div>
 
@@ -3272,7 +3283,7 @@
   <div id="avatar-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" data-on-click.self="closeModal('avatar-modal')">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-xs shadow-2xl p-5 space-y-4 text-center">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-slate-100">Profilbild</h3>
+        <h3 class="text-sm font-bold text-slate-100">Profilbild &amp; Roboter</h3>
         <button data-on-click="closeModal('avatar-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <div id="avatar-modal-preview" class="w-28 h-28 mx-auto rounded-full overflow-hidden bg-emerald-500/15 border-2 border-emerald-500/40 text-emerald-400 font-bold text-4xl flex items-center justify-center">?</div>
@@ -3283,6 +3294,8 @@
       </div>
       <p id="avatar-modal-status" class="hidden text-xs text-slate-300"></p>
       <p class="text-[10px] text-slate-500">Das Bild wird quadratisch zugeschnitten und für deine Freunde sichtbar.</p>
+      <!-- Roboter wechseln (23.12.2026, wie im Social Tab: freunde.js renderAvatarRobot) -->
+      <div id="avatar-robot-box" class="border-t border-slate-700 pt-4 space-y-3 text-left"></div>
     </div>
   </div>
 

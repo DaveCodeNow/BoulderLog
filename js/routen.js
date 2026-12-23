@@ -17,16 +17,17 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales,
   sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale,
   updateMrSetHint, weekStartIsoAgo } from './kern.js';
-import { fetchAllUserDataFromSupabase } from './sync.js';
+import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
   getWinBase, layoutHasShapes, mapEl, renderMapView, round1 } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
-import { closeModal, openModal } from './anmeldung.js';
+import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { logCommunityActivity, postRouteFeedEvents } from './community.js';
 import { bTutRouteModal, bTutRouteSaved, recordRouteProgress, renderHome } from './startseite.js';
 import { canCreatePartnerRoute, partnerRoleFor } from './partnerhallen.js';
-import { logRouteActivity, routeByIdAny, showMapSessionDetail } from './projekte-sessions.js';
+import { logRouteActivity, mapBackfillOn, routeByIdAny, routeToppedUnknown,
+  showMapSessionDetail } from './projekte-sessions.js';
 import { openEntryModal } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
@@ -692,7 +693,6 @@ export async function saveMapRoute(e) {
       alert("Fehler beim Speichern der Route: " + error.message);
       return;
     }
-    await logCommunityActivity(selectedGym, 'community_routes');   // Community-Feed: „hat N neue Routen gesetzt“ (pro Tag zusammengefasst)
     if (insertedRoute?.id && (routeData.incline || inclineManual || routeData.setDate || isClimb || routeData.styles.length || routeData.holdTypes.length || routeData.crux.length)) {
       routeExtras[String(insertedRoute.id)] = { ...(routeExtras[String(insertedRoute.id)] || {}), incline: routeData.incline, setDate: routeData.setDate, styles: routeData.styles, holdTypes: routeData.holdTypes, crux: routeData.crux, ...(inclineManual ? { inclineManual: true } : {}), ...(isClimb ? { climb: routeData.climb, discipline: 'climb' } : {}) };
       saveRouteExtras();
@@ -703,10 +703,16 @@ export async function saveMapRoute(e) {
       saveRouteExtras();
     }
 
-    if (insertedRoute?.id && ownStatus.status !== 'open') {
-      await applyOwnRouteStatus({ ...routeData, id: insertedRoute.id, interaction: { status: 'open', rating: 0, comment: '' } }, ownStatus, false);
-    }
-    await fetchAllUserDataFromSupabase();
+    // Ab hier im Hintergrund (23.12.2026): Route sofort als Punkt auf der Karte, Fenster zu – die nächste lässt sich gleich
+    // setzen. Community-Feed, eigener Status und Neuladen laufen danach (mehrere Routen am Stück = ein Neuladen).
+    const localRoute = insertedRoute?.id ? { ...routeData, id: insertedRoute.id, interaction: { status: 'open', rating: 0, comment: '' } } : null;
+    if (localRoute && !mapRoutes.some(r => String(r.id) === String(localRoute.id))) mapRoutes.push(localRoute);
+    renderMapView();
+    (async () => {
+      await logCommunityActivity(selectedGym, 'community_routes');   // Community-Feed: „hat N neue Routen gesetzt“ (pro Tag zusammengefasst)
+      if (localRoute && ownStatus.status !== 'open') await applyOwnRouteStatus(localRoute, ownStatus, false);
+      await refreshInBackground();
+    })().catch(err => console.warn('Route im Hintergrund:', err?.message || err));
   } else {
     const newRoute = {
       id: Date.now(),
@@ -932,7 +938,7 @@ export function mriAutoSave(immediate) {
 export async function mriRunSave() {
   clearTimeout(mriSaveTimer);
   mriSaveTimer = null;
-  if (mriSaving) return;                 // läuft schon; danach erneut, falls inzwischen geändert
+  if (mriSaving) { mriSaveTimer = setTimeout(mriRunSave, 300); return; }   // läuft schon (z. B. Hintergrund-Speichern): gleich erneut
   if (!mriDirty || activeInteractionRouteId == null) return;
   mriSaving = true;
   let ok = true;
@@ -955,15 +961,52 @@ export async function mriRunSave() {
 export async function confirmProjectTop(status) {
   return await uiConfirm(`Projekt wirklich als ${status === 'flashed' ? 'Flash-Begehung' : 'durchstiegen'} eintragen?`);
 }
+// Speichern im Hintergrund (23.12.2026): die Routenkarte schließt sofort; die Formularwerte werden vorher festgehalten
+// (mriReadForm) und die Speichervorgänge laufen nacheinander (mriSaveQueue), damit sich nichts überholt.
+export let mriSaveQueue = Promise.resolve();
+// Eingaben, die gerade im Hintergrund gespeichert werden (je Route die jüngsten). Öffnet man die Route wieder, bevor
+// das Speichern fertig ist, zeigt die Karte sofort diese Werte statt des alten Stands – kein Warten (23.12.2026).
+export const mriPendingForms = new Map();
+export function mriQueueSave(form, fn) {
+  const id = String(form.routeId);
+  mriPendingForms.set(id, form);
+  mriSaveQueue = mriSaveQueue.then(async () => {
+    let guard = 0;
+    while (mriSaving && guard++ < 200) await new Promise(r => setTimeout(r, 50));
+    mriSaving = true;
+    try { await fn(); } catch (err) { console.error(err); showAppToast('Route konnte nicht gespeichert werden.'); }
+    finally { mriSaving = false; if (mriPendingForms.get(id) === form) mriPendingForms.delete(id); }
+  });
+  return mriSaveQueue;
+}
+// Gespeicherter Status – bzw. der, der gerade im Hintergrund gespeichert wird
+export function mriSavedStatus(route) {
+  const p = route && mriPendingForms.get(String(route.id));
+  return p ? p.status : (route?.interaction?.status || 'open');
+}
+// Noch nicht gespeicherte Eingaben in die (neu geöffnete) Routenkarte übernehmen
+export function mriApplyPendingForm(f) {
+  document.getElementById('mri-status').value = f.status;
+  document.getElementById('mri-rating').value = f.rating || 0;
+  syncMriRatingStars();
+  document.getElementById('mri-feel').value = f.feel || '';
+  syncMriFeel();
+  document.getElementById('mri-comment').value = f.comment || '';
+  document.getElementById('mri-attempts').value = f.attempts || '';
+  if (f.toppedDate === 'unknown') { document.getElementById('mri-topped-unknown').value = '1'; document.getElementById('mri-topped-date').value = ''; }
+  else if (f.toppedDate) { document.getElementById('mri-topped-unknown').value = ''; document.getElementById('mri-topped-date').value = f.toppedDate; }
+  repeatSet('mri', f.repeats || 0);
+  if (f.climb && !document.getElementById('mri-climb-fields').classList.contains('hidden')) setClimbFields('mri', f.climb);
+  document.getElementById('mri-incline').value = f.incline || '';
+  document.querySelectorAll('input.mri-style-check').forEach(el => { el.checked = f.styles.includes(el.value); });
+  document.querySelectorAll('input.mri-hold-check').forEach(el => { el.checked = f.holds.includes(el.value); });
+}
 export async function closeMriModal() {
-  // laufenden Speichervorgang abwarten
-  let guard = 0;
-  while (mriSaving && guard++ < 100) await new Promise(r => setTimeout(r, 50));
   clearTimeout(mriSaveTimer); mriSaveTimer = null;
 
   // Erst jetzt wird ein geänderter Status gespeichert
   const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
-  const savedStatus = route?.interaction?.status || 'open';
+  const savedStatus = mriSavedStatus(route);
   let newStatus = document.getElementById('mri-status').value;
   const isTop = st => st === 'topped' || st === 'flashed';
   if (route && savedStatus === 'project' && isTop(newStatus) && !(await confirmProjectTop(newStatus))) {
@@ -971,15 +1014,11 @@ export async function closeMriModal() {
     document.getElementById('mri-attempts').value = route.interaction?.attempts || '';
     newStatus = savedStatus;
   }
-  if (route && (mriDirty || newStatus !== savedStatus)) {
-    mriDirty = false;
-    mriSaving = true;
-    try { await saveMapRouteInteraction({ preventDefault() {} }, { auto: true, final: true }); }
-    catch (err) { console.error(err); }
-    finally { mriSaving = false; }
-  }
+  const form = route && (mriDirty || newStatus !== savedStatus) ? mriReadForm() : null;
+  mriDirty = false;
   closeModal('map-interaction-modal');
   if (mapHighlightRouteId != null) { assignMapHighlightRouteId(null); const g = getMapGymName(); if (g) renderMapPins(g); }
+  if (form) await mriQueueSave(form, () => saveMapRouteInteraction(null, { auto: true, final: true, background: true, form }));
 }
 
 // Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie oberhalb der Routenansicht sichtbar ist
@@ -1167,6 +1206,7 @@ export function openMapInteractionModal(routeId) {
   document.getElementById('mri-comment').value = interaction.comment || '';
   document.getElementById('mri-attempts').value = interaction.attempts || '';
   document.getElementById('mri-topped-date').value = isoLocalDate(interaction.toppedAt);
+  document.getElementById('mri-topped-unknown').value = routeToppedUnknown(route) ? '1' : '';
   repeatSet('mri', routeRepeatCount(route));
   initClimbFieldPlaceholders();
   document.getElementById('mri-climb-fields').classList.toggle('hidden', !routeIsClimb(route));
@@ -1179,8 +1219,12 @@ export function openMapInteractionModal(routeId) {
   document.querySelectorAll('input.mri-hold-check').forEach(el => { el.checked = _mriHo.includes(el.value); });
   syncCruxChips(document.getElementById('mri-tag-fields'), routeCrux(route));   // Crux in der Signalfarbe (nur Anzeige)
   document.getElementById('mri-set-info').innerText = routeSetLabel(route);
+  const pending = mriPendingForms.get(String(route.id));   // speichert gerade noch im Hintergrund
+  if (pending) mriApplyPendingForm(pending);
   onMriStatusChange();
   rememberToppedDate('mri');
+  // Nachtragen-Modus: ein neuer Top steht gleich auf „Früher“ (nach rememberToppedDate, damit es als Änderung zählt)
+  if (!pending && mapBackfillOn(route.gymName) && !interaction.toppedAt) { document.getElementById('mri-topped-unknown').value = '1'; onMriStatusChange(); }
 
   openModal('map-interaction-modal');
   socRenderRouteBox(route);   // Social Tab: Kleingruppen-Bereich (lädt im Hintergrund)
@@ -1346,13 +1390,50 @@ export function syncRouteStatusFields(p) {
   document.getElementById(`${p}-topped-label`).innerText = flash ? 'Geflasht am' : 'Durchstiegen am';
   const dateEl = document.getElementById(`${p}-topped-date`);
   dateEl.max = todayLocalIso();
-  if (top && !dateEl.value) dateEl.value = todayLocalIso();
+  const unknown = document.getElementById(`${p}-topped-unknown`);
+  if (top && !dateEl.value && unknown?.value !== '1') dateEl.value = todayLocalIso();
+  if (p === 'mri') mriRenderToppedSeg();
 }
 
+// Wann durchstiegen? Heute · Gestern · Datum · Früher (23.12.2026). „Früher“ = weiß nicht mehr wann: kein Datum,
+// keine Session, zählt nicht in Zeiträumen/Challenges/Heatmap – aber für Stand und Pyramide.
+export const mriYesterdayIso = () => isoLocalDate(new Date(Date.now() - 864e5).toISOString());
+export function mriRenderToppedSeg() {
+  const seg = document.getElementById('mri-topped-seg');
+  if (!seg) return;
+  const date = document.getElementById('mri-topped-date').value;
+  const unknown = document.getElementById('mri-topped-unknown').value === '1';
+  const when = unknown ? 'unknown' : date === todayLocalIso() ? 'today' : date === mriYesterdayIso() ? 'yesterday' : date ? 'date' : '';
+  seg.querySelectorAll('[data-when]').forEach(el => el.classList.toggle('on', el.dataset.when === when));
+  const txt = document.getElementById('mri-topped-date-txt');
+  if (txt) txt.textContent = when === 'date' ? new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' }) : 'Datum';
+  document.getElementById('mri-topped-unknown-hint')?.classList.toggle('hidden', !unknown);
+}
+export function mriSetToppedWhen(when) {
+  const dateEl = document.getElementById('mri-topped-date');
+  const unknown = document.getElementById('mri-topped-unknown');
+  if (when === 'today') dateEl.value = todayLocalIso();
+  else if (when === 'yesterday') dateEl.value = mriYesterdayIso();
+  if (when === 'unknown') { unknown.value = '1'; dateEl.value = ''; } else unknown.value = '';
+  mriRenderToppedSeg();
+  if (when !== 'date') mriAutoSave();   // das Datumsfeld löst selbst ein change am Formular aus
+}
+export function mriPickToppedDate(el) { try { el.showPicker(); } catch (e) { /* ältere Browser: Feld öffnet sich selbst */ } }
+
 // Durchstiegsdatum nur weitergeben, wenn es gegenüber dem Öffnen geändert wurde – sonst bleibt der gespeicherte Zeitpunkt
-export function rememberToppedDate(p) { const el = document.getElementById(`${p}-topped-date`); el.dataset.initial = el.value; }
+export function rememberToppedDate(p) {
+  const el = document.getElementById(`${p}-topped-date`); el.dataset.initial = el.value;
+  const u = document.getElementById(`${p}-topped-unknown`); if (u) u.dataset.initial = u.value;
+}
+// 'unknown' = auf „Früher“ umgestellt
 export function changedToppedDate(p) {
   const el = document.getElementById(`${p}-topped-date`);
+  const u = document.getElementById(`${p}-topped-unknown`);
+  if (u) {
+    const now = u.value === '1', was = u.dataset.initial === '1';
+    if (now) return was ? null : 'unknown';
+    if (was && el.value) return el.value;
+  }
   return el.value && el.value !== (el.dataset.initial || '') ? el.value : null;
 }
 
@@ -1360,7 +1441,9 @@ export function onMriStatusChange() {
   syncRouteStatusFields('mri');
   updateMriProjectPanel();
   const status = document.getElementById('mri-status').value;
-  const saved = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId))?.interaction?.status || 'open';
+  const card = document.getElementById('mri-card');
+  if (card) card.dataset.st = status || 'open';   // Verlaufsrahmen in der Statusfarbe (css/stile.css, #mri-card)
+  const saved = mriSavedStatus(mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId)));
   document.getElementById('mri-status-pending')?.classList.toggle('hidden', status === saved);
   chRenderRouteBox();   // Challenge-Kasten: „zählt, sobald du die Route schließt“
 }
@@ -1375,36 +1458,54 @@ export async function mriSaveStatusNow() {
   return ok;
 }
 
+// Alle Werte der Routenkarte auf einmal lesen – beim Hintergrund-Speichern ist die Karte schon zu bzw. zeigt eine andere Route
+export function mriReadForm() {
+  const feelV = document.getElementById('mri-feel').value;
+  return {
+    routeId: activeInteractionRouteId,
+    status: document.getElementById('mri-status').value,
+    styles: Array.from(document.querySelectorAll('input.mri-style-check:checked')).map(el => el.value),
+    holds: Array.from(document.querySelectorAll('input.mri-hold-check:checked')).map(el => el.value),
+    climb: readClimbFields('mri'),
+    rating: parseInt(document.getElementById('mri-rating').value) || 0,
+    feel: SOC_FEEL[feelV] ? feelV : null,
+    comment: document.getElementById('mri-comment').value.trim(),
+    attempts: parseInt(document.getElementById('mri-attempts').value) || null,
+    toppedDate: changedToppedDate('mri'),
+    incline: document.getElementById('mri-incline').value || null,
+    repeats: repeatGet('mri')
+  };
+}
+
 export async function saveMapRouteInteraction(e, opts = {}) {
   if (e && e.preventDefault) e.preventDefault();
-  const routeId = activeInteractionRouteId;
+  const f = opts.form || mriReadForm();   // Formularwerte sofort sichern (vor jedem await)
+  const routeId = f.routeId;
   if (routeId == null) return false;
   // Der Status wird erst beim Schließen (opts.final) bzw. über „Projekt getoppt“ gespeichert – das automatische
   // Zwischenspeichern behält den bisherigen Status, damit ein Vertippen nicht sofort als Top/Flash zählt.
   const savedRoute = mapRoutes.find(r => String(r.id) === String(routeId));
   const savedStatus = savedRoute?.interaction?.status || 'open';
   const statusDeferred = opts.auto && !opts.final;
-  const status = statusDeferred ? savedStatus : document.getElementById('mri-status').value;
-  // Formularwerte sofort sichern (vor jedem await)
-  const snapStyles = Array.from(document.querySelectorAll('input.mri-style-check:checked')).map(el => el.value);
-  const snapHolds = Array.from(document.querySelectorAll('input.mri-hold-check:checked')).map(el => el.value);
-  const snapClimb = readClimbFields('mri');
-  const rating = parseInt(document.getElementById('mri-rating').value) || 0;
-  const feel = SOC_FEEL[document.getElementById('mri-feel').value] ? document.getElementById('mri-feel').value : null;
-  const comment = document.getElementById('mri-comment').value.trim();
+  const status = statusDeferred ? savedStatus : f.status;
+  const snapStyles = f.styles, snapHolds = f.holds, snapClimb = f.climb;
+  const rating = f.rating, feel = f.feel, comment = f.comment;
   // Versuche hängen am Status (Flash = 1): solange der neue Status nicht gespeichert wird, bleiben sie unverändert
-  const statusPending = statusDeferred && document.getElementById('mri-status').value !== savedStatus;
-  const attempts = statusPending ? (savedRoute?.interaction?.attempts ?? null) : (parseInt(document.getElementById('mri-attempts').value) || null);
-  const toppedDate = statusPending ? null : changedToppedDate('mri');
-  const incline = document.getElementById('mri-incline').value || null;
+  const statusPending = statusDeferred && f.status !== savedStatus;
+  const attempts = statusPending ? (savedRoute?.interaction?.attempts ?? null) : f.attempts;
+  const toppedDate = statusPending ? null : f.toppedDate;
+  const incline = f.incline;
 
   const route = mapRoutes.find(r => String(r.id) === String(routeId));
   if (!route) return false;
   const actBefore = { ...(route.interaction || {}) };
   const prevStatus = route?.interaction?.status || 'open';
   const progress = recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate);
+  // Nachgetragen: Nachtragen-Modus der Halle bzw. Top ohne Datum („Früher“)
+  const backfill = statusPending ? false : mapBackfillOn(route.gymName);
+  const toppedUnknown = goalIsTop(status) && !progress.toppedAt && (toppedDate === 'unknown' || routeToppedUnknown(route));
   const prevRepeat = route.interaction?.repeatedAt || null;
-  const repeats = statusPending ? undefined : (goalIsTop(status) ? repeatGet('mri') : 0);   // undefined: unverändert lassen
+  const repeats = statusPending ? undefined : (goalIsTop(status) ? f.repeats : 0);   // undefined: unverändert lassen
   const repeatedAt = statusPending ? (goalIsTop(status) ? prevRepeat : null) : routeRepeatAt(route, status, repeats);
   rememberRouteRepeat(routeId, repeatedAt);
   // Neue Aktivität an einer ausgeblendeten Route blendet sie in der eigenen Statistik wieder ein
@@ -1501,17 +1602,18 @@ export async function saveMapRouteInteraction(e, opts = {}) {
     }
 
     if (error) {
+      if (opts.background) { showAppToast(`Route konnte nicht gespeichert werden: ${error.message}`); return false; }
       if (opts.auto) { mriSetSaveState('error', error.message); return false; }
       alert("Fehler beim Speichern der Interaktion: " + error.message);
       return false;
     }
-    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
-    await postRouteFeedEvents(route, prevStatus, status);
+    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });
+    if (!backfill && !toppedUnknown) await postRouteFeedEvents(route, prevStatus, status);   // Nachgetragenes nicht in den Feed
     await challengesOnRouteSaved();
     await fetchAllUserDataFromSupabase();
   } else {
     if (route) {
-      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
+      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });
       route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();

@@ -827,13 +827,14 @@ export function renderMapVector() {
     const secStroke = sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : statTok('--s-500');   // Light: dunkler Rand
     s += `<polygon points="${pts(sec.points)}" ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
-  // Partnerhallen: Sektorstatus als Überlagerung (Umbau = gelb gestrichelt, neu = Akzentrand)
+  // Partner-/Community-Hallen: Sektorstatus als Überlagerung (Umbau = gelb gestrichelt, neu = Akzentrand, veraltet = grau gepunktet)
   const statusGym = builderActive ? null : getMapGymName();
   const statusOf = sec => (statusGym && sec.name) ? getSectorStatus(statusGym, sec.name) : null;
   (layout.sectors || []).forEach(sec => {
     const st = statusOf(sec);
     if (st === 'resetting') s += `<polygon points="${pts(sec.points)}" fill="rgb(245 158 11 / .22)" stroke="rgb(251 191 36)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
     else if (st === 'new') s += `<polygon points="${pts(sec.points)}" fill="rgb(var(--ac-500) / .14)" stroke="rgb(var(--ac-400))" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    else if (st === 'outdated') s += `<polygon points="${pts(sec.points)}" fill="rgb(100 116 139 / .28)" stroke="rgb(148 163 184)" stroke-width="2.5" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
   svg.innerHTML = s;
 
@@ -843,8 +844,8 @@ export function renderMapVector() {
     const c = polygonCentroid(sec.points);
     const cl = sectorDiscipline(layout, sec) === 'climb', bc = cl ? 'rgb(56 189 248 / .6)' : 'rgb(var(--ac-400) / .6)', gl = cl ? 'rgb(56 189 248 / .4)' : 'rgb(var(--ac-400) / .4)', gc = cl ? 'rgb(14 165 233 / .12)' : 'rgb(var(--ac-500) / .12)';
     const st = statusOf(sec);
-    const badge = st ? `<span style="display:block;margin-top:2px;font-size:.68em;font-weight:700;color:${st === 'resetting' ? '#fcd34d' : 'rgb(var(--ac-300))'};">${SECTOR_STATUS_LABELS[st]}</span>` : '';
-    return `<div style="position:absolute;left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%) scale(var(--lab-s,1));white-space:nowrap;text-align:center;padding:4px 12px;border-radius:9px;background:${statTok('--s-900', 0.88)};border:1px solid ${st === 'resetting' ? 'rgb(251 191 36 / .8)' : bc};box-shadow:0 0 0 1px ${gc},0 0 12px ${gl},0 2px 6px rgba(0,0,0,0.45);color:${statTok('--s-100')};font-size:${labelPx}px;font-weight:600;letter-spacing:.02em;line-height:1.25;pointer-events:none;">${escapeHtmlText(sec.name)}${badge}</div>`;
+    const badge = st ? `<span style="display:block;margin-top:2px;font-size:.68em;font-weight:700;color:${st === 'resetting' ? '#fcd34d' : st === 'outdated' ? 'rgb(203 213 225)' : 'rgb(var(--ac-300))'};">${SECTOR_STATUS_LABELS[st]}</span>` : '';
+    return `<div style="position:absolute;left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%) scale(var(--lab-s,1));white-space:nowrap;text-align:center;padding:4px 12px;border-radius:9px;background:${statTok('--s-900', 0.88)};border:1px solid ${st === 'resetting' ? 'rgb(251 191 36 / .8)' : st === 'outdated' ? 'rgb(148 163 184 / .8)' : bc};box-shadow:0 0 0 1px ${gc},0 0 12px ${gl},0 2px 6px rgba(0,0,0,0.45);color:${statTok('--s-100')};font-size:${labelPx}px;font-weight:600;letter-spacing:.02em;line-height:1.25;pointer-events:none;">${escapeHtmlText(sec.name)}${badge}</div>`;
   }).join('');
 }
 
