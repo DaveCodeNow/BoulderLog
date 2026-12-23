@@ -233,16 +233,16 @@ export function applyMapTransform() {
   const total = k * s;
   const pinApparent = Math.max(0.75, s / Math.max(1, s * 0.65));
   const pinS = (pinApparent / total).toFixed(4), labS = (1 / total).toFixed(4);
-  mapStil(stage, '--pin-s', pinS);
-  mapStil(stage, '--lab-s', labS);
+  // Während des Zwei-Finger-Zooms bleiben Punkte, Namen und Griffe stehen (wachsen als Bild mit) – siehe mapPinchLaeuft
+  const frei = !mapPinchLaeuft;
+  if (frei) { mapStil(stage, '--pin-s', pinS); mapStil(stage, '--lab-s', labS); }
   // Die Bühne liegt in der Zuschnittmaske und beginnt innerhalb von deren Rahmen (1px). Pins und Wandnamen liegen
   // außerhalb – um die Rahmenbreite mitverschieben, sonst sitzen sie (mit dem Zoom wachsend) neben ihren Wänden.
   const outerT = `translate(${x + bl}px, ${y + bt}px) scale(${k})`;
   const pst = mapEl('map-pins-stage');
   if (pst) {
     mapStil(pst, 'transform', outerT);
-    mapStil(pst, '--pin-s', pinS);
-    mapStil(pst, '--lab-s', labS);
+    if (frei) { mapStil(pst, '--pin-s', pinS); mapStil(pst, '--lab-s', labS); }
   }
   mapPinsClipUpdate(false, W, H);
   const viewZoom = document.getElementById('bld-view-zoom');   // Baumodus › Ansicht: aktuellen Zoom live anzeigen
@@ -251,7 +251,7 @@ export function applyMapTransform() {
   const lst = mapEl('map-labels-stage');
   if (lst) {
     mapStil(lst, 'transform', outerT);
-    mapStil(lst, '--lab-s', labS);
+    if (frei) mapStil(lst, '--lab-s', labS);
     // Wandnamen erst ab der eingestellten Zoomstufe einblenden (weicher Übergang kurz davor)
     const lth = getLabelZoomThreshold();
     let lop = 1;
@@ -264,7 +264,7 @@ export function applyMapTransform() {
     mapStil(lst, 'visibility', lop <= 0 ? 'hidden' : '');
   }
   const uiS = (1 / s).toFixed(4);
-  container.querySelectorAll('[data-frame-handle]').forEach(h => mapStil(h, '--ui-s', uiS));
+  if (frei) container.querySelectorAll('[data-frame-handle]').forEach(h => mapStil(h, '--ui-s', uiS));
   const ui = container.querySelector('[data-map-ui]');
   if (ui) { mapStil(ui, 'transformOrigin', '100% 100%'); mapStil(ui, 'transform', `scale(${uiS})`); }
 
@@ -276,7 +276,7 @@ export function applyMapTransform() {
   if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
 
   const detailed = mapPinsDetailed(s);
-  if (detailed !== mapLastDetailed && !mapAnimating) {
+  if (detailed !== mapLastDetailed && !mapAnimating && !mapPinchLaeuft) {
     assignMapLastDetailed(detailed);
     mapPinMorphStart(detailed);   // weicher Übergang statt plötzlichem Umspringen
     renderMapPins(getMapGymName());
@@ -501,6 +501,7 @@ export function onMapPointerDown(e) {
   if (e.target.closest('[data-map-ui]')) return;
   stopMapAnim();
   assignMapGestureMoved(false);
+  if (!mapPointers.size) mapPinchEnde();   // Sicherheitsnetz: abgebrochener Zoom (kein pointerup) friert nichts ein
   mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
   if (mapPointers.size === 2) {
@@ -543,6 +544,55 @@ export function onMapPointerDown(e) {
   }
 }
 
+// Gesten einmal pro Bild anwenden (23.12.2026): Chrome auf Android meldet jeden Finger einzeln, oft mehrmals je Bild. Früher
+// setzte jede Meldung die Karte sofort – beim Zwei-Finger-Zoom sogar zweimal (verschieben, dann zoomen) –, jeweils mit
+// erzwungener Stil-Berechnung und halbem Zwischenstand (ein Finger neu, einer alt) → Ruckeln und Zittern. Jetzt merken die
+// Meldungen nur die Fingerpositionen; einmal pro Bild werden Verschieben und Zoom in EINEM Schritt gesetzt.
+export let mapGestenFrame = null;
+// Zwei-Finger-Zoom läuft: Routenpunkte, Wandnamen und Griffe werden NICHT bei jedem Bild gegen-skaliert, sondern wachsen als
+// fertiges Bild mit (nur der Grafikchip arbeitet, wie bei Leaflet). Gegen-Skalieren hieß in Chrome: alle ~185 Punkte je Bild
+// neu berechnen und zeichnen (~20 ms bei Handy-Tempo) – Firefox schafft das, Chrome ruckelte. Beim Loslassen einmal setzen.
+export let mapPinchLaeuft = false;
+export function mapPinchStart() {
+  if (mapPinchLaeuft) return;
+  mapPinchLaeuft = true;
+  const c = mapEl('map-container');
+  if (c) c.style.willChange = 'transform';   // als eigene Grafikebene vergrößern statt neu zu zeichnen
+}
+export function mapPinchEnde() {
+  if (!mapPinchLaeuft) return;
+  mapPinchLaeuft = false;
+  const c = mapEl('map-container'), layer = mapEl('map-pins-layer');
+  if (layer) layer.classList.add('pin-nachziehen');   // Punkte gleiten auf ihre Größe statt zu springen (css/stile.css)
+  applyMapTransform();
+  if (c) c.style.willChange = '';
+  setTimeout(() => layer?.classList.remove('pin-nachziehen'), 260);
+}
+export function mapGesteVormerken() {
+  if (mapGestenFrame == null) mapGestenFrame = requestAnimationFrame(mapGesteAnwenden);
+}
+export function mapGesteAnwenden() {
+  if (mapGestenFrame != null) { cancelAnimationFrame(mapGestenFrame); mapGestenFrame = null; }
+  const g = mapGesture;
+  if (!g) return;
+  if (g.type === 'pinch' && mapPointers.size === 2) {
+    mapPinchStart();
+    const pts = [...mapPointers.values()];
+    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+    stopMapAnim();
+    assignMapFocusedSectorId(null);
+    const base = getWinBase();
+    const tx1 = mapWin.tx + (mx - g.mx), ty1 = mapWin.ty + (my - g.my);   // mitverschieben (Mitte der Finger)
+    const ns = g.dist > 0 ? Math.min(Math.max(mapWin.s * d / g.dist, MAP_WIN_MIN), MAP_WIN_MAX) : mapWin.s;
+    const f = ns / mapWin.s, sx = mx - base.x, sy = my - base.y;   // um die Fingermitte zoomen
+    setWin(ns, sx - (sx - tx1) * f, sy - (sy - ty1) * f);
+    g.dist = d; g.mx = mx; g.my = my;
+  } else if (g.type === 'pan' && g.moved && g.panX != null) {
+    setWin(mapWin.s, g.tx0 + g.panX, g.ty0 + g.panY);
+  }
+}
+
 export function onMapPointerMove(e) {
   if (mapRouteDrag && mapRouteDrag.id === e.pointerId) { moveRouteDrag(e); return; }
   if (mapFrameDrag && mapFrameDrag.id === e.pointerId) { moveFrameDrag(e); return; }
@@ -558,14 +608,8 @@ export function onMapPointerMove(e) {
   p.y = e.clientY;
 
   if (mapGesture && mapGesture.type === 'pinch' && mapPointers.size === 2) {
-    const pts = [...mapPointers.values()];
-    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    const mx = (pts[0].x + pts[1].x) / 2;
-    const my = (pts[0].y + pts[1].y) / 2;
-    setWin(mapWin.s, mapWin.tx + (mx - mapGesture.mx), mapWin.ty + (my - mapGesture.my));
-    if (mapGesture.dist > 0) zoomWinAt(d / mapGesture.dist, mx, my);
-    mapGesture.dist = d; mapGesture.mx = mx; mapGesture.my = my;
     assignMapGestureMoved(true);
+    mapGesteVormerken();   // Karte erst im nächsten Bild setzen – einmal für beide Finger
     return;
   }
 
@@ -579,7 +623,8 @@ export function onMapPointerMove(e) {
   if (g.type === 'pan' && g.moved) {
     assignMapFocusedSectorId(null);
     assignMapGestureMoved(true);
-    setWin(mapWin.s, g.tx0 + dx, g.ty0 + dy);
+    g.panX = dx; g.panY = dy;
+    mapGesteVormerken();
   } else if (g.type === 'draw') {
     builderUpdatePreview(e.clientX, e.clientY);
   } else if (g.type === 'vertex') {
@@ -592,11 +637,13 @@ export function onMapPointerUp(e) {
   if (mapFrameDrag && mapFrameDrag.id === e.pointerId) { assignMapFrameDrag(null); assignMapGestureMoved(true); renderBuilderContext(); return; }
   clearTimeout(mapLongPressTimer);
   if (!mapPointers.has(e.pointerId)) return;
+  if (mapGestenFrame != null) mapGesteAnwenden();   // noch nicht gesetzte Bewegung zuerst übernehmen
   mapPointers.delete(e.pointerId);
   const g = mapGesture;
 
   if (g && g.type === 'pinch') {
     if (mapPointers.size < 2) {
+      mapPinchEnde();
       assignMapGesture(null);
       assignMapGestureMoved(true);
       if (mapPointers.size === 1) {

@@ -135,6 +135,8 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
 
 /* Hallenkarte: kleine Routenpunkte (unter der Detail-Zoomstufe) nehmen keine Tipps an – der Tipp zoomt auf den Sektor (updateMapPinTapMode) */
 #map-pins-layer.pins-passive [data-route-id] { pointer-events: none !important; }
+/* Nach dem Zwei-Finger-Zoom gleiten die Punkte auf ihre Größe (js/karte-ansicht.js, mapPinchEnde) */
+#map-pins-layer.pin-nachziehen > [data-route-id] { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
 /* Routenpunkte an der Zoom-Schwelle: aus der Größe der alten Punkte auf die eigene schrumpfen/wachsen (mapPinMorphStart) */
 #map-pins-layer.pin-morph > [data-route-id]:not(.pin-fest) { animation: pin-morph .24s cubic-bezier(.2,.8,.2,1); }
 @keyframes pin-morph { from { scale: var(--pin-morph, 1); } to { scale: 1; } }
