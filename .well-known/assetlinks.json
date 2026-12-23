@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.boulderlytics.app",
+      "sha256_cert_fingerprints": [
+        "85:08:A9:2A:AE:9E:F3:1B:23:E2:77:F9:9C:01:FD:A5:3B:80:91:19:B8:81:32:52:4C:D0:1B:5F:31:5C:15:36"
+      ]
+    }
+  }
+]

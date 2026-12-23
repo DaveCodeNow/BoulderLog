@@ -32,5 +32,10 @@
 !vendor/
 !vendor/*.js
 !vendor/LICENSES.txt
+# Android-App (Play Store, TWA-Hülle de.boulderlytics.app): Bestätigung, dass App und Website zusammengehören.
+# .nojekyll, damit GitHub Pages den Ordner .well-known (Punkt am Anfang) überhaupt ausliefert
+!.nojekyll
+!.well-known/
+!.well-known/assetlinks.json
 
 .claude/settings.local.json
