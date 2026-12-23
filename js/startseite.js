@@ -18,7 +18,7 @@ import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openM
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
   setBuilderTool } from './karte-bau.js';
-import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, styleLabel } from './routen.js';
+import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml, toggleAddFriendRow } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, renderCommunitiesModal } from './community.js';
@@ -1461,7 +1461,7 @@ export function renderHomeFocus() {
     const right = x.kind === 'challenge'
       ? `${hot ? '<span class="hf-pill">fast!</span>' : ''}<span class="block text-[10px] text-slate-400 mt-1">${escapeHtmlText(x.left)}</span>`
       : (hot ? '<span class="hf-pill">fast!</span>' : '<span class="text-slate-500">›</span>');
-    return `<button type="button" data-on-click="homeFocusOpen('${x.kind}', '${escapeHtmlText(x.id)}')" class="hf-goal${hot ? ' hf-hot' : ''}${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
+    return `<button type="button" data-on-click="homeFocusOpen(${jsAttrArg(x.kind)}, ${jsAttrArg(x.id)})" class="hf-goal${hot ? ' hf-hot' : ''}${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
         ${homeRingHtml(x.noArc ? 1 : x.frac, x.color, x.noArc ? x.ring : escapeHtmlText(x.ring), x.neon, i, x.noArc)}
         <span class="flex-1 min-w-0 text-left">
           <span class="block text-sm text-slate-100 leading-snug truncate">${x.kind === 'challenge' ? '<span class="ico-cur" style="color:var(--chal)">🏆︎</span> ' : ''}${escapeHtmlText(x.title)}</span>

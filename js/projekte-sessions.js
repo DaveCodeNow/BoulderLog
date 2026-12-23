@@ -514,7 +514,7 @@ export function sessionGymOptionsHtml(current) {
   extra.sort((a, b) => a.localeCompare(b));
   return Object.keys(scales).map(opt).join('')
     + (extra.length ? `<optgroup label="Ohne Hallenprofil">${extra.map(opt).join('')}</optgroup>` : '')
-    + `<option value="${SESSION_OTHER_GYM}">＋ Andere Halle (ohne Hallenprofil) …</option>`;
+    + `<option value="${escapeHtmlText(SESSION_OTHER_GYM)}">＋ Andere Halle (ohne Hallenprofil) …</option>`;
 }
 // Freitextfeld zeigen, wenn „Andere Halle …“ gewählt ist
 export function sessionGymOtherSync(selId, inputId) {
