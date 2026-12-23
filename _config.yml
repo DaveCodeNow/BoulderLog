@@ -1,0 +1,2 @@
+# GitHub Pages (Jekyll): Ordner mit Punkt am Anfang werden sonst weggelassen – .well-known/assetlinks.json braucht die Android-App
+include: [".well-known"]

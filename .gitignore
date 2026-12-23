@@ -35,6 +35,7 @@
 # Android-App (Play Store, TWA-Hülle de.boulderlytics.app): Bestätigung, dass App und Website zusammengehören.
 # .nojekyll, damit GitHub Pages den Ordner .well-known (Punkt am Anfang) überhaupt ausliefert
 !.nojekyll
+!_config.yml
 !.well-known/
 !.well-known/assetlinks.json
 
