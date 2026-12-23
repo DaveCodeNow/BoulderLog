@@ -442,7 +442,7 @@ html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left:
 body.app-standalone .install-entry { display: none !important; }
 
 /* Anmeldefenster über der Website: Hintergrund abgedunkelt + weichgezeichnet, Karte wie die Website (dunkel, grüner Schein);
-   am Handy als Blatt von unten */
+   auch am Handy mittig */
 body.guest-mode #auth-modal { background: rgb(0 0 0 / .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 70; }
 body.guest-mode #auth-card { max-width: 25rem; padding: 1.75rem; border-radius: 1.25rem; background: rgb(var(--s-900)); border-color: color-mix(in srgb, var(--accent) 40%, rgb(var(--s-800)));
   box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 60px -16px color-mix(in srgb, var(--accent) 45%, transparent); max-height: calc(100dvh - 2rem); overflow-y: auto;
@@ -452,17 +452,16 @@ body.guest-mode #auth-card input { background-color: rgb(var(--s-950)); }
 body.guest-mode .ws-auth-demo { display: block; text-align: center; font-size: .85rem; font-weight: 700; color: var(--accent); padding-top: .25rem; }
 body.guest-mode .ws-auth-demo:hover { text-decoration: underline; }
 @keyframes ws-auth-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+/* Am Handy seit 23.12.2026 ebenfalls mittig als Fenster (vorher Blatt am unteren Rand) */
 @media (max-width: 640px) {
-  body.guest-mode #auth-modal { align-items: flex-end; padding: 0; }
-  body.guest-mode #auth-card { max-width: none; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 0; max-height: 92dvh;
-    padding-bottom: max(1.75rem, calc(env(safe-area-inset-bottom, 0px) + 1.25rem)); animation-name: ws-auth-sheet; }
+  body.guest-mode #auth-modal { align-items: center; padding: 1rem; }
+  body.guest-mode #auth-card { padding: 1.5rem 1.25rem; }
 }
 /* Anmeldefenster offen: Website dahinter steht still (sonst wischt man am Handy die Seite statt des Fensters), das Fenster
    scrollt selbst, wenn es höher als der Bildschirm ist */
 html:has(> body.guest-mode > #auth-modal:not(.hidden)) { overflow: hidden; }
 body.guest-mode #auth-modal { overscroll-behavior: contain; }
 body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
-@keyframes ws-auth-sheet { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { body.guest-mode #auth-card { animation: none; } }
 
 /* ---------- Website (ws-), Konzept 21.12.2026: Hero-Clip · Feature-Karussell · How it works · FAQ (Entwurf: intern/docs/entwuerfe/website.html) ---------- */
