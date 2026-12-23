@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hRcfV1jxXs6gx/a1s8YnbTQmhiUCJqI6RNXZ1M54E9g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Uc8CuDS7QmQs8SOMEGGyRNcJd4KqPdWJdtNUW4AIRQI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e036f09184","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=f1b6109652","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=c9e49aea74","./js/startseite.js":"./js/startseite.js?v=102569b271","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=3a7ae5be87","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=1625723c8b","./js/statistik.js":"./js/statistik.js?v=a3d5217891","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=7bc457be0b","./js/trophaeen.js":"./js/trophaeen.js?v=f57550f8f8","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=83ff04d8a4"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e036f09184","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=d4ba7a3bda","./js/anmeldung.js":"./js/anmeldung.js?v=f1b6109652","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=c9e49aea74","./js/startseite.js":"./js/startseite.js?v=102569b271","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=3a7ae5be87","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=f7d515b1b2","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=7bc457be0b","./js/trophaeen.js":"./js/trophaeen.js?v=f57550f8f8","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=cb00dc9226"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=3363052bd6">
+  <link rel="stylesheet" href="css/app.css?v=c7b8b8c74e">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1038,6 +1038,14 @@
           <p class="text-[11px] text-slate-400 leading-snug">Mit eigenem Icon und im Vollbild starten – ganz ohne App Store.</p>
         </div>
         <button type="button" data-on-click="installApp()" class="flex-shrink-0 border border-slate-600 hover:border-slate-400 text-slate-100 font-bold px-3.5 py-2 rounded-lg text-xs transition">Installieren</button>
+      </div>
+      <!-- Feedback & Fehler melden (js/feedback.js, Tabelle app_feedback) -->
+      <div class="flex items-center justify-between gap-3 rounded-2xl border border-slate-700 px-4 py-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-slate-100">Feedback &amp; Fehler melden</p>
+          <p class="text-[11px] text-slate-400 leading-snug">Etwas klemmt oder du hast eine Idee? Schreib uns direkt aus der App.</p>
+        </div>
+        <button type="button" data-on-click="openFeedbackModal()" class="flex-shrink-0 border border-slate-600 hover:border-slate-400 text-slate-100 font-bold px-3.5 py-2 rounded-lg text-xs transition">Feedback geben</button>
       </div>
       <div class="guide-list">
         <details class="guide-item">
@@ -2997,6 +3005,40 @@
   </div>
 
   <!-- MODAL: MISSIONSSTATEMENT (Klick auf das Logo auf der Startseite) -->
+  <!-- Feedback & Fehler melden (js/feedback.js) -->
+  <div id="feedback-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'feedback-modal')">
+    <article class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-800 shadow-2xl max-h-[88vh] overflow-y-auto" aria-labelledby="fb-title">
+      <div class="flex items-start justify-between gap-3 px-5 pt-5">
+        <h3 id="fb-title" class="text-lg font-bold text-slate-100">Feedback &amp; Fehler melden</h3>
+        <button type="button" data-on-click="closeModal('feedback-modal')" class="text-slate-400 hover:text-slate-100" aria-label="Schließen">✕</button>
+      </div>
+      <div id="fb-form" class="space-y-4 px-5 pb-5 pt-3">
+        <div class="flex gap-2" role="radiogroup" aria-label="Art der Rückmeldung"><label class="flex-1"><input type="radio" name="fb-kind" value="bug" class="peer sr-only" checked><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Fehler</span></label><label class="flex-1"><input type="radio" name="fb-kind" value="idea" class="peer sr-only"><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Idee</span></label><label class="flex-1"><input type="radio" name="fb-kind" value="other" class="peer sr-only"><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Sonstiges</span></label></div>
+        <div>
+          <textarea id="fb-text" rows="5" maxlength="4000" data-on-input="fbZeichen()" class="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none" placeholder="Was ist passiert, oder was wünschst du dir?" aria-label="Deine Nachricht"></textarea>
+          <p id="fb-zaehler" class="text-right text-[10px] text-slate-500">0 / 4000</p>
+        </div>
+        <div>
+          <label id="fb-bild-knopf" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-slate-400"><input type="file" accept="image/*" class="sr-only" data-on-change="fbBildGewaehlt(this)">Bildschirmfoto anhängen</label>
+          <div id="fb-bild-box" class="hidden items-center gap-3">
+            <img id="fb-bild-vorschau" alt="Angehängtes Bildschirmfoto" class="h-20 w-auto rounded-md border border-slate-700">
+            <button type="button" data-on-click="fbBildWeg()" class="text-xs text-slate-400 underline underline-offset-2 hover:text-slate-200">Entfernen</button>
+          </div>
+        </div>
+        <label class="flex items-start gap-2 text-xs text-slate-300"><input id="fb-infos" type="checkbox" checked class="mt-0.5 accent-emerald-500"><span>Geräteinfos mitsenden <span class="text-slate-500">(App-Version, Browser, Bildschirmgröße, offener Reiter)</span></span></label>
+        <p id="fb-status" class="hidden text-xs" role="status"></p>
+        <button id="fb-senden" type="button" data-on-click="sendFeedback()" class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold px-4 py-2.5 rounded-lg text-sm transition">Senden</button>
+      </div>
+      <div id="fb-gast" class="hidden space-y-3 px-5 pb-5 pt-3 text-sm text-slate-300">
+        <p id="fb-gast-demo">In der Demo wird nichts verschickt. Melde dich mit deinem Konto an, um uns zu schreiben.</p>
+        <div id="fb-gast-login" class="space-y-3">
+          <p>Melde dich an, um uns aus der App zu schreiben.</p>
+          <button type="button" data-on-click="fbZurAnmeldung()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-lg text-sm transition">Anmelden</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
   <div id="mission-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'mission-modal')">
     <article class="mission-card w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-800 shadow-2xl max-h-[88vh] overflow-y-auto" aria-labelledby="mission-title">
       <div class="flex items-start justify-between gap-3 px-6 pt-6">
@@ -3576,6 +3618,7 @@
 <p class="mb-3">Datenschutzhinweise von Brevo: <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-slate-100">brevo.com/legal/privacypolicy</a></p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">7. Kontakt per E-Mail und Meldungen</h3>
 <p class="mb-3">Wenn du uns per E-Mail schreibst, etwa um einen Inhalt zu melden, eine Sperre zu beanstanden oder deine Rechte geltend zu machen, verarbeiten wir deine E-Mail-Adresse und den Inhalt deiner Nachricht, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bearbeitung von Anfragen), bei Meldungen rechtswidriger Inhalte und Anfragen zu deinen Rechten Art. 6 Abs. 1 lit. c DSGVO. Unser Postfach wird von Google bereitgestellt (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Wir löschen die Nachrichten, sobald dein Anliegen erledigt ist und keine Aufbewahrungspflichten bestehen. Wer einen Inhalt gemeldet hat, geben wir nicht an die betroffene Person weiter, außer wir sind gesetzlich dazu verpflichtet.</p>
+<p class="mb-3"><b>Feedback aus der App:</b> Schickst du uns über „Feedback &amp; Fehler melden“ eine Rückmeldung, speichern wir sie zusammen mit deinem Konto bei unserem Datenbank-Dienstleister Supabase (siehe Nr. 5): Art der Rückmeldung, deinen Text, auf Wunsch ein von dir angehängtes Bildschirmfoto und – wenn du das Häkchen setzt – technische Geräteinfos (App-Version, Browser, Bildschirmgröße, Sprache, Design, geöffneter Reiter). Wir nutzen die Angaben nur, um Fehler zu beheben und die App zu verbessern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Die Rückmeldungen werden gelöscht, wenn sie erledigt sind, spätestens mit deinem Konto; sie sind auch im Datenexport enthalten.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">8. Was andere von dir sehen</h3>
 <p class="mb-3">Grundsätzlich sind deine Daten privat. Andere Personen sehen nur, was du bewusst teilst:</p>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li><b>Suche und Freundschaften:</b> Dein Benutzername und dein Profilbild sind für angemeldete Nutzer*innen auffindbar, damit sie dir Freundschaftsanfragen senden können. Anfragen kannst du in den Privatsphäre-Einstellungen abschalten.</li>
@@ -3641,6 +3684,7 @@
 <p class="mb-3">Brevo privacy policy: <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-slate-100">brevo.com/legal/privacypolicy</a></p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">7. Contact by email and reports</h3>
 <p class="mb-3">If you email us, for example to report content, contest a restriction or exercise your rights, we process your email address and the content of your message to handle your request. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in handling requests) and, for reports of illegal content and requests regarding your rights, Art. 6(1)(c) GDPR. Our mailbox is provided by Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). We delete messages once your request has been dealt with and no retention obligations apply. We do not disclose who reported content to the person concerned unless we are legally required to do so.</p>
+<p class="mb-3"><b>Feedback from the app:</b> If you send us feedback via “Feedback &amp; report a bug”, we store it with your account at our database provider Supabase (see section 5): the type of feedback, your text, a screenshot if you attach one and – if you tick the box – technical device info (app version, browser, screen size, language, theme, open tab). We only use this information to fix bugs and improve the app. The legal basis is Art. 6(1)(f) GDPR. Feedback is deleted once it has been dealt with, at the latest together with your account; it is also included in your data export.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">8. What others can see</h3>
 <p class="mb-3">Your data is private by default. Other people only see what you deliberately share:</p>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li><b>Search and friendships:</b> Your username and profile picture can be found by signed-in users so they can send you friend requests. You can turn off requests in the privacy settings.</li>
@@ -3797,7 +3841,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=5a4565adaf"></script>
+  <script type="module" src="js/main.js?v=c8501d0293"></script>
 
 </body>
 </html>

@@ -22,7 +22,7 @@ import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
 import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
   STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
   routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
-  statChartBox, statChartsVerbergen, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
+  statChartBox, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
   tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
 import { gsRenderSpots } from './heatmap.js';
@@ -680,7 +680,7 @@ export function gsDrawProgression(pd) {
       ]
     },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: { duration: 500, easing: 'easeOutQuart' },
+      responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: 'index', intersect: false },
       // Tipp irgendwo auf die Höhe eines Zeitfensters: darunter dessen Routen (auch bei Zeitfenstern ohne Ø-Punkt)
       onClick: (evt, els, chart) => {
@@ -899,7 +899,7 @@ export function gsDrawPyramid(rows, sc, pct) {
       ]
     },
     options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: 500, easing: 'easeOutQuart' },
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
       layout: { padding: { right: 84 } },
       interaction: { mode: 'index', intersect: false, axis: 'y' },
       plugins: {
@@ -1052,7 +1052,7 @@ export function gsDrawRadar(cats) {
       }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: { duration: 500, easing: 'easeOutQuart' },
+      responsive: true, maintainAspectRatio: false, animation: false,
       plugins: {
         legend: { display: false },
         tooltip: { enabled: false }
@@ -1289,7 +1289,7 @@ export function gsDrawVolume(shown) {
       ]
     },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: { duration: 500, easing: 'easeOutQuart' },
+      responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
         // Legende wie die Achsen: Durchstiege (linke Achse) links, Dauer (rechte Achse) rechts – Chart.js sortiert sonst nach
@@ -1677,7 +1677,6 @@ export function renderStatsAll() {
 export function renderStatsBeimWechsel() {
   if (!statsRenderNr) { renderStatsAll(); return; }
   const nr = statsRenderNr;
-  statChartsVerbergen();
   requestAnimationFrame(() => setTimeout(() => { if (statsRenderNr === nr) renderStatsAll(); }, 0));   // nach dem Malen
 }
 

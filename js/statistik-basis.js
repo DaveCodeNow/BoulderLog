@@ -259,11 +259,6 @@ export function statRankRows(entries, base) {
 }
 
 // ---------- Chart.js: Stil & Konfigurationen ----------
-// Reiterwechsel: alte Diagramme bis zum Neuaufbau (ein Bild später, renderStatsBeimWechsel) unsichtbar – sonst stünden sie
-// kurz fertig da und fielen dann für die Einblend-Animation auf null zurück. visibility ändert das Layout nicht.
-export function statChartsVerbergen() {
-  Object.values(statCharts).forEach(c => { try { c.stop(); if (c.canvas) c.canvas.style.visibility = 'hidden'; } catch (e) { /* ignore */ } });
-}
 export function destroyStatCharts() {
   Object.values(statCharts).forEach(c => { try { c.destroy(); } catch (e) { /* ignore */ } });
   statCharts = {};
@@ -351,7 +346,7 @@ export function statBarConfig(labels, values, opts = {}) {
     data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 8, borderSkipped: false, maxBarThickness: horizontal ? 20 : 34 }] },
     options: {
       indexAxis: horizontal ? 'y' : 'x', responsive: true, maintainAspectRatio: false,
-      animation: { duration: 600, easing: 'easeOutQuart' },
+      animation: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed[horizontal ? 'x' : 'y']}${opts.suffix || ''}` } } },
       scales: horizontal ? { x: valueAxis, y: catAxis } : { x: catAxis, y: valueAxis }
     }
@@ -370,7 +365,7 @@ export function statStackedConfig(labels, counts) {
     data: { labels, datasets: [ds('Flash-Begehung', flash, STAT_GOLD), ds('Durchstiegen', top, STAT_EMERALD), ds('Offen', open, STAT_OPEN)] },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-      animation: { duration: 600, easing: 'easeOutQuart' },
+      animation: false,
       plugins: {
         legend: { position: 'bottom' },
         tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${raw[c.datasetIndex][c.dataIndex]} (${c.parsed.x}%)` } }
@@ -399,7 +394,7 @@ export function statLineConfig(labels, values) {
       pointRadius: 3, pointHoverRadius: 5, pointBackgroundColor: statTok('--s-900'), pointBorderColor: STAT_EMERALD, pointBorderWidth: 2
     }] },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: { duration: 700, easing: 'easeOutQuart' },
+      responsive: true, maintainAspectRatio: false, animation: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y} Min` } } },
       scales: {
         x: { border: { display: false }, grid: { display: false }, ticks: { color: statTok('--s-500'), maxRotation: 0, autoSkip: true } },

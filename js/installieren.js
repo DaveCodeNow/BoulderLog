@@ -1,7 +1,7 @@
 /* Boulderlytics – App installieren + Service Worker.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './dialoge.js'; // Ladereihenfolge: dieses Modul läuft direkt nach dialoge.js
+import './feedback.js'; // Ladereihenfolge: dieses Modul läuft direkt nach feedback.js
 // ---------- Ende Importe ----------
 
 /* ===== App installieren + Service Worker =====
