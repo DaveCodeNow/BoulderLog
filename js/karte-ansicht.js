@@ -196,43 +196,62 @@ export function getMapFit() {
   return { k0, x0: f.l + (D.w - Sw * k0) / 2, y0: f.t + (D.h - Sh * k0) / 2 };
 }
 
+// Stil nur schreiben, wenn sich der Wert geändert hat (Zwischenspeicher je Element). Chrome rechnet bei jeder Änderung einer
+// geerbten Variable (--pin-s …) den Stil aller Elemente darunter neu – beim reinen Verschieben ändert sich aber kein Maßstab.
+export const mapStilCache = new WeakMap();
+export function mapStil(el, name, val) {
+  if (!el) return;
+  let c = mapStilCache.get(el);
+  if (!c) mapStilCache.set(el, c = {});
+  if (c[name] === val) return;
+  c[name] = val;
+  if (name.startsWith('--')) el.style.setProperty(name, val); else el.style[name] = val;
+}
+
 // Die Karte selbst ist fest in ihr Fenster eingepasst. Zoom und Verschieben wirken auf das GANZE Kartenfenster
 // (Container samt Inhalt) auf der Seite – mit festen Grenzen für Größe und Position.
+// Leistung (23.12.2026, Chrome auf Android ruckelte, Firefox nicht): erst ALLE Maße lesen, dann schreiben. Vorher las die
+// Funktion zwischen den Schreibvorgängen Maße (clientLeft, offsetWidth) – Chrome musste dafür mitten im Bild den Stil neu
+// berechnen, dreimal je Bild. --ui-s nur noch an den vier Rahmen-Griffen statt am ganzen Kartenfenster.
 export function applyMapTransform() {
   const stage = mapEl('map-transform-layer');
   const container = mapEl('map-container');
   if (!stage || !container) return;
+  // ---- lesen ----
+  const clipEl = mapEl('map-clip');
+  const bl = clipEl ? clipEl.clientLeft : 0, bt = clipEl ? clipEl.clientTop : 0;
+  const W = container.offsetWidth, H = container.offsetHeight;
   const { k, x, y } = mapView;
-  stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
-
   const { s, tx, ty } = mapWin;
-  container.style.transformOrigin = '0 0';
-  container.style.transform = (s === 1 && tx === 0 && ty === 0) ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
+  // ---- schreiben ----
+  mapStil(stage, 'transform', `translate(${x}px, ${y}px) scale(${k})`);
+  mapStil(container, 'transformOrigin', '0 0');
+  mapStil(container, 'transform', (s === 1 && tx === 0 && ty === 0) ? '' : `translate(${tx}px, ${ty}px) scale(${s})`);
   assignMapZoomScale(s);
 
   // Routen-Pins behalten ihre bisherige Bildschirmgröße; Sektor-Namen, Griffe und Zoom-Buttons bleiben immer gleich groß
   const total = k * s;
   const pinApparent = Math.max(0.75, s / Math.max(1, s * 0.65));
-  stage.style.setProperty('--pin-s', (pinApparent / total).toFixed(4));
-  stage.style.setProperty('--lab-s', (1 / total).toFixed(4));
+  const pinS = (pinApparent / total).toFixed(4), labS = (1 / total).toFixed(4);
+  mapStil(stage, '--pin-s', pinS);
+  mapStil(stage, '--lab-s', labS);
   // Die Bühne liegt in der Zuschnittmaske und beginnt innerhalb von deren Rahmen (1px). Pins und Wandnamen liegen
   // außerhalb – um die Rahmenbreite mitverschieben, sonst sitzen sie (mit dem Zoom wachsend) neben ihren Wänden.
-  const clipEl = mapEl('map-clip');
-  const bl = clipEl ? clipEl.clientLeft : 0, bt = clipEl ? clipEl.clientTop : 0;
   const outerT = `translate(${x + bl}px, ${y + bt}px) scale(${k})`;
   const pst = mapEl('map-pins-stage');
   if (pst) {
-    pst.style.transform = outerT;
-    pst.style.setProperty('--pin-s', (pinApparent / total).toFixed(4));
-    pst.style.setProperty('--lab-s', (1 / total).toFixed(4));
+    mapStil(pst, 'transform', outerT);
+    mapStil(pst, '--pin-s', pinS);
+    mapStil(pst, '--lab-s', labS);
   }
-  mapPinsClipUpdate();
+  mapPinsClipUpdate(false, W, H);
   const viewZoom = document.getElementById('bld-view-zoom');   // Baumodus › Ansicht: aktuellen Zoom live anzeigen
-  if (viewZoom) viewZoom.innerText = Math.round(s * 100) + ' %';
+  const vt = Math.round(s * 100) + ' %';
+  if (viewZoom && viewZoom.textContent !== vt) viewZoom.textContent = vt;
   const lst = mapEl('map-labels-stage');
   if (lst) {
-    lst.style.transform = outerT;
-    lst.style.setProperty('--lab-s', (1 / total).toFixed(4));
+    mapStil(lst, 'transform', outerT);
+    mapStil(lst, '--lab-s', labS);
     // Wandnamen erst ab der eingestellten Zoomstufe einblenden (weicher Übergang kurz davor)
     const lth = getLabelZoomThreshold();
     let lop = 1;
@@ -241,15 +260,17 @@ export function applyMapTransform() {
       lop = Math.min(1, Math.max(0, (s - from) / (lth - from)));
       if (builderActive) lop = Math.max(lop, 0.35);   // im Baumodus nur abgeschwächt, damit die Namen bearbeitbar bleiben
     }
-    lst.style.opacity = lop >= 1 ? '' : lop.toFixed(3);
-    lst.style.visibility = lop <= 0 ? 'hidden' : '';
+    mapStil(lst, 'opacity', lop >= 1 ? '' : lop.toFixed(3));
+    mapStil(lst, 'visibility', lop <= 0 ? 'hidden' : '');
   }
-  container.style.setProperty('--ui-s', (1 / s).toFixed(4));
+  const uiS = (1 / s).toFixed(4);
+  container.querySelectorAll('[data-frame-handle]').forEach(h => mapStil(h, '--ui-s', uiS));
   const ui = container.querySelector('[data-map-ui]');
-  if (ui) { ui.style.transformOrigin = '100% 100%'; ui.style.transform = `scale(${(1 / s).toFixed(4)})`; }
+  if (ui) { mapStil(ui, 'transformOrigin', '100% 100%'); mapStil(ui, 'transform', `scale(${uiS})`); }
 
   const display = mapEl('map-zoom-level-display');
-  if (display) display.innerText = `${Math.round(s * 100)}%`;
+  const zt = `${Math.round(s * 100)}%`;
+  if (display && display.textContent !== zt) display.textContent = zt;
 
   // Ecken-Werkzeug: Griffe hängen von der Bildschirmgröße der Kanten ab (○ erst bei langen Kanten)
   if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
@@ -266,10 +287,11 @@ export function applyMapTransform() {
 // Pins liegen außerhalb der Zuschnittmaske: Pins, deren Mittelpunkt außerhalb des Kartenfensters liegt (beschnittenes
 // Fenster), ausblenden. Pins am Rand bleiben ganz sichtbar und ragen über den Rand hinaus.
 export let mapPinsClipKey = '';
-export function mapPinsClipUpdate(force) {
+export function mapPinsClipUpdate(force, w, h) {
   const layer = mapEl('map-pins-layer'), c = mapEl('map-container');
   if (!layer || !c) return;
-  const W = c.offsetWidth, H = c.offsetHeight, { w: Sw, h: Sh } = mapStageSize, { k, x, y } = mapView;
+  // Maße kommen aus applyMapTransform (dort vor dem Schreiben gelesen) – hier lesen erzwänge eine Stil-Neuberechnung
+  const W = w ?? c.offsetWidth, H = h ?? c.offsetHeight, { w: Sw, h: Sh } = mapStageSize, { k, x, y } = mapView;
   const key = [W, H, Sw, Sh, k, x, y, layer.childElementCount].join('|');
   if (!force && key === mapPinsClipKey) return;
   mapPinsClipKey = key;

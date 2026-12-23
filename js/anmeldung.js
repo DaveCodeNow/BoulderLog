@@ -32,6 +32,8 @@ if (APP_MODUS) document.body.classList.add('app-play');
 export function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
   openModal('auth-modal');
+  // Website dahinter anhalten: laufende Videos unter der Unschärfe kosten am Handy viel Leistung (Play-Store-App, 23.12.)
+  if (document.body.classList.contains('guest-mode')) wsStop();
   // Auf der Website (Gastmodus) gleich ins erste Feld – am Handy nicht, sonst schiebt die Tastatur das Blatt sofort hoch
   if (document.body.classList.contains('guest-mode') && matchMedia('(min-width: 641px)').matches)
     setTimeout(() => document.querySelector('#auth-card form:not(.hidden) input')?.focus(), 60);
@@ -576,6 +578,7 @@ export function openModal(id) {
 export function closeModal(id) {
   document.getElementById(id).classList.add('hidden');
   document.getElementById(id).classList.remove('flex');
+  if (id === 'auth-modal' && document.body.classList.contains('guest-mode')) wsStart();   // Website-Videos wieder an
   // Glückwunsch, der hinter einem offenen Fenster wartete
   if (onbCongratsPending && id !== 'onb-congrats-modal') setTimeout(() => { if (onbCongratsPending) onbCongrats(onbCongratsPending); }, 350);
 }

@@ -457,6 +457,11 @@ body.guest-mode .ws-auth-demo:hover { text-decoration: underline; }
   body.guest-mode #auth-card { max-width: none; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 0; max-height: 92dvh;
     padding-bottom: max(1.75rem, calc(env(safe-area-inset-bottom, 0px) + 1.25rem)); animation-name: ws-auth-sheet; }
 }
+/* Anmeldefenster offen: Website dahinter steht still (sonst wischt man am Handy die Seite statt des Fensters), das Fenster
+   scrollt selbst, wenn es höher als der Bildschirm ist */
+html:has(> body.guest-mode > #auth-modal:not(.hidden)) { overflow: hidden; }
+body.guest-mode #auth-modal { overscroll-behavior: contain; }
+body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @keyframes ws-auth-sheet { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { body.guest-mode #auth-card { animation: none; } }
 
