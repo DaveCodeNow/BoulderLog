@@ -22,9 +22,9 @@ import { refreshCommunities } from './community.js';
 import { formatRelativeTime } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
-import { chActiveGym, chCountdown, chIsStreak, chJoinOfficial, chLoadList, chProgressText, chRenderAudience,
-  chRespond, chRowMetric, chRuleText, chSameGym, chState, chStreakNow, chSwitchTab, chTimeText, chTypeLabel,
-  openChallengesModal } from './challenges.js';
+import { chActiveGym, chCountdown, chIsCount, chIsStreak, chJoinOfficial, chLoadList, chOpenGoal, chProgressText,
+  chRenderAudience, chRespond, chRowMetric, chRuleText, chSameGym, chState, chStreakNow, chSwitchTab, chTimeText,
+  chTypeLabel, openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 import { endMapHeatView } from './heatmap.js';
@@ -1149,8 +1149,8 @@ export function socChallengesHtml() {
           <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(c.title)}</span><span class="chal-time ico-cur text-[10px] block">${chTimeText(c)}</span></span>
           ${who.length ? `<span class="flex">${socRoboStack(who, 20)}</span>` : ''}
           <span class="text-slate-500 text-xs pt-1 flex-shrink-0">${open ? '▼' : '▶'}</span></span>
-        ${joined ? `<span class="block space-y-1">${!chIsStreak(c) || x.target ? `<span class="chal-track block h-1.5 rounded-full overflow-hidden"><span class="block h-full rounded-full chal-bar" style="width:${pct}%"></span></span>` : ''}
-            <span class="block text-[10px] text-slate-400">${chIsStreak(c) ? `${chProgressText(x, c)} · ${chStreakNow(x)}` : `${x.progress || 0} von ${x.target || '?'}`}</span></span>`
+        ${joined ? `<span class="block space-y-1">${!chOpenGoal(c) || x.target ? `<span class="chal-track block h-1.5 rounded-full overflow-hidden"><span class="block h-full rounded-full chal-bar" style="width:${pct}%"></span></span>` : ''}
+            <span class="block text-[10px] text-slate-400">${chIsStreak(c) ? `${chProgressText(x, c)} · ${chStreakNow(x)}` : chIsCount(c) ? chProgressText(x, c) : `${x.progress || 0} von ${x.target || '?'}`}</span></span>`
           : open ? '' : `<span class="block text-[11px] text-slate-400">${invited ? 'Eingeladen – antippen für Details' : 'Noch nicht dabei – antippen für Details'}</span>`}
       </button>
       ${open ? socChDetailsHtml(x, invited) : ''}

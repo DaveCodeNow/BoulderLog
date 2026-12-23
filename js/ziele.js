@@ -3,22 +3,25 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './challenges.js'; // Ladereihenfolge: dieses Modul läuft direkt nach challenges.js
 import { supabaseClient } from './supabase-start.js';
-import { GOAL_DB_MISSING_MSG, GOAL_FLASH_MIN, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes,
-  assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
+import { GOAL_DB_MISSING_MSG, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes, assignGoals,
+  assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
   getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNotStarted, goalNum, goalStartMs,
-  goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym, levelLabel, mapRoutes,
-  pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale,
-  weekStartIso, weekStartOf } from './kern.js';
-import { SUB_ACTIVE, SUB_INACTIVE, mapGoalFilterItems } from './navigation.js';
+  goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym, levelLabel, mapFilters,
+  mapRoutes, pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales, sessions, todayLocalIso,
+  uiLocale, weekStartIso, weekStartOf } from './kern.js';
+import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
+  renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
 import { celebrateWithConfetti, escapeHtmlText, showProjectToppedModal } from './routen.js';
-import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
+import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
 import { postFeedEvent } from './community.js';
 import { getRouteStatusTimestamp, renderHomeOnboarding } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { openEntryModal, renderEntries } from './logbuch-hallen.js';
 import { routeBaseTs, routeCountsInStats } from './statistik-basis.js';
 import { getProjectRecords, ownRouteLabel, projectRowHtml } from './statistik.js';
+import { chNormId, routeMapPickStart } from './challenges.js';
+import { RL, rlItemRoute, rlLoad, rlSyncItems } from './listen.js';
 // ---------- Ende Importe ----------
 
 // --- LOGBUCH-SEITENLEISTE (Einträge, Sessions, Projekte) ---
@@ -83,6 +86,14 @@ export function goalTopTs(r) {
 
 // Farbe je Zieltyp (Nutzer*in, 20.12.2026): Flash in der Flash-Farbe, Any Percent in der Durchstiegen-Farbe der
 // Status-Chips, alles andere wie bisher in der Akzentfarbe
+// Next Level: Neon-Verlauf statt einer Farbe (Klassen .neon-text / .neon-ico)
+export const goalNeon = g => !!g && g.type === 'next_level';
+// Zielsymbol in der Zielfarbe (Nutzer*in, 23.12.2026): Flash gold, Any % grün, Serie je Modus, Next Level Neon-Verlauf
+export function goalIconHtml(g) {
+  const icon = GOAL_TYPES[g.type]?.icon || '🎯';
+  if (goalNeon(g)) return `<span class="text-lg leading-none mt-0.5 neon-ico">${icon}</span>`;
+  return `<span class="text-lg leading-none mt-0.5 ico-cur" style="color:${goalColor(g)}">${icon}</span>`;
+}
 export function goalColor(g) {
   if (g && g.type === 'flash') return 'rgb(var(--gold))';
   if (g && g.type === 'any_percent') return '#34d399';
@@ -190,12 +201,14 @@ export function goalEval(g) {
     const pct = pool.length ? done / pool.length * 100 : null;
     return { total: pool.length, done, pct, met: pct != null && pct >= g.target };
   }
+  // Flash (Nutzer*in, 23.12.2026): Anteil der aktuell hängenden Boulder des Grads, die geflasht sind – wie Any Percent,
+  // nur mit Flashes. lost = hängende Boulder, die schon probiert/getoppt, aber nicht geflasht sind (nicht mehr flashbar).
   if (g.type === 'flash') {
-    const start = goalStartMs(g);
-    const tops = goalRoutes(g.gym, true).filter(r => r.grade === g.grade && goalTopTs(r) >= start);
-    const done = tops.filter(r => r.interaction.status === 'flashed').length;
-    const pct = tops.length ? done / tops.length * 100 : null;
-    return { total: tops.length, done, pct, met: tops.length >= GOAL_FLASH_MIN && pct >= g.target };
+    const pool = goalRoutes(g.gym, false).filter(r => r.grade === g.grade);
+    const done = pool.filter(r => r.interaction?.status === 'flashed').length;
+    const lost = pool.filter(r => { const s = r.interaction?.status; return s && s !== 'open' && s !== 'flashed'; }).length;
+    const pct = pool.length ? done / pool.length * 100 : null;
+    return { total: pool.length, done, lost, pct, met: pct != null && pct >= g.target };
   }
   // Regular: die laufende Woche zählt für sich; dazu Serie und Ø der letzten 4 Wochen
   const monday = weekStartOf(Date.now()).getTime();
@@ -256,7 +269,7 @@ export function goalRegularBest(g) {
 }
 
 // Any Percent rückblickend: Anteil an Tag d = getoppt bis d ÷ an d hängend (Schraubdatum ≤ d < Abbaudatum)
-export function goalAnyPercentSeries(g, from, to) {
+export function goalAnyPercentSeries(g, from, to, onlyFlash) {
   const pool = goalRoutes(g.gym, true).filter(r => r.grade === g.grade);
   const out = [];
   for (let d = from; d <= to; d = goalAddDays(d, 1)) {
@@ -267,7 +280,7 @@ export function goalAnyPercentSeries(g, from, to) {
       if (routeBaseTs(r) > end || a <= end) return;
       total++;
       const t = goalTopTs(r);
-      if (t && t <= end) done++;
+      if (t && t <= end && (!onlyFlash || r.interaction?.status === 'flashed')) done++;
     });
     if (total) out.push(done / total * 100);
   }
@@ -316,8 +329,8 @@ export function goalPeriodHtml(g) {
     `<button type="button" data-on-click="setGoalsPeriod('${k}')" class="px-2.5 py-1 rounded-lg font-semibold transition ${k === goalsPeriod ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>`).join('');
   const lines = [];
   let spark = '';
-  if (g.type === 'any_percent') {
-    const s = goalAnyPercentSeries(g, from, to);
+  if (g.type === 'any_percent' || g.type === 'flash') {
+    const s = goalAnyPercentSeries(g, from, to, g.type === 'flash');
     if (!s.length) lines.push('Keine Daten im Zeitraum');
     else {
       lines.push(`Durchschnitt: ${goalNum(s.reduce((a, b) => a + b, 0) / s.length)} %`);
@@ -332,15 +345,7 @@ export function goalPeriodHtml(g) {
       lines.push(`Erfüllt an ${s.filter(x => x.met).length} von ${s.length} Tagen`);
       spark = goalSparkHtml(s.map(x => x.pct), g.target, 100, goalColor(g));
     }
-  } else if (g.type === 'flash') {
-    const tops = goalRoutes(g.gym, true).filter(r => { const t = goalTopTs(r); return r.grade === g.grade && t >= from && t < goalAddDays(to, 1); });
-    const fl = tops.filter(r => r.interaction.status === 'flashed').length;
-    if (!tops.length) lines.push('Keine Begehungen im Zeitraum');
-    else {
-      lines.push(`Flash-Quote: ${goalNum(fl / tops.length * 100)} %`);
-      lines.push(`Geflasht: ${fl} von ${tops.length}`);
-      if (tops.length < GOAL_FLASH_MIN) lines.push(`Wertung ab ${GOAL_FLASH_MIN} Begehungen`);
-    }
+
   } else if (g.type === 'regular') {
     // Kalenderwochen: 4 Wochen = die laufende und die 3 davor
     const monday = weekStartOf(to).getTime();
@@ -362,9 +367,9 @@ export function goalPeriodHtml(g) {
 export function goalStatusHtml(g, ev) {
   let label, cls;
   if (g.endedAt) { label = 'Beendet'; cls = 'text-slate-500'; }
-  else if (g.type === 'next_level' && g.achievedAt) { label = '🏆 Erreicht'; cls = 'text-emerald-400'; }
+  else if (g.type === 'next_level' && g.achievedAt) { label = '🏆 Erreicht'; cls = 'neon-text'; }
   else if (goalNotStarted(g)) { label = `Ab ${new Date(goalStartMs(g)).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' })}`; cls = 'text-slate-400'; }
-  else if (g.type === 'next_level') { label = 'Offen'; cls = 'text-sky-400'; }
+  else if (g.type === 'next_level') { label = 'Offen'; cls = 'neon-text'; }
   else if (g.type === 'streak') { label = `<span class="ico-cur" style="color:${goalColor(g)}">${g.mode === 'top' ? '✓' : '⚡'}</span> ${ev.cur} in Folge`; cls = ev.cur ? 'text-slate-100' : 'text-slate-400'; }
   else if (ev.met) { label = g.type === 'regular' ? '✓ Woche erfüllt' : '✓ Erfüllt'; cls = 'text-emerald-400'; }
   else { label = 'Noch nicht erfüllt'; cls = 'text-slate-400'; }
@@ -407,8 +412,8 @@ export function goalProgressHtml(g, ev) {
       : `<p class="text-[11px] text-slate-500">${escapeHtmlText(x.grade)}: noch keine Tops</p>`).join('');
   }
   if (g.type === 'flash') {
-    const sub = ev.total < GOAL_FLASH_MIN ? `Wertung ab ${GOAL_FLASH_MIN} Begehungen` : `Geflasht: ${ev.done} von ${ev.total}`;
-    return row(sub, ev.pct == null ? '–' : `${goalNum(ev.pct)} %`, `${goalNum(g.target)} %`) + bar(ev.pct || 0, g.target, ev.met);
+    if (!ev.total) return `<p class="text-[11px] text-slate-400">Gerade hängt kein Boulder in diesem Grad.</p>`;
+    return row(`Geflasht: ${ev.done} von ${ev.total}`, `${goalNum(ev.pct)} %`, `${goalNum(g.target)} %`) + bar(ev.pct, g.target, ev.met);
   }
   const extra = [ev.streak >= 2 ? `🔥 ${ev.streak} Wochen in Folge erfüllt` : '',
     ev.best >= 2 && ev.best > ev.streak ? `Rekord: ${ev.best} Wochen` : '',
@@ -453,19 +458,135 @@ export function goalCardHtml(g) {
   return `<div class="goal-row flex items-stretch gap-1.5" data-goal-id="${id}">${grip}<div class="flex-1 min-w-0 bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
           <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
             <span class="flex items-start gap-2.5">
-              <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
+              ${goalIconHtml(g)}
               <span class="flex-1 min-w-0">
                 <span class="block text-xs font-semibold text-slate-200 leading-snug break-words">${escapeHtmlText(goalTitle(g))}</span>
                 <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(g.gym || 'Alle Hallen')}</span>
               </span>
               ${goalStatusHtml(g, ev)}
             </span>
-            ${(goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}</span>`}
+            ${(goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}${goalNeedHtml(g, ev)}</span>`}
           </button>
+          ${goalTodoHtml(g, 'px-3 pb-2.5')}
           ${detail}
         </div>${mapBtn}</div>`;
 }
 
+// ---------- Ziel-Rechner + To-do-Liste (Nutzer*in 23.12.2026) ----------
+// „Noch N“: wie viele Routen bis zum Ziel fehlen (je Zieltyp; Serie hat kein festes Ende → keine Angabe)
+export function goalNeedText(g, ev) {
+  if (!ev || goalIsDone(g) || goalNotStarted(g)) return '';
+  const need = (pct, total, done) => Math.ceil(pct / 100 * total - 1e-9) - done;
+  if (g.type === 'any_percent') {
+    if (!ev.total || ev.met) return '';
+    const n = need(g.target, ev.total, ev.done);
+    return n > 0 ? `Noch ${n} ${n === 1 ? 'Top' : 'Tops'} bis zur Zielerfüllung` : '';
+  }
+  if (g.type === 'repeat') {
+    const parts = (ev.rows || []).filter(x => x.total && x.pct < g.target)
+      .map(x => need(g.target, x.total, x.done)).filter(n => n > 0);
+    const n = parts.reduce((a, b) => a + b, 0);
+    return n > 0 ? `Noch ${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'} bis zur Zielerfüllung` : '';
+  }
+  if (g.type === 'flash') {
+    if (!ev.total || ev.met) return '';
+    const n = need(g.target, ev.total, ev.done);
+    if (n <= 0) return '';
+    // reichen die noch flashbaren (unversuchten) Boulder nicht, geht es erst wieder mit neu geschraubten
+    if (n > ev.total - ev.done - ev.lost) return `Noch ${n} ${n === 1 ? 'Flash' : 'Flashes'} – mit den hängenden Bouldern nicht mehr erreichbar`;
+    return `Noch ${n} ${n === 1 ? 'Flash' : 'Flashes'} bis zur Zielerfüllung`;
+  }
+  if (g.type === 'next_level') return g.achievedAt ? '' : `Noch 1 Top bis zur Zielerfüllung`;
+  if (g.type === 'regular') { const k = Math.ceil(g.target - ev.n); return ev.met || k <= 0 ? '' : `Noch ${k} ${k === 1 ? 'Session' : 'Sessions'} diese Woche bis zur Zielerfüllung`; }
+  return '';
+}
+export function goalNeedHtml(g, ev) {
+  const t = goalNeedText(g, ev);
+  if (!t) return '';
+  return goalNeon(g) ? `<span class="block text-[11px] font-semibold"><span class="neon-text">🎯 ${escapeHtmlText(t)}</span></span>`
+    : `<span class="block text-[11px] font-semibold ico-cur" style="color:${goalColor(g)}">🎯 ${escapeHtmlText(t)}</span>`;
+}
+// Verknüpfte To-do-Listen aller Ziele (route_lists.goal_id, SQL 17ze): goalId → { id, name, gymId, routeIds }
+export let goalLists = { loaded: false, loading: null, uid: null, missing: false, byGoal: new Map() };
+export async function goalListsLoad() {
+  if (!currentAuthUser || goalLists.loading) return;
+  goalLists.loading = (async () => {
+    const { data, error } = await supabaseClient.from('route_lists').select('id, name, goal_id, gym_id, route_list_items(route_id)')
+      .eq('user_id', currentAuthUser.id).not('goal_id', 'is', null);
+    goalLists.missing = !!error;
+    goalLists.byGoal = new Map((error ? [] : data || []).map(l => [String(l.goal_id),
+      { id: String(l.id), name: l.name, gymId: String(l.gym_id), routeIds: (l.route_list_items || []).map(i => String(i.route_id)) }]));
+    goalLists.loaded = true; goalLists.uid = currentAuthUser.id;
+  })();
+  try { await goalLists.loading; } finally { goalLists.loading = null; }
+  renderLogbookGoals();
+}
+export function goalListsInvalidate() { goalLists.loaded = false; renderLogbookGoals(); }
+// Stand der To-do-Liste: hängende Routen der Liste, „erledigt“ = bringt für das Ziel nichts mehr (wie der Kartenfilter)
+export function goalTodoStats(g, L) {
+  const routes = L.routeIds.map(id => mapRoutes.find(r => String(r.id) === id)).filter(Boolean);
+  return { total: routes.length, done: routes.filter(r => !routeMatchesMapGoal(r, g)).length };
+}
+export function goalTodoHtml(g, pad) {
+  if (!currentAuthUser || goalLists.missing || !g.gym || !scales[g.gym] || !mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id))) return '';
+  const id = escapeHtmlText(String(g.id)), L = goalLists.byGoal.get(String(g.id));
+  const btn = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition';
+  if (!L) return `<div class="${pad}"><button type="button" data-on-click="goalTodoEdit('${id}')" class="${btn} ico-cur">☑ To-do-Liste anlegen</button></div>`;
+  const st = goalTodoStats(g, L);
+  return `<div class="${pad} space-y-1.5 text-[11px]">
+      <p class="text-slate-300"><span class="ico-cur" style="color: var(--list)">☑</span> To-do-Liste: <b class="text-slate-100">${st.done}</b> von ${st.total} erledigt</p>
+      <div class="flex flex-wrap gap-2"><button type="button" data-on-click="goalTodoShow('${id}')" class="${btn} ico-cur">🗺️ Karte</button>
+      <button type="button" data-on-click="goalTodoEdit('${id}')" class="${btn}">Routen ändern</button></div></div>`;
+}
+// Karte mit dem Zielfilter im Auswahlmodus öffnen; ✓ speichert die To-do-Liste (neu oder geändert)
+export async function goalTodoEdit(id) {
+  const g = goals.find(x => String(x.id) === String(id));
+  if (!g || !scales[g.gym]) return;
+  closeLogbook();
+  openMapFiltered(g.gym, 'goal', String(g.id));
+  await rlLoad(true);
+  const L = RL.mine.find(l => l.goalId === String(g.id));
+  const picked = new Map(L ? L.items.filter(it => !rlItemRoute(it).archived).map(it => [it.routeId, chNormId(it.routeId)]) : []);
+  const before = new Set(picked.keys());
+  routeMapPickStart({ gym: g.gym, picked, label: 'die To-do-Liste', title: '☑ To-do-Liste fürs Ziel',
+    done: () => {
+      const same = picked.size === before.size && [...picked.keys()].every(k => before.has(k));
+      if (!same) goalTodoSave(g, L, picked);
+    } });
+}
+export async function goalTodoSave(g, L, picked) {
+  try {
+    let lid = L?.id;
+    if (!lid) {
+      const gymId = scales[g.gym]?.db_id;
+      const { data, error } = await supabaseClient.from('route_lists').insert({ user_id: currentAuthUser.id, gym_id: gymId,
+        name: `Ziel: ${goalTitle(g)}`.slice(0, 60), shared: false, goal_id: g.id }).select('id').single();
+      if (error) throw error;
+      lid = String(data.id);
+    }
+    await rlSyncItems(lid, picked);
+    await rlLoad(true);
+    goalListsInvalidate();
+    showAppToast(`☑ To-do-Liste gespeichert (${picked.size} ${picked.size === 1 ? 'Route' : 'Routen'})`);
+  } catch (err) {
+    alert(/goal_id/i.test(err.message || '') ? 'Für To-do-Listen fehlt noch ein Datenbank-Update (supabase_route_list_goal.sql).'
+      : /relation|does not exist|schema cache/i.test(err.message || '') ? 'Routenlisten sind noch nicht eingerichtet (supabase_route_lists.sql ausführen).'
+      : 'Fehler beim Speichern: ' + (err.message || err));
+  }
+}
+// Karte mit den Routen der To-do-Liste (Filter „Meine Challenges & Listen“)
+export async function goalTodoShow(id) {
+  const g = goals.find(x => String(x.id) === String(id)), L = goalLists.byGoal.get(String(id));
+  if (!g || !L || !scales[g.gym]) return;
+  closeLogbook();
+  openMapFiltered(g.gym, '');
+  await rlLoad(true);
+  // Filterzustand selbst setzen: die Filterliste wird nachgeladen und richtet ihre Häkchen nach mapFilters.challenges
+  await loadMapChallengeFilter();
+  mapFilters.challenges = ['list:' + L.id];
+  renderMapChallengeFilter();
+  applyMapFilters();
+}
 // Aktive Ziele in eigener Reihenfolge (sort aus params); noch nie sortierte (neue) Ziele oben, untereinander neueste zuerst
 export function goalsActiveSorted() {
   const ts = v => (v ? Date.parse(v) : 0) || 0;
@@ -518,6 +639,7 @@ export async function goalDragEnd(e) {
   for (const g of changed) await goalPersist(g, true);
 }
 export function renderLogbookGoals() {
+  if (currentAuthUser && (!goalLists.loaded || goalLists.uid !== currentAuthUser.id) && !goalLists.loading) goalListsLoad();
   renderStatsGoals();   // Kurzübersicht in der Statistik bleibt mit jeder Änderung aktuell
   renderHomeStreak();   // ebenso die Flamme auf der Startseite
   const box = document.getElementById('logbook-goals-list');
@@ -565,14 +687,15 @@ export function renderStatsGoals() {
       : `<div class="px-4 pb-4 pt-1 space-y-2.5">
               ${evs.map(({ g, ev }) => `<div class="rounded-xl border border-slate-700/50 bg-slate-900/50 px-3 py-2.5 space-y-2">
                   <div class="flex items-start gap-2.5">
-                    <span class="text-lg leading-none mt-0.5">${GOAL_TYPES[g.type]?.icon || '🎯'}</span>
+                    ${goalIconHtml(g)}
                     <span class="flex-1 min-w-0">
                       <span class="block text-xs font-semibold text-slate-200 leading-snug break-words">${escapeHtmlText(goalTitle(g))}</span>
                       <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(g.gym || 'Alle Hallen')}</span>
                     </span>
                     ${goalStatusHtml(g, ev)}
                   </div>
-                  ${goalNotStarted(g) ? '' : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}</div>`}
+                  ${goalNotStarted(g) ? '' : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}${goalNeedHtml(g, ev)}</div>`}
+                  ${goalTodoHtml(g, '')}
                 </div>`).join('')}
               <div class="flex flex-wrap gap-2 pt-1">
                 <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
@@ -674,7 +797,7 @@ export function goalFormFill(type) {
   const t = document.getElementById('g-target');
   const label = document.getElementById('g-target-label'), unit = document.getElementById('g-target-unit');
   if (type === 'regular') { label.innerText = 'Sessions pro Woche'; unit.innerText = 'pro Woche'; t.min = '0.5'; t.max = '14'; t.step = '0.5'; }
-  else { label.innerText = type === 'flash' ? 'Flash-Anteil' : type === 'repeat' ? 'Anteil wiederholter Tops (je Grad)' : 'Anteil der hängenden Boulder'; unit.innerText = '%'; t.min = '1'; t.max = '100'; t.step = '1'; }
+  else { label.innerText = type === 'flash' ? 'Anteil der hängenden Boulder (geflasht)' : type === 'repeat' ? 'Anteil wiederholter Tops (je Grad)' : 'Anteil der hängenden Boulder'; unit.innerText = '%'; t.min = '1'; t.max = '100'; t.step = '1'; }
   if (!editing) t.value = { any_percent: 70, flash: 50, regular: 2, repeat: 50 }[type] || '';
   goalFormGymChanged(true);
   document.getElementById('g-error').classList.add('hidden');
@@ -952,7 +1075,7 @@ export async function goalsCheckReached() {
   return reached;
 }
 export function goalReachedListHtml(list) {
-  return list.map(g => `<div><p class="text-sm font-bold" style="color: ${goalColor(g)}"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</p>
+  return list.map(g => `<div><p class="text-sm font-bold"${goalNeon(g) ? '' : ` style="color: ${goalColor(g)}"`}><span class="${goalNeon(g) ? 'neon-text' : ''}"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</span></p>
         <p class="text-[11px] text-slate-500">${escapeHtmlText(goalRegularMilestone(g) ? `🔥 ${g.streak} Wochen in Folge geschafft!` : g.type === 'regular' && g.streak ? 'Wochenziel geschafft' : (g.gym || 'Alle Hallen'))}</p></div>`).join('');
 }
 // Regular: Serie erreicht eine volle Runde (4, 8, 12 … Wochen in Folge)
@@ -961,6 +1084,12 @@ export function showGoalReachedModal(list) {
   assignPendingGoalReached(list);
   const nl = list.find(g => g.type === 'next_level');
   document.getElementById('grm-list').innerHTML = goalReachedListHtml(list);
+  // Neues Level: Rakete + Überschrift im Neon-Verlauf, buntes Konfetti
+  const icon = document.getElementById('grm-icon'), title = document.getElementById('grm-title');
+  icon.className = 'text-5xl leading-none' + (nl ? ' neon-ico neon-big' : '');
+  icon.textContent = nl ? '🚀' : '🏁';
+  title.className = 'text-lg font-bold ' + (nl ? 'neon-text' : 'text-slate-100');
+  title.textContent = nl ? 'Neues Level!' : 'Ziel erreicht!';
   const streak = list.find(goalRegularMilestone);
   document.getElementById('grm-text').innerText = nl
     ? 'Du hast den nächsten Grad geschafft – starke Leistung! 💪'
@@ -968,7 +1097,7 @@ export function showGoalReachedModal(list) {
     : list.every(g => g.first) ? 'Du hast dein Ziel zum ersten Mal erfüllt – jetzt heißt es dranbleiben! 💪'
     : 'Wochenziel erfüllt – weiter so! 💪';
   openModal('goal-reached-modal');
-  celebrateWithConfetti();
+  celebrateWithConfetti(nl ? 'neon' : '');
 }
 export function startGoalInsightEntry() {
   const g = (pendingGoalReached || []).find(x => x.type === 'next_level');

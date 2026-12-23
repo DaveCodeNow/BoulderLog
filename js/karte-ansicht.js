@@ -949,7 +949,9 @@ export function mapPrefsNormalize(p) {
   Object.keys(PIN_STATUS_MARKS).forEach(st => { marks[st] = v === false ? false : !(v && typeof v === 'object' && v[st] === false); });
   // listMarks: je Halle (db_id) die auf der Karte markierte Routenliste (js/listen.js)
   const lm = p && p.listMarks && typeof p.listMarks === 'object' && !Array.isArray(p.listMarks) ? p.listMarks : {};
-  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false), listMarks: lm };
+  // levelLocks: je Halle (db_id) festgesetzter Gradbereich { min, max } (Levelnamen; '' = keine Grenze), navigation.js
+  const ll = p && p.levelLocks && typeof p.levelLocks === 'object' && !Array.isArray(p.levelLocks) ? p.levelLocks : {};
+  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false), listMarks: lm, levelLocks: ll };
 }
 // Gast bzw. nach dem Abmelden: Stand dieses Browsers
 export function loadGuestMapPrefs() {

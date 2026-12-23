@@ -608,19 +608,22 @@ Object.assign(demoRpcFunktionen, {
     }
     const von = c.duration_minutes ? p.started_at : c.start_date;
     const bis = c.duration_minutes && p.started_at ? new Date(Date.parse(p.started_at) + c.duration_minutes * 6e4).toISOString() : c.end_date;
+    const zaehl = c.type === 'count', nurFlash = zaehl && c.streak_mode !== 'top';   // Sammeln (supabase_challenge_count.sql)
+    const passt = r => !zaehl ? demoStufe(r.grade) === c.grade_filter
+      : (c.grade_filter == null && c.grade_max == null) || (demoStufe(r.grade) > 0 && (c.grade_filter == null || demoStufe(r.grade) >= c.grade_filter) && (c.grade_max == null || demoStufe(r.grade) <= c.grade_max));
     const routen = c.type === 'specific'
       ? demoZeilen('challenge_routes', x => x.challenge_id === c.id).map(x => demoRoute(x.route_id)).filter(Boolean)
-      : demoZeilen('gym_map_routes', r => r.gym_id === c.gym_id && demoStufe(r.grade) === c.grade_filter);
+      : demoZeilen('gym_map_routes', r => r.gym_id === c.gym_id && passt(r));
     const ids = new Set(routen.map(r => r.id));
     const aktiv = routen.filter(r => !r.archived_at).length;
     const geschafft = new Set();
     if (von) for (const i of demoTabelle('map_route_interactions'))
-      if (i.user_id === me && ids.has(i.route_id) && /topped|flashed/.test(i.status) && i.topped_at
+      if (i.user_id === me && ids.has(i.route_id) && (nurFlash ? i.status === 'flashed' : /topped|flashed/.test(i.status)) && i.topped_at
           && Date.parse(i.topped_at) >= Date.parse(von) && (!bis || Date.parse(i.topped_at) <= Date.parse(bis))) geschafft.add(i.route_id);
-    for (const a of demoZeilen('challenge_ascents', a => a.challenge_id === c.id && a.user_id === me)) geschafft.add(a.route_id);
-    const ziel = c.type === 'specific' ? aktiv : Math.max(1, Math.ceil(aktiv * (c.target_percent || 100) / 100));
+    if (!nurFlash) for (const a of demoZeilen('challenge_ascents', a => a.challenge_id === c.id && a.user_id === me)) geschafft.add(a.route_id);
+    const ziel = zaehl ? (c.target_count || 0) : c.type === 'specific' ? aktiv : Math.max(1, Math.ceil(aktiv * (c.target_percent || 100) / 100));
     p.progress = geschafft.size; p.target = ziel;
-    p.completed_at = p.progress >= ziel ? (p.completed_at || new Date().toISOString()) : null;
+    p.completed_at = ziel && p.progress >= ziel ? (p.completed_at || new Date().toISOString()) : zaehl ? p.completed_at || null : null;
     return null;
   },
   get_challenge_leaderboard({ p_challenge_id }) {

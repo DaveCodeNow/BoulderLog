@@ -484,12 +484,11 @@ export let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade 
 export const GOAL_TYPES = {
   next_level: { icon: '🚀', name: 'Next Level', desc: 'Lege den nächsten Grad fest, den du in einer Halle schaffen willst. Beim ersten Top in diesem Grad (oder höher) gibt es eine Gratulation.' },
   any_percent: { icon: '📊', name: 'Any Percent', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du getoppt haben? Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
-  flash: { icon: '⚡', name: 'Flash', desc: 'Welchen Anteil deiner Begehungen in einem Grad willst du flashen? Es zählen alle Begehungen ab dem Startdatum, auch an inzwischen abgeschraubten Bouldern.' },
+  flash: { icon: '⚡', name: 'Flash', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du geflasht haben? Abgeschraubte Boulder fallen mitsamt ihren Flashes heraus.' },
   regular: { icon: '📅', name: 'Regular', desc: 'Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
   streak: { icon: '🔗', name: 'Serie', desc: 'Schaffe jede neu geschraubte Route eines Grads – als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Wann du welche Route probierst, ist egal.' },
   repeat: { icon: '🔁', name: 'Doppelt hält besser', desc: 'Wie viel Prozent deiner Tops willst du wiederholt haben? Für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.' }
 };
-export const GOAL_FLASH_MIN = 5;          // Flash-Quote wird erst ab so vielen Begehungen bewertet
 export const GOAL_REGULAR_STREAK = 4;     // Regular: Extra-Gratulation je 4 erfüllte Wochen in Folge; Ø über so viele Wochen
 export const GOAL_PERIODS = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '12m': ['12 Monate', 365], all: ['Seit Start', null] };
 export const GOAL_DB_MISSING_MSG = 'Die Tabelle für Ziele fehlt noch in der Datenbank. Bitte supabase_goals.sql im Supabase SQL-Editor ausführen.';
@@ -565,7 +564,7 @@ export let communityMergeBusy = false;
 export let communityCopyNotices = [];    // Postfach: Hallenkopien nach Auflösen/Lösen/Austreten (supabase_community_copies.sql)
 export let gymSharesIn = [];             // Postfach: an mich gesendete Hallenprofil-Kopien (ohne Inhalt, der wird erst beim Übernehmen geladen)
 export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false,
-  pickSort: 'zone', pickDesc: false, mapPick: null, streakMode: 'flash',
+  pickSort: 'zone', pickDesc: false, mapPick: null, streakMode: 'flash', countMode: 'top', countRange: null, countDrag: null,
   live: [], ascentsMissing: false, tickUndo: new Map(),   // laufende Challenges für Routenkarte + Kartenmarkierung (chLoadLive)
   audienceMode: 'all', audiencePick: new Set(), hidden: new Set(), showHidden: false, addId: null,
   removal: null };   // removal: seit Beginn abgeschraubt/gelöscht (challenge_removal_info) für die offene Bestenliste   // Community-Challenges: Zielgruppe, ausgeblendete (user_metadata.hidden_challenges)   // Routenauswahl (spezifische Challenge): Gruppierung + Auswahl auf der Karte

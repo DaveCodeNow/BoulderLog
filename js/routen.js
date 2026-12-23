@@ -1250,13 +1250,14 @@ export function cssColorHex(css) {
   el.remove();
   return m.length >= 3 ? '#' + m.slice(0, 3).map(n => Math.round(Number(n)).toString(16).padStart(2, '0')).join('') : null;
 }
-export async function celebrateWithConfetti() {
+// palette 'neon': Next-Level-Jubel im Neon-Verlauf (Lime, Cyan, Fuchsia)
+export async function celebrateWithConfetti(palette) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let confetti;
   try { confetti = await loadConfetti(); } catch (e) { return; }   // ohne Konfetti weiter – der Glückwunsch steht trotzdem
   // Farben aus dem App-Design: Akzent (zwei Töne), Gold und ein helles Weiß – passt in Dark und Light
-  const colors = ['var(--accent)', 'rgb(var(--ac-300))', 'rgb(var(--ac-500))', 'rgb(var(--gold))', '#f8fafc']
-    .map(cssColorHex).filter(Boolean);
+  const colors = palette === 'neon' ? ['#a3e635', '#22d3ee', '#e879f9', '#c084fc', '#f8fafc']
+    : ['var(--accent)', 'rgb(var(--ac-300))', 'rgb(var(--ac-500))', 'rgb(var(--gold))', '#f8fafc'].map(cssColorHex).filter(Boolean);
   const base = { colors, zIndex: 90, disableForReducedMotion: true };
   // 1) Zwei Konfetti-Kanonen von links und rechts unten
   confetti({ ...base, particleCount: 80, angle: 60, spread: 60, startVelocity: 68, origin: { x: 0, y: 1 } });
@@ -1286,7 +1287,7 @@ export function showProjectToppedModal(info) {
   pg.innerHTML = reached.length ? `<p class="text-[11px] font-bold uppercase text-slate-400">🏁 Ziel erreicht</p>${goalReachedListHtml(reached)}` : '';
   pg.classList.toggle('hidden', !reached.length);
   openModal('project-top-modal');
-  celebrateWithConfetti();
+  celebrateWithConfetti(reached.some(g => g.type === 'next_level') ? 'neon' : '');
 }
 
 export function startProjectInsightEntry() {

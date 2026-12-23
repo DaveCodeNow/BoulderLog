@@ -717,3 +717,24 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .goal-grip { touch-action: none; user-select: none; -webkit-user-select: none; }
 .goal-dragging { position: relative; z-index: 5; opacity: .92; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
 .goal-dragging .goal-grip { cursor: grabbing; }
+
+/* Gradbereich festgesetzt (Kartenfilter, 23.12.2026): gesperrter Teil der Leiste schraffiert, Routen außerhalb grau */
+.lvl-lock-zone { position: absolute; top: 50%; height: .75rem; margin-top: -.375rem; border-radius: 9999px; pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgb(var(--s-600) / .9) 0 3px, transparent 3px 6px); }
+.lvl-lock-zone::after { content: ''; position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; border-radius: 1px; background: rgb(var(--s-400)); }
+#flt-level-lock-l::after { right: -1px; }
+#flt-level-lock-r::after { left: -1px; }
+.pin-locked { opacity: .3; filter: grayscale(1); }
+.map-fab-lock { position: absolute; top: -.25rem; right: -.25rem; width: 1.1rem; height: 1.1rem; border-radius: 9999px; display: flex;
+  align-items: center; justify-content: center; font-size: .6rem; background: rgb(var(--s-700)); border: 1px solid rgb(var(--s-500)); color: rgb(var(--s-200)); }
+.map-fab-lock svg { width: .65rem; height: .65rem; }
+
+/* Next-Level-Ziel bunt (Nutzer*in, 23.12.2026): Neon-Verlauf Lime → Cyan → Fuchsia wie die bunte Feder-Variante;
+   Verlauf für Symbole als <linearGradient id="neon-grad"> oben im body. Hell: dunklere Töne für Kontrast. */
+:root { --neon-grad: linear-gradient(90deg, #a3e635, #22d3ee, #e879f9); }
+html[data-theme="light"] { --neon-grad: linear-gradient(90deg, #65a30d, #0891b2, #c026d3); }
+.neon-text { background-image: var(--neon-grad); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.neon-text svg, .neon-ico svg { stroke: url(#neon-grad); }
+html[data-theme="light"] .neon-text svg, html[data-theme="light"] .neon-ico svg { stroke: url(#neon-grad-light); }
+.neon-ico svg { filter: drop-shadow(0 0 3px rgb(34 211 238 / .45)); }
+.neon-ico.neon-big svg { filter: drop-shadow(0 0 10px rgb(34 211 238 / .55)) drop-shadow(0 0 4px rgb(232 121 249 / .4)); }

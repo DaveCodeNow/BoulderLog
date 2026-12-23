@@ -12,6 +12,7 @@ import { MAP_ROUTE_SORT_SHORT, escapeHtmlText, inRouteBuildMode, jsAttrArg, mapR
 import { closeModal, openModal } from './anmeldung.js';
 import { chActiveGym, chCleanGrade, chNormId, chPickRoutes, chSetType, chSwitchTab, routeMapPickStart,
   routePickSortMenuHtml, routePickerHtml } from './challenges.js';
+import { goalListsInvalidate } from './ziele.js';
 import { SOC, renderSocialDrawer, socActive, socCloseDrawer, socGroupMemberIds, socGymCid, socIsMe, socLoad,
   socMembers, socMyGroups, socRoboHtml, socRoboStack } from './social.js';
 // ---------- Ende Importe ----------
@@ -57,16 +58,18 @@ export async function rlLoad(force = false) {
   if (!force && RL.loaded && RL.uid === currentAuthUser.id && String(RL.gymId) === String(gym.id)) return;
   if (RL.loading && !force) return RL.loading;
   RL.loading = (async () => {
-    const [own, sh] = await Promise.all([
-      supabaseClient.from('route_lists')
-        .select('id, name, audience, audience_ids, updated_at, route_list_items(route_id, note, position, gym_map_routes(id, grade, hold_color, name, sector_name, archived_at))')
-        .eq('user_id', currentAuthUser.id).eq('gym_id', gym.id).order('updated_at', { ascending: false }),
+    // goal_id (To-do-Liste eines Ziels, SQL 17ze); fehlt die Spalte noch, ohne sie laden
+    const ownQ = cols => supabaseClient.from('route_lists')
+      .select(`id, name, audience, audience_ids, updated_at, ${cols}route_list_items(route_id, note, position, gym_map_routes(id, grade, hold_color, name, sector_name, archived_at))`)
+      .eq('user_id', currentAuthUser.id).eq('gym_id', gym.id).order('updated_at', { ascending: false });
+    let [own, sh] = await Promise.all([ownQ('goal_id, '),
       gym.isCommunity ? supabaseClient.rpc('route_lists_shared', { p_gym: gym.id }) : { data: [] }]);
+    if (own.error && /goal_id/i.test(own.error.message || '')) own = await ownQ('');
     RL.uid = currentAuthUser.id; RL.gymId = gym.id; RL.gymName = gym.name;
     RL.missing = !!own.error && /relation|does not exist|schema cache/i.test(own.error.message || '');
     RL.error = own.error && !RL.missing ? own.error.message : '';
     RL.mine = (own.data || []).map(l => ({ id: String(l.id), own: true, userId: currentAuthUser.id, name: l.name,
-      audience: l.audience || 'me', audienceIds: (l.audience_ids || []).map(String),
+      audience: l.audience || 'me', audienceIds: (l.audience_ids || []).map(String), goalId: l.goal_id ? String(l.goal_id) : null,
       updatedAt: l.updated_at, items: rlNormItems(l.route_list_items) }));
     RL.shared = (Array.isArray(sh.data) ? sh.data : []).map(l => ({ id: String(l.id), own: false, userId: String(l.user_id),
       username: l.username || 'Jemand', name: l.name, audience: 'shared', audienceIds: [], updatedAt: l.updated_at, items: rlNormItems(l.items) }));
@@ -453,16 +456,9 @@ export async function rlSave() {
       const { error } = await supabaseClient.from('route_lists').update({ name }).eq('id', id);
       if (error) throw error;
     }
-    // Routen abgleichen: Notizen bleiben erhalten; abgeschraubte Routen bleiben in der Liste (in der Auswahl nicht sichtbar)
-    const old = rlFind(id)?.items || [];
-    const keep = new Set([...e.picked.keys()]);
-    const remove = old.filter(it => !keep.has(it.routeId) && !rlItemRoute(it).archived).map(it => it.routeId);
-    const have = new Set(old.map(it => it.routeId));
-    let pos = old.reduce((m, it) => Math.max(m, it.position), -1);
-    const add = [...e.picked.values()].filter(v => !have.has(String(v))).map(route_id => ({ list_id: id, route_id, position: ++pos }));
-    if (remove.length) { const { error } = await supabaseClient.from('route_list_items').delete().eq('list_id', id).in('route_id', remove); if (error) throw error; }
-    if (add.length) { const { error } = await supabaseClient.from('route_list_items').insert(add); if (error) throw error; }
+    await rlSyncItems(id, e.picked);
     RL.edit = null;
+    goalListsInvalidate();
     await rlLoad(true);
     RL.view = 'detail'; RL.activeId = id;
     rlRender();
@@ -470,6 +466,18 @@ export async function rlSave() {
   } catch (err) {
     rlEditError(/relation|does not exist|schema cache/i.test(err.message || '') ? 'Routenlisten sind noch nicht eingerichtet (supabase_route_lists.sql ausführen).' : (err.message || String(err)));
   } finally { if (btn) btn.disabled = false; }
+}
+// Routen einer Liste abgleichen: Notizen bleiben erhalten; abgeschraubte Routen bleiben in der Liste (in der Auswahl
+// nicht sichtbar). picked: Map routeId → Datenbank-ID
+export async function rlSyncItems(id, picked) {
+  const old = rlFind(id)?.items || [];
+  const keep = new Set([...picked.keys()]);
+  const remove = old.filter(it => !keep.has(it.routeId) && !rlItemRoute(it).archived).map(it => it.routeId);
+  const have = new Set(old.map(it => it.routeId));
+  let pos = old.reduce((m, it) => Math.max(m, it.position), -1);
+  const add = [...picked.values()].filter(v => !have.has(String(v))).map(route_id => ({ list_id: id, route_id, position: ++pos }));
+  if (remove.length) { const { error } = await supabaseClient.from('route_list_items').delete().eq('list_id', id).in('route_id', remove); if (error) throw error; }
+  if (add.length) { const { error } = await supabaseClient.from('route_list_items').insert(add); if (error) throw error; }
 }
 export async function rlEditNote(listId, routeId) {
   const l = rlFind(listId);
@@ -497,6 +505,7 @@ export async function rlDelete(id) {
   RL.view = 'list'; RL.activeId = null;
   rlRender();
   rlRerenderSocial();
+  goalListsInvalidate();
 }
 // Liste einer anderen Person als eigene Kopie übernehmen (nur hängende Routen, mit Notizen)
 export async function rlCopy(id) {

@@ -17,8 +17,8 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
   hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
-  pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, setMapTopFabsVisible,
-  updateBuilderPanelUI, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
+  pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
+  setMapTopFabsVisible, updateBuilderPanelUI, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
   getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen,
@@ -866,12 +866,13 @@ export function parseLevelNumber(lvlStr) {
 // MAP PINS RENDERING MIT FILTER-UNTERSTÜTZUNG
 export function routePassesMapFilters(route) {
   // 1. Min / Max Level Filter (gilt für Boulder-Level; Kletterrouten haben eine eigene Skala und bleiben davon unberührt)
-  const routeLvlNum = parseLevelNumber(route.grade);
-  if (mapFilters.minLevel && !routeIsClimb(route)) {
+  // Routen außerhalb eines festgesetzten Gradbereichs bleiben grau sichtbar (der Levelfilter gilt nur innerhalb)
+  const routeLvlNum = parseLevelNumber(route.grade), lockedOut = routeOutsideLevelLock(route);
+  if (mapFilters.minLevel && !routeIsClimb(route) && !lockedOut) {
     const minNum = parseLevelNumber(mapFilters.minLevel);
     if (routeLvlNum < minNum) return false;
   }
-  if (mapFilters.maxLevel && !routeIsClimb(route)) {
+  if (mapFilters.maxLevel && !routeIsClimb(route) && !lockedOut) {
     const maxNum = parseLevelNumber(mapFilters.maxLevel);
     if (routeLvlNum > maxNum) return false;
   }
@@ -993,7 +994,9 @@ export function renderMapPins(gymName) {
 
   // Feste Stapelreihenfolge bei Überlappung (später gezeichnet = oben): geschaffte Routen unten, offene/Projekte darüber;
   // innerhalb davon liegt die neueste Route (Schraubdatum, sonst Anlegedatum) oben. Die Routenliste behält ihre eigene Sortierung.
-  const stackRank = r => isTopStatus(r.interaction?.status || 'open') ? 0 : 1;
+  // Gradbereich festgesetzt (navigation.js): Routen außerhalb grau, ganz unten und nicht in der Routenliste
+  const lockedOut = new Set(filteredRoutes.filter(r => routeOutsideLevelLock(r, gymName)).map(r => String(r.id)));
+  const stackRank = r => lockedOut.has(String(r.id)) ? -1 : isTopStatus(r.interaction?.status || 'open') ? 0 : 1;
   const stackOrder = filteredRoutes.slice().sort((a, b) =>
     stackRank(a) - stackRank(b) || routeHangStartTs(a) - routeHangStartTs(b) || String(a.id).localeCompare(String(b.id)));
 
@@ -1067,6 +1070,7 @@ export function renderMapPins(gymName) {
     pin.title = `${climbGradeWithScale(route)} (${holdColorLabel(route.holdColor)}) - Status: ${(STATUS_LABELS[status] || status).replace(/^\S+\s+/, '')}` + routeTagsPlain(route);
 
     if (builderActive) { pin.style.pointerEvents = 'none'; pin.style.opacity = '0.45'; }
+    else if (lockedOut.has(String(route.id)) && !(CH.mapPick && CH.mapPick.picked.has(String(route.id)))) pin.classList.add('pin-locked');
 
     pin.onclick = (e) => {
       e.stopPropagation();
@@ -1081,7 +1085,7 @@ export function renderMapPins(gymName) {
   });
 
   // Liste der sichtbaren Routen aktualisieren
-  updateMapRouteList(filteredRoutes);
+  updateMapRouteList(lockedOut.size ? filteredRoutes.filter(r => !lockedOut.has(String(r.id))) : filteredRoutes);
   updateMapSelectionUI();
   updateMapPinTapMode();
 }

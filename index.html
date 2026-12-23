@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0kAT86CEGpzeauCbOnvI14Sa2EX58tfb1vbtLIAVQQU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sEHQeKXGkc1VlVPN2hpRp7NT8lAr+D0fg74kn82SDJU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=36d4690b6e"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=1506015fe0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=c85d3ae298","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=ebb052b792","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=bb8a774a0e","./js/karte-bau.js":"./js/karte-bau.js?v=dafa9f9aba","./js/routen.js":"./js/routen.js?v=b7eec01aa1","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=5364e7e827","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=211a03c81b","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=57b1428473","./js/ziele.js":"./js/ziele.js?v=6368dc0bc5","./js/social.js":"./js/social.js?v=b27bce7484","./js/listen.js":"./js/listen.js?v=a6e0e80e78","./js/heatmap.js":"./js/heatmap.js?v=8fc5362074","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=833bee4a7a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=ebb93c8cce"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=1762b09b55","./js/sync.js":"./js/sync.js?v=57b9135927","./js/navigation.js":"./js/navigation.js?v=651dc1c830","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=1bda4e3308","./js/karte-bau.js":"./js/karte-bau.js?v=de48f2abe4","./js/routen.js":"./js/routen.js?v=c76cd224a8","./js/konto.js":"./js/konto.js?v=7c1bffbc63","./js/anmeldung.js":"./js/anmeldung.js?v=aedc3d0370","./js/freunde.js":"./js/freunde.js?v=c3140d84fd","./js/community.js":"./js/community.js?v=12edd5c218","./js/startseite.js":"./js/startseite.js?v=5364e7e827","./js/partnerhallen.js":"./js/partnerhallen.js?v=a144b9465a","./js/hallenplan.js":"./js/hallenplan.js?v=03a376c9b1","./js/einladungen.js":"./js/einladungen.js?v=a1689ec68c","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=211a03c81b","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=c3a5f5ae96","./js/statistik.js":"./js/statistik.js?v=80b27063c7","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=682f40265d","./js/social.js":"./js/social.js?v=22eaa72306","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=8fc5362074","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=d33c3ea4cb","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=08642a3e49","./js/installieren.js":"./js/installieren.js?v=b76ef7fa04","./js/website.js":"./js/website.js?v=3cd244159d","./js/i18n.js":"./js/i18n.js?v=fbf2961224"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=7bc660e0ea">
+  <link rel="stylesheet" href="css/app.css?v=95e071fd4d">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -39,6 +39,11 @@
 
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden auth-pending">
+  <!-- Neon-Verlauf für Symbole (Next-Level-Ziel, .neon-ico / .neon-text in css/stile.css) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="neon-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+    <linearGradient id="neon-grad-light" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#65a30d"/><stop offset=".5" stop-color="#0891b2"/><stop offset="1" stop-color="#c026d3"/></linearGradient>
+  </defs></svg>
 
   <!-- WEBSITE FÜR NICHT ANGEMELDETE (seit 21.12.2026, Quelle/Entwurf: intern/docs/entwuerfe/website.html, alles Englisch).
        Solange sie aktiv ist (body.guest-mode), ist der Rest der App ausgeblendet. Anmelden/Registrieren öffnet #auth-modal darüber.
@@ -1187,13 +1192,19 @@
       
       <!-- 1. Schwierigkeitsgrad-Bereich -->
       <div>
-        <label class="block font-semibold text-slate-300 mb-1.5">Schwierigkeitsgrad-Bereich</label>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <label class="block font-semibold text-slate-300">Schwierigkeitsgrad-Bereich</label>
+          <!-- Bereich festsetzen (Nutzer*in 23.12.2026): Level außerhalb sind grau, die Pole halten an der Grenze -->
+          <button type="button" id="flt-level-lock" data-on-click="toggleLevelLock()" class="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200 transition" title="Bereich festsetzen"><span class="ico-cur">🔓</span><span id="flt-level-lock-lbl">Festsetzen</span></button>
+        </div>
         <div class="flex items-center justify-between text-[11px] mb-1">
-          <span class="text-slate-500">Linken und rechten Pol ziehen</span>
+          <span id="flt-level-hint" class="text-slate-500">Linken und rechten Pol ziehen</span>
           <span id="flt-level-label" class="font-bold text-emerald-400">Alle Levels</span>
         </div>
         <div id="flt-level-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="levelSliderDown(event)" data-on-pointermove="levelSliderMove(event)" data-on-pointerup="levelSliderUp(event)" data-on-pointercancel="levelSliderUp(event)">
           <div class="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 rounded-full bg-slate-700"></div>
+          <div id="flt-level-lock-l" class="lvl-lock-zone hidden"></div>
+          <div id="flt-level-lock-r" class="lvl-lock-zone hidden"></div>
           <div id="flt-level-range" class="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-emerald-500"></div>
           <div id="flt-level-ticks" class="absolute inset-0 pointer-events-none"></div>
           <div id="flt-thumb-lo" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
@@ -2482,8 +2493,8 @@
   <!-- MODAL: ZIEL ERREICHT (Gratulation) -->
   <div id="goal-reached-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center">
-      <div class="text-5xl leading-none">🏁</div>
-      <h3 class="text-lg font-bold text-slate-100">Ziel erreicht!</h3>
+      <div id="grm-icon" class="text-5xl leading-none">🏁</div>
+      <h3 id="grm-title" class="text-lg font-bold text-slate-100">Ziel erreicht!</h3>
       <div id="grm-list" class="space-y-2"></div>
       <p id="grm-text" class="text-xs text-slate-400"></p>
       <div class="flex flex-col gap-2 pt-1">
@@ -3060,10 +3071,11 @@
 
           <div>
             <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Typ</label>
-            <div class="grid grid-cols-3 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
               <button id="ch-type-generic" data-on-click="chSetType('generic')" class="px-2 py-2 rounded-lg transition">🎲 Generisch</button>
               <button id="ch-type-specific" data-on-click="chSetType('specific')" class="px-2 py-2 rounded-lg transition">🎯 Spezifisch</button>
               <button id="ch-type-streak" data-on-click="chSetType('streak')" class="px-2 py-2 rounded-lg transition">🔗 Serie</button>
+              <button id="ch-type-count" data-on-click="chSetType('count')" class="px-2 py-2 rounded-lg transition">🏆︎ Sammeln</button>
             </div>
           </div>
 
@@ -3106,11 +3118,44 @@
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-slate-300">Ziel</span>
-              <input id="ch-streak-target" type="number" min="1" max="500" placeholder="–" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
+              <input id="ch-streak-target" type="number" min="0" max="500" placeholder="–" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
               <span class="text-slate-300">in Folge</span>
-              <span class="text-slate-500 text-[11px]">optional – leer = längste Serie gewinnt</span>
+              <span class="text-slate-500 text-[11px]">optional – leer oder 0 = längste Serie gewinnt</span>
             </div>
             <p id="ch-streak-hint" class="text-[11px] text-slate-400"></p>
+          </div>
+
+          <!-- Sammeln (23.12.2026): wer schafft im Zeitraum die meisten Boulder (Flash oder Top) -->
+          <div id="ch-block-count" class="hidden space-y-3 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
+            <p class="text-slate-300">Wer schafft im Zeitraum die meisten Boulder?</p>
+            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
+              <button type="button" id="ch-count-top" data-on-click="chSetCountMode('top')" class="px-2 py-2 rounded-lg transition">✓ durchsteigen</button>
+              <button type="button" id="ch-count-flash" data-on-click="chSetCountMode('flash')" class="px-2 py-2 rounded-lg transition">⚡ flashen</button>
+            </div>
+            <!-- Levelbereich wie im Kartenfilter: zwei Pole ziehen (Nutzer*in 23.12.2026) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-semibold text-slate-300">Level</span>
+                <span id="ch-lvl-label" class="font-bold text-emerald-400">Alle Levels</span>
+              </div>
+              <div id="ch-lvl-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="chLevelDown(event)" data-on-pointermove="chLevelMove(event)" data-on-pointerup="chLevelUp(event)" data-on-pointercancel="chLevelUp(event)">
+                <div class="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 rounded-full bg-slate-700"></div>
+                <div id="ch-lvl-range" class="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-emerald-500"></div>
+                <div id="ch-lvl-ticks" class="absolute inset-0 pointer-events-none"></div>
+                <div id="ch-thumb-lo" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
+                <div id="ch-thumb-hi" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-500 mx-1">
+                <span id="ch-lvl-first"></span><span id="ch-lvl-last"></span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-slate-300">Ziel</span>
+              <input id="ch-count-target" type="number" min="0" max="5000" placeholder="–" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
+              <span class="text-slate-300">Routen</span>
+              <span class="text-slate-500 text-[11px]">optional – leer oder 0 = wer die meisten hat, gewinnt</span>
+            </div>
+            <p id="ch-count-hint" class="text-[11px] text-slate-400"></p>
           </div>
 
           <div id="ch-block-specific" class="hidden space-y-2 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
@@ -3136,6 +3181,13 @@
             <div id="ch-block-fixed" class="grid grid-cols-2 gap-2 mt-2">
               <label class="space-y-1"><span class="text-slate-400">Start</span><input id="ch-start" type="datetime-local" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></label>
               <label class="space-y-1"><span class="text-slate-400">Ende</span><input id="ch-end" type="datetime-local" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></label>
+              <div class="col-span-2 flex flex-wrap items-center gap-1.5">
+                <span class="text-slate-500 text-[11px]">Dauer ab Start:</span>
+                <button type="button" data-on-click="chSetPeriod('week')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Woche</button>
+                <button type="button" data-on-click="chSetPeriod('month')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Monat</button>
+                <button type="button" data-on-click="chSetPeriod('quarter')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Quartal</button>
+                <button type="button" data-on-click="chSetPeriod('year')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Jahr</button>
+              </div>
             </div>
             <div id="ch-block-relative" class="hidden mt-2 space-y-1">
               <div class="flex items-center gap-2">

@@ -18,6 +18,7 @@ import { renderSocial } from './freunde.js';
 import { recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
+import { gymGradeLevels } from './hallenstatistik.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
@@ -58,7 +59,31 @@ export function chToLocalInput(d) { return `${d.getFullYear()}-${chPad(d.getMont
 // Gleiche Regeln wie das Ziel „Serie“ und challenge_recalc: Routen des Grads, die im Zeitraum neu geschraubt werden,
 // Reihenfolge nach Schraubdatum; geschafft / offen / gerissen. progress = beste Serie, streak_current = aktuelle.
 export const chIsStreak = c => c?.type === 'streak';
-export const chTypeLabel = c => chIsStreak(c) ? '🔗 Serie' : c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch';
+// ---------- Sammel-Challenge (23.12.2026, SQL supabase_challenge_count.sql) ----------
+// „Wer schafft im Zeitraum die meisten Boulder?“: verschiedene Routen der Halle (Grad: ein Level, ab Level oder alle),
+// Modus flash (nur Flashes) oder top, Ziel optional (target_count). progress = Anzahl.
+export const chIsCount = c => c?.type === 'count';
+export const chCountFlash = c => chIsCount(c) && c.streak_mode !== 'top';
+export const chOpenGoal = c => chIsStreak(c) || chIsCount(c);   // Ziel optional: Balken nur mit Ziel
+export const chTypeLabel = c => chIsStreak(c) ? '🔗 Serie' : chIsCount(c) ? '🏆︎ Sammeln' : c.type === 'generic' ? '🎲 Generisch' : '🎯 Spezifisch';
+// Passt der Grad der Route zur Challenge? (wie challenge_grade_match in SQL)
+export function chGradeMatch(c, route) {
+  const g = parseLevelNumber(route?.grade);
+  if (chIsCount(c)) {   // Bereich von–bis, je null = keine Grenze, beide null = alle Grade
+    if (c.grade_filter == null && c.grade_max == null) return true;
+    return g > 0 && (c.grade_filter == null || g >= c.grade_filter) && (c.grade_max == null || g <= c.grade_max);
+  }
+  return g === c.grade_filter;
+}
+export function chCountGradeText(c) {
+  const a = c.grade_filter, b = c.grade_max;
+  if (a == null && b == null) return 'Boulder';
+  if (a != null && a === b) return `${a}er`;
+  if (b == null) return `Boulder ab Level ${a}`;
+  if (a == null) return `Boulder bis Level ${b}`;
+  return `Boulder Level ${a}–${b}`;
+}
+export const chCountUnit = (c, n) => chCountFlash(c) ? (n === 1 ? 'Flash' : 'Flashes') : (n === 1 ? 'Route' : 'Routen');
 // Erste zählende Schraubwoche bzw. (Partnerhalle) erster Schraubtag
 export function chStreakFrom(c) {
   const partner = Object.values(scales).some(s => s?.isPartner && String(s.db_id) === String(c.gym_id));
@@ -77,12 +102,18 @@ export function chStreakState(c, route) {
 }
 // Fortschritt als Text: mit Ziel „3/5 in Folge“, sonst „Bestwert 3“
 export function chProgressText(x, c) {
+  if (chIsCount(c)) {
+    const n = x.progress || 0;
+    if (x.target && n >= x.target) return `${n} ${chCountUnit(c, n)} · Ziel ${x.target} ✓`;
+    return x.target ? `${n}/${x.target} ${chCountUnit(c, x.target)}` : `${n} ${chCountUnit(c, n)}`;
+  }
   if (!chIsStreak(c)) return `${x.progress || 0}/${x.target || '?'}`;
   if (x.target && x.progress >= x.target) return `${x.progress} in Folge · Ziel ${x.target} ✓`;
   return x.target ? `${x.progress || 0}/${x.target} in Folge` : `Bestwert ${x.progress || 0}`;
 }
 export const chStreakNow = x => `aktuell ${x.streak_current || 0} in Folge`;
 export function chRuleText(c) {
+  if (chIsCount(c)) return `Die meisten ${chCountGradeText(c)} ${chCountFlash(c) ? 'flashen' : 'durchsteigen'}${c.target_count ? ` · Ziel: ${c.target_count}` : ''}${c.gym_name ? ' in ' + c.gym_name : ''}`;
   if (chIsStreak(c)) return `Jede neue ${c.grade_filter}er ${c.streak_mode === 'top' ? 'durchsteigen' : 'flashen'}${c.target_count ? ` · Ziel: ${c.target_count} in Folge` : ' · längste Serie gewinnt'}${c.gym_name ? ' in ' + c.gym_name : ''}`;
   return c.type === 'generic' ?`${c.target_percent}% aller ${c.grade_filter}er-Routen${c.gym_name ? ' in ' + c.gym_name : ''}` : `Feste Routenauswahl${c.gym_name ? ' in ' + c.gym_name : ''}`;
 }
@@ -226,7 +257,7 @@ export function chCardHtml(x) {
         ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
         <p class="chal-time ico-cur text-[11px]">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
         ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="chal-meta ico-cur text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="chal-count font-bold">${chProgressText(x, c)}</span></div>
-          ${!chIsStreak(c) || x.target ? `<div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div>` : ''}
+          ${!chOpenGoal(c) || x.target ? `<div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div>` : ''}
           ${chIsStreak(c) ? `<p class="text-[10px] text-slate-400">${chStreakNow(x)}</p>` : ''}</div>` : ''}
         <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
 }
@@ -486,7 +517,7 @@ export function chRemovalNoteHtml() {
   return `<p class="text-[10px] text-slate-500 leading-snug">Seit Beginn: ${parts.join(' · ')}. Sie zählen nur noch, wenn du sie vorher geschafft hattest.</p>`;
 }
 export function chRowMetric(r, c) {
-  let s = chIsStreak(c) ? `${r.progress || 0} in Folge` : `${r.progress}/${r.target || '?'} Routen`;
+  let s = chIsStreak(c) ? `${r.progress || 0} in Folge` : chIsCount(c) ? `${r.progress || 0} ${chCountUnit(c, r.progress || 0)}` : `${r.progress}/${r.target || '?'} Routen`;
   if (r.completed_at) s += chIsRelative(c) && r.duration_seconds != null ? ` · ⏱ ${chFmtDuration(r.duration_seconds)}` : ` · ${chFmtDate(r.completed_at)}`;
   return s;
 }
@@ -527,8 +558,9 @@ export function chRenderLeaderboard() {
   document.getElementById('ch-lb-body').innerHTML = `
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${chProgressText(mine, c)}</span></div>
-          ${!chIsStreak(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
+          ${!chOpenGoal(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
           ${chIsStreak(c) ? `<p class="text-[11px] text-slate-400">${chStreakNow({ streak_current: item.streak_current })} · Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
+          ${chIsCount(c) ? `<p class="text-[11px] text-slate-400">Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. ${chCountFlash(c) ? 'Nur Flashes im Zeitraum zählen.' : 'Top oder Flash im Zeitraum zählt.'}${mine.target ? '' : ' Wer am Ende die meisten hat, gewinnt.'}</p>` : ''}
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}
           ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}
@@ -577,7 +609,7 @@ export async function chLoadRoutes() {
     return;
   }
   CH.lbRoutes = (data || [])
-    .filter(r => c.type === 'specific' || parseLevelNumber(r.grade) === c.grade_filter)
+    .filter(r => c.type === 'specific' || chGradeMatch(c, r))
     .filter(r => !r.archived_at || c.type === 'specific' || Date.parse(r.archived_at) >= since)
     .map(r => ({ id: r.id, grade: r.grade, color: r.hold_color, name: r.name, sector: r.sector_name, archived: !!r.archived_at,
       ...(i => ({ status: i?.status || 'open', toppedAt: i?.topped_at || null, repeatedAt: i?.repeated_at || null }))((r.map_route_interactions || []).find(i => i.user_id === currentAuthUser.id)) }))
@@ -593,6 +625,7 @@ export function chRoutesHtml(canLog, st) {
   const hasWindow = l && (!chIsRelative(l.c) || l.p.started_at);
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
   if (l && chIsStreak(l.c)) return hint + chStreakRoutesHtml(l.c, canLog);
+  if (l && chCountFlash(l.c)) return hint + chCountFlashRoutesHtml(l, canLog, hasWindow);
   return hint +`<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
     const done = hasWindow ? chRouteDoneAt(l, { id: r.id, interaction: r }) : null, before = !done && chIsTop(r.status);
     const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
@@ -624,6 +657,24 @@ export function chStreakRoutesHtml(c, canLog) {
     return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.setDate ? new Date(r.setDate + 'T00:00:00').toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
+          <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
+          ${right}</div>`;
+  }).join('')}</div>`;
+}
+// Sammeln im Flash-Modus: geflasht im Zeitraum ⚡ (↺), schon probiert/geschafft = kein Flash mehr möglich, sonst ⚡ Flash
+export function chCountFlashRoutesHtml(l, canLog, hasWindow) {
+  return `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+    const s = hasWindow ? chCountFlashState(l, { id: r.id, interaction: r }) : (r.status === 'open' ? 'open' : 'gone');
+    const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
+    const btn = (st, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${st}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
+    let right;
+    if (s === 'done') right = `<span class="ico-cur" style="color: var(--chal)">⚡</span>${r.archived ? '' : btn('open', '↺', 'bg-slate-700 text-slate-300')}`;
+    else if (r.archived) right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">abgeschraubt</span>';
+    else if (s === 'gone') right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">kein Flash mehr möglich</span>';
+    else right = btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur');
+    return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${s === 'gone' || r.archived ? ' opacity-50' : ''}">
+          <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
+          <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
           ${right}</div>`;
   }).join('')}</div>`;
@@ -713,22 +764,29 @@ export function chLiveFor(route) {
   const gymId = scales[route.gymName]?.db_id;
   return CH.live.filter(l => chLiveRunning(l.p) && (l.routeIds
     ? l.routeIds.has(String(route.id))
-    : gymId != null && String(gymId) === String(l.c.gym_id) && !routeIsClimb(route) && parseLevelNumber(route.grade) === l.c.grade_filter
+    : gymId != null && String(gymId) === String(l.c.gym_id) && !routeIsClimb(route) && chGradeMatch(l.c, route)
       && (!chIsStreak(l.c) || chStreakIn(l.c, route))));
 }
 // Zählt die Route schon für diese Challenge? → { at, how: 'ascent' | 'top' | 'repeat' } oder null
 export function chRouteDoneAt(l, route) {
   const w = chWindow(l), inWin = iso => { const t = iso ? Date.parse(iso) : NaN; return t >= w.start && t <= w.end; };
   const it = route.interaction || {}, top = chIsTop(it.status);
+  if (chCountFlash(l.c)) return it.status === 'flashed' && inWin(it.toppedAt) ? { at: it.toppedAt, how: 'top' } : null;
   const a = l.ascents.get(String(route.id));
   const hits = [a && inWin(a) && { at: a, how: 'ascent' }, top && inWin(it.toppedAt) && { at: it.toppedAt, how: 'top' },
     top && inWin(it.repeatedAt) && { at: it.repeatedAt, how: 'repeat' }].filter(Boolean);
   return hits.sort((x, y) => Date.parse(x.at) - Date.parse(y.at))[0] || null;
 }
+// Sammeln im Flash-Modus: 'done' = im Zeitraum geflasht, 'open' = noch nie probiert, 'gone' = kein Flash mehr möglich
+export function chCountFlashState(l, route) {
+  if (chRouteDoneAt(l, route)) return 'done';
+  return (route.interaction?.status || 'open') === 'open' ? 'open' : 'gone';
+}
 // Markierung am Routenpunkt: 'open' = fehlt mir in einer laufenden Challenge noch (orange), 'done' = überall geschafft (grau), sonst null
 export function chRouteMarkState(route) {
   // Serie: gerissene Routen bekommen keinen Wimpel (dort ist nichts mehr zu holen)
-  const marks = chLiveFor(route).map(l => !chIsStreak(l.c) ? (chRouteDoneAt(l, route) ? 'done' : 'open')
+  const marks = chLiveFor(route).map(l => chCountFlash(l.c) ? ({ done: 'done', open: 'open', gone: null })[chCountFlashState(l, route)]
+    : !chIsStreak(l.c) ? (chRouteDoneAt(l, route) ? 'done' : 'open')
     : ({ done: 'done', open: 'open', broken: null })[chStreakState(l.c, route)]);
   return marks.includes('open') ? 'open' : marks.includes('done') ? 'done' : null;
 }
@@ -748,6 +806,7 @@ export function chRenderRouteBox() {
       <span class="text-[11px] text-slate-400 flex-shrink-0">${chCountdown(w.end)}</span></div>`;
     let body;
     if (chIsStreak(c)) body = chStreakBoxBody(l, route, cid);
+    else if (chCountFlash(c) && !done) body = chCountFlashBoxBody(l, route, cid);
     else if (done) {
       body = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Für die Challenge geschafft · ${escapeHtmlText(chFmtDate(done.at))}</span>
         <button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺ Zurücknehmen</button></div>`;
@@ -774,6 +833,17 @@ export function chStreakBoxBody(l, route, cid) {
     if (flash && pending !== 'open') return `<p class="text-xs text-slate-300">Achtung: ohne Flash reißt hier die Serie.</p>${now}`;
   }
   return `<button type="button" data-on-click="chTickRoute(${cid}, '${flash ? 'flashed' : 'topped'}')" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">${flash ? '⚡ Als Flash abhaken' : '✓ Für die Serie abhaken'}</button>${now}`;
+}
+// Sammeln im Flash-Modus, Route noch nicht gezählt: „Als Flash abhaken“ nur, solange noch nie probiert
+export function chCountFlashBoxBody(l, route, cid) {
+  const pending = document.getElementById('mri-status')?.value, saved = route.interaction?.status || 'open';
+  const tally = `<p class="text-[11px] text-slate-400">${escapeHtmlText(chProgressText(l.p, l.c))}</p>`;
+  if (saved !== 'open') return `<p class="text-xs text-slate-400 ico-cur">✕ Kein Flash mehr möglich – hier hast du schon probiert.</p>${tally}`;
+  if (pending && pending !== saved) {
+    if (pending === 'flashed') return `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Challenge, sobald du die Route schließt.</p>${tally}`;
+    return `<p class="text-xs text-slate-300">Achtung: Für diese Challenge zählen nur Flashes.</p>${tally}`;
+  }
+  return `<button type="button" data-on-click="chTickRoute(${cid}, 'flashed')" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">⚡ Als Flash abhaken</button>${tally}`;
 }
 // „Für Challenge abhaken“: offene Route → als Durchstiegen speichern (zählt dann von selbst); schon getoppte → Challenge-Durchstieg.
 // status 'flashed': Serie im Flash-Modus
@@ -926,13 +996,15 @@ export function chSegment(ids, active) {
 }
 export function chSetType(t) {
   CH.createType = t;
-  chSegment({ generic: 'ch-type-generic', specific: 'ch-type-specific', streak: 'ch-type-streak' }, t);
+  chSegment({ generic: 'ch-type-generic', specific: 'ch-type-specific', streak: 'ch-type-streak', count: 'ch-type-count' }, t);
   document.getElementById('ch-block-generic').classList.toggle('hidden', t !== 'generic');
   document.getElementById('ch-block-specific').classList.toggle('hidden', t !== 'specific');
   document.getElementById('ch-block-streak').classList.toggle('hidden', t !== 'streak');
+  document.getElementById('ch-block-count').classList.toggle('hidden', t !== 'count');
   // Serie: nur fester Zeitraum (es zählen die im Zeitraum neu geschraubten Routen)
   document.getElementById('ch-time-relative').classList.toggle('hidden', t === 'streak');
   if (t === 'streak') { chSetTimeMode('fixed'); chSetStreakMode(CH.streakMode); }
+  else if (t === 'count') { chSetCountMode(CH.countMode); chInitCountRange(); }
   else if (t === 'generic') chUpdateGenericHint(); else chRenderRoutePicker();
 }
 export function chSetStreakMode(m) {
@@ -942,6 +1014,86 @@ export function chSetStreakMode(m) {
   document.getElementById('ch-streak-hint').textContent = `Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ${partner ? 'ab dem Starttag' : 'ab der Startwoche'}), in der Reihenfolge, in der sie geschraubt wurden. `
     + (CH.streakMode === 'flash' ? 'Wer eine neue Route ohne Flash probiert, startet die Serie neu.' : 'Wird eine Route abgeschraubt, bevor man sie geschafft hat, startet die Serie neu.');
 }
+// Sammeln: Modus (top/flash) und Grad (nur Level / ab Level / alle)
+export function chSetCountMode(m) {
+  CH.countMode = m === 'flash' ? 'flash' : 'top';
+  chSegment({ top: 'ch-count-top', flash: 'ch-count-flash' }, CH.countMode);
+  chUpdateCountHint();
+}
+// Levelbereich als Ziehleiste (wie der Kartenfilter, navigation.js levelSlider…): Level der gewählten Halle,
+// voller Bereich = alle Grade. Vorbelegt: ein Level in der Mitte der Skala.
+export function chInitCountRange(keep = false) {
+  const levels = gymGradeLevels(document.getElementById('ch-gym')?.value || '');
+  const n = levels.length, old = CH.countRange;
+  let lo = Math.floor((n - 1) / 2), hi = lo;
+  if (keep && old && old.levels.join('|') === levels.join('|')) ({ lo, hi } = old);
+  CH.countRange = { levels, lo: Math.max(0, lo), hi: Math.max(0, hi) };
+  const pct = i => n > 1 ? i / (n - 1) * 100 : 0;
+  document.getElementById('ch-lvl-ticks').innerHTML = n > 1 && n <= 30 ? levels.map((_, i) => `<span class="absolute top-1/2 w-1 h-1 rounded-full bg-slate-500" style="left:${pct(i)}%;transform:translate(-50%,-50%)"></span>`).join('') : '';
+  chRenderCountRange();
+}
+// Bereich → Spalten: { grade_filter: von, grade_max: bis } (null = keine Grenze; voller Bereich = beide null)
+export function chCountRangeValue() {
+  const { levels = [], lo = 0, hi = 0 } = CH.countRange || {};
+  const n = levels.length;
+  if (!n || (lo === 0 && hi === n - 1)) return { grade_filter: null, grade_max: null };
+  const num = i => parseLevelNumber(levels[i]) || null;
+  return { grade_filter: lo > 0 || lo === hi ? num(lo) : null, grade_max: hi < n - 1 || lo === hi ? num(hi) : null, bad: [lo, hi].some(i => !num(i)) };
+}
+export function chRenderCountRange() {
+  const { levels, lo, hi } = CH.countRange || { levels: [], lo: 0, hi: 0 };
+  const n = levels.length, pct = i => n > 1 ? i / (n - 1) * 100 : 0;
+  const tLo = document.getElementById('ch-thumb-lo'), tHi = document.getElementById('ch-thumb-hi'), range = document.getElementById('ch-lvl-range');
+  if (!tLo) return;
+  tLo.style.left = pct(lo) + '%'; tHi.style.left = pct(hi) + '%';
+  range.style.left = pct(lo) + '%'; range.style.width = (pct(hi) - pct(lo)) + '%';
+  const full = n === 0 || (lo === 0 && hi === n - 1);
+  document.getElementById('ch-lvl-label').innerText = n === 0 ? 'Keine Level' : full ? 'Alle Levels' : lo === hi ? levels[lo] : `${levels[lo]} – ${levels[hi]}`;
+  document.getElementById('ch-lvl-first').innerText = n ? levels[0] : '';
+  document.getElementById('ch-lvl-last').innerText = n > 1 ? levels[n - 1] : '';
+  chUpdateCountHint();
+}
+export function chLevelIdx(e) {
+  const n = CH.countRange?.levels.length || 0, r = document.getElementById('ch-lvl-track').getBoundingClientRect();
+  if (n < 2 || !r.width) return 0;
+  return Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+}
+export function chLevelSet(idx) {
+  const R = CH.countRange; let { lo, hi } = R;
+  if (CH.countDrag === 'lo') { if (idx > hi) { lo = hi; hi = idx; CH.countDrag = 'hi'; } else lo = idx; }
+  else { if (idx < lo) { hi = lo; lo = idx; CH.countDrag = 'lo'; } else hi = idx; }
+  if (lo === R.lo && hi === R.hi) return;
+  R.lo = lo; R.hi = hi;
+  chRenderCountRange();
+}
+export function chLevelDown(e) {
+  const R = CH.countRange; if (!R || R.levels.length < 2) return;
+  e.preventDefault();
+  e.currentTarget.setPointerCapture(e.pointerId);
+  const idx = chLevelIdx(e), dl = Math.abs(idx - R.lo), dh = Math.abs(idx - R.hi);
+  CH.countDrag = dl < dh ? 'lo' : dh < dl ? 'hi' : (idx <= R.lo ? 'lo' : 'hi');
+  chLevelSet(idx);
+}
+export function chLevelMove(e) { if (CH.countDrag) chLevelSet(chLevelIdx(e)); }
+export function chLevelUp() { CH.countDrag = null; }
+export function chUpdateCountHint() {
+  const el = document.getElementById('ch-count-hint'); if (!el) return;
+  const v = chCountRangeValue();
+  const what = chCountGradeText({ grade_filter: v.grade_filter, grade_max: v.grade_max });
+  el.textContent = `Es zählen ${what === 'Boulder' ? 'alle Boulder' : what} dieser Halle – jede Route nur einmal, Wiederholungen nicht extra. `
+    + (CH.countMode === 'flash' ? 'Nur Flashes im Zeitraum zählen.' : 'Top oder Flash im Zeitraum zählt; schon früher getoppte Routen zählen nach einem neuen Durchstieg.');
+}
+// Schnellwahl der Dauer: Ende = Start + Woche / Monat / Quartal / Jahr
+export function chSetPeriod(k) {
+  const startEl = document.getElementById('ch-start');
+  const s = new Date(startEl.value);
+  const base = isNaN(s) ? new Date() : s;
+  if (isNaN(s)) startEl.value = chToLocalInput(base);
+  const e = new Date(base);
+  if (k === 'week') e.setDate(e.getDate() + 7);
+  else e.setMonth(e.getMonth() + ({ month: 1, quarter: 3, year: 12 }[k] || 1));
+  document.getElementById('ch-end').value = chToLocalInput(e);
+}
 export function chSetTimeMode(m) {
   if (CH.createType === 'streak') m = 'fixed';
   CH.timeMode = m;
@@ -949,7 +1101,7 @@ export function chSetTimeMode(m) {
   document.getElementById('ch-block-fixed').classList.toggle('hidden', m !== 'fixed');
   document.getElementById('ch-block-relative').classList.toggle('hidden', m !== 'relative');
 }
-export function chOnGymChange() { CH.picked.clear(); chUpdateGenericHint(); chRenderRoutePicker(); }
+export function chOnGymChange() { CH.picked.clear(); chUpdateGenericHint(); chRenderRoutePicker(); if (CH.createType === 'count') chInitCountRange(true); }
 export const chCreateOfficial = () => { const g = chActiveGym(); return g.isCommunity || (g.isPartner && g.isAdmin && document.getElementById('ch-official').checked); };
 export function chUpdateOfficialUi() {
   const solo = document.getElementById('ch-solo-hint');
@@ -1186,6 +1338,14 @@ export async function chSubmitCreate() {
     if (!(grade > 0)) return chShowCreateError('Bitte gib das Level der Serie an.');
     const tgt = parseInt(document.getElementById('ch-streak-target').value);
     row.grade_filter = grade; row.streak_mode = CH.streakMode; row.target_count = tgt > 0 ? Math.min(500, tgt) : null;
+  } else if (CH.createType === 'count') {
+    const range = chCountRangeValue();
+    if (range.bad) return chShowCreateError('Die Level dieser Halle haben keine Zahlen – wähle alle Level.');
+    const tgt = parseInt(document.getElementById('ch-count-target').value);
+    row.streak_mode = CH.countMode || 'top';
+    row.grade_filter = range.grade_filter;
+    row.grade_max = range.grade_max;
+    row.target_count = tgt > 0 ? Math.min(5000, tgt) : null;
   } else if (CH.createType === 'generic') {
     const f = chGenericFilters(), matches = chGenericMatches();
     if (!matches.length) return chShowCreateError('Für diese Merkmale gibt es in der Hallenkarte keine Routen.');
@@ -1216,6 +1376,7 @@ export async function chSubmitCreate() {
   const { data, error } = await supabaseClient.from('challenges').insert(row).select('id').single();
   if (error) {
     btn.disabled = false;
+    if (row.type === 'count' && /count|challenge_type|enum|grade_max|grade_scope/i.test(error.message)) return chShowCreateError('Sammel-Challenges brauchen noch ein Datenbank-Update (supabase_challenge_count.sql ausführen).');
     if (row.type === 'streak' && /streak|challenge_type|enum|target_count/i.test(error.message)) return chShowCreateError('Serien-Challenges brauchen noch ein Datenbank-Update (supabase_challenge_streak.sql ausführen).');
     if (official && /is_official/i.test(error.message)) return chShowCreateError('Offizielle Challenges sind noch nicht eingerichtet (supabase_challenges_official.sql ausführen).');
     if (official && chActiveGym().isCommunity && /Partnerhalle|audience/i.test(error.message)) return chShowCreateError('Community-Challenges für alle Mitglieder brauchen noch ein Datenbank-Update (supabase_challenges_audience.sql ausführen).');
@@ -1227,7 +1388,7 @@ export async function chSubmitCreate() {
   }
   btn.disabled = false;
   CH.lastCreatedId = data.id; CH.lastCreatedTitle = title; CH.picked.clear();
-  ['ch-title', 'ch-desc', 'ch-streak-target'].forEach(id => document.getElementById(id).value = '');
+  ['ch-title', 'ch-desc', 'ch-streak-target', 'ch-count-target'].forEach(id => document.getElementById(id).value = '');
   CH.audienceMode = 'all'; CH.audiencePick.clear();
   document.querySelectorAll('.ch-incline-check, .ch-style-check, .ch-hold-check').forEach(el => el.checked = false);
   document.getElementById('ch-color').value = '';

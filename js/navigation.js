@@ -4,7 +4,7 @@
 import './sync.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sync.js
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
-import { GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
+import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
   assignBuilderLevelId, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter,
   assignMapEditMode, assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft,
   builderLayout, builderPanelOpen, builderTool, currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals,
@@ -12,13 +12,14 @@ import { GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuil
   mapEditMode, mapFilters, mapGymManual, mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView,
   pendingMapGym, refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym,
   scales } from './kern.js';
-import { fitMapView, getMapGymName, mapEl, renderMapView, resetMapZoom } from './karte-ansicht.js';
+import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, resetMapZoom,
+  saveMapPrefs } from './karte-ansicht.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
-import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, renderMapRouteList,
+import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { AD, renderActivityData, renderPrivacySettingsUI } from './konto.js';
-import { closeModal, openModal } from './anmeldung.js';
+import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { bTutRender, expTipRender, ptTipRender, renderHome, seenFlag, setSeenFlag,
   updateMapOnboarding } from './startseite.js';
@@ -30,7 +31,8 @@ import { endMapSessionView, fitMapSessionRoutes, renderMapSessionBox, renderMapS
   updateMapSessionViewUI } from './projekte-sessions.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsAll } from './statistik.js';
-import { chProgressText, chState, chStreakIn, chStreakState } from './challenges.js';
+import { chCountFlash, chCountFlashState, chCountGradeText, chGradeMatch, chProgressText, chRouteDoneAt, chState,
+  chStreakIn, chStreakState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goalTitle } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
 import { rlFilterItems } from './listen.js';
@@ -188,7 +190,9 @@ export function populateFilterLevelDropdowns() {
   if (lo < 0) lo = 0;
   if (hi < 0) hi = n - 1;
   if (lo > hi) [lo, hi] = [hi, lo];
-  fltSlider = { levels, lo, hi: Math.max(hi, 0) };
+  const lock = mapLevelLock(gym);   // festgesetzter Bereich: Pole bleiben darin
+  if (lock) { lo = Math.min(Math.max(lo, lock.lo), lock.hi); hi = Math.max(Math.min(hi, lock.hi), lock.lo); }
+  fltSlider = { levels, lo, hi: Math.max(hi, 0), lockLo: lock ? lock.lo : 0, lockHi: lock ? lock.hi : Math.max(n - 1, 0), locked: !!lock };
   const ticks = document.getElementById('flt-level-ticks');
   const pct = i => n > 1 ? i / (n - 1) * 100 : 0;
   ticks.innerHTML = n > 1 && n <= 30 ? levels.map((_, i) => `<span class="absolute top-1/2 w-1 h-1 rounded-full bg-slate-500" style="left:${pct(i)}%;transform:translate(-50%,-50%)"></span>`).join('') : '';
@@ -198,6 +202,7 @@ export function populateFilterLevelDropdowns() {
 export function renderLevelSlider() {
   const { levels, lo, hi } = fltSlider;
   const n = levels.length;
+  const locked = !!fltSlider.locked, lockLo = locked ? fltSlider.lockLo : 0, lockHi = locked ? fltSlider.lockHi : n - 1;
   const pct = i => n > 1 ? i / (n - 1) * 100 : 0;
   const tLo = document.getElementById('flt-thumb-lo'), tHi = document.getElementById('flt-thumb-hi'), range = document.getElementById('flt-level-range');
   if (!tLo || !tHi || !range) return;
@@ -205,12 +210,66 @@ export function renderLevelSlider() {
   tHi.style.left = pct(hi) + '%';
   range.style.left = pct(lo) + '%';
   range.style.width = (pct(hi) - pct(lo)) + '%';
-  const full = n === 0 || (lo === 0 && hi === n - 1);
-  document.getElementById('flt-level-label').innerText = n === 0 ? 'Keine Level' : full ? 'Alle Levels' : (lo === hi ? levels[lo] : `${levels[lo]} – ${levels[hi]}`);
+  const full = n === 0 || (lo === lockLo && hi === lockHi);
+  document.getElementById('flt-level-label').innerText = n === 0 ? 'Keine Level' : full && !locked ? 'Alle Levels' : (lo === hi ? levels[lo] : `${levels[lo]} – ${levels[hi]}`);
   document.getElementById('flt-level-first').innerText = n ? levels[0] : '';
   document.getElementById('flt-level-last').innerText = n > 1 ? levels[n - 1] : '';
-  document.getElementById('flt-min-level').value = n && lo > 0 ? levels[lo] : '';
-  document.getElementById('flt-max-level').value = n && hi < n - 1 ? levels[hi] : '';
+  // innerhalb des festgesetzten Bereichs gilt dessen Grenze als „keine Grenze“ (Filter bleibt inaktiv, Routen außerhalb sind grau)
+  document.getElementById('flt-min-level').value = n && lo > lockLo ? levels[lo] : '';
+  document.getElementById('flt-max-level').value = n && hi < lockHi ? levels[hi] : '';
+  // gesperrte Teile der Leiste + Schloss-Knopf
+  const zl = document.getElementById('flt-level-lock-l'), zr = document.getElementById('flt-level-lock-r');
+  if (zl && zr) {
+    zl.classList.toggle('hidden', !locked || lockLo === 0); zr.classList.toggle('hidden', !locked || lockHi === n - 1);
+    zl.style.left = '0'; zl.style.width = pct(lockLo) + '%';
+    zr.style.left = pct(lockHi) + '%'; zr.style.width = (100 - pct(lockHi)) + '%';
+  }
+  const btn = document.getElementById('flt-level-lock');
+  if (btn) {
+    btn.classList.toggle('text-emerald-400', locked); btn.classList.toggle('border-emerald-500', locked);
+    btn.classList.toggle('text-slate-400', !locked); btn.classList.toggle('border-slate-700', !locked);
+    btn.querySelector('.ico-cur').textContent = locked ? '🔒' : '🔓';
+    document.getElementById('flt-level-lock-lbl').textContent = locked ? 'Festgesetzt' : 'Festsetzen';
+    btn.title = locked ? 'Festsetzung aufheben' : 'Bereich festsetzen';
+  }
+  const hint = document.getElementById('flt-level-hint');
+  if (hint) hint.textContent = locked ? `Festgesetzt: ${levels[lockLo]} – ${levels[lockHi]}` : 'Linken und rechten Pol ziehen';
+}
+// ---------- Gradbereich festsetzen (Nutzer*in 23.12.2026) ----------
+// Je Halle im Konto (mapPrefs.levelLocks[db_id] = { min, max } als Levelnamen). Routen außerhalb sind auf der Karte grau
+// (antippbar) und fehlen in der Routenliste; die Pole im Filter halten an der Grenze; „Filter zurücksetzen“ springt auf
+// den festgesetzten Bereich. Gilt nur für die Hallenkarte (nicht Statistik, Heatmap, Challenges) und nicht beim Setzen.
+export function mapLevelLock(gymName) {
+  const gymId = scales[gymName]?.db_id;
+  const L = gymId != null ? mapPrefs.levelLocks?.[String(gymId)] : null;
+  if (!L) return null;
+  const levels = Object.keys(scales[gymName]?.mapping || {}), n = levels.length;
+  let lo = L.min ? levels.indexOf(L.min) : 0, hi = L.max ? levels.indexOf(L.max) : n - 1;
+  if (n < 2 || lo < 0 || hi < 0) return null;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  if (lo === 0 && hi === n - 1) return null;
+  return { lo, hi, min: lo > 0 ? parseLevelNumber(levels[lo]) : null, max: hi < n - 1 ? parseLevelNumber(levels[hi]) : null };
+}
+export function routeOutsideLevelLock(route, gymName) {
+  if (routeIsClimb(route) || builderActive || inRouteBuildMode()) return false;
+  const k = mapLevelLock(gymName || route.gymName);
+  const g = parseLevelNumber(route.grade);
+  if (!k || !g) return false;   // Routen ohne Grad bleiben normal
+  return (k.min != null && g < k.min) || (k.max != null && g > k.max);
+}
+export async function toggleLevelLock() {
+  const gym = getMapGymName(), gymId = scales[gym]?.db_id;
+  if (gymId == null) return;
+  const locks = { ...(mapPrefs.levelLocks || {}) };
+  if (mapLevelLock(gym)) delete locks[String(gymId)];
+  else {
+    const { levels, lo, hi } = fltSlider, n = levels.length;
+    if (n < 2 || (lo === 0 && hi === n - 1)) { showAppToast('Zieh zuerst die Pole auf den Bereich, den du festsetzen willst.', 'info'); return; }
+    locks[String(gymId)] = { min: lo > 0 ? levels[lo] : '', max: hi < n - 1 ? levels[hi] : '' };
+  }
+  await saveMapPrefs({ ...mapPrefs, levelLocks: locks });
+  populateFilterLevelDropdowns();
+  applyMapFilters();
 }
 
 export function levelIdxFromEvent(e) {
@@ -221,6 +280,7 @@ export function levelIdxFromEvent(e) {
 }
 
 export function levelSliderSet(idx) {
+  if (fltSlider.locked) idx = Math.min(Math.max(idx, fltSlider.lockLo), fltSlider.lockHi);   // Sperre: nicht weiter ziehen
   let { lo, hi } = fltSlider;
   const before = lo + ':' + hi;
   if (fltDrag === 'lo') { if (idx > hi) { lo = hi; hi = idx; fltDrag = 'hi'; } else lo = idx; }
@@ -552,6 +612,13 @@ export function routeMatchesMapChallenge(route, item) {
   if (item.type === 'specific' || item.type === 'list') return item.routeIds.has(String(route.id));
   // Serie: neu geschraubte Routen des Grads, die noch offen sind (wie der Kartenfilter des Ziels „Serie“)
   if (item.type === 'streak') return !routeIsClimb(route) && !route.archivedAt && chStreakIn(item.challenge, route) && chStreakState(item.challenge, route) === 'open';
+  // Sammeln: passende Routen, die noch etwas bringen (Flash-Modus: noch unversucht; sonst im Zeitraum noch nicht gezählt)
+  if (item.type === 'count') {
+    if (routeIsClimb(route) || route.archivedAt || !chGradeMatch(item.challenge, route)) return false;
+    const l = CH.live?.find(x => String(x.c.id) === String(item.id));
+    if (!l) return true;
+    return chCountFlash(item.challenge) ? chCountFlashState(l, route) === 'open' : !chRouteDoneAt(l, route);
+  }
   return !routeIsClimb(route) && parseLevelNumber(route.grade) === Number(item.gradeFilter);
 }
 
@@ -572,8 +639,9 @@ export function renderMapChallengeFilter() {
     const rule = item.type === 'list' ? `☑ Liste${item.own ? '' : ` von ${escapeHtmlText(item.username || 'Jemand')}`} · ${n}`
       : item.type === 'specific' ? `🎯 Spezifisch · ${n}`
       : item.type === 'streak' ? `🔗 Serie · Level ${escapeHtmlText(item.gradeFilter)} · ${count} offen`
+      : item.type === 'count' ? `🏆︎ Sammeln · ${escapeHtmlText(chCountGradeText(item.challenge))} · ${count} offen`
       : `🎲 Generisch · Level ${escapeHtmlText(item.gradeFilter)} · ${n}`;
-    const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : item.type === 'streak' ? ` · ${chProgressText(item, item.challenge)}` : item.target ? ` · ${item.progress}/${item.target}` : '';
+    const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : ['streak', 'count'].includes(item.type) ? ` · ${chProgressText(item, item.challenge)}` : item.target ? ` · ${item.progress}/${item.target}` : '';
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `
           <label class="max-w-full cursor-pointer">
@@ -596,6 +664,15 @@ export function updateFilterResetFabUI() {
   const filterBtn = document.getElementById('map-fab-filter-btn');
 
   if (!resetBtn || !filterBtn) return;
+  // Gradbereich festgesetzt: kleines Schloss am Filterknopf
+  const locked = !!mapLevelLock(getMapGymName());
+  let lockBadge = filterBtn.querySelector('.map-fab-lock');
+  if (locked && !lockBadge) {
+    filterBtn.classList.add('relative');
+    lockBadge = document.createElement('span'); lockBadge.className = 'map-fab-lock'; lockBadge.setAttribute('aria-hidden', 'true');
+    lockBadge.innerHTML = '<span class="ico-cur">🔒</span>';
+    filterBtn.appendChild(lockBadge);
+  } else if (!locked && lockBadge) lockBadge.remove();
 
   if (hasActiveMapFilters()) {
     resetBtn.classList.remove('hidden');
