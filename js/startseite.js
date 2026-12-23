@@ -1336,7 +1336,7 @@ export function homeHighlightItems() {
   const lastS = goalSessionsBetween(since, Date.now()).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   if (lastS) {
     const mins = parseInt(lastS.durationMinutes) || 0;
-    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'rgb(var(--s-400))', icon: '📅', label: 'Letzte Session',
+    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Letzte Session',
       text: [lastS.gym, mins ? `${mins} Min` : ''].filter(Boolean).join(' · '), open: "openLogbook('entries')" });
   }
   return { items: items.sort((a, b) => b.ts - a.ts), sends };
