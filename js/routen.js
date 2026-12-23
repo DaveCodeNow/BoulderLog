@@ -1018,8 +1018,10 @@ export async function closeMriModal() {
   mriDirty = false;
   closeModal('map-interaction-modal');
   if (mapHighlightRouteId != null) { assignMapHighlightRouteId(null); const g = getMapGymName(); if (g) renderMapPins(g); }
-  if (form) await mriQueueSave(form, () => saveMapRouteInteraction(null, { auto: true, final: true, background: true, form }));
+  if (form) { mriNachladen = false; await mriQueueSave(form, () => saveMapRouteInteraction(null, { auto: true, final: true, background: true, form })); }
+  else if (mriNachladen) { mriNachladen = false; await mriSaveQueue; refreshInBackground(); }   // Zwischenstände sind gespeichert, jetzt einmal nachladen
 }
+export let mriNachladen = false;   // Zwischenspeichern hat nur lokal nachgezogen → beim Schließen einmal alles nachladen
 
 // Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie oberhalb der Routenansicht sichtbar ist
 export function focusMapRoute(route) {
@@ -1611,8 +1613,19 @@ export async function saveMapRouteInteraction(e, opts = {}) {
     }
     await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });
     if (!backfill && !toppedUnknown) await postRouteFeedEvents(route, prevStatus, status);   // Nachgetragenes nicht in den Feed
-    await challengesOnRouteSaved();
-    await fetchAllUserDataFromSupabase();
+    if (opts.auto && !opts.final) {
+      // Zwischenspeichern bei offener Routenkarte (Versuche, Sterne …; Status bleibt bis zum Schließen): nur lokal
+      // nachziehen. Alles neu laden + neu aufbauen blockierte am Handy jedes Mal einen Moment – wer gerade „+“ bei den
+      // Versuchen tippte, merkte die Verzögerung. Nachgeladen wird einmal beim Schließen (closeMriModal).
+      route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
+      if (unhide) route.interaction.hiddenInStats = false;
+      applyRouteExtras();
+      if (document.getElementById('map-interaction-modal')?.classList.contains('hidden')) refreshInBackground();   // inzwischen geschlossen
+      else mriNachladen = true;
+    } else {
+      await challengesOnRouteSaved();
+      await fetchAllUserDataFromSupabase();
+    }
   } else {
     if (route) {
       await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });

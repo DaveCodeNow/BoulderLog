@@ -43,11 +43,12 @@ export const GS_PERIODS = [
   ['365', 'Letztes Jahr', 'Letztes Jahr'], ['ALL', 'Alle', 'Alle Zeiten'], ['CUSTOM', '📅 Eigener', 'Eigener Zeitraum']
 ];
 export let gStats = Object.assign(
-  { mode: 'hist', period: 'ALL', from: '', to: '', lo: null, hi: null, gym: 'ALL', collapsed: false, pyrOrder: 'desc', heatYear: 'last', heatMode: 'dur', scale: 'level', disc: 'boulder', cscale: 'uiaa' },
+  { mode: 'hist', period: 'ALL', from: '', to: '', lo: null, hi: null, gym: 'ALL', collapsed: true, pyrOrder: 'desc', heatYear: 'last', heatMode: 'dur', scale: 'level', disc: 'boulder', cscale: 'uiaa' },
   (() => { try { return loadStorage(GS_STORE_KEY, {}) || {}; } catch (e) { return {}; } })()
 );
 delete gStats.bucket;   // Monat/Quartal-Umschalter entfällt: die Granularität folgt dem Zeitraum
 gStats.mode = 'live';   // Statistik startet immer mit dem aktuellen Hallenstand; „Historisch“ gilt nur bis zum Neuladen
+gStats.collapsed = true;   // Filter startet eingeklappt (Kurzfassung steht in der Kopfzeile) – sonst füllte er den ersten Bildschirm
 if (gStats.period === 'YEAR') gStats.period = '365';
 if (!GS_PERIODS.some(p => p[0] === gStats.period)) gStats.period = 'ALL';
 if (!['asc', 'desc'].includes(gStats.pyrOrder)) gStats.pyrOrder = 'desc';
