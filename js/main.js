@@ -5,7 +5,7 @@
         demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
         anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
         projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, social, listen,
-        heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n.
+        heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -46,10 +46,11 @@ import * as rechtstexte from './rechtstexte.js';
 import * as dialoge from './dialoge.js';
 import * as installieren from './installieren.js';
 import * as website from './website.js';
+import * as zurueck from './zurueck.js';
 import * as i18n from './i18n.js';
 
 uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen,
   konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, social, listen, heatmap,
-  ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, i18n);
+  ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

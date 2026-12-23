@@ -61,6 +61,7 @@ import './rechtstexte.js'; // Ladereihenfolge: dieses Modul läuft direkt nach r
       cancel.textContent = tx(opts.cancel || 'Abbrechen');
       cancel.classList.toggle('hidden', kind === 'alert');
       current = { kind: kind, resolve: resolve, focus: document.activeElement, sticky: !!opts.sticky };
+      root.dataset.sticky = opts.sticky ? 'true' : '';   // für die Zurück-Taste (js/zurueck.js)
       root.classList.remove('hidden'); root.classList.add('flex');
       setTimeout(function(){ if (kind === 'prompt') { input.focus(); input.select(); } else ok.focus(); }, 0);
     });

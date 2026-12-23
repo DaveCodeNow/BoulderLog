@@ -1,8 +1,8 @@
 {
   "name": "Boulderlytics",
   "short_name": "Boulderlytics",
-  "description": "Dein Boulder-Logbuch: Projekte, Sessions, Hallenkarte und Challenges.",
-  "lang": "de",
+  "description": "Your bouldering logbook: draw your gym's map, log routes and sessions, track projects and take on challenges with friends.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

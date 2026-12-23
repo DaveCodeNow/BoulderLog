@@ -5,8 +5,8 @@ import './konto.js'; // Ladereihenfolge: dieses Modul läuft direkt nach konto.j
 import { DEMO_AKTIV, demoBeenden } from './demo.js';
 import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
   supabaseClient } from './supabase-start.js';
-import { assignCurrentAuthUser, currentAuthUser, ensureProfileExists, myProfileName, onbCongratsPending,
-  resetMapGymChoice, resetToGuestData } from './kern.js';
+import { assignCurrentAuthUser, currentAuthUser, ensureProfileExists, loadStorage, myProfileName, onbCongratsPending,
+  resetMapGymChoice, resetToGuestData, saveStorage } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { currentTab, initialView, switchView } from './navigation.js';
 import { renderMapView } from './karte-ansicht.js';
@@ -19,6 +19,16 @@ import { wsStart, wsStop } from './website.js';
 // ---------- Ende Importe ----------
 
 // --- AUTHENTIFIZIERUNG ---
+// Play-Store-App (Android-Hülle, Startadresse /?app=1): Gäste landen gleich in Anmelden/Registrieren statt auf der Website.
+// Nur dort – boulderlytics.de im Browser (auch iPhone, „Zum Home-Bildschirm“) bleibt die Website. sessionStorage, weil
+// Einladungs- und Anmelde-Links die Adresse ohne ?app=1 aufrufen bzw. aufräumen.
+export const APP_MODUS = (() => {
+  try {
+    if (new URLSearchParams(location.search).get('app') === '1') sessionStorage.setItem('boulder_app', '1');
+    return sessionStorage.getItem('boulder_app') === '1';
+  } catch (e) { return false; }
+})();
+if (APP_MODUS) document.body.classList.add('app-play');
 export function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
   openModal('auth-modal');
@@ -53,6 +63,10 @@ export function setGuestMode(on, keepSplash) {
     if (!document.getElementById('auth-reset-form').classList.contains('hidden')) switchAuthTab('login');
   }
   showAuthInviteHint(on);
+  // App: Anmeldefenster gleich öffnen (schließbar – dahinter bleibt die Website samt Demo); wer sich auf diesem Gerät schon
+  // einmal angemeldet hat, bekommt „Anmelden“, sonst „Registrieren“
+  if (on && APP_MODUS && !DEMO_AKTIV && document.getElementById('auth-modal')?.classList.contains('hidden'))
+    openAuthModal(loadStorage('boulder_app_known', false) ? 'login' : 'register');
 }
 // Mit Einladungslink, aber ohne Anmeldung: Hinweis zeigen und einmal gleich die Registrierung öffnen
 export let authInviteTabShown = false;
@@ -467,6 +481,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     openPasswordResetForm();
   }
 
+  if (APP_MODUS && session && session.user) saveStorage('boulder_app_known', true);
   if (session && session.user) {
     // Token-Erneuerung (ca. stündlich) und das erneute SIGNED_IN beim Zurückkehren in den Tab betreffen dieselbe,
     // bereits geladene Person: kein komplettes Neuladen – das würde laufende Eingaben (z. B. den Baumodus) überschreiben

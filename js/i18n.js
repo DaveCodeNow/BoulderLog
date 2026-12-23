@@ -1,7 +1,7 @@
 /* Boulderlytics – Übersetzung DE/EN (Wörterbuch und Umschalten).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './website.js'; // Ladereihenfolge: dieses Modul läuft direkt nach website.js
+import './zurueck.js'; // Ladereihenfolge: dieses Modul läuft direkt nach zurueck.js
 import { renderAllViews } from './sync.js';
 import { renderSocialFeed } from './community.js';
 import { renderHomeGreeting } from './startseite.js';
