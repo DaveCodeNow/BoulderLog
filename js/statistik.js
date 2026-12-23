@@ -22,7 +22,7 @@ import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
 import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
   STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
   routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
-  statChartBox, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
+  statChartBox, statChartsVerbergen, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
   tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
 import { gsRenderSpots } from './heatmap.js';
@@ -144,7 +144,15 @@ export function gsWindow(info) {
 
 // ---------- Zeitraum ----------
 export const gsIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const gsIsoDe = v => v ? new Date(v + 'T12:00:00').toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '…';
+// Formatierer je Sprache nur einmal bauen (toLocaleDateString legt bei jedem Aufruf einen neu an – am Handy spürbar)
+export const gsDatumFmt = new Map();
+export function gsIsoDe(v) {
+  if (!v) return '…';
+  const loc = uiLocale();
+  let f = gsDatumFmt.get(loc);
+  if (!f) { f = new Intl.DateTimeFormat(loc, { day: '2-digit', month: '2-digit', year: 'numeric' }); gsDatumFmt.set(loc, f); }
+  return f.format(new Date(v + 'T12:00:00'));
+}
 export function gsDateMs(v, endOfDay) {
   if (!v) return null;
   const t = new Date(v + (endOfDay ? 'T23:59:59' : 'T00:00:00')).getTime();
@@ -267,7 +275,7 @@ export function gsSummaryText() {
     gStats.gym === 'ALL' ? 'Alle Hallen' : gStats.gym,
     gStats.mode === 'live' ? 'Live' : 'Historisch',
     gStats.mode === 'live' ? null : gsPeriodText(),
-    lvl ? lvl.innerText : null
+    lvl ? lvl.textContent : null   // textContent: innerText erzwänge mitten im Aufbau eine Layout-Berechnung
   ].filter(Boolean).join(' · ');
 }
 
@@ -1654,11 +1662,22 @@ export function communityStatsHtml(c) {
 }
 
 // ---------- Einstieg ----------
+export let statsRenderNr = 0;   // zählt fertige Aufbauten (0 = Statistik noch nie gezeigt)
 export function renderStatsAll() {
   if (typeof currentTab === 'undefined' || currentTab !== 'stats') return;
   destroyStatCharts();
   renderStatsOverview();
   if (partnerUiRole === 'hall_admin') renderPartnerAdminStats();
+  statsRenderNr++;
+}
+// Reiterwechsel zur Statistik: erst den Reiter zeigen (mit dem Stand vom letzten Besuch), dann neu aufbauen. Der Aufbau
+// aller Diagramme dauert am Handy 150–250 ms – vorher blieb so lange der alte Reiter stehen. Beim ersten Besuch sofort
+// (sonst bliebe die Seite kurz leer).
+export function renderStatsBeimWechsel() {
+  if (!statsRenderNr) { renderStatsAll(); return; }
+  const nr = statsRenderNr;
+  statChartsVerbergen();
+  requestAnimationFrame(() => setTimeout(() => { if (statsRenderNr === nr) renderStatsAll(); }, 0));   // nach dem Malen
 }
 
 export function useStatCharts() {

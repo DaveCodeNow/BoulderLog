@@ -1578,10 +1578,7 @@ export function renderHomeToday() {
 export function renderHome() {
   renderHomeGreeting();
   renderHomeStreak();
-  renderHomeOnboarding();
-  renderHomeHighlights();
-  renderHomeFocus();
-  renderHomeToday();
+  // Onboarding, Höhepunkte, Fokus und Heute baut renderPartnerRoleUi unten (je nach Ansicht) – hier nicht noch einmal
   renderHomeActivity();
   renderHomeActiveProjects();
   trophyCheck();   // Pille neben der Flamme + neue Trophäen feiern (js/trophaeen.js)

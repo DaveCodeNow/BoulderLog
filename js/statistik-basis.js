@@ -259,6 +259,11 @@ export function statRankRows(entries, base) {
 }
 
 // ---------- Chart.js: Stil & Konfigurationen ----------
+// Reiterwechsel: alte Diagramme bis zum Neuaufbau (ein Bild später, renderStatsBeimWechsel) unsichtbar – sonst stünden sie
+// kurz fertig da und fielen dann für die Einblend-Animation auf null zurück. visibility ändert das Layout nicht.
+export function statChartsVerbergen() {
+  Object.values(statCharts).forEach(c => { try { c.stop(); if (c.canvas) c.canvas.style.visibility = 'hidden'; } catch (e) { /* ignore */ } });
+}
 export function destroyStatCharts() {
   Object.values(statCharts).forEach(c => { try { c.destroy(); } catch (e) { /* ignore */ } });
   statCharts = {};

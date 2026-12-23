@@ -12,7 +12,7 @@ import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assign
   mapEditMode, mapFilters, mapGymManual, mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView,
   pendingMapGym, refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym,
   scales } from './kern.js';
-import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, resetMapZoom,
+import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapViewBeimWechsel, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
 import { kcModusPruefen } from './karte-canvas.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
@@ -31,7 +31,7 @@ import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { endMapBackfill, endMapSessionView, fitMapSessionRoutes, mapBackfill, renderMapSessionBox,
   renderMapSessionFilter, updateMapSessionViewUI } from './projekte-sessions.js';
 import { routeCountsInStats } from './statistik-basis.js';
-import { renderStatsAll } from './statistik.js';
+import { renderStatsBeimWechsel } from './statistik.js';
 import { chCountFlash, chCountFlashState, chCountGradeText, chGradeMatch, chProgressText, chRouteDoneAt, chState,
   chStreakIn, chStreakState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goalTitle } from './ziele.js';
@@ -124,14 +124,14 @@ export function switchView(viewName) {
   setMapTopFabsVisible(tab === 'map' && !builderActive);
   updateMapSessionViewUI(tab);
   socRenderViewUi(tab);
-  renderPartnerRoleUi();
+  if (!visibleViews.includes('home')) renderPartnerRoleUi();   // Startseite: macht renderHome unten ohnehin
   updateMapSelectionUI();
   if (tab !== 'map') { closeMapPopovers(); if (SOC.drawerOpen) socCloseDrawer(); }
 
   // View-spezifisches Rendering
-  if (visibleViews.includes('map')) renderMapView();
+  if (visibleViews.includes('map')) renderMapViewBeimWechsel();
   if (visibleViews.includes('home')) { renderSocial(); renderHome(); }
-  if (tab === 'stats') renderStatsAll();
+  if (tab === 'stats') renderStatsBeimWechsel();
   if (visibleViews.includes('privacy')) { renderActivityData(); renderPrivacySettingsUI(); }
   if (visibleViews.includes('guide')) renderGuideMapHelpRow();
   else if (AD.edit) { AD.edit = false; AD.confirm = null; }   // Bearbeitungsmodus beim Verlassen der Seite beenden

@@ -118,6 +118,11 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     const fill = dot ? DOT[ch] : (FILLED[name] && n !== 'star0' && n !== 'circle0') ? 'currentColor' : 'none';
     const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"],.ico-cur');
     const col = dot ? DOT[ch] : onSolid ? 'currentColor' : 'var(--accent)';
+    // Jedes Symbol (je Farbe) nur einmal bauen und danach kopieren – innerHTML je Emoji kostete beim Start und bei jedem
+    // Neuaufbau eines Reiters spürbar Zeit (am Handy ~25 ms). Die Kopie ist dasselbe Element.
+    const key = ch + '|' + col;
+    const fertig = TPL.get(key);
+    if (fertig) return fertig.cloneNode(true);
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', dot ? DOT[ch] : (fill === 'currentColor' ? col : 'none'));
     s.setAttribute('stroke', col); s.setAttribute('stroke-width', dot ? '1' : '2');
@@ -125,8 +130,10 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     s.setAttribute('width', '1.1em'); s.setAttribute('height', '1.1em'); s.setAttribute('aria-hidden', 'true');
     s.style.cssText = 'display:inline-block;vertical-align:-0.18em;flex-shrink:0';
     s.innerHTML = P[name] || P.circle;
+    TPL.set(key, s.cloneNode(true));
     return s;
   }
+  const TPL = new Map();
   function fix(root) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const todo = [];

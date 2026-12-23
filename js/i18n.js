@@ -482,6 +482,8 @@ import { renderHomeGreeting } from './startseite.js';
   function skipped(n){ var e=n.nodeType===1?n:n.parentElement; return !!(e&&e.closest&&e.closest(SKIP)); }
   function doText(n){
     var v=n.nodeValue; if(!v||!v.trim()) return;
+    /* Deutsch: nur früher übersetzte Texte zurückstellen – erst nachsehen, dann (teuer) prüfen, ob übersprungen */
+    if(lang!=='en'&&!orig.get(n)) return;
     if(skipped(n)) return;
     if(lang==='en'){
       var o=orig.get(n);
@@ -492,6 +494,7 @@ import { renderHomeGreeting } from './startseite.js';
   }
   function doEl(el){
     if(el.nodeType!==1) return;
+    if(lang!=='en'&&!attrOrig.get(el)) return;   /* Deutsch: nichts zurückzustellen (wie in doText) */
     if(skipped(el)) return;
     ATTRS.forEach(function(a){
       if(!el.hasAttribute||!el.hasAttribute(a)) return;

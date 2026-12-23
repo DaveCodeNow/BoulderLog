@@ -11,8 +11,9 @@ import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assi
   assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, communityGymMeta, currentAuthUser,
   goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps,
   privacySettings, routeNamesDbMissing, saveStorage, scales } from './kern.js';
-import { initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
-import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView } from './karte-ansicht.js';
+import { currentTab, initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
+import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
+  renderMapViewSpaeter } from './karte-ansicht.js';
 import { ingestDbMapLayout } from './karte-bau.js';
 import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
@@ -411,7 +412,7 @@ export async function loadFriendsAndSocialFeed() {
 export function renderAllViews() {
   initMapGymDropdown();
   populateFilterLevelDropdowns();
-  renderMapView();
+  if (currentTab === 'map') renderMapView(); else renderMapViewSpaeter();
   renderPrivacySettingsUI();
   renderMapDisplaySettings();
   renderActivityData();

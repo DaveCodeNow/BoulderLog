@@ -14,7 +14,8 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
   mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
   themedFill } from './kern.js';
-import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
+import { currentTab, updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI,
+  updateMapPartnerLogo } from './navigation.js';
 import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcTausch,
   kcZeichnenBald } from './karte-canvas.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
@@ -948,6 +949,30 @@ export function renderMapView() {
   updateMapPartnerLogo();
   updateMapLevelUI();
   updateMapOnboarding();
+  mapGerendertFuer = mapRenderStand();
+}
+
+// Reiterwechsel zur Karte: ist dieselbe Halle mit denselben Daten schon aufgebaut, erst die Karte zeigen und ein Bild
+// später neu aufbauen (Wände, Namen, Punkte: am Handy ~60 ms, so lange blieb vorher der alte Reiter stehen). Andere
+// Halle, neue Daten, Baumodus → sofort wie bisher, damit nie etwas Veraltetes aufblitzt.
+export let mapGerendertFuer = null;
+export function mapRenderStand() {
+  const gym = mapEl('map-gym-select')?.value || '';
+  return { gym, layout: getMapLayout(gym), routes: mapRoutes, builder: builderActive, theme: document.documentElement.getAttribute('data-theme') };
+}
+// Start/Neuladen der Daten, während ein anderer Reiter offen ist: Karte erst in einer ruhigen Phase aufbauen (am Handy
+// 30–60 ms, die sonst den Start blockieren). Öffnet man die Karte vorher, baut renderMapViewBeimWechsel sofort.
+export let mapLeerlaufId = 0;
+export function renderMapViewSpaeter() {
+  mapGerendertFuer = null;
+  const ric = window.requestIdleCallback || (f => setTimeout(f, 200));
+  const id = ++mapLeerlaufId;
+  ric(() => { if (id === mapLeerlaufId && currentTab !== 'map' && !mapGerendertFuer) renderMapView(); }, { timeout: 2000 });
+}
+export function renderMapViewBeimWechsel() {
+  const a = mapGerendertFuer, b = mapRenderStand();
+  if (!a || a.builder || b.builder || Object.keys(b).some(k => a[k] !== b[k])) { renderMapView(); return; }
+  requestAnimationFrame(() => setTimeout(() => { if (currentTab === 'map') renderMapView(); }, 0));   // nach dem Malen
 }
 
 // ---------- Eigener Status am Routenpunkt (persönliche Anzeige-Einstellung, seit 20.12.2026) ----------
