@@ -4,14 +4,14 @@
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
 import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
-import { CH, CONSTRUCTION_ICON_SVG, GOAL_TYPES, archivedRoutes, assignCurrentUploadedPlan, assignExpOpen,
-  assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending, assignOnbCrewOpen,
-  assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout, builderOriginal, builderSel,
-  builderTool, currentAuthUser, currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop,
-  goalNotStarted, goalNum, goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage,
-  mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew,
-  onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip, replaceOnboardingState,
-  routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
+import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, archivedRoutes, assignCurrentUploadedPlan,
+  assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending,
+  assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout,
+  builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan, expOpen, freshAuthUser,
+  getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum, goals, gymLevels, holdColorBg, holdColorIsLight,
+  homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView,
+  myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip,
+  replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
   todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
@@ -1300,6 +1300,17 @@ export function homeHighlightItems() {
   });
   // erreichte Ziele
   (goals || []).forEach(g => {
+    // Next Level: jede geschaffte Stufe (1 → 5 → 10) einzeln; Zeitpunkt = Top der 1./5./10. Route seit dem Start
+    if (g.type === 'next_level' && !goalNotStarted(g)) {
+      const ev = goalEval(g), top = g.achievedAt ? GOAL_NL_STEPS[GOAL_NL_STEPS.length - 1] : goalNlNeed(g);
+      GOAL_NL_STEPS.filter(s => s <= (ev.n || 0) && (s < top || (g.achievedAt && s === top))).forEach(s => {
+        const t = goalTopTs(ev.tops[s - 1]);
+        if (t >= since) items.push({ ts: t, color: '#22d3ee', neon: true, icon: GOAL_TYPES.next_level.icon,
+          label: s === top ? 'Ziel erreicht' : 'Ziel-Stufe geschafft', text: `Next Level ${g.grade || ''} · ${s} ${s === 1 ? 'Route' : 'Routen'}`,
+          open: `homeFocusOpen('goal', ${jsAttrArg(String(g.id))})` });
+      });
+      return;
+    }
     const t = g.achievedAt ? Date.parse(g.achievedAt) : 0;
     if (t >= since) items.push({ ts: t, color: goalNeon(g) ? '#22d3ee' : goalColor(g), neon: goalNeon(g), icon: GOAL_TYPES[g.type]?.icon || '🎯',
       label: 'Ziel erreicht', text: goalTitle(g), open: `homeFocusOpen('goal', '${escapeHtmlText(String(g.id))}')` });

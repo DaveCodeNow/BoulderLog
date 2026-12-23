@@ -194,7 +194,7 @@ export function goalEval(g) {
       .sort((a, b) => goalTopTs(a) - goalTopTs(b));
     const open = goalRoutes(g.gym, false).filter(r => (routeGradeValue(g.gym, r) || 0) >= ti && !goalIsTop(r.interaction?.status)).length;
     const need = goalNlNeed(g);
-    return { met: tops.length >= need, open, first: tops[0] || null, n: tops.length, need };
+    return { met: tops.length >= need, open, first: tops[0] || null, n: tops.length, need, tops };   // tops nach Zeit sortiert (Zeitpunkt je Stufe)
   }
   if (g.type === 'any_percent') {
     const pool = goalRoutes(g.gym, false).filter(r => r.grade === g.grade);
