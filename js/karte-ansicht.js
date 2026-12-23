@@ -15,7 +15,8 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
   themedFill } from './kern.js';
 import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
-import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcZeichnenBald } from './karte-canvas.js';
+import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcTausch,
+  kcZeichnenBald } from './karte-canvas.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
   builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon, builderUpdatePreview,
   onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins, scheduleBuilderRender,
@@ -283,7 +284,7 @@ export function applyMapTransform() {
   if (detailed !== mapLastDetailed && !mapAnimating) {
     assignMapLastDetailed(detailed);
     mapPinMorphStart(detailed);   // weicher Übergang statt plötzlichem Umspringen
-    renderMapPins(getMapGymName());
+    if (!kcTausch(detailed)) renderMapPins(getMapGymName());   // Canvas: vorgebaute Punkte einsetzen statt neu bauen
   }
   updateMapPinTapMode();
 }
@@ -827,8 +828,9 @@ export function mapPinMorphStart(grow) {
   const layer = mapEl('map-pins-layer');
   if (!layer) return;
   const r = (28 * getPinSize('large')) / (5 * getPinSize('small'));   // großer Punkt 28 px, kleiner 5 px (je mit Größenfaktor)
-  layer.style.setProperty('--pin-morph', String(grow ? 1 / r : r));
   kcMorph(grow ? 1 / r : r);   // Canvas (karte-canvas.js): gleicher Übergang
+  if (KC.an) return;   // HTML-Punkte unsichtbar: kein CSS-Übergang (Variable + Neustart kosteten eine Stilrechnung aller Punkte)
+  layer.style.setProperty('--pin-morph', String(grow ? 1 / r : r));
   layer.classList.remove('pin-morph');
   void layer.offsetWidth;
   layer.classList.add('pin-morph');

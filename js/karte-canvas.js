@@ -3,9 +3,9 @@ import './karte-ansicht.js'; // Ladereihenfolge: dieses Modul läuft direkt nach
 import { assignMapLastDetailed, assignMapZoomScale, builderActive, mapAnimating, mapEditMode, mapHeatView,
   mapLastDetailed, mapPointers, mapRouteDrag, mapSessionView, mapStageSize, mapView, mapWin,
   mapZoomScale } from './kern.js';
-import { applyPinSizeVar, getMapGymName, getPinZoomThreshold, mapPinApparent, mapPinsStageSync,
+import { applyPinSizeVar, getMapGymName, getPinZoomThreshold, mapPinApparent, mapPinsClipUpdate, mapPinsStageSync,
   mapStil } from './karte-ansicht.js';
-import { renderMapPins } from './karte-bau.js';
+import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { SOC } from './social.js';
 // ---------- Ende Importe ----------
 // Hallenkarte: Routenpunkte auf einer Canvas (nur Chrome & Co.) – 23.12.2026
@@ -39,7 +39,12 @@ export const KC = {
   prev: { tx: 0, ty: 0 }, // zuletzt geschriebene Verschiebung des Kartenfensters (für dessen Bildschirmlage)
   basis: null,            // Bildschirmlage des Kartenfensters ohne Zoom/Verschiebung (zwischengespeichert, s. kcBasis)
   pruefRaf: 0, vorbauSig: '', zeichnen: false,
-  morph: null, morphRaf: 0, domTimer: 0
+  morph: null, morphRaf: 0, domTimer: 0,
+  schluessel: new WeakMap(), // Punkt-Element → { R, ganzKey } (spart das Neu-Serialisieren unveränderter Punkte)
+  ersatz: null,           // unsichtbare Ebene mit den Punkten der anderen Größe (kcVorbauen), fertig zum Tauschen
+  ersatzItems: null,      // deren Punkte, wie kcSammeln sie liest
+  ersatzFuer: null,       // { sig, detailed }: zu welchen sichtbaren Punkten die Ersatz-Ebene passt
+  tauschen: false         // kcTausch läuft (eigene DOM-Änderung, macht die Ersatz-Ebene nicht ungültig)
 };
 
 export function kcSchalter() {
@@ -74,7 +79,7 @@ export function kcInit() {
   KC.cv = cv;
   KC.ctx = cv.getContext('2d');
   kcGroesse();
-  window.addEventListener('resize', () => { kcGroesse(); kcNeuZeichnen(); });
+  window.addEventListener('resize', () => { kcGroesse(); KC.basis = null; kcNeuZeichnen(); });
   // Vor jedem Antippen/Ziehen prüfen, ob die HTML-Punkte gebraucht werden (Route verschieben, Baumodus)
   document.getElementById('map-container')?.addEventListener('pointerdown', () => kcModusPruefen(), true);
   // Android verwirft im Hintergrund (App gewechselt, Bildschirm aus) den Grafikspeicher von Canvas-Flächen – die Vorlagen
@@ -85,15 +90,27 @@ export function kcInit() {
   cv.addEventListener('contextlost', kcNeuAufbau);
   cv.addEventListener('contextrestored', () => kcNeuZeichnen());
   KC.obs = new MutationObserver(recs => {
+    let neu = false;
     for (const r of recs) {
       if (r.type === 'attributes' && r.target === layer) continue;   // eigene Klassen/Variablen der Ebene
-      kcVormerken();
-      return;
+      if (r.type === 'childList' && r.target === layer) {
+        // renderMapPins hat neu gezeichnet → die vorgebaute andere Größe passt nicht mehr (Daten, Auswahl …)
+        if (!KC.tauschen) KC.ersatzFuer = null;
+      } else {
+        // Änderung in einem Punkt: dessen Schlüssel neu bestimmen – außer es war nur die Sichtbarkeit (mapPinsClipUpdate)
+        let pin = r.target;
+        while (pin && pin.parentNode !== layer) pin = pin.parentNode;
+        if (pin && !(r.type === 'attributes' && r.attributeName === 'style' && r.target === pin && kcOhneSicht(r.oldValue) === kcOhneSicht(pin.getAttribute('style')))) KC.schluessel.delete(pin);
+      }
+      neu = true;
     }
+    if (neu) kcVormerken();
   });
-  KC.obs.observe(layer, { childList: true, subtree: true, attributes: true, characterData: true });
+  KC.obs.observe(layer, { childList: true, subtree: true, attributes: true, attributeOldValue: true, characterData: true });
   kcVormerken();
 }
+
+export function kcOhneSicht(st) { return String(st || '').replace(/visibility:\s*[^;]*;?/g, '').trim(); }
 
 // Canvas so groß wie der sichtbare Bildschirm (in Gerätepixeln); Größe nur hier ändern, nie je Bild
 export function kcGroesse() {
@@ -174,7 +191,7 @@ export const KC_TRANSFORM = /^scale\(calc\(var\(--pin-s, 1\) \* var\(--pin-f, 1\
 
 // Punkte aus dem HTML lesen; fehlende Vorlagen bauen
 export const KC_PIXEL_MAX = 6e6;   // ≈ 24 MB Vorlagen
-export function kcLeeren() { KC.vorlagen.clear(); KC.plaene.clear(); KC.pixel = 0; KC.vorbauSig = ''; }
+export function kcLeeren() { KC.vorlagen.clear(); KC.plaene.clear(); KC.pixel = 0; KC.vorbauSig = ''; KC.ersatzFuer = null; }
 
 // Alle Vorlagen verwerfen und neu bauen lassen; bis sie fertig sind, zeigen die HTML-Punkte die Karte
 export function kcNeuAufbau() {
@@ -214,9 +231,13 @@ export function kcSammeln(layer) {
     const mult = m[1] ? parseFloat(m[1]) : 1;
     // Auflösung der Vorlage: größte Bildschirmgröße des Punkts (pinApparent höchstens 1/0,65) × Gerätepixel
     const R = Math.min(10, Math.ceil(dpr * pinF * mult * 1.54 * 4) / 4);
-    const c = el.cloneNode(true);
-    kcSaeubern(c);
-    const ganzKey = R + '|' + c.outerHTML;
+    let sk = KC.schluessel.get(el);
+    if (!sk || sk.R !== R) {
+      const c = el.cloneNode(true);
+      kcSaeubern(c);
+      KC.schluessel.set(el, sk = { R, ganzKey: R + '|' + c.outerHTML });
+    }
+    const ganzKey = sk.ganzKey;
     let plan = KC.plaene.get(ganzKey);
     if (!plan) KC.plaene.set(ganzKey, plan = kcPlan(el, R, ganzKey));
     const keys = plan.map(p => p.key);
@@ -236,19 +257,25 @@ export function kcVorbauenSpaeter() {
   clearTimeout(kcVorbauTimer);
   kcVorbauTimer = setTimeout(kcVorbauen, 400);
 }
+export function kcSig(items) { return items.map(i => i.keys.join('+')).join('\n'); }
 export function kcVorbauen() {
   if (!KC.an || KC.bauen || builderActive || mapEditMode) return;
   if (mapHeatView || mapSessionView || SOC.view) return;   // Sonderansichten: renderMapPins hätte dort Nebenwirkungen (Heatmap neu rechnen)
   if (mapPointers.size || mapAnimating) { kcVorbauenSpaeter(); return; }
+  if (KC.dirty) { kcVorbauenSpaeter(); return; }
   const real = KC.layer, gym = getMapGymName();
   if (!gym) return;
-  const sig = gym + '|' + mapLastDetailed + '|' + KC.items.map(i => i.keys.join('+')).join('\n');   // schon einmal vorgebaut?
-  if (sig === KC.vorbauSig) return;
-  KC.vorbauSig = sig;
-  const fake = document.createElement('div');
-  fake.className = 'absolute inset-0 pointer-events-none';
-  fake.style.visibility = 'hidden';
-  real.parentNode.insertBefore(fake, real);
+  const sig = kcSig(KC.items);
+  if (KC.ersatzFuer && KC.ersatzFuer.sig === sig && KC.ersatzFuer.detailed === !mapLastDetailed) return;   // schon fertig
+  if (!KC.ersatz) {
+    KC.ersatz = document.createElement('div');
+    KC.ersatz.className = 'absolute inset-0 pointer-events-none';
+    KC.ersatz.style.visibility = 'hidden';
+    KC.ersatz.setAttribute('aria-hidden', 'true');
+    real.parentNode.insertBefore(KC.ersatz, real);
+  }
+  const fake = KC.ersatz;
+  fake.style.display = '';   // zum Vermessen gebraucht, danach wieder aus (sonst rechnet Chrome sie bei jedem Zoom mit)
   const s0 = mapZoomScale, ld0 = mapLastDetailed, th = getPinZoomThreshold();
   const anders = !ld0;
   let erg = null;
@@ -263,8 +290,39 @@ export function kcVorbauen() {
     assignMapZoomScale(s0); assignMapLastDetailed(ld0);
     applyPinSizeVar(ld0);
   }
-  if (erg && erg.geht && erg.fehlen.size) kcVorlagenBauen(erg.fehlen, fake);
-  else fake.remove();
+  KC.ersatzFuer = null;
+  if (erg && erg.geht) {
+    if (erg.fehlen.size) kcVorlagenBauen(erg.fehlen);   // misst sofort (synchron), solange die Ebene noch angezeigt wird
+    KC.ersatzItems = erg.items;
+    KC.ersatzFuer = { sig, detailed: anders };
+  }
+  fake.style.display = 'none';
+}
+
+// Wechsel klein ↔ groß an der Zoom-Schwelle: statt alle Punkte neu zu bauen (über 800 Elemente in einem Bild – ein
+// spürbarer Ruck genau beim Ankommen einer Kamerafahrt) die vorgebauten Punkte der Ersatz-Ebene einsetzen. Die bisherigen
+// wandern dorthin und stehen für den Rückweg bereit. false: geht nicht (nichts Passendes vorgebaut) → renderMapPins.
+export function kcTausch(detailed) {
+  const f = KC.ersatzFuer;
+  if (!KC.an || !f || f.detailed !== detailed || KC.dirty || !KC.ersatz || !KC.ersatzItems) return false;
+  if (f.sig !== kcSig(KC.items)) return false;
+  if (!KC.ersatzItems.every(it => it.keys.every(k => KC.vorlagen.has(k)))) return false;   // Vorlagen noch im Bau
+  const real = KC.layer, fake = KC.ersatz;
+  const altItems = KC.items;
+  KC.tauschen = true;
+  try {
+    const neu = [...fake.children], alt = [...real.children];
+    real.replaceChildren(...neu);
+    fake.replaceChildren(...alt);
+  } finally { Promise.resolve().then(() => { KC.tauschen = false; }); }   // der MutationObserver meldet sich als Mikrotask
+  applyPinSizeVar(detailed);
+  KC.items = KC.ersatzItems;
+  KC.ersatzItems = altItems;
+  KC.ersatzFuer = { sig: kcSig(KC.items), detailed: !detailed };
+  requestAnimationFrame(() => mapPinsClipUpdate(true));
+  updateMapPinTapMode();
+  kcNeuZeichnen();
+  return true;
 }
 
 // Alles, was das Aussehen aller Punkte ändert (Hell/Dunkel, Akzentfarbe, Gerätepixel)
@@ -283,7 +341,7 @@ export function kcModusPruefen() {
   KC.an = an;
   KC.cv.classList.toggle('hidden', !an);
   KC.layer.classList.toggle('kc-an', an);
-  if (an) kcNeuZeichnen();
+  if (an) { KC.basis = null; kcNeuZeichnen(); }   // war aus: Lage kann veraltet sein
   else { clearTimeout(KC.domTimer); mapPinsStageSync(); }   // HTML-Punkte sofort an die richtige Stelle
 }
 
@@ -292,7 +350,8 @@ export function kcDomSpaeter() {
   clearTimeout(KC.domTimer);
   KC.domTimer = setTimeout(function nachziehen() {
     if (mapPointers.size || mapAnimating) { KC.domTimer = setTimeout(nachziehen, 150); return; }   // Geste läuft noch
-    mapPinsStageSync();
+    const b = KC.basis;   // Maße aus dem Zwischenspeicher – frisch lesen erzwänge ein Layout
+    if (b) mapPinsStageSync(b.W, b.H, b.bl, b.bt); else mapPinsStageSync();
   }, 150);
 }
 
@@ -555,7 +614,8 @@ export function kcZeichnen(f) {
 export function kcNeuZeichnen() {
   if (!KC.an) return;
   if (!document.getElementById('map-container')) return;
-  kcBasisLesen();
-  const { tx, ty } = mapWin, b = KC.basis;
+  const b = kcBasis();   // zwischengespeichert, einmal je Bild nachgeprüft – frisch lesen erzwänge ein Layout (Ruck beim Ankommen)
+  if (!b) return;
+  const { tx, ty } = mapWin;
   kcZeichnen({ ox: b.x + tx, oy: b.y + ty, W: b.W, H: b.H, bl: b.bl, bt: b.bt });
 }
