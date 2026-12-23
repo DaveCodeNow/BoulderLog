@@ -1,7 +1,7 @@
 /* Boulderlytics – Baumodus: Mattenbereiche & Wandsektoren zeichnen und bearbeiten.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './karte-ansicht.js'; // Ladereihenfolge: dieses Modul läuft direkt nach karte-ansicht.js
+import './karte-canvas.js'; // Ladereihenfolge: dieses Modul läuft direkt nach karte-canvas.js
 import { supabaseClient } from './supabase-start.js';
 import { applySectorInclines, closestOnSegment, nearestEdgeOfPolygon, pointInPolygon } from './helfer.js';
 import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTOR_FILL, LEGACY_CLIMB_MAT_FILL,

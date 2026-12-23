@@ -2,10 +2,11 @@
    Erzeugt von intern/tools/build.ps1 aus der Modul-Liste dort – nicht von Hand ändern.
    1) import der letzten Datei startet die Kette: jedes Modul importiert als Erstes sein voriges, so laufen alle
       in fester Reihenfolge:
-        demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-bau, routen, konto,
-        anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
-        projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, social, listen,
-        heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, zurueck, i18n.
+        demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-canvas, karte-bau,
+        routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
+        hallenstatistik, projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen,
+        social, listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website,
+        zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -17,6 +18,7 @@ import * as kern from './kern.js';
 import * as sync from './sync.js';
 import * as navigation from './navigation.js';
 import * as karteAnsicht from './karte-ansicht.js';
+import * as karteCanvas from './karte-canvas.js';
 import * as karteBau from './karte-bau.js';
 import * as routen from './routen.js';
 import * as konto from './konto.js';
@@ -49,8 +51,8 @@ import * as website from './website.js';
 import * as zurueck from './zurueck.js';
 import * as i18n from './i18n.js';
 
-uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteBau, routen,
-  konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
-  projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, social, listen, heatmap,
-  ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, zurueck, i18n);
+uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteCanvas,
+  karteBau, routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
+  hallenstatistik, projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, social,
+  listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, installieren, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

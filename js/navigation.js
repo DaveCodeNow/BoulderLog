@@ -14,6 +14,7 @@ import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assign
   scales } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
+import { kcModusPruefen } from './karte-canvas.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
@@ -1011,6 +1012,7 @@ document.addEventListener('click', (e) => {
 });
 
 export function updateMapEditModeUI() {
+  kcModusPruefen();   // Routen setzen: HTML-Punkte statt Canvas (karte-canvas.js)
   updateMapOnboarding();   // Einrichtungs-Leiste nicht im Routen-setzen-Modus
   bTutRender();
   if (!mapEditMode && mapSelectedRoutes.size) {

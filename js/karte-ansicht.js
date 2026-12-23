@@ -15,6 +15,7 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
   themedFill } from './kern.js';
 import { updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI, updateMapPartnerLogo } from './navigation.js';
+import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcZeichnenBald } from './karte-canvas.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
   builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon, builderUpdatePreview,
   onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins, scheduleBuilderRender,
@@ -217,34 +218,37 @@ export function applyMapTransform() {
   const stage = mapEl('map-transform-layer');
   const container = mapEl('map-container');
   if (!stage || !container) return;
+  kcInit();
+  kcModusPruefen();
   // ---- lesen ----
-  const clipEl = mapEl('map-clip');
-  const bl = clipEl ? clipEl.clientLeft : 0, bt = clipEl ? clipEl.clientTop : 0;
-  const W = container.offsetWidth, H = container.offsetHeight;
+  // Mit Canvas (karte-canvas.js) aus dem Zwischenspeicher: Maße lesen erzwingt bei mehreren Fingermeldungen je Bild
+  // jedes Mal eine Stil-Neuberechnung; kcBasis prüft sie einmal je Bild nach
+  const basis = KC.an ? kcBasis() : null;
+  let bl, bt, W, H;
+  if (basis) ({ bl, bt, W, H } = basis);
+  else {
+    const clipEl = mapEl('map-clip');
+    bl = clipEl ? clipEl.clientLeft : 0; bt = clipEl ? clipEl.clientTop : 0;
+    W = container.offsetWidth; H = container.offsetHeight;
+  }
   const { k, x, y } = mapView;
   const { s, tx, ty } = mapWin;
   // ---- schreiben ----
   mapStil(stage, 'transform', `translate(${x}px, ${y}px) scale(${k})`);
   mapStil(container, 'transformOrigin', '0 0');
   mapStil(container, 'transform', (s === 1 && tx === 0 && ty === 0) ? '' : `translate(${tx}px, ${ty}px) scale(${s})`);
+  KC.prev = { tx, ty };
   assignMapZoomScale(s);
 
   // Routen-Pins behalten ihre bisherige Bildschirmgröße; Sektor-Namen, Griffe und Zoom-Buttons bleiben immer gleich groß
   const total = k * s;
-  const pinApparent = Math.max(0.75, s / Math.max(1, s * 0.65));
-  const pinS = (pinApparent / total).toFixed(4), labS = (1 / total).toFixed(4);
-  mapStil(stage, '--pin-s', pinS);
-  mapStil(stage, '--lab-s', labS);
-  // Die Bühne liegt in der Zuschnittmaske und beginnt innerhalb von deren Rahmen (1px). Pins und Wandnamen liegen
-  // außerhalb – um die Rahmenbreite mitverschieben, sonst sitzen sie (mit dem Zoom wachsend) neben ihren Wänden.
-  const outerT = `translate(${x + bl}px, ${y + bt}px) scale(${k})`;
-  const pst = mapEl('map-pins-stage');
-  if (pst) {
-    mapStil(pst, 'transform', outerT);
-    mapStil(pst, '--pin-s', pinS);
-    mapStil(pst, '--lab-s', labS);
-  }
-  mapPinsClipUpdate(false, W, H);
+  const labS = (1 / total).toFixed(4);
+  const outerT = `translate(${x + bl}px, ${y + bt}px) scale(${k})`;   // wie die Bühne, um den Rahmen der Zuschnittmaske versetzt
+  // Punkte auf der Canvas (karte-canvas.js): die unsichtbaren HTML-Punkte erst nach der Geste nachziehen
+  if (KC.an) {
+    kcDomSpaeter();
+    kcZeichnenBald({ ox: basis.x + tx, oy: basis.y + ty, W, H, bl, bt });
+  } else mapPinsStageSync(W, H, bl, bt);
   const viewZoom = document.getElementById('bld-view-zoom');   // Baumodus › Ansicht: aktuellen Zoom live anzeigen
   const vt = Math.round(s * 100) + ' %';
   if (viewZoom && viewZoom.textContent !== vt) viewZoom.textContent = vt;
@@ -282,6 +286,22 @@ export function applyMapTransform() {
     renderMapPins(getMapGymName());
   }
   updateMapPinTapMode();
+}
+
+// Bildschirmgröße der Routenpunkte je Fenster-Zoom (1 = Standard): wachsen etwas mit, ab s = 1/0,65 nicht mehr
+export function mapPinApparent(s) { return Math.max(0.75, s / Math.max(1, s * 0.65)); }
+
+// Ebene der HTML-Routenpunkte (und Baumodus-Griffe) an Zoom und Lage anpassen. Mit Canvas (karte-canvas.js) erst nach
+// der Geste – die HTML-Punkte sind dann unsichtbar und dienen nur noch dem Antippen.
+export function mapPinsStageSync(w, h, bl, bt) {
+  const pst = mapEl('map-pins-stage'), c = mapEl('map-container');
+  if (!pst || !c) return;
+  if (bl == null) { const clipEl = mapEl('map-clip'); bl = clipEl ? clipEl.clientLeft : 0; bt = clipEl ? clipEl.clientTop : 0; }
+  const { k, x, y } = mapView, { s } = mapWin, total = k * s;
+  mapStil(pst, 'transform', `translate(${x + bl}px, ${y + bt}px) scale(${k})`);
+  mapStil(pst, '--pin-s', (mapPinApparent(s) / total).toFixed(4));
+  mapStil(pst, '--lab-s', (1 / total).toFixed(4));
+  mapPinsClipUpdate(false, w ?? c.offsetWidth, h ?? c.offsetHeight);
 }
 
 // Pins liegen außerhalb der Zuschnittmaske: Pins, deren Mittelpunkt außerhalb des Kartenfensters liegt (beschnittenes
@@ -808,6 +828,7 @@ export function mapPinMorphStart(grow) {
   if (!layer) return;
   const r = (28 * getPinSize('large')) / (5 * getPinSize('small'));   // großer Punkt 28 px, kleiner 5 px (je mit Größenfaktor)
   layer.style.setProperty('--pin-morph', String(grow ? 1 / r : r));
+  kcMorph(grow ? 1 / r : r);   // Canvas (karte-canvas.js): gleicher Übergang
   layer.classList.remove('pin-morph');
   void layer.offsetWidth;
   layer.classList.add('pin-morph');
