@@ -1531,6 +1531,13 @@ export function socActLineHtml(a, size = 20) {
 // =====================================================================
 // Routenkarte: Kleingruppen-Bereich (wer hat sie schon – mit Versuchen, Sternen, Soft/Fair/Hard)
 // =====================================================================
+export let socRouteBoxOpen = false;   // bleibt offen, bis man es wieder zuklappt (gilt für die nächsten Routen mit)
+export function socRouteBoxToggle() {
+  socRouteBoxOpen = !socRouteBoxOpen;
+  const box = document.getElementById('mri-social-box');
+  box.classList.toggle('offen', socRouteBoxOpen);
+  box.querySelector('button')?.setAttribute('aria-expanded', String(socRouteBoxOpen));
+}
 export async function socRenderRouteBox(route) {
   const box = document.getElementById('mri-social-box');
   if (!box) return;
@@ -1559,9 +1566,20 @@ export async function socRenderRouteBox(route) {
           <span class="text-[11px]" style="color:${st.color}">${st.ico} ${st.label}</span><span class="text-[11px] text-slate-500">${a.attempts ? ' · ' + socTriesText(a.attempts) : ''}${day ? ' · ' + escapeHtmlText(day) : ''}</span></span>
         <span class="flex flex-col items-end gap-1">${socStars(a.rating)}${socFeelChip(a.feel)}</span></div>`;
   };
-  box.innerHTML = `<div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-slate-200 flex items-center gap-1.5">👥 Deine Kleingruppen</p>
-      ${avg ? `<span class="text-[11px] text-slate-400">Ø ${socStar(true, 11)} <span class="text-slate-200">${avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> · ${rated.length}</span>` : ''}</div>
-    ${acts.length ? acts.map(row).join('') : '<p class="text-[11px] text-slate-500">Noch niemand aus deinen Kleingruppen – oder niemand, der das mit dir teilt.</p>'}`;
+  // Streifen mit Köpfen (Ring + Symbol = Status), Antippen zeigt Versuche, Datum und Bewertung je Person
+  const face = a => {
+    const st = SOC_ST[a.status] || SOC_ST.topped, uid = String(a.user_id);
+    return `<span class="mri-soc-p" style="--c:${st.color}"><span class="mri-soc-ring">${socRoboHtml(uid, 36)}<span class="mri-soc-st">${st.ico}</span></span><span class="mri-soc-n">${escapeHtmlText(socName(uid))}</span></span>`;
+  };
+  const max = acts.length > 5 ? 4 : 5;
+  const head = `<span class="flex items-center justify-between gap-2"><span class="text-[13px] text-slate-400">Deine Kleingruppen</span>
+      <span class="flex items-center gap-2 text-[11px] text-slate-400">${avg ? `<span>Ø ${socStar(true, 11)} <span class="text-slate-200">${avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span></span>` : ''}${acts.length ? '<span class="mri-soc-chev text-slate-500" aria-hidden="true">▾</span>' : ''}</span></span>`;
+  box.innerHTML = acts.length
+    ? `<button type="button" data-on-click="socRouteBoxToggle()" class="block w-full text-left py-3" aria-expanded="${socRouteBoxOpen}">${head}
+        <span class="mri-soc-strip">${acts.slice(0, max).map(face).join('')}${acts.length > max ? `<span class="mri-soc-p"><span class="mri-soc-more">+${acts.length - max}</span></span>` : ''}</span></button>
+      <div class="mri-soc-list space-y-2.5 pb-3">${acts.map(row).join('')}</div>`
+    : `<div class="py-3">${head}<p class="text-[11px] text-slate-500 mt-1">Noch niemand aus deinen Kleingruppen – oder niemand, der das mit dir teilt.</p></div>`;
+  box.classList.toggle('offen', socRouteBoxOpen);
   box.classList.remove('hidden');
 }
 // Nach Änderungen am eigenen Beitrag: anonyme Bewertung neu holen

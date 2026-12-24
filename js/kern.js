@@ -1059,12 +1059,19 @@ export function describeHangTime(days) {
   const w = Math.max(1, Math.round(days / 7));
   return w === 1 ? 'Hängt voraussichtlich noch ca. 1 Woche' : `Hängt voraussichtlich noch ca. ${w} Wochen`;
 }
+// Kurzform für die Zeile unter dem Titel der Routenkarte
+export function hangTimeShort(days) {
+  if (days === null) return '';
+  if (days <= -7) return 'wird wohl schon umgeschraubt';
+  if (days <= 0) return 'wird diese Woche umgeschraubt';
+  const w = Math.max(1, Math.round(days / 7));
+  return w === 1 ? 'noch ca. 1 Woche' : `noch ca. ${w} Wochen`;
+}
+// Nur noch die Projekt-Restzeit; die Hängezeit steht unter dem Titel (hangTimeShort)
 export function renderRouteHangHtml(route) {
   if (!route || !route.setDate) return '';
   const days = getDaysUntilReset(route.setDate, route.gymName);
-  // „Geschraubt am“ steht im Ausklappmenü der Routenansicht – hier nur die verbleibende Hängezeit
   let html = '';
-  if (days !== null) html += `<p class="text-slate-400">${describeHangTime(days)}</p>`;
   const isProject = route.interaction?.status === 'project';
   if (isProject && days !== null && days <= PROJECT_COUNTDOWN_DAYS) {
     const urgent = days <= 3;

@@ -4,9 +4,9 @@
       in fester Reihenfolge:
         demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-canvas, karte-bau,
         routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
-        hallenstatistik, projekte-sessions, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen,
-        social, listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, installieren,
-        website, zurueck, i18n.
+        hallenstatistik, projekte-sessions, lose, logbuch-hallen, statistik-basis, statistik, challenges, ziele,
+        trophaeen, social, listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback,
+        installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -31,6 +31,7 @@ import * as hallenplan from './hallenplan.js';
 import * as einladungen from './einladungen.js';
 import * as hallenstatistik from './hallenstatistik.js';
 import * as projekteSessions from './projekte-sessions.js';
+import * as lose from './lose.js';
 import * as logbuchHallen from './logbuch-hallen.js';
 import * as statistikBasis from './statistik-basis.js';
 import * as statistik from './statistik.js';
@@ -54,7 +55,7 @@ import * as i18n from './i18n.js';
 
 uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteCanvas,
   karteBau, routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
-  hallenstatistik, projekteSessions, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, social,
-  listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, installieren, website, zurueck,
-  i18n);
+  hallenstatistik, projekteSessions, lose, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen,
+  social, listen, heatmap, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, installieren, website,
+  zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

@@ -1,7 +1,7 @@
 /* Boulderlytics – Logbuch, Videos, Hallenprofile teilen, Hallen & Einstellungen, Bilder, Pins.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './projekte-sessions.js'; // Ladereihenfolge: dieses Modul läuft direkt nach projekte-sessions.js
+import './lose.js'; // Ladereihenfolge: dieses Modul läuft direkt nach lose.js
 import { supabaseClient } from './supabase-start.js';
 import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, DEFAULT_ZONES, archivedRoutes, assignCurrentEntryFilter,
   assignCurrentImageTimestamp, assignCurrentProjectPinX, assignCurrentProjectPinY, assignCurrentUploadedImage,

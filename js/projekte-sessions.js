@@ -505,7 +505,7 @@ export function sessionQuickRoutesUpdate() {
   const n = routeActGroups(routeActivities.filter(a => sessionActSel.has(a.id))).length;
   const short = document.getElementById('s-more').classList.contains('hidden');
   el.classList.toggle('hidden', !short || !n);
-  el.textContent = n === 1 ? '1 Route von diesem Tag wird zugeordnet.' : `${n} Routen von diesem Tag werden zugeordnet.`;
+  el.textContent = n === 1 ? '1 Route wird zugeordnet.' : `${n} Routen werden zugeordnet.`;
 }
 // Endzeit vor der Startzeit = über Mitternacht. 0 = ungültig (Start = Ende)
 export function sessionDurationUpdate() {
@@ -593,10 +593,12 @@ export function openSessionModal(editId = null) {
   openModal('session-modal');
 }
 // Aus der Frage auf der Startseite: Kurzform mit Halle und Tag der losen Routen
-export function openSessionModalFor(gym, dateIso) {
+// ids: genau diese Einträge – sie bleiben gewählt, wenn man das Datum ändert, und wandern dann auf den neuen Tag
+export function openSessionModalFor(gym, dateIso, ids = null) {
   openSessionModal();
   document.getElementById('s-gym').value = gym;
   document.getElementById('s-date').value = dateIso;
+  if (ids) sessionActCtx.loose = { gym, ids };
   onSessionGymChange();
 }
 
@@ -658,7 +660,7 @@ export async function saveSession(e) {
     // Ab hier im Hintergrund (23.12.2026): Session sofort im Logbuch, Fenster zu; Routen zuordnen, Feed und Neuladen danach.
     // assignSessionActivities liest die Auswahl gleich beim Aufruf (vor dem ersten await) – ein neu geöffneter Dialog stört nicht.
     const sid = editId || (savedRows && savedRows[0] && savedRows[0].id);
-    const assigning = assignSessionActivities(sid);
+    const assigning = assignSessionActivities(sid, sessionData.date);
     if (sid != null) {
       const local = { ...sessionData, id: sid, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts };
       const idx = sessions.findIndex(s => String(s.id) === String(sid));
@@ -689,7 +691,7 @@ export async function saveSession(e) {
       sessions.push({ id: localId, ...sessionData, durationMinutes: sessionData.duration_minutes, boulderCounts: sessionData.boulder_counts });
     }
     saveStorage('boulder_sessions', sessions);
-    await assignSessionActivities(localId);
+    await assignSessionActivities(localId, sessionData.date);
     renderAllViews();
   }
 
@@ -1189,8 +1191,9 @@ export function renderSessionRouteList(resetSelection = false) {
     sessionActCtx.backfillRest = false;
     const tm = sessionActCtx.timer;
     sessionActSel = new Set(cands.filter(a => editId ? a.sessionId === editId
-      : (actDay(a.at) === dateIso || (tm && Date.parse(a.at) >= tm.start && Date.parse(a.at) <= tm.end))).map(a => a.id));
+      : sessionActCtx.loose?.gym === gym ? false : (actDay(a.at) === dateIso || (tm && Date.parse(a.at) >= tm.start && Date.parse(a.at) <= tm.end))).map(a => a.id));
   }
+  if (resetSelection && sessionActCtx.loose?.gym === gym) sessionActSel = new Set(sessionActCtx.loose.ids);
   // je Route und Tag eine Zeile; das Häkchen gilt für alle Einträge der Zeile
   const days = new Map();
   cands.forEach(a => { const d = actDay(a.at); if (!days.has(d)) days.set(d, []); days.get(d).push(a); });
@@ -1236,9 +1239,10 @@ export function toggleSessionActs(idList, on) {
   renderSessionRouteList(false);
 }
 // Nach dem Speichern: Auswahl übernehmen (neu zugeordnet bzw. bei Bearbeitung abgewählte wieder frei)
-export async function assignSessionActivities(sessionId) {
+export async function assignSessionActivities(sessionId, dateIso = null) {
   if (sessionId == null) return;
   const sid = String(sessionId);
+  const loose = new Set(sessionActCtx.loose?.ids || []);
   const toSet = routeActivities.filter(a => sessionActSel.has(a.id) && a.sessionId !== sid);
   const toClear = routeActivities.filter(a => a.sessionId === sid && !sessionActSel.has(a.id));
   toSet.forEach(a => { a.sessionId = sid; });
@@ -1255,14 +1259,16 @@ export async function assignSessionActivities(sessionId) {
     } catch (err) { console.warn('route_activities:', err?.message || err); }
   }
   if (rest.length) await markActsBackfill(rest);
+  if (dateIso && loose.size) await moveActsToDay(toSet.filter(a => loose.has(a.id)), dateIso);
   routeActsSaveLocal();
 }
 // ---- Lose Routen: eingetragen, aber in keiner Session (Frage auf der Startseite, 24.12.2026) ----
 // Nur frühere Tage (heute klettert man vielleicht noch), höchstens 7 Tage zurück. Nachgetragene und importierte Einträge
 // sowie reine Projekt-Markierungen zählen nicht. Neuester Tag zuerst: [{ day, gym, acts, groups }]
 export const LOOSE_DAYS = 7;
-export function looseActGroups() {
-  const today = todayLocalIso(), min = isoLocalDate(new Date(Date.parse(today + 'T12:00:00') - LOOSE_DAYS * 864e5).toISOString());
+// days = null: ohne Grenze (Liste „Routen ohne Session“)
+export function looseActGroups(days = LOOSE_DAYS) {
+  const today = todayLocalIso(), min = days == null ? '' : isoLocalDate(new Date(Date.parse(today + 'T12:00:00') - days * 864e5).toISOString());
   const run = loadActiveSession(), m = new Map();
   routeActivities.forEach(a => {
     if (a.sessionId || (a.origin || 'app') !== 'app' || a.kind === 'project') return;
@@ -1277,7 +1283,25 @@ export function looseActGroups() {
   });
   return [...m.values()].map(g => ({ ...g, groups: routeActGroups(g.acts) })).sort((a, b) => b.day.localeCompare(a.day));
 }
-// Einträge einer vorhandenen Session hinzufügen (deren übrige Routen bleiben); true = gespeichert
+// Einträge auf einen anderen Tag legen, Uhrzeit bleibt (wie „Andere Session zuweisen“ auf der Karte)
+export async function moveActsToDay(acts, dayIso) {
+  const day = String(dayIso).slice(0, 10), [y, m, d] = day.split('-').map(Number);
+  const list = acts.filter(a => actDay(a.at) && actDay(a.at) !== day);
+  if (!y || !list.length) return;
+  const byRoute = new Map();
+  for (const a of list) {
+    const prev = { at: a.at }, t = new Date(a.at);
+    t.setFullYear(y, m - 1, d); a.at = t.toISOString();
+    if (!byRoute.has(a.routeId)) byRoute.set(a.routeId, { acts: [], prev: [] });
+    byRoute.get(a.routeId).acts.push(a); byRoute.get(a.routeId).prev.push(prev);
+    if (routeActsUseDb() && !a.id.startsWith('loc-')) {
+      const { error } = await supabaseClient.from('route_activities').update({ happened_at: a.at }).eq('id', a.id);
+      if (error) console.warn('route_activities:', error.message);
+    }
+  }
+  for (const [rid, x] of byRoute) await moveRouteStatusDates(rid, x.acts, x.prev);
+}
+// Einträge einer vorhandenen Session hinzufügen (deren übrige Routen bleiben); das Datum wandert mit. true = gespeichert
 export async function addActsToSession(acts, sessionId) {
   const target = (sessions || []).find(s => String(s.id) === String(sessionId));
   if (!target || !acts.length) return false;
@@ -1289,6 +1313,7 @@ export async function addActsToSession(acts, sessionId) {
     }
   }
   acts.forEach(a => { a.sessionId = String(target.id); });
+  await moveActsToDay(acts, target.date);
   routeActsSaveLocal();
   return true;
 }

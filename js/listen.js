@@ -142,7 +142,7 @@ export function rlRenderRouteBox(route) {
   if (!lists.length) { box.innerHTML = ''; return; }
   box.innerHTML = lists.map(l => {
     const it = l.items.find(x => x.routeId === String(route.id));
-    return `<button type="button" data-on-click="rlOpenFromRoute(${jsAttrArg(l.id)})" class="rl-box w-full text-left rounded-xl px-3 py-2 space-y-0.5">
+    return `<button type="button" data-on-click="rlOpenFromRoute(${jsAttrArg(l.id)})" class="mri-z w-full text-left py-3 space-y-0.5">
         <span class="flex items-center gap-1.5 text-xs font-bold text-slate-100"><span class="rl-ico ico-cur">☑</span><span class="truncate">${escapeHtmlText(l.name)}</span>
           ${l.own ? '' : `<span class="text-[10px] font-normal text-slate-400 truncate">von ${escapeHtmlText(l.username)}</span>`}</span>
         ${it?.note ? `<span class="block text-[11px] text-slate-300 whitespace-pre-line">${escapeHtmlText(it.note)}</span>` : ''}

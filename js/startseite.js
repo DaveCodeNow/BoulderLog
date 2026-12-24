@@ -12,23 +12,21 @@ import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, archivedRoutes, a
   homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView,
   myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip,
   replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
-  todayLocalIso, uiLocale } from './kern.js';
-import { renderAllViews } from './sync.js';
+  todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
   setBuilderTool } from './karte-bau.js';
 import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
-import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
+import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, openFriendsListModal,
   renderCommunitiesModal } from './community.js';
 import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
-import { LOOSE_DAYS, addActsToSession, loadActiveSession, looseActGroups, openSessionModal, openSessionModalFor,
-  openSessionStart, routeToppedUnknown, sessionDateLabel } from './projekte-sessions.js';
+import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
 import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
@@ -1262,78 +1260,6 @@ export function homeSessionLine() {
   if (days < 7) return `${days} Tage seit deiner letzten Session.`;
   if (days < 14) return 'Über eine Woche seit deiner letzten Session – die Wand vermisst dich.';
   return `Deine letzte Session ist ${Math.floor(days / 7)} Wochen her – Zeit für ein Comeback?`;
-}
-
-// ---------- Lose Routen: „Du hast gestern 4 Boulder in … abgehakt“ (24.12.2026) ----------
-// Fragt nur, legt nie selbst etwas an. Weggeklickt gilt je Tag + Halle, angemeldet im Konto (user_metadata.seen.looseSkip).
-export const LOOSE_SKIP_KEY = 'boulder_loose_skip';
-export let homeLoosePick = '';   // Schlüssel der Frage, bei der die Session-Auswahl offen ist
-export function homeLooseSkipped() {
-  const l = currentAuthUser ? seenAccount?.looseSkip : loadStorage(LOOSE_SKIP_KEY, []);
-  return Array.isArray(l) ? l : [];
-}
-export function homeLooseCurrent() {
-  const skip = homeLooseSkipped();
-  return looseActGroups().find(g => !skip.includes(g.key)) || null;
-}
-// Sessions derselben Halle, höchstens 7 Tage entfernt, die nächste zuerst
-export function homeLooseSessions(g) {
-  const dist = s => Math.abs(Date.parse(String(s.date).slice(0, 10) + 'T12:00:00') - Date.parse(g.day + 'T12:00:00')) / 864e5;
-  return sessions.filter(s => s.gym === g.gym && s.date && dist(s) <= 7.1).sort((a, b) => dist(a) - dist(b)).slice(0, 5);
-}
-export function renderHomeLoose() {
-  const box = document.getElementById('home-loose');
-  if (!box) return;
-  // angemeldet erst, wenn der Stand aus dem Konto da ist – sonst blitzt eine weggeklickte Frage auf
-  const g = partnerUiRole === 'user' && (!currentAuthUser || seenAccount) ? homeLooseCurrent() : null;
-  box.classList.toggle('hidden', !g);
-  if (!g) { box.innerHTML = ''; return; }
-  const n = g.groups.length, days = Math.round((Date.parse(todayLocalIso() + 'T12:00:00') - Date.parse(g.day + 'T12:00:00')) / 864e5);
-  const when = days === 1 ? 'gestern' : days === 2 ? 'vorgestern' : `am ${new Date(g.day + 'T12:00:00').toLocaleDateString(uiLocale(), { weekday: 'long' })}`;
-  const unit = g.groups.some(x => routeIsClimb(x.route)) ? (n === 1 ? 'Route' : 'Routen') : 'Boulder';
-  const allTops = g.groups.every(x => x.acts.some(a => a.kind !== 'attempt'));
-  const near = homeLooseSessions(g), same = near.find(s => String(s.date).slice(0, 10) === g.day);
-  const main = 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold', quiet = 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold';
-  const btn = (call, txt, cls) => `<button type="button" data-on-click="${call}" class="flex-1 ${cls} px-3 py-2.5 rounded-lg text-xs transition">${txt}</button>`;
-  const buttons = same
-    ? btn(`homeLooseAssign(${jsAttrArg(String(same.id))})`, 'Zur Session hinzufügen', main) + btn('homeLooseCreate()', 'Neue Session', quiet)
-    : btn('homeLooseCreate()', 'Als Session anlegen', main) + (near.length ? btn('homeLoosePickToggle()', 'Session zuweisen', quiet) : '');
-  const list = !same && homeLoosePick === g.key ? `<div class="border-t border-slate-700/60 pt-1">${near.map(s =>
-    `<button type="button" data-on-click="homeLooseAssign(${jsAttrArg(String(s.id))})" class="w-full text-left text-xs text-slate-200 hover:text-emerald-400 py-2.5 transition">${escapeHtmlText(sessionDateLabel(s))}</button>`).join('')}</div>` : '';
-  box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
-        <div class="flex items-start gap-3">
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(`Du hast ${when} ${n} ${unit} in ${g.gym} ${allTops ? 'abgehakt' : 'eingetragen'}.`)}</p>
-            <p class="text-xs text-slate-400 mt-0.5">${same ? 'An dem Tag gibt es dort schon eine Session.' : n === 1 ? 'Bisher ohne Session.' : 'Bisher gehören sie zu keiner Session.'}</p>
-          </div>
-          <button type="button" data-on-click="homeLooseDismiss()" class="flex-shrink-0 w-9 h-9 -mt-2 -mr-2 text-slate-500 hover:text-slate-200" title="Nicht mehr fragen" aria-label="Nicht mehr fragen">✕</button>
-        </div>
-        <div class="flex gap-2">${buttons}</div>
-        ${list}
-      </div>`;
-}
-export function homeLoosePickToggle() {
-  const g = homeLooseCurrent();
-  homeLoosePick = g && homeLoosePick !== g.key ? g.key : '';
-  renderHomeLoose();
-}
-export function homeLooseCreate() { const g = homeLooseCurrent(); if (g) openSessionModalFor(g.gym, g.day); }
-export async function homeLooseAssign(sessionId) {
-  const g = homeLooseCurrent();
-  if (!g || !await addActsToSession(g.acts, sessionId)) return;
-  homeLoosePick = '';
-  showAppToast(g.groups.length === 1 ? 'Route zur Session hinzugefügt.' : 'Routen zur Session hinzugefügt.');
-  renderAllViews();
-}
-export function homeLooseDismiss() {
-  const g = homeLooseCurrent();
-  if (!g) return;
-  // alte Merker (vor dem Zeitfenster) fallen dabei weg
-  const min = isoLocalDate(new Date(Date.now() - (LOOSE_DAYS + 2) * 864e5).toISOString());
-  const list = homeLooseSkipped().filter(k => String(k).slice(0, 10) >= min).concat(g.key);
-  if (currentAuthUser && seenAccount) { seenAccount.looseSkip = list; saveSeenToAccount(); }
-  else saveStorage(LOOSE_SKIP_KEY, list);
-  renderHomeLoose();
 }
 
 // ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------

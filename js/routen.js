@@ -9,10 +9,10 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
   assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
-  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, goalIsTop, holdColorBg,
-  holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters,
-  mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
-  mapStageSize, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields,
+  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, getDaysUntilReset, goalIsTop,
+  hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel,
+  mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId,
+  mapSessionView, mapStageSize, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields,
   refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeActivities,
   routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales,
   sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale,
@@ -925,8 +925,10 @@ export function renderMriRatingAvg(route) {
         <p class="text-[10px] text-slate-400">${['soft', 'fair', 'hard'].map(k => `<span style="color:${SOC_FEEL[k].color}">${SOC_FEEL[k].label}</span> ${pct(k)} %`).join(' · ')}</p></div>`;
   }
   const starsHtml = agg ? `<div class="text-center flex-shrink-0"><p class="text-xl font-bold text-slate-100 leading-none">${fmt(agg.avg)}</p><div class="mt-1 flex justify-center">${ratingStarsHtml(agg.avg, '0.6rem')}</div><p class="text-[10px] text-slate-500 mt-0.5">${agg.count} ${agg.count === 1 ? 'Bewertung' : 'Bewertungen'}</p></div>` : '';
-  el.innerHTML = `<p class="text-xs font-bold text-slate-200 flex items-center gap-1.5">👥 ${where === 'Halle' ? 'Hallen' : 'Community'}-Bewertung <span class="text-[10px] font-normal text-slate-500">· anonym</span></p>
-      <div class="flex items-center gap-4">${starsHtml}${feelHtml}</div>`;
+  const topFeel = feel ? ['fair', 'soft', 'hard'].sort((a, b) => feel[b] - feel[a])[0] : null;
+  el.innerHTML = `<summary class="mri-row cursor-pointer select-none"><span class="text-[13px] text-slate-400">${where === 'Halle' ? 'Hallen' : 'Community'}-Bewertung</span>
+      <span class="flex items-center gap-2 text-xs">${agg ? `<b class="text-slate-100 text-sm">${fmt(agg.avg)}</b>${ratingStarsHtml(agg.avg, '0.6rem')}` : ''}${topFeel ? `<span style="color:${SOC_FEEL[topFeel].color}">${SOC_FEEL[topFeel].label}</span>` : ''}<span class="adv-chevron text-slate-500" aria-hidden="true">▾</span></span></summary>
+      <div class="flex items-center gap-4 pb-3">${starsHtml}${feelHtml}</div>`;
 }
 export function mriAutoSave(immediate) {
   if (activeInteractionRouteId == null) return;
@@ -1095,14 +1097,14 @@ export function betaLinkHtml(route) {
   const list = routeBetaList(route);
   if (!list.length) return '';
   if (list.length === 1) {
-    return `<a href="${escapeHtmlText(list[0].url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 transition hover:brightness-110" style="${BETA_BTN_STYLE}">
-            <span class="font-bold text-sm" style="color: var(--beta)">🎬 Beta ansehen</span>
-            <span class="min-w-0 truncate text-[11px] text-slate-300">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
-          </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="px-1 text-[10px] text-slate-500"></p>' : ''}`;
+    return `<a href="${escapeHtmlText(list[0].url)}" target="_blank" rel="noopener noreferrer" class="mri-row">
+            <span class="font-bold text-sm flex-shrink-0" style="color: var(--beta)">🎬 Beta ansehen</span>
+            <span class="min-w-0 truncate text-[11px] text-slate-400">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
+          </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="-mt-2 pb-2.5 text-[10px] text-slate-500"></p>' : ''}`;
   }
-  return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left transition hover:brightness-110" style="${BETA_BTN_STYLE}">
+  return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="mri-row w-full text-left">
           <span class="font-bold text-sm" style="color: var(--beta)">🎬 Beta ansehen</span>
-          <span class="text-[11px] text-slate-300">${list.length} Videos ›</span>
+          <span class="text-[11px] text-slate-400">${list.length} Videos ›</span>
         </button>`;
 }
 // Wer einen Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
@@ -1173,12 +1175,11 @@ export function openMapInteractionModal(routeId) {
   tagFields.classList.toggle('is-readonly', !buildMode);
   tagFields.querySelectorAll('input, button').forEach(el => { el.disabled = !buildMode; });
   document.getElementById('mri-tag-details').open = buildMode;
-  document.getElementById('mri-tag-summary').innerText = buildMode ? '⚙️ Erweiterte Einstellungen' : '⚙️ Erweiterte Informationen';
+  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Notiz, Stil, Griffe';
   document.getElementById('mri-tag-empty').classList.toggle('hidden', buildMode || !!(route.incline || tagArr(route.styles).length || tagArr(route.holdTypes).length));
   document.getElementById('mri-route-id').value = route.id;
   // Überschrift: Grad + Grifffarbe als Balken (statt ausgeschrieben)
   const colorName = holdColorLabel(route.holdColor);
-  document.getElementById('mri-subtitle').innerText = `${route.gymName} ${route.sectorName ? '• ' + route.sectorName : ''}`;
 
   const detailsBox = document.getElementById('mri-details-box');
   // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit; Schraubdatum steht unten im Ausklappmenü
@@ -1186,13 +1187,18 @@ export function openMapInteractionModal(routeId) {
   const otherScales = (!routeIsClimb(route) && gScale?.hasFB)
     ? [gScale.mapping?.[route.grade] ? `FB ${gScale.mapping[route.grade]}` : '', gScale.mappingV?.[route.grade] || ''].filter(Boolean)
     : [];
+  const hang = route.setDate ? hangTimeShort(getDaysUntilReset(route.setDate, route.gymName)) : '';
+  document.getElementById('mri-subtitle').innerHTML = [route.gymName !== getMapGymName() || !route.sectorName ? route.gymName : '', route.sectorName, ...otherScales, hang]
+    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(' · ');
   detailsBox.innerHTML = `
-        ${betaLinkHtml(route)}
-        ${otherScales.length ? `<p class="text-slate-400">Entspricht: <span class="text-slate-200 font-medium">${otherScales.map(escapeHtmlText).join(' · ')}</span></p>` : ''}
         <div id="mri-own-name"></div>
         ${renderClimbDetailsHtml(route)}
         ${renderRouteHangHtml(route)}
       `;
+  const betaBox = document.getElementById('mri-beta-box');
+  betaBox.innerHTML = betaLinkHtml(route);
+  betaBox.classList.toggle('hidden', !betaBox.innerHTML);
+  mriVerlaufOffen = false;
   mriRenderOwnName(route);
   mriFillBetaBy(route);
   detailsBox.classList.toggle('hidden', !detailsBox.textContent.trim());   // nichts anzuzeigen: Karte ausblenden
@@ -1206,6 +1212,7 @@ export function openMapInteractionModal(routeId) {
   syncMriFeel();
   renderMriRatingAvg(route);
   document.getElementById('mri-comment').value = interaction.comment || '';
+  document.getElementById('mri-note-preview').textContent = interaction.comment || '';
   document.getElementById('mri-attempts').value = interaction.attempts || '';
   document.getElementById('mri-topped-date').value = isoLocalDate(interaction.toppedAt);
   document.getElementById('mri-topped-unknown').value = routeToppedUnknown(route) ? '1' : '';
@@ -1235,6 +1242,7 @@ export function openMapInteractionModal(routeId) {
 
 // Projekt-Ansicht: zeigt Versuche/Dauer und die Aktionen „Projekt getoppt“ / „Projekt streichen“
 export function updateMriProjectPanel() {
+  mriVerlaufSync();
   const panel = document.getElementById('mri-project-panel');
   if (!panel) return;
   const isProj = document.getElementById('mri-status').value === 'project';
@@ -1356,6 +1364,8 @@ export function startProjectInsightEntry() {
 
 // Status-Karte in der Routenansicht gewählt
 export function setMriStatus(v) {
+  // neuer Top ohne Versuchszahl: Verlauf gleich offen, damit man sie eintragen kann
+  if (v === 'topped' && document.getElementById('mri-status').value !== v && !document.getElementById('mri-attempts').value) mriVerlaufOffen = true;
   document.getElementById('mri-status').value = v;
   onMriStatusChange();
 }
@@ -1402,6 +1412,26 @@ export function syncRouteStatusFields(p) {
 // Wann durchstiegen? Heute · Gestern · Datum · Früher (23.12.2026). „Früher“ = weiß nicht mehr wann: kein Datum,
 // keine Session, zählt nicht in Zeiträumen/Challenges/Heatmap – aber für Stand und Pyramide.
 export const mriYesterdayIso = () => isoLocalDate(new Date(Date.now() - 864e5).toISOString());
+// Top/Flash: „3 Versuche · heute · 2× wiederholt“ statt drei Eingaben; „Ändern“ klappt sie auf. Bei Projekt/Versucht
+// steht der Versuchszähler direkt da (dort ist er die Hauptsache).
+export let mriVerlaufOffen = false;
+export function mriVerlaufToggle() { mriVerlaufOffen = !mriVerlaufOffen; mriVerlaufSync(); }
+export function mriVerlaufSync() {
+  const btn = document.getElementById('mri-verlauf-btn');
+  if (!btn) return;
+  const st = document.getElementById('mri-status').value, top = st === 'topped' || st === 'flashed';
+  btn.classList.toggle('hidden', !top);
+  btn.setAttribute('aria-expanded', String(mriVerlaufOffen));
+  document.getElementById('mri-verlauf').classList.toggle('hidden', top && !mriVerlaufOffen);
+  document.getElementById('mri-verlauf-act').textContent = mriVerlaufOffen ? 'Fertig' : 'Ändern';
+  if (!top) return;
+  const n = parseInt(document.getElementById('mri-attempts').value) || 0, rep = repeatGet('mri');
+  const date = document.getElementById('mri-topped-date').value;
+  const when = document.getElementById('mri-topped-unknown').value === '1' ? 'früher' : date === todayLocalIso() ? 'heute' : date === mriYesterdayIso() ? 'gestern'
+    : date ? `am ${new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', ...(date.slice(0, 4) === todayLocalIso().slice(0, 4) ? {} : { year: 'numeric' }) })}` : '';
+  document.getElementById('mri-verlauf-txt').innerHTML = [st === 'flashed' ? 'Im 1. Versuch' : n ? `${n} ${n === 1 ? 'Versuch' : 'Versuche'}` : 'Geschafft', when, rep ? `${rep}× wiederholt` : '']
+    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(' <span class="text-slate-600">·</span> ');
+}
 export function mriRenderToppedSeg() {
   const seg = document.getElementById('mri-topped-seg');
   if (!seg) return;
@@ -1412,6 +1442,7 @@ export function mriRenderToppedSeg() {
   const txt = document.getElementById('mri-topped-date-txt');
   if (txt) txt.textContent = when === 'date' ? new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' }) : 'Datum';
   document.getElementById('mri-topped-unknown-hint')?.classList.toggle('hidden', !unknown);
+  mriVerlaufSync();
 }
 export function mriSetToppedWhen(when) {
   const dateEl = document.getElementById('mri-topped-date');
@@ -1682,6 +1713,7 @@ export function repeatSet(p, n, bump = false) {
   const c = document.getElementById(`${p}-repeat-count`);
   if (c) { c.textContent = n > 0 ? String(n) : ''; c.classList.remove('bump'); if (bump && n > 0) { void c.offsetWidth; c.classList.add('bump'); } }
   document.getElementById(`${p}-repeat-minus`)?.classList.toggle('hidden', n === 0);
+  if (p === 'mri') mriVerlaufSync();
 }
 export function repeatAdd(p) {
   repeatSet(p, repeatGet(p) + 1, true);

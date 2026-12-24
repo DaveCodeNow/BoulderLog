@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gdlYJLDuSWJv2JoIKMQiPGYUSncAJxl+6QJTEh+vJUk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yydpiE9h71NxXR99DmuRT59QTcChpdhtZZao0L8GfSE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=f1521dcf52","./js/partnerhallen.js":"./js/partnerhallen.js?v=5cedefae50","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f89951101c","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=39355223d1","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=7870b3d5c0","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=af07cec61c"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e191de87cf","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=90fedb0ac0","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=fa125efd60","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=45723b723e","./js/lose.js":"./js/lose.js?v=08a52a8d08","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=7a3adb74f0","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=7870b3d5c0","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/social.js":"./js/social.js?v=a9231f7e3e","./js/listen.js":"./js/listen.js?v=f40f3462e0","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=326e89b4a6"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=02f270db59">
+  <link rel="stylesheet" href="css/app.css?v=dc1d0ab769">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1364,6 +1364,8 @@
       <div id="lb-pane-entries" class="space-y-3">
         <div id="lb-active-session"></div>
         <button type="button" data-on-click="openSessionModal()" class="-mt-1 w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition">Vergangene Session nachtragen</button>
+        <!-- Eingetragene Routen ohne Session (js/lose.js) -->
+        <button type="button" id="lb-loose-btn" data-on-click="openLooseModal()" class="hidden w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition"></button>
         <div id="entries-list" class="space-y-3"></div>
       </div>
 
@@ -1867,55 +1869,51 @@
 
   <!-- MODAL MAP ROUTE INTERAKTION -->
   <div id="map-interaction-modal" data-on-click.self="closeMriModal()" class="fixed inset-0 bg-black/40 hidden items-end justify-center p-4 z-50" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
-    <div id="mri-card" data-st="open" class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full max-h-full overflow-y-auto space-y-4 shadow-2xl">
-      <div class="flex justify-between items-start gap-3 border-b border-slate-700 pb-2">
+    <!-- Neu gestaltet 24.12.2026 (Entwurf B „Kurz“): eine Fläche, Trennlinien statt Kästen (.mri-z in css/stile.css) -->
+    <div id="mri-card" data-st="open" class="bg-slate-800 border border-slate-700 rounded-xl max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
+      <div class="flex justify-between items-start gap-3">
         <div class="min-w-0">
-          <h3 class="text-base font-bold text-slate-100 flex items-center flex-wrap gap-x-2.5 gap-y-1" id="mri-title">Route</h3>
-          <span class="text-xs text-slate-400" id="mri-subtitle"></span>
+          <h3 class="text-xl font-bold text-slate-100 flex items-center flex-wrap gap-x-2.5 gap-y-1" id="mri-title">Route</h3>
         </div>
-        <button type="button" data-on-click="closeMriModal()" class="text-slate-400 hover:text-slate-100 font-bold">✕</button>
+        <button type="button" data-on-click="closeMriModal()" class="flex-shrink-0 w-10 h-10 -mt-2 -mr-2.5 text-slate-400 hover:text-slate-100 font-bold" title="Schließen" aria-label="Schließen">✕</button>
       </div>
+      <!-- Wand · FB/V · Hängezeit -->
+      <p class="-mt-1.5 text-xs text-slate-400 leading-snug" id="mri-subtitle"></p>
 
-      <div id="mri-details-box" class="bg-slate-900 p-3 rounded-lg border border-slate-700 text-xs space-y-1.5"></div>
+      <!-- eigener Name, Seilkletter-Angaben, Projekt-Restzeit -->
+      <div id="mri-details-box" class="text-xs space-y-1.5 pt-2"></div>
 
-      <!-- PROJEKT-ANSICHT: erscheint, sobald die Route als Projekt markiert ist -->
-      <div id="mri-project-panel" class="hidden rounded-xl p-3.5 space-y-3" style="background: color-mix(in srgb, #a78bfa 14%, rgb(var(--s-900))); border: 1px solid color-mix(in srgb, #a78bfa 55%, transparent);">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl leading-none">🎯</span>
-          <div class="min-w-0">
-            <p class="text-sm font-bold text-slate-100">Dein Projekt</p>
-            <p id="mri-project-info" class="text-[11px] text-slate-400"></p>
+      <form id="mri-form" data-on-submit="event.preventDefault(); mriAutoSave(true)" data-on-input="mriAutoSave()" data-on-change="mriAutoSave()" class="text-sm">
+        <input type="hidden" id="mri-route-id">
+        <div class="pt-3 pb-1.5">
+          <!-- Einfachauswahl (Radio); der Wert liegt im versteckten #mri-status -->
+          <input type="hidden" id="mri-status" value="open">
+          <div class="inc-grid" role="radiogroup" aria-label="Mein Status für diese Route">
+            <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="open" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
+            <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="radio" name="mri-status-r" class="mri-status-radio" value="project" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
+            <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="attempted" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
+            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mri-status-r" class="mri-status-radio" value="topped" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Top</span></label>
+            <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mri-status-r" class="mri-status-radio" value="flashed" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash</span></label>
           </div>
+          <p id="mri-status-pending" class="hidden mt-1 text-[11px] text-slate-400">Neuer Status wird beim Schließen gespeichert.</p>
         </div>
+
+        <!-- PROJEKT-ANSICHT: erscheint, sobald die Route als Projekt markiert ist -->
+        <div id="mri-project-panel" class="hidden mri-z py-3 space-y-2.5">
+          <p class="text-sm"><b style="color:#a78bfa">Dein Projekt</b> <span id="mri-project-info" class="text-xs text-slate-400"></span></p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-on-click="mriProjectAction('top')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2.5 rounded-lg text-xs transition active:scale-95">🏆 Projekt durchstiegen</button>
           <button type="button" data-on-click="mriProjectAction('drop')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 font-semibold px-3 py-2.5 rounded-lg text-xs transition active:scale-95">🗑️ Projekt streichen</button>
         </div>
-      </div>
-
-      <div id="mri-challenge-box" class="hidden space-y-2"></div>
-      <!-- Routenlisten, in denen die Route steckt (js/listen.js, rlRenderRouteBox) -->
-      <div id="mri-list-box" class="hidden space-y-1.5"></div>
-
-      <form id="mri-form" data-on-submit="event.preventDefault(); mriAutoSave(true)" data-on-input="mriAutoSave()" data-on-change="mriAutoSave()" class="space-y-3 text-sm">
-        <input type="hidden" id="mri-route-id">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Mein Status für diese Route</label>
-          <!-- Status-Karten wie im Filter, hier aber Einfachauswahl (Radio); der Wert liegt weiter im versteckten #mri-status -->
-          <input type="hidden" id="mri-status" value="open">
-          <div class="inc-grid bg-slate-900 p-2 rounded border border-slate-700" role="radiogroup" aria-label="Mein Status für diese Route">
-            <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="open" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
-            <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="radio" name="mri-status-r" class="mri-status-radio" value="project" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
-            <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="radio" name="mri-status-r" class="mri-status-radio" value="attempted" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mri-status-r" class="mri-status-radio" value="topped" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
-            <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mri-status-r" class="mri-status-radio" value="flashed" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
-          </div>
-          <p id="mri-status-pending" class="hidden mt-1.5 text-[11px] text-slate-400">Neuer Status wird beim Schließen gespeichert.</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 items-end">
-          <div id="mri-attempts-wrap" class="hidden">
-            <label class="block text-xs text-slate-400 mb-1">Versuche <span id="mri-attempts-hint" class="text-slate-500"></span></label>
+        <!-- Top/Flash: Versuche, Datum, Wiederholungen als ein Satz, zum Ändern aufklappbar (mriVerlaufSync) -->
+        <button type="button" id="mri-verlauf-btn" data-on-click="mriVerlaufToggle()" class="hidden mri-z mri-row w-full text-left" aria-controls="mri-verlauf">
+          <span id="mri-verlauf-txt" class="text-[15px] text-slate-100"></span><span id="mri-verlauf-act" class="text-xs flex-shrink-0" style="color: var(--accent)">Ändern</span>
+        </button>
+        <div id="mri-verlauf">
+          <div id="mri-attempts-wrap" class="hidden mri-z mri-row">
+            <label for="mri-attempts" class="text-[13px] text-slate-400">Versuche <span id="mri-attempts-hint" class="sr-only"></span></label>
             <div class="att-ticker">
               <button type="button" data-step-for="mri-attempts" data-on-click="stepAttempts('mri-attempts', -1)" aria-label="Ein Versuch weniger">−</button>
               <input type="number" id="mri-attempts" data-on-input="updateMriProjectPanel()" min="1" step="1" inputmode="numeric" placeholder="–">
@@ -1923,8 +1921,8 @@
             </div>
           </div>
           <!-- Wann durchstiegen? Heute · Gestern · Datum · Früher (= weiß nicht mehr wann, nachgetragen; routen.js mriSetToppedWhen) -->
-          <div id="mri-topped-wrap" class="hidden col-span-2">
-            <label id="mri-topped-label" class="block text-xs text-slate-400 mb-1">Durchstiegen am</label>
+          <div id="mri-topped-wrap" class="hidden mri-z py-1">
+            <label id="mri-topped-label" class="sr-only">Durchstiegen am</label>
             <input type="hidden" id="mri-topped-unknown" value="">
             <div id="mri-topped-seg" class="topped-seg" role="group" aria-label="Wann durchstiegen?">
               <button type="button" data-when="today" data-on-click="mriSetToppedWhen('today')">Heute</button>
@@ -1935,29 +1933,25 @@
             </div>
             <p id="mri-topped-unknown-hint" class="hidden mt-1.5 text-[11px] text-slate-400 leading-snug">Weiß nicht mehr wann: zählt für deinen Stand und die Pyramide, aber nicht für Sessions, Challenges und Zeiträume.</p>
           </div>
-        </div>
-
-        <!-- Wiederholt: nur bei Durchstiegen/Flash sichtbar (syncRouteStatusFields); jedes Tippen = eine Begehung, − nimmt die letzte zurück -->
-        <div id="mri-repeat-wrap" class="hidden">
-          <input type="hidden" id="mri-repeats" value="0">
+          <!-- Wiederholt: nur bei Durchstiegen/Flash sichtbar (syncRouteStatusFields); jedes Tippen = eine Begehung, − nimmt die letzte zurück -->
+          <div id="mri-repeat-wrap" class="hidden mri-z">
+            <input type="hidden" id="mri-repeats" value="0">
           <div class="flex items-stretch gap-2">
-            <button type="button" id="mri-repeat-btn" data-on-click="repeatAdd('mri')" class="repeat-toggle flex-1 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 select-none text-left">
+            <button type="button" id="mri-repeat-btn" data-on-click="repeatAdd('mri')" class="repeat-toggle flex-1 flex items-center gap-2 select-none text-left">
               <span class="text-xs font-semibold text-slate-200">🔁 Wiederholt</span>
               <span id="mri-repeat-count" class="repeat-count"></span>
               <span class="repeat-plus ml-auto text-[11px] font-semibold">＋1</span>
             </button>
             <button type="button" id="mri-repeat-minus" data-on-click="repeatRemove('mri')" class="repeat-minus hidden" title="Letzte Wiederholung zurücknehmen" aria-label="Letzte Wiederholung zurücknehmen">−</button>
           </div>
+          </div>
         </div>
 
-        <div id="mri-climb-fields" class="hidden"></div>
+        <div id="mri-climb-fields" class="hidden mri-z py-3"></div>
 
-        <!-- Eigene Bewertung (seit dem Social Tab wieder sichtbar, nicht mehr im Ausklappmenü): Sterne + Soft/Fair/Hard.
-             Sterne: antippen bewertet, erneutes Tippen auf denselben Stern entfernt die Bewertung; ebenso beim Empfinden -->
-        <div class="space-y-2">
-          <input type="hidden" id="mri-rating" value="0">
-          <div class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
-            <span class="text-xs text-slate-400">Meine Bewertung <span id="mri-rating-caption" class="sr-only">Keine Bewertung</span></span>
+        <!-- Eigene Bewertung: Sterne + Soft/Fair/Hard in einer Zeile; erneutes Tippen nimmt die Auswahl zurück -->
+        <div class="mri-z mri-row">
+          <input type="hidden" id="mri-rating" value="0"><span id="mri-rating-caption" class="sr-only">Keine Bewertung</span>
             <div id="mri-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Deine Bewertung">
               <button type="button" class="rt-star" data-v="1" aria-label="1 Stern" data-on-click="setMriRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
               <button type="button" class="rt-star" data-v="2" aria-label="2 Sterne" data-on-click="setMriRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
@@ -1965,30 +1959,32 @@
               <button type="button" class="rt-star" data-v="4" aria-label="4 Sterne" data-on-click="setMriRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
               <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setMriRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
             </div>
-          </div>
           <input type="hidden" id="mri-feel" value="">
-          <div class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
-            <span class="text-xs text-slate-400">Mein Empfinden</span>
             <div id="mri-feel-btns" class="flex gap-1.5" role="radiogroup" aria-label="Mein Empfinden">
               <button type="button" class="mri-feel-btn" data-v="soft" data-on-click="setMriFeel('soft')">Soft</button>
               <button type="button" class="mri-feel-btn" data-v="fair" data-on-click="setMriFeel('fair')">Fair</button>
               <button type="button" class="mri-feel-btn" data-v="hard" data-on-click="setMriFeel('hard')">Hard</button>
             </div>
-          </div>
-          <!-- Community-/Partnerhallen: anonyme Bewertung aller (ab 3 Stimmen), renderMriRatingAvg -->
-          <div id="mri-rating-avg" class="hidden rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2"></div>
-          <!-- Social Tab: wer aus deinen Kleingruppen die Route schon hat (social.js, socRenderRouteBox) -->
-          <div id="mri-social-box" class="hidden rounded-xl border border-slate-700 bg-slate-900/60 p-3 space-y-2.5"></div>
         </div>
 
-        <!-- Erweiterte Informationen (zugeklappt): Schraubdatum, Kommentar, Einschätzung sowie Neigung/Stil/Grifftyp.
+        <div id="mri-beta-box" class="hidden mri-z"></div>
+        <div id="mri-challenge-box" class="hidden mri-z py-3 space-y-2"></div>
+        <!-- Routenlisten, in denen die Route steckt (js/listen.js, rlRenderRouteBox) -->
+        <div id="mri-list-box" class="hidden"></div>
+        <!-- Community-/Partnerhallen: anonyme Bewertung aller (ab 3 Stimmen), renderMriRatingAvg -->
+        <details id="mri-rating-avg" class="hidden mri-z adv-details"></details>
+        <!-- Social Tab: wer aus deinen Kleingruppen die Route schon hat (social.js, socRenderRouteBox) -->
+        <div id="mri-social-box" class="hidden mri-z"></div>
+
+        <!-- Zugeklappt: Schraubdatum, Notiz, Einschätzung sowie Neigung/Stil/Grifftyp.
              Neigung, Stil und Grifftyp sind Eigenschaften der Route: nur im Routen-Setzmodus änderbar, sonst leuchten die gesetzten Chips nur -->
-        <details id="mri-tag-details" class="adv-details rounded-lg border border-slate-700 bg-slate-900/40">
-          <summary class="flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer select-none text-xs font-semibold text-slate-300">
-            <span id="mri-tag-summary">⚙️ Erweiterte Informationen</span>
+        <details id="mri-tag-details" class="mri-z adv-details">
+          <summary class="mri-row cursor-pointer select-none text-[13px] text-slate-400">
+            <span id="mri-tag-summary" class="flex-shrink-0">Notiz, Stil, Griffe</span>
+            <span id="mri-note-preview" data-i18n-skip class="min-w-0 flex-1 truncate text-right text-xs text-slate-500"></span>
             <span class="adv-chevron text-slate-500" aria-hidden="true">▾</span>
           </summary>
-          <div class="space-y-3 px-3 pb-3 pt-1">
+          <div class="space-y-3 pb-3 pt-1">
         <!-- Schraubdatum nur anzeigen (geändert wird es beim Routesetzen): Woche bzw. bei Partnerhallen der Tag -->
         <p id="mri-set-info" class="text-xs text-slate-400"></p>
 
@@ -2020,12 +2016,9 @@
           </div>
         </details>
 
-        <div class="flex justify-between items-center pt-2 border-t border-slate-700">
+        <div class="flex justify-between items-center gap-2 min-h-[1.25rem]">
           <button type="button" id="mri-delete-btn" data-on-click="deleteMapRoute()" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded text-xs font-semibold">Löschen</button>
-          <div class="flex gap-2 ml-auto items-center">
-            <span id="mri-save-state" class="text-xs text-slate-500"></span>
-            <button type="button" data-on-click="closeMriModal()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs text-slate-300">Schließen</button>
-          </div>
+          <span id="mri-save-state" class="ml-auto text-xs text-slate-500"></span>
         </div>
       </form>
     </div>
@@ -2344,6 +2337,17 @@
           <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white">Speichern</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ROUTEN OHNE SESSION (js/lose.js) -->
+  <div id="loose-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" data-on-click.self="closeModal('loose-modal')">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl px-5 pt-4 pb-3 max-w-md w-full max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-3">
+        <h3 class="text-lg font-bold text-slate-100">Routen ohne Session</h3>
+        <button type="button" data-on-click="closeModal('loose-modal')" class="flex-shrink-0 w-10 h-10 -mt-2 -mr-2.5 text-slate-400 hover:text-slate-100 font-bold" title="Schließen" aria-label="Schließen">✕</button>
+      </div>
+      <div id="loose-list"></div>
     </div>
   </div>
 
@@ -3851,7 +3855,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=c8501d0293"></script>
+  <script type="module" src="js/main.js?v=23033990b0"></script>
 
 </body>
 </html>
