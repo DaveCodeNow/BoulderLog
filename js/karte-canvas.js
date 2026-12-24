@@ -44,6 +44,7 @@ export const KC = {
   ersatz: null,           // unsichtbare Ebene mit den Punkten der anderen Größe (kcVorbauen), fertig zum Tauschen
   ersatzItems: null,      // deren Punkte, wie kcSammeln sie liest
   ersatzFuer: null,       // { sig, detailed }: zu welchen sichtbaren Punkten die Ersatz-Ebene passt
+  wartet: false,          // Karte war beim Bauen ausgeblendet (anderer Reiter) → nachholen, sobald sie angezeigt wird
   tauschen: false         // kcTausch läuft (eigene DOM-Änderung, macht die Ersatz-Ebene nicht ungültig)
 };
 
@@ -89,6 +90,13 @@ export function kcInit() {
   window.addEventListener('pageshow', e => { if (e.persisted) kcNeuAufbau(); });
   cv.addEventListener('contextlost', kcNeuAufbau);
   cv.addEventListener('contextrestored', () => kcNeuZeichnen());
+  // Karte wird wieder angezeigt (Größe 0 → echt): Aufgeschobenes nachholen – noch vor dem Malen desselben Bilds
+  new ResizeObserver(() => {
+    if (!KC.wartet || !kcMessbar()) return;
+    KC.basis = null;
+    kcAktualisieren();
+    if (!KC.an) mapPinsStageSync();
+  }).observe(layer);
   KC.obs = new MutationObserver(recs => {
     let neu = false;
     for (const r of recs) {
@@ -202,8 +210,15 @@ export function kcNeuAufbau() {
   kcVormerken();
 }
 
+// Ist die Karte gerade angezeigt? Auf einem anderen Reiter (display: none) sind alle Maße 0 – Vorlagen, die dann gebaut
+// werden, haben zu kleine Zellen, die Punkte darin überlappen sich, und die Karte zeigt zerstückelte Punkte (24.12.2026:
+// App auf der Startseite in den Hintergrund und zurück → kcNeuAufbau → danach Karte kaputt bis zum Neuladen).
+export function kcMessbar() { return KC.layer.offsetWidth > 0; }
+
 export function kcAktualisieren() {
   if (!KC.init) return;
+  KC.wartet = !kcMessbar();
+  if (KC.wartet) return;   // KC.dirty bleibt; der ResizeObserver (kcInit) macht beim Anzeigen weiter
   const gen = kcGeneration();
   if (gen !== KC.gen) { KC.gen = gen; KC.css = null; kcLeeren(); }
   // Speicher begrenzen: sind die Vorlagen über die Zeit (Ansichten, Filter, Hervorhebungen) zu viele geworden, neu anfangen
@@ -262,6 +277,7 @@ export function kcVorbauen() {
   if (!KC.an || KC.bauen || builderActive || mapEditMode) return;
   if (mapHeatView || mapSessionView || SOC.view) return;   // Sonderansichten: renderMapPins hätte dort Nebenwirkungen (Heatmap neu rechnen)
   if (mapPointers.size || mapAnimating) { kcVorbauenSpaeter(); return; }
+  if (!kcMessbar()) { KC.wartet = true; return; }   // Karte ausgeblendet: beim Anzeigen nachholen
   if (KC.dirty) { kcVorbauenSpaeter(); return; }
   const real = KC.layer, gym = getMapGymName();
   if (!gym) return;
