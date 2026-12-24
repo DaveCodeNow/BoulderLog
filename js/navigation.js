@@ -39,6 +39,7 @@ import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './
 import { rlFilterItems } from './listen.js';
 import { endMapHeatView, renderMapHeatFilter } from './heatmap.js';
 import { renderRobo, roboNeuePose } from './robo.js';
+import { smEnde } from './statmodus.js';
 // ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
@@ -128,7 +129,7 @@ export function switchView(viewName) {
   socRenderViewUi(tab);
   if (!visibleViews.includes('home')) renderPartnerRoleUi();   // Startseite: macht renderHome unten ohnehin
   updateMapSelectionUI();
-  if (tab !== 'map') { closeMapPopovers(); if (SOC.drawerOpen) socCloseDrawer(); }
+  if (tab !== 'map') { smEnde(true); closeMapPopovers(); if (SOC.drawerOpen) socCloseDrawer(); }
 
   // View-spezifisches Rendering
   if (visibleViews.includes('map')) renderMapViewBeimWechsel();

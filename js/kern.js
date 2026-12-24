@@ -605,6 +605,7 @@ export let mapChallengeFilter = { key: null, loading: false, items: [] };
 
 // --- Hallenkarte: Ansicht & Zoom ---
 export let mapZoomScale = 1.0;                      // relativer Zoom (1.0 = Karte passt komplett ins Bild)
+export let mapStatMode = null;                      // Statistik-Modus der Karte (statmodus.js)
 export let mapHeatView = null;                      // Heatmap auf der Karte (heatmap.js): { gym, days }
 export let mapSessionView = null;                   // vergangene Session auf der Karte: { id, gym, end }
 export let mapSessionDetailId = null;               // angetippte Route in der Session-Ansicht
@@ -1247,6 +1248,7 @@ export function assignMapRouteDrag(v) { mapRouteDrag = v; }
 export function assignMapRoutes(v) { mapRoutes = v; }
 export function assignMapSessionDetailId(v) { mapSessionDetailId = v; }
 export function assignMapSessionView(v) { mapSessionView = v; }
+export function assignMapStatMode(v) { mapStatMode = v; }
 export function assignMapHeatView(v) { mapHeatView = v; }
 export function assignMapSpaceDown(v) { mapSpaceDown = v; }
 export function assignMapStageSize(v) { mapStageSize = v; }

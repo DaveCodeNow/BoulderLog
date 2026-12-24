@@ -11,7 +11,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './website.js'; // Ladereihenfolge: dieses Modul läuft direkt nach website.js
 import { CH, assignMapEditMode, builderActive, builderPanelOpen, mapEditMode, mapHeatView, mapSessionDetailId,
-  mapSessionView } from './kern.js';
+  mapSessionView, mapStatMode } from './kern.js';
 import { MAP_POPOVERS, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab, lastSubView, switchSubView,
   switchView, toggleMapFilterDrawer, updateMapEditModeUI } from './navigation.js';
 import { builderCancel } from './karte-bau.js';
@@ -22,6 +22,7 @@ import { closeLogbook } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView } from './social.js';
 import { endMapHeatView } from './heatmap.js';
 import { roboClose } from './robo.js';
+import { smEnde } from './statmodus.js';
 // ---------- Ende Importe ----------
 
 export let zurueckAktiv = false;
@@ -99,6 +100,7 @@ export function zurueckSchliessen() {
   if (zurueckSichtbar(document.getElementById('map-edit-menu'))) { closeMapEditMenu(); return true; }
   // 5. Kartenmodi
   if (currentTab === 'map') {
+    if (mapStatMode) { smEnde(); return true; }
     if (CH.mapPick) { chEndMapPick(false); return true; }
     if (builderActive) { if (builderPanelOpen) closeBuilderPanel(); else builderCancel(); return true; }
     if (mapEditMode) { assignMapEditMode(false); updateMapEditModeUI(); return true; }

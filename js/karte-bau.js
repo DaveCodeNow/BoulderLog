@@ -13,8 +13,8 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels,
   holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId,
   mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes,
-  mapSelectedRoutes, mapSessionView, mapStageSize, mapView, mapWin, matDefaultFill, matFill, matType, normalizeLayout,
-  routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
+  mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matFill, matType,
+  normalizeLayout, routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
   hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
   pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
@@ -41,6 +41,7 @@ import { chMapPickTap, chRouteMarkState } from './challenges.js';
 import { SOC, renderSocialViewPins, socEndView, socRenderViewUi } from './social.js';
 import { rlPinMarkEl } from './listen.js';
 import { endMapHeatView, renderMapHeatPins, updateMapHeatViewUI } from './heatmap.js';
+import { smEnde, smGewaehlt, smTap, smVorschau, smZiel } from './statmodus.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -975,8 +976,11 @@ export function renderMapPins(gymName) {
 
   pruneMapGoalFilter(gymName);   // Ziel-Auswahl einer anderen Halle bzw. beendete Ziele verwerfen
 
+  // Statistik-Modus: Filter ruhen, damit alle gefragten Routen zu sehen sind
+  if (mapStatMode && (mapStatMode.gym !== gymName || builderActive || mapEditMode)) smEnde(true);
+
   // FILTERING ANWENDEN
-  if (hasActiveMapFilters()) filteredRoutes = filteredRoutes.filter(routePassesMapFilters);
+  if (hasActiveMapFilters() && !mapStatMode) filteredRoutes = filteredRoutes.filter(routePassesMapFilters);
 
   // Ebenen: Treffer je Ebene zählen (Ebenen-FAB), gezeigt wird nur die aktive Ebene – Karte wie Routenliste
   updateMapLevelCounts(filteredRoutes);
@@ -996,7 +1000,7 @@ export function renderMapPins(gymName) {
   // Feste Stapelreihenfolge bei Überlappung (später gezeichnet = oben): geschaffte Routen unten, offene/Projekte darüber;
   // innerhalb davon liegt die neueste Route (Schraubdatum, sonst Anlegedatum) oben. Die Routenliste behält ihre eigene Sortierung.
   // Gradbereich festgesetzt (navigation.js): Routen außerhalb grau, ganz unten und nicht in der Routenliste
-  const lockedOut = new Set(filteredRoutes.filter(r => routeOutsideLevelLock(r, gymName)).map(r => String(r.id)));
+  const lockedOut = new Set(filteredRoutes.filter(r => mapStatMode ? !smZiel(r) : routeOutsideLevelLock(r, gymName)).map(r => String(r.id)));
   // Wand als „Routen veraltet“ markiert (hallenplan.js): Punkte abgeblendet, bleiben aber antippbar
   const outdated = new Set(filteredRoutes.filter(r => routeInOutdatedSector(r, gymName)).map(r => String(r.id)));
   const stackRank = r => lockedOut.has(String(r.id)) ? -1 : isTopStatus(r.interaction?.status || 'open') ? 0 : 1;
@@ -1009,7 +1013,7 @@ export function renderMapPins(gymName) {
     const isLight = holdColorIsLight(route.holdColor);
     
     let statusEmoji = '📍';
-    const status = mriSavedStatus(route);   // auch, was gerade noch im Hintergrund speichert
+    const status = smVorschau(route) || mriSavedStatus(route);   // auch, was gerade noch im Hintergrund speichert
     if (status === 'project') statusEmoji = '🎯';
     if (status === 'attempted') statusEmoji = '🔼';
     if (status === 'topped') statusEmoji = '🏆';
@@ -1056,10 +1060,14 @@ export function renderMapPins(gymName) {
       pin.innerText = '';
     }
 
-    if (CH.mapPick && CH.mapPick.picked.has(String(route.id))) {   // für die Challenge gewählt: grüner Ring, größer
-      pin.style.boxShadow = '0 0 0 2px #fff, 0 0 0 5px #10b981, 0 3px 10px rgba(0,0,0,0.55)';
+    if ((CH.mapPick && CH.mapPick.picked.has(String(route.id))) || smGewaehlt(route)) {   // gewählt (Challenge, Statistik-Modus): grüner Ring, größer; als Flash gewählt: goldener
+      pin.style.boxShadow = `0 0 0 2px #fff, 0 0 0 5px ${smVorschau(route) === 'flashed' ? '#eab308' : '#10b981'}, 0 3px 10px rgba(0,0,0,0.55)`;
       pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
       pin.style.zIndex = '4';
+    } else if (mapStatMode && smZiel(route) && !isDetailed) {   // Statistik-Modus: gefragte Route in der Übersicht
+      pin.style.boxShadow = '0 0 0 1px #fff, 0 1px 4px rgba(0,0,0,0.6)';
+      pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * 1.5))';
+      pin.style.zIndex = '3';
     } else if (mapSelectedRoutes.has(String(route.id))) {   // markierte Route: roter Ring, größer
       pin.style.boxShadow = '0 0 0 2px #fff, 0 0 0 4px #ef4444, 0 3px 8px rgba(0,0,0,0.55)';
       pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
@@ -1079,6 +1087,7 @@ export function renderMapPins(gymName) {
     pin.onclick = (e) => {
       e.stopPropagation();
       if (mapGestureMoved) { assignMapGestureMoved(false); return; } // Karte wurde gezogen, kein Tipp
+      if (mapStatMode) { smTap(route.id); return; }
       if (CH.mapPick) { chMapPickTap(route.id); return; }   // Routen für eine Challenge auswählen
       if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(route.id); return; }   // Auswahl aktiv: Tippen markiert/entmarkiert
       if (inRouteBuildMode()) { openMapRouteModal(route); return; }   // Baumodus: direkt Bearbeiten-Dialog

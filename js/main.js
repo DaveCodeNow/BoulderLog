@@ -5,8 +5,8 @@
         demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-canvas, karte-bau,
         routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
         hallenstatistik, projekte-sessions, lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges,
-        ziele, trophaeen, roboter, social, listen, heatmap, robo, ruhetimer, icons, auswahl, theme, rechtstexte,
-        dialoge, feedback, installieren, website, zurueck, i18n.
+        ziele, trophaeen, roboter, social, listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme,
+        rechtstexte, dialoge, feedback, installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -44,6 +44,7 @@ import * as social from './social.js';
 import * as listen from './listen.js';
 import * as heatmap from './heatmap.js';
 import * as robo from './robo.js';
+import * as statmodus from './statmodus.js';
 import * as ruhetimer from './ruhetimer.js';
 import * as icons from './icons.js';
 import * as auswahl from './auswahl.js';
@@ -59,6 +60,6 @@ import * as i18n from './i18n.js';
 uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteCanvas,
   karteBau, routen, konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen,
   hallenstatistik, projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele,
-  trophaeen, roboter, social, listen, heatmap, robo, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge,
-  feedback, installieren, website, zurueck, i18n);
+  trophaeen, roboter, social, listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte,
+  dialoge, feedback, installieren, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

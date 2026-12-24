@@ -848,6 +848,18 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 @keyframes robo-ziel { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 2px var(--accent); } }
 #robo-akt.ist-menu { display: grid; grid-template-columns: 1fr 1fr; flex: 1; column-gap: .75rem; }
 #robo-akt.ist-menu button { margin: 0; text-align: left; line-height: 1.2; font-size: 13.5px; padding-left: 1.05rem; text-indent: -1.05rem; }
+#robo-akt.ist-liste { display: block; flex: 1; }
+#robo-akt.ist-liste > button { display: block; width: 100%; margin: 0; text-align: left; border-top: 1px solid #d6d2c0; padding: .6rem 0 .6rem 1.15rem; position: relative; }
+#robo-akt.ist-liste > button::before { position: absolute; left: 0; top: .8rem; }
+#robo-akt.ist-liste > button:first-child { margin-top: .6rem; }
+#robo-akt small { display: block; font-weight: 400; font-size: 13px; line-height: 1.3; color: #55555c; }
+.robo-reihe { display: flex; border-top: 1px solid #d6d2c0; }
+#robo-timer { position: relative; }
+#robo-timer .robo-punkt { position: absolute; top: -6px; right: 2px; width: 12px; height: 12px; border-radius: 9999px; background: var(--accent); border: 2px solid rgb(var(--s-800)); }
+/* Statistik-Modus der Karte (js/statmodus.js): eigene Leisten, die Knöpfe der Karte treten zurück */
+body.stat-modus #map-fab-group, body.stat-modus #map-onboarding, body.stat-modus #demo-pill { display: none !important; }
+.sm-merkmal { min-height: 44px; padding: .4rem .8rem; border-radius: 10px; border: 1px solid rgb(var(--s-600)); background: rgb(var(--s-900)); color: rgb(var(--s-200)); font-size: 13px; }
+.sm-merkmal[aria-pressed="true"] { border-color: #fb923c; background: rgb(251 146 60 / .16); font-weight: 700; }
 #robo-aus { font-weight: 400 !important; font-size: 12px !important; color: #5c5c64 !important; }
 .robo-box button:focus-visible { outline: 2px solid #0b7d57; outline-offset: 1px; }
 #robo-pfeil { position: absolute; right: 18px; bottom: 12px; font-size: 13px; animation: robo-hupf .7s steps(2) infinite; }

@@ -957,7 +957,7 @@ export async function logRouteActivity(route, before, after) {
   const goneIds = new Set(gone.map(a => a.id));
   const fresh = d.add.map(e => ({ id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), routeId: rid,
     kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null,
-    origin: after?.backfill || (after?.toppedUnknown && (e.kind === 'top' || e.kind === 'flash')) ? 'backfill' : 'app' }));
+    origin: after?.backfill || (after?.toppedUnknown && (e.kind === 'top' || e.kind === 'flash')) ? 'backfill' : after?.herkunft || 'app' }));
   assignRouteActivities(routeActivities.filter(a => !goneIds.has(a.id)).concat(fresh));
   if (routeActsUseDb()) {
     try {
@@ -1526,7 +1526,10 @@ export function renderMapSessionPins(gymName, layer) {
 export function fitMapSessionRoutes() {
   if (!mapSessionView || currentTab !== 'map') return;
   const cur = activeMapLevel(mapSessionView.gym);
-  const pts = mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]);
+  fitMapPoints(mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]), 84, 150);
+}
+// Karte so zoomen, dass alle Punkte (Karten-Prozent) zwischen den Leisten oben und unten liegen
+export function fitMapPoints(pts, topPad, botPad, min = 1) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!pts.length || !c || !c.offsetWidth || !Sw || !Sh) return;
@@ -1535,10 +1538,10 @@ export function fitMapSessionRoutes() {
   const [x0, y0] = toL(Math.min(...xs), Math.min(...ys));
   const [x1, y1] = toL(Math.max(...xs), Math.max(...ys));
   const A = getVisibleArea();
-  const topPad = 84, botPad = 150, leftPad = 68, rightPad = 44;   // Leiste oben, Knöpfe unten/links, Plaketten rechts
+  const leftPad = 68, rightPad = 44;   // Leiste oben, Knöpfe unten/links, Plaketten rechts
   const availW = Math.max(120, A.w - leftPad - rightPad), availH = Math.max(120, A.h - topPad - botPad);
   const fit = Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0));
-  const s2 = Math.min(MAP_WIN_MAX, 3.5, Math.max(1, fit));
+  const s2 = Math.min(MAP_WIN_MAX, 3.5, Math.max(min, fit));
   const base = getWinBase();
   assignMapFocusedSectorId(null);
   animateWin(s2, leftPad + availW / 2 - base.x - s2 * (x0 + x1) / 2, topPad + availH / 2 - base.y - s2 * (y0 + y1) / 2);

@@ -12,11 +12,11 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, getDaysUntilReset, goalIsTop,
   hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel,
   mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId,
-  mapSessionView, mapStageSize, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields,
-  refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeActivities,
-  routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras, saveStorage, scales,
-  sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale,
-  updateMrSetHint, weekStartIsoAgo } from './kern.js';
+  mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds,
+  readClimbFields, refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml,
+  routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras,
+  saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName,
+  todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
 import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -36,6 +36,7 @@ import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challe
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
 import { SOC_FEEL, socAnyMember, socRenderRouteBox } from './social.js';
 import { rlRenderRouteBox } from './listen.js';
+import { smTap } from './statmodus.js';
 // ---------- Ende Importe ----------
 
 // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
@@ -374,6 +375,7 @@ export function mapListPressStart(id) {
 export function mapListPressEnd() { clearTimeout(mapListLP.t); }
 export function mapRouteTap(id) {
   if (mapListLP.fired) { mapListLP.fired = false; return; }
+  if (mapStatMode) { smTap(id); return; }
   if (CH.mapPick) { chMapPickTap(id); return; }
   if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(id); return; }
   if (mapSessionView) { closeMapPopovers(); showMapSessionDetail(id); const sr = routeByIdAny(id); if (sr) focusMapRoute(sr); return; }
@@ -1027,7 +1029,8 @@ export async function closeMriModal() {
 export let mriNachladen = false;   // Zwischenspeichern hat nur lokal nachgezogen → beim Schließen einmal alles nachladen
 
 // Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie unterhalb der Routenansicht sichtbar ist (die Karte steht oben und wächst nach unten)
-export function focusMapRoute(route) {
+// zielY: Höhe auf dem Bildschirm, auf der die Route landen soll (sonst Mitte bzw. unter der Routenansicht)
+export function focusMapRoute(route, zielY = null) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!c || !c.offsetWidth || !Sw || !Sh) return;
@@ -1037,7 +1040,7 @@ export function focusMapRoute(route) {
   const modal = document.getElementById('map-interaction-modal');
   const panel = modal && !modal.classList.contains('hidden') ? modal.firstElementChild : null;
   const freeTop = panel ? panel.getBoundingClientRect().bottom : 0;   // Platz unter der Routenansicht
-  const targetY = Math.min(A.h - 48, Math.max(A.h / 2, (freeTop + A.h) / 2));
+  const targetY = zielY ?? Math.min(A.h - 48, Math.max(A.h / 2, (freeTop + A.h) / 2));
   const s2 = Math.min(Math.max(mapWin.s, getPinZoomThreshold() * 1.25, 2.5), MAP_WIN_MAX);
   const lcx = mapView.x + x / 100 * Sw * mapView.k + c.clientLeft;
   const lcy = mapView.y + y / 100 * Sh * mapView.k + c.clientTop;
@@ -1538,7 +1541,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const prevStatus = route?.interaction?.status || 'open';
   const progress = recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate);
   // Nachgetragen: Nachtragen-Modus der Halle bzw. Top ohne Datum („Früher“)
-  const backfill = statusPending ? false : mapBackfillOn(route.gymName);
+  const backfill = statusPending ? false : !!f.backfill || mapBackfillOn(route.gymName);
   const toppedUnknown = goalIsTop(status) && !progress.toppedAt && (toppedDate === 'unknown' || routeToppedUnknown(route));
   const prevRepeat = route.interaction?.repeatedAt || null;
   const repeats = statusPending ? undefined : (goalIsTop(status) ? f.repeats : 0);   // undefined: unverändert lassen
@@ -1643,7 +1646,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
       alert("Fehler beim Speichern der Interaktion: " + error.message);
       return false;
     }
-    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown, quiet: !!opts.quick });
+    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown, quiet: !!opts.quick, herkunft: f.herkunft });
     if (!backfill && !toppedUnknown) await postRouteFeedEvents(route, prevStatus, status);   // Nachgetragenes nicht in den Feed
     if (opts.quick || (opts.auto && !opts.final)) {
       // Zwischenspeichern bei offener Routenkarte (Versuche, Sterne …; Status bleibt bis zum Schließen): nur lokal
@@ -1661,7 +1664,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
     }
   } else {
     if (route) {
-      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });
+      await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown, herkunft: f.herkunft });
       route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();

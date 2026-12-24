@@ -2,7 +2,7 @@
 import './lose.js'; // Ladereihenfolge: dieses Modul läuft direkt nach lose.js
 import { tagArr } from './helfer.js';
 import { CH, assignMapGestureMoved, builderActive, goalIsTop, loadStorage, mapEditMode, mapHeatView, mapRoutes,
-  mapSessionView, routeActivities, routeExtras, saveStorage } from './kern.js';
+  mapSessionView, mapStatMode, routeActivities, routeExtras, saveStorage } from './kern.js';
 import { refreshInBackground } from './sync.js';
 import { getMapGymName, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { renderMapPins } from './karte-bau.js';
@@ -187,7 +187,7 @@ export function quickInit() {
   box.addEventListener('pointerdown', e => {
     quickHoldCancel();
     const pin = e.target.closest?.('[data-route-id]');
-    if (!pin || !e.isPrimary || !quickOn() || (quickUi.busy && !quickUi.finish) || mapEditMode || builderActive || CH.mapPick || mapSessionView || mapHeatView || SOC.view) return;
+    if (!pin || !e.isPrimary || !quickOn() || (quickUi.busy && !quickUi.finish) || mapEditMode || builderActive || CH.mapPick || mapStatMode || mapSessionView || mapHeatView || SOC.view) return;
     const id = pin.dataset.routeId;
     quickUi.hold = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
       quickUi.hold = null;

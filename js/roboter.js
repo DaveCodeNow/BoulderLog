@@ -173,6 +173,8 @@ export function roboFigurSvg(pose, mass) {
   return `<svg viewBox="${b.join(' ')}" width="${Math.round(b[2] * mass)}" height="${Math.round(b[3] * mass)}" aria-hidden="true">${p.bild()}</svg>`;
 }
 
+// Nur der Kopf, für die Leiste des Statistik-Modus
+export const roboKopfSvg = px => `<svg viewBox="64 24 80 80" width="${px}" height="${px}" aria-hidden="true">${rbKoerper(0, 0, 0)}</svg>`;
 export const RB_STOFF_H = [12, 213, 42, 100, 349];   // Farbtöne der Stoffe – Mütze/Stirnband nie in der Farbe des Roboters
 export function rbTeile(r) {
   let x = (r[0] * 81 + r[1] * 27 + r[2] * 9 + r[3] * 3 + r[4] + 1) >>> 0;

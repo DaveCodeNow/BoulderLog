@@ -18,13 +18,14 @@ import { ROBO_POSEN, rbHandstandSpielen, roboFigurSvg } from './roboter.js';
 import { socCurrentCid, socOpenDrawer, socOpenPrivacy } from './social.js';
 import { RL, openGoalListPicker, openRouteListsModal, rlGym, rlLoad, rlNew } from './listen.js';
 import { heatStatGym, openHeatmapOnMap } from './heatmap.js';
+import { smAngebote, smNeues, smRobo } from './statmodus.js';
 // ---------- Ende Importe ----------
 // Boulderlytics – Robo (24.12.2026): Figur auf der Profilkarte der Startseite. Meldet sich nie von selbst, nur ein kleiner Punkt zeigt
 // „etwas Neues“ (höchstens ein neuer Tipp je Tag). Antippen öffnet das Textfenster (#robo-fenster): Empfehlung oder Themen-Menü. Inhalte: ROBO_TIPPS.
 // Gemerkt im Konto unter user_metadata.seen.robo = { s: [gesehene Tipps], d: Tag des letzten Tipps, off }, als Gast in ROBO_KEY.
 
 export const ROBO_KEY = 'boulder_robo';
-export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', menu: '', neu: false, uid: null };
+export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', menu: '', neu: false, uid: null, stat: '' };
 // Zufällige Pose, nie zweimal dieselbe hintereinander; wechselt bei jedem Öffnen der Startseite und nach jedem Gespräch
 export function roboNeuePose() {
   const l = Object.keys(ROBO_POSEN).filter(k => k !== roboUi.pose);
@@ -37,7 +38,9 @@ export function roboNeuePose() {
 }
 export function roboState() {
   const s = currentAuthUser ? seenAccount?.robo : loadStorage(ROBO_KEY, null);
-  return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', off: !!s?.off };
+  return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', off: !!s?.off,
+    // Statistik-Modus (statmodus.js): o = als offen bestätigt, k = Crux unbekannt, w = zuletzt nach Wiederholungen gefragt, m = zuletzt angesprochen
+    o: Array.isArray(s?.o) ? s.o : [], k: Array.isArray(s?.k) ? s.k : [], w: s?.w || '', m: s?.m || '' };
 }
 export function roboSave(patch) {
   const st = { ...roboState(), ...patch };
@@ -108,6 +111,8 @@ export const ROBO_TIPPS = [
     text: ['Die Heatmap färbt deine Halle dort ein, wo du am meisten geklettert bist. Du kannst 7, 14 oder 30 Tage wählen.'] },
   { id: 'perf', thema: 'stats', name: 'Stärken & Schwächen', btn: 'Hinspringen', run: roboStat('#gs-part-perf'), neu: () => routeActivities.length >= 40,
     text: ['Welche Griffe, Stile und Neigungen liegen dir? Verglichen wird mit dem, was in deinen Graden zu erwarten wäre.', 'Griffe und Stile zählen nur, wenn bei der Route die Crux eingetragen ist.'] },
+  { id: 'verbessern', thema: 'stats', name: 'Statistik verbessern', da: () => smAngebote().length > 0, btn: 'Los geht’s', run: () => { switchView('map'); smRobo(); },
+    text: ['Manchmal fehlt mir etwas, damit deine Statistik stimmt. Auf der Karte zeige ich dir, was sich nachzutragen lohnt.'] },
   { id: 'pyramide', thema: 'stats', name: 'Gradpyramide', btn: 'Hinspringen', run: roboStat('#gs-part-pyramid'), neu: () => routeActivities.length >= 40,
     text: ['Für jeden Grad siehst du, wie viele Routen du geschafft hast und wie viele noch offen sind.'] },
   { id: 'progression', thema: 'stats', name: 'Progressionsverlauf', btn: 'Hinspringen', run: roboStat('#gs-progress-body'),
@@ -146,7 +151,8 @@ export function renderRobo() {
   if (!btn) return;
   const show = roboReady(), tm = document.getElementById('robo-timer');
   // im ⏱-Menü der Karte sitzt er im Schneidersitz neben dem Ruhetimer
-  if (tm) { tm.classList.toggle('hidden', !show); if (show && !tm.firstElementChild) tm.innerHTML = roboFigurSvg('sitzen', .4); }
+  if (tm) { tm.classList.toggle('hidden', !show); if (show && !tm.firstElementChild) tm.innerHTML = roboFigurSvg('sitzen', .4) + '<span class="robo-punkt hidden"></span>';
+    if (show && !document.getElementById('map-timer-popover')?.classList.contains('hidden')) tm.lastElementChild.classList.toggle('hidden', !smNeues()); }
   btn.classList.toggle('hidden', !show);
   const box = document.getElementById('robo-toggle');
   if (box) box.checked = !roboState().off;
@@ -163,12 +169,23 @@ export function setRoboOn(on) { roboSave({ off: !on }); renderRobo(); }
 
 // ---------- Textfenster ----------
 export function roboOpen(ausKarte = false) {
-  if (ausKarte) { closeMapPopovers(); roboUi.pose = 'sitzen'; }
+  if (ausKarte) {
+    closeMapPopovers(); roboUi.pose = 'sitzen';
+    if (smAngebote().length) { roboSave({ m: todayLocalIso() }); smRobo(); return; }
+  }
   const t = roboTipp(), hallo = !roboState().s.includes('hallo');
   roboUi.bye = false;
   roboUi.menu = t ? '' : 'themen'; roboUi.tip = t; roboUi.neu = !!t;
   roboUi.pages = (hallo ? ['Hey, ich bin Robo.', 'Ich zeige dir, was in der App noch steckt. Leuchtet mein Punkt, habe ich etwas Neues für dich.'] : [])
     .concat(t ? t.neuText || t.text : ROBO_FRAGEN[roboUi.idle++ % ROBO_FRAGEN.length]);
+  roboFenster();
+}
+// Menü des Statistik-Modus auf der Karte ('stat' = Aufgaben, 'stat-fertig' = Rückmeldung)
+export function roboMenueZeigen(menu, text) {
+  Object.assign(roboUi, { bye: false, menu, tip: null, neu: false, pose: 'sitzen', pages: [text] });
+  roboFenster();
+}
+export function roboFenster() {
   document.getElementById('robo-figur').innerHTML = roboFigurSvg(roboUi.pose === 'handstand' ? 'winken' : roboUi.pose, .58);
   document.getElementById('robo-fenster').classList.remove('hidden');
   document.getElementById('robo-btn').style.visibility = 'hidden';   // steht jetzt groß im Fenster
@@ -197,9 +214,14 @@ export function roboSaid() {
   document.getElementById('robo-pfeil').classList.toggle('hidden', last);
   if (!last || roboUi.bye) return;
   const wahl = (l, fn) => `<button type="button" data-on-click="event.stopPropagation(); ${fn}">${escapeHtmlText(l)}</button>`, akt = document.getElementById('robo-akt');
-  akt.classList.toggle('ist-menu', !!roboUi.menu);
+  const stat = roboUi.menu.startsWith('stat-') || roboUi.menu === 'stat';
+  akt.classList.toggle('ist-menu', !!roboUi.menu && !stat);
+  akt.classList.toggle('ist-liste', stat);
   document.getElementById('robo-aus').classList.toggle('hidden', roboUi.menu !== 'themen');
-  if (roboUi.menu === 'themen') akt.innerHTML = ROBO_THEMEN.filter(([k]) => ROBO_TIPPS.some(x => x.thema === k && roboGeht(x))).map(([k, l]) => wahl(l, `roboThema('${k}')`)).join('');
+  if (roboUi.menu === 'stat') akt.innerHTML = smAngebote().map(([k, l, u]) => `<button type="button" class="mit-text" data-on-click="event.stopPropagation(); smStart('${k}')"><span>${escapeHtmlText(l)}</span><small>${escapeHtmlText(u)}</small></button>`).join('')
+    + `<span class="robo-reihe">${wahl('Später', 'roboClose()')}${wahl('Andere Themen', 'roboThemen()')}</span>`;
+  else if (stat) akt.innerHTML = (roboUi.stat === 'zu' ? '' : wahl('Statistik ansehen', 'smStatistik()')) + (smAngebote().length ? wahl('Weitermachen', 'smRobo()') : '') + wahl('Fertig', 'roboClose()');
+  else if (roboUi.menu === 'themen') akt.innerHTML = ROBO_THEMEN.filter(([k]) => ROBO_TIPPS.some(x => x.thema === k && roboGeht(x))).map(([k, l]) => wahl(l, `roboThema('${k}')`)).join('');
   else if (roboUi.menu) akt.innerHTML = ROBO_TIPPS.filter(x => x.thema === roboUi.menu && roboGeht(x)).map(x => wahl(x.name, `roboErklaer('${x.id}')`)).join('') + wahl('Zurück', 'roboThemen()');
   else if (t) akt.innerHTML = wahl(typeof t.btn === 'function' ? t.btn() : t.btn, 'roboRun()') + (roboUi.neu ? wahl('Später', 'roboClose()') + wahl('Mehr Themen', 'roboThemen()') : wahl('Zurück', `roboThema('${t.thema}')`));
   // erst jetzt gilt eine Empfehlung als gesehen (nicht, wenn man mittendrin schließt)
