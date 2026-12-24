@@ -38,7 +38,17 @@
   try { if (/[?&]app=1(&|$)/.test(location.search) || sessionStorage.getItem('boulder_app') === '1') d.setAttribute('data-app-play', '1'); } catch (e) {}
   // Mitte des Startbilds in Seitenkoordinaten, von der Hülle gemessen (intern/tools/android/startbild-mitte.java.txt)
   var mitte = /[?&]mitte=(\d{2,4}(?:\.\d+)?)(&|$)/.exec(location.search);
-  if (mitte) { d.setAttribute('data-app-mitte', '1'); d.style.setProperty('--app-mitte', mitte[1] + 'px'); }
+  if (mitte) {
+    // Lage und Größe des Logos (192 × 176 wie splash.xml) in ganzen Gerätepixeln, gerundet wie Androids ImageView (halbe auf) –
+    // sonst liegt es einen halben Pixel daneben und wandert beim Überblenden sichtbar (gemessen 0,65 px, 24.12.2026)
+    var dpr = window.devicePixelRatio || 1, mittePx = Math.round(mitte[1] * dpr * 2) / 2;
+    var b = Math.round(192 * dpr), h = Math.round(176 * dpr), px = function (n) { return (n / dpr).toFixed(4) + 'px'; };
+    d.setAttribute('data-app-mitte', '1');
+    d.style.setProperty('--app-oben', px(Math.floor(mittePx - h / 2 + 0.5)));
+    d.style.setProperty('--app-links', px(Math.round((Math.round(window.innerWidth * dpr) - b) / 2)));
+    d.style.setProperty('--app-b', px(b));
+    d.style.setProperty('--app-h', px(h));
+  }
 })();
 
 /* Browser-Zoom komplett unterbinden (iOS Safari ignoriert user-scalable=no) */

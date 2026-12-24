@@ -461,7 +461,8 @@ html[data-app-play] #lp-splash { background: #121214 !important; --logo-fg: #ede
 html[data-app-play] .lp-logo .gl-logo { height: 11rem; }
 html[data-app-play] .lp-logo::before { content: none; }
 html[data-app-play] #lp-splash .gl-accent { filter: none; }
-html[data-app-mitte] .lp-logo { position: fixed; left: 50%; top: var(--app-mitte); transform: translate(-50%, -50%); }
+html[data-app-mitte] .lp-logo { position: fixed; left: var(--app-links); top: var(--app-oben); }   /* kein transform (Zwischenpixel) */
+html[data-app-mitte] .lp-logo .gl-logo { width: var(--app-b); height: var(--app-h); max-width: none; }
 html[lang="en"] .only-de, html:not([lang="en"]) .only-en { display: none; }
 .demo-pill { display: none; }
 html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left: .75rem;
