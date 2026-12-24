@@ -20,8 +20,9 @@ import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, o
   setBuilderTool } from './karte-bau.js';
 import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
-import { avatarInnerHtml, toggleAddFriendRow } from './freunde.js';
-import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, renderCommunitiesModal } from './community.js';
+import { avatarInnerHtml } from './freunde.js';
+import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, openFriendsListModal,
+  renderCommunitiesModal } from './community.js';
 import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
@@ -123,9 +124,14 @@ export function renderHomeGreeting() {
   const avatarEl = document.getElementById('home-avatar');
   const accBtn = document.getElementById('home-account-btn');
   if (accBtn) { accBtn.classList.toggle('hidden', !currentAuthUser); accBtn.classList.toggle('flex', !!currentAuthUser); }
+  document.getElementById('home-stats').classList.toggle('hidden', !currentAuthUser);   // Gäste haben hier nichts zu sehen
+  const daytimeEl = document.getElementById('home-daytime');
+  daytimeEl.classList.toggle('hidden', !currentAuthUser);
+  greetingEl.classList.toggle('truncate', !!currentAuthUser);   // Name in einer Zeile, Gast-Begrüßung darf umbrechen
 
   if (!currentAuthUser) {
     greetingEl.innerText = 'Willkommen bei Boulderlytics!';
+    greetingEl.removeAttribute('title');
     sublineEl.innerText = 'Melde dich an, um deine Fortschritte zu speichern und Freunde zu finden.';
     avatarEl.innerHTML = '🧗';
     return;
@@ -134,7 +140,8 @@ export function renderHomeGreeting() {
   const name = getActiveUserName();
   const hour = new Date().getHours();
   const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Schön, dich zu sehen' : 'Guten Abend');
-  greetingEl.innerText = `${daytime}, ${name}!`;
+  daytimeEl.innerText = `${daytime},`;
+  greetingEl.innerText = greetingEl.title = name;
   const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
   sublineEl.innerText = homeSessionLine() || HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
@@ -985,10 +992,8 @@ export function onbDismiss(gym) {
 }
 export function onbAddFriend() {
   if (currentTab !== 'home') switchView('home');
-  const row = document.getElementById('add-friend-row');
-  if (row && row.classList.contains('hidden')) toggleAddFriendRow();
-  const inp = document.getElementById('add-friend-input');
-  if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); inp.focus(); }
+  openFriendsListModal();
+  document.getElementById('add-friend-input')?.focus();
 }
 
 // Nach dem ersten „Fertig“ im Baumodus: Gratulation, erste Route und Teilen anbieten

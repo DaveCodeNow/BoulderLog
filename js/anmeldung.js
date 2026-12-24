@@ -28,7 +28,7 @@ export const APP_MODUS = (() => {
     return sessionStorage.getItem('boulder_app') === '1';
   } catch (e) { return false; }
 })();
-if (APP_MODUS) document.body.classList.add('app-play');
+if (APP_MODUS) document.body.classList.add('app-play');   // für den Ladebildschirm schon in kopf.js: html[data-app-play]
 export function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
   openModal('auth-modal');
@@ -84,13 +84,6 @@ export function showAuthInviteHint(on) {
 }
 
 (function initLanding() {
-  const logo = document.querySelector('main .gl-logo');
-  const slot = document.getElementById('landing-logo');
-  if (logo && slot && !slot.firstChild) {
-    const clone = logo.cloneNode(true);
-    clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));   // IDs im Dokument eindeutig halten
-    slot.appendChild(clone);
-  }
   // Falls Supabase nicht lädt oder antwortet: nach kurzer Zeit trotzdem die Startseite zeigen
   // Angemeldet und die Daten laden noch: etwas länger warten (langsames Netz), aber nie endlos
   const splashFallback = (waited) => {
@@ -461,7 +454,6 @@ export function showSignupWelcome() {
 
 export async function logoutUser() {
   if (DEMO_AKTIV) return demoBeenden();   // Demo-Modus: „Demo beenden“ führt ohne Rückfrage zurück zur Website
-  // „Abmelden“ steht dort, wo vorher „Anmelden“ stand – ohne Rückfrage meldet man sich leicht versehentlich ab
   if (!await uiConfirm('Wirklich abmelden?')) return;
   resetMapGymChoice();   // nächste Anmeldung (auch eines anderen Kontos) beginnt mit der Stammhalle
   await supabaseClient.auth.signOut();
@@ -492,9 +484,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     const alreadyLoaded = (authLoadedUserId === session.user.id || authLoadingUserId === session.user.id)
       && (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED');
     assignCurrentAuthUser(session.user);
-    mainBtn.innerText = DEMO_AKTIV ? 'Demo beenden' : 'Abmelden';
-    mainBtn.onclick = logoutUser;
-    mainBtn.className = 'flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-1.5 px-3 rounded-lg text-xs transition';
+    mainBtn.className = 'hidden';   // Abmelden steht unter „Mein Konto“ (renderAccountSettings)
     if (alreadyLoaded) {
       // Konto geändert (Name, E-Mail, Passwort): nur die betroffenen Anzeigen neu zeichnen, kein Neuladen
       if (event === 'USER_UPDATED') { renderHomeGreeting(); renderAccountSettings(); }

@@ -2,6 +2,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './routen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach routen.js
+import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
   assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeIcon, currentAuthUser,
@@ -232,7 +233,8 @@ export function renderAccountSettings() {
 
   box.innerHTML = row('name', 'Benutzername', esc(getActiveUserName()), nameForm)
     + row('email', 'E-Mail-Adresse', esc(u.email || '–') + pending, emailForm)
-    + row('password', 'Passwort', '••••••••', pwForm);
+    + row('password', 'Passwort', '••••••••', pwForm)
+    + `<button type="button" data-on-click="logoutUser()" class="w-full min-h-[44px] rounded-lg border border-slate-600 px-3 font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;
 }
 
 export async function accSaveName(e) {

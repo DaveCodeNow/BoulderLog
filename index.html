@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vtofirSHkYhla8itg+g+PNRlKqfmn6QDJxlJIyUFbyw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NAGf+nq4TkIC5IegCLYoIJQ8eExv0WfE3Rmk7lh7mSs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
-  <script src="js/kopf.js?v=36d4690b6e"></script>
+  <script src="js/kopf.js?v=14dc19e397"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=d4ba7a3bda","./js/anmeldung.js":"./js/anmeldung.js?v=f1b6109652","./js/freunde.js":"./js/freunde.js?v=5544c08d68","./js/community.js":"./js/community.js?v=c9e49aea74","./js/startseite.js":"./js/startseite.js?v=102569b271","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=3a7ae5be87","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=01734d730c","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=f7d515b1b2","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=7bc457be0b","./js/trophaeen.js":"./js/trophaeen.js?v=f57550f8f8","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=cb00dc9226"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=fa125efd60","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=3a7ae5be87","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=39355223d1","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=f7d515b1b2","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=fb6de08480","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=cb00dc9226"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=001ac98f94">
+  <link rel="stylesheet" href="css/app.css?v=7054dd49a4">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -49,7 +49,7 @@
        Solange sie aktiv ist (body.guest-mode), ist der Rest der App ausgeblendet. Anmelden/Registrieren öffnet #auth-modal darüber.
        auth-pending = Sitzung wird noch geprüft: nur das Logo (#lp-splash). Logik: js/website.js, js/anmeldung.js (setGuestMode). -->
   <section id="landing" aria-label="Boulderlytics">
-    <div id="lp-splash" class="lp-splash" aria-hidden="true"><div class="lp-logo"><div id="landing-logo" class="landing-logo"></div></div></div>
+    <div id="lp-splash" class="lp-splash" aria-hidden="true"><div class="lp-logo"><div id="landing-logo" class="landing-logo"><svg xmlns="http://www.w3.org/2000/svg" class="gl-logo" role="img" aria-label="Boulderlytics" viewBox="0 0 594.22 544.59"><g><path d="M90.12 460.21H77.21V415.05H89.34Q95.08 415.05 97.76 417.37Q100.44 419.7 100.44 425.11V428.79Q100.44 433.76 96.89 436.28Q101.08 438.6 101.08 444.21V450.02Q101.08 455.56 98.54 457.89Q95.99 460.21 90.12 460.21ZM90.12 419.89H82.83V434.15H90.12Q92.12 434.15 93.47 432.86Q94.83 431.57 94.83 429.44V424.53Q94.83 422.08 93.7 420.99Q92.57 419.89 90.12 419.89ZM90.76 438.98H82.83V455.37H90.7Q93.15 455.37 94.31 454.24Q95.47 453.11 95.47 450.66V443.63Q95.47 441.5 94.18 440.24Q92.89 438.98 90.76 438.98Z"/><path d="M125.02 460.21H122.89Q117.28 460.21 114.6 457.76Q111.92 455.31 111.92 449.89V438.28Q111.92 432.86 114.6 430.4Q117.28 427.95 122.89 427.95H125.02Q130.63 427.95 133.31 430.4Q135.99 432.86 135.99 438.28V449.89Q135.99 455.31 133.31 457.76Q130.63 460.21 125.02 460.21ZM125.66 432.79H122.24Q119.86 432.79 118.63 433.89Q117.41 434.98 117.41 436.98V451.18Q117.41 453.18 118.63 454.27Q119.86 455.37 122.24 455.37H125.66Q128.05 455.37 129.28 454.27Q130.5 453.18 130.5 451.18V436.98Q130.5 434.98 129.28 433.89Q128.05 432.79 125.66 432.79Z"/><path d="M159.92 460.21H157.73Q152.5 460.21 149.95 457.76Q147.4 455.31 147.4 449.89V427.95H152.89V451.18Q152.89 453.11 154.02 454.24Q155.15 455.37 157.08 455.37H160.57Q162.63 455.37 163.63 454.34Q164.63 453.31 164.76 452.02V427.95H170.24V460.21H165.08V458.73Q162.95 460.21 159.92 460.21Z"/><path d="M190.24 453.76V419.89H180.76V415.05H195.73V453.44Q195.73 454.47 196.24 454.92Q196.76 455.37 197.98 455.37H206.56V460.21H195.73Q193.53 460.21 191.89 458.66Q190.24 457.11 190.24 453.76Z"/><path d="M230.11 460.21H227.47Q221.79 460.21 219.14 457.79Q216.5 455.37 216.5 449.89V438.28Q216.5 432.86 219.18 430.4Q221.85 427.95 227.47 427.95H234.95V415.05H240.43V460.21H235.27V458.73Q233.14 460.21 230.11 460.21ZM234.95 451.82V432.79H226.82Q224.43 432.79 223.21 433.89Q221.98 434.98 221.98 436.98V451.18Q221.98 453.18 223.21 454.27Q224.43 455.37 226.82 455.37H230.76Q232.89 455.37 233.92 454.24Q234.95 453.11 234.95 451.82Z"/><path d="M251.98 449.89V438.28Q251.98 432.73 254.37 430.34Q256.76 427.95 262.3 427.95H265.34Q269.92 427.95 272.27 430.5Q274.63 433.05 274.63 437.95V446.34H257.47V451.18Q257.47 453.18 258.69 454.27Q259.92 455.37 262.3 455.37H272.56V460.21H262.95Q257.27 460.21 254.63 457.79Q251.98 455.37 251.98 449.89ZM269.27 436.66Q269.27 434.98 268.18 433.89Q267.08 432.79 265.4 432.79H261.66Q259.34 432.79 258.4 433.86Q257.47 434.92 257.47 436.98V441.5H269.27Z"/><path d="M291.92 455.37V432.79H287.21V427.95H297.08V429.69Q299.21 427.95 302.24 427.95H308.88V433.11H301.59Q299.53 433.11 298.5 434.44Q297.46 435.76 297.4 437.11V455.37H304.43V460.21H287.21V455.37Z"/><path class="gl-grey" d="M329.59 453.76V419.89H320.11V415.05H335.08V453.44Q335.08 454.47 335.59 454.92Q336.11 455.37 337.33 455.37H345.92V460.21H335.08Q332.88 460.21 331.24 458.66Q329.59 457.11 329.59 453.76Z"/><path class="gl-grey" d="M365.53 463.76 366.43 460.21H365.14L354.5 427.95H360.43L368.5 454.98L375.53 427.95H381.14L371.14 463.69Q370.3 466.98 369.08 468.6Q367.85 470.21 366.33 470.69Q364.82 471.18 362.43 471.18H359.33V466.34H362.04Q363.59 466.34 364.37 465.76Q365.14 465.18 365.53 463.76Z"/><path class="gl-grey" d="M398.3 452.47V432.79H392.17V427.95H398.3V420.21H403.78V427.95H413.2V432.79H403.78V452.79Q403.78 454.21 404.49 454.79Q405.2 455.37 406.69 455.37H413.2V460.21H405.07Q401.78 460.21 400.04 458.08Q398.3 455.95 398.3 452.47Z"/><path class="gl-grey" d="M440.56 415.05V420.86H434.43V415.05ZM425.27 432.79V427.95H440.23V455.37H449.78V460.21H434.75V432.79Z"/><path class="gl-grey" d="M462.69 449.89V438.28Q462.69 432.86 465.36 430.4Q468.04 427.95 473.65 427.95H481.98V432.79H473.01Q470.62 432.79 469.4 433.89Q468.17 434.98 468.17 436.98V451.18Q468.17 453.18 469.4 454.27Q470.62 455.37 473.01 455.37H481.98V460.21H473.65Q467.98 460.21 465.33 457.79Q462.69 455.37 462.69 449.89Z"/><path class="gl-grey" d="M507.33 460.21H497.72V455.37H507.97Q509.72 455.37 510.62 454.63Q511.52 453.89 511.52 452.47V449.05Q511.52 446.15 508.75 446.15H506.36Q501.85 446.15 499.62 444.18Q497.39 442.21 497.39 437.95V436.08Q497.39 431.76 499.85 429.86Q502.3 427.95 507.07 427.95H515.72V432.79H506.43Q504.81 432.79 503.85 433.53Q502.88 434.28 502.88 435.69V438.02Q502.88 439.5 503.75 440.21Q504.62 440.92 505.97 440.92H508.17Q512.49 440.92 514.75 443.02Q517.01 445.11 517.01 449.24V452.15Q517.01 456.21 514.52 458.21Q512.04 460.21 507.33 460.21Z"/><rect class="gl-accent" x="350.86" y="145.52" width="141.24" height="4.65" transform="matrix(0.66, -0.75, 0.75, 0.66, 32.47, 367.33)"/><path class="gl-accent" d="M158.22,364.41a2.32,2.32,0,0,1-1.73-3.87l113.45-127,53.8,21.58,49.42-55.78a2.33,2.33,0,0,1,3.49,3.09l-51.6,58.23-53.81-21.59L160,363.64A2.34,2.34,0,0,1,158.22,364.41Z"/><circle class="gl-accent" cx="214.72" cy="298.86" r="12.95"/><circle class="gl-accent" cx="269.85" cy="238.59" r="12.95"/><circle class="gl-accent" cx="324.1" cy="257.39" r="12.95"/><circle class="gl-accent" cx="374.9" cy="200.94" r="12.95"/><polygon class="gl-accent" points="446.56 119.27 421.48 103.02 476.88 85.31 466.16 143.09 446.56 119.27"/><polygon points="164.54 335.96 117.34 272.3 179.73 135.73 307.82 73.41 392.87 118.02 411.37 141.38 404.07 147.16 386.8 125.35 307.67 83.84 186.81 142.64 128.08 271.17 172.02 330.42 164.54 335.96"/><polygon points="374.85 375.3 193.71 375.3 178.77 355.14 186.24 349.6 198.4 365.99 371.17 365.99 463.98 279.02 439.43 191.8 420.54 167.95 427.84 162.17 447.89 187.49 474.47 281.94 374.85 375.3"/><polygon points="130.4 275.31 124.44 268.16 240.99 171.03 303.86 76.06 311.62 81.19 248 177.31 130.4 275.31"/><polygon points="244.05 179.28 180.96 143.22 185.58 135.14 244.94 169.06 388.25 117.31 391.41 126.06 244.05 179.28"/><rect x="248.36" y="172.45" width="9.31" height="44.03" transform="translate(-55.54 113.07) rotate(-22.77)"/><polygon points="315.79 332.04 235.84 309.07 238.41 300.13 299.69 317.74 275.96 261.19 284.55 257.58 315.79 332.04"/><rect x="153.57" y="244.99" width="9.31" height="73.9" transform="translate(-156.44 356.16) rotate(-73.97)"/><polygon points="197.81 374.95 194.29 366.33 305.59 320.74 399.11 261.05 439.58 187.4 447.74 191.88 406.12 267.62 309.51 329.2 197.81 374.95"/><polygon points="374.78 374.8 305.18 328.77 310.31 321.01 369.5 360.15 399.95 259.7 470.27 275.95 468.18 285.01 406.33 270.73 374.78 374.8"/></g></svg></div></div></div>
     <div id="ws-site" class="ws font-sans antialiased">
     <nav class="ws-nav">
       <div class="ws-wrap ws-nav-in">
@@ -331,53 +331,39 @@
         </button>
       </div>
 
-      <!-- PROFIL & FREUNDE (nahtlos in einer Karte) -->
-      <section data-user-home-only class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center gap-3">
-          <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
-            <div id="home-avatar" class="w-12 h-12 rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
-          </button>
-          <div class="flex-1 min-w-0">
-            <h2 id="home-greeting" class="text-lg sm:text-xl font-bold text-slate-100 leading-tight [overflow-wrap:anywhere]">Willkommen bei Boulderlytics!</h2>
-            <p id="home-subline" class="text-xs text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
+      <!-- PROFILKARTE: Begrüßung + bis zu vier feste Spalten (24.12.2026). Abmelden steht unter Einstellungen › Privatsphäre ›
+           Mein Konto; Freund*innen suchen, einladen und Postfach im Freunde-Fenster (#friends-list-modal) -->
+      <section data-user-home-only class="bg-slate-800/60 border border-slate-700/60 rounded-2xl overflow-hidden">
+        <div class="p-4 space-y-2.5">
+          <div class="flex items-center gap-3">
+            <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
+              <div id="home-avatar" class="w-12 h-12 rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
+            </button>
+            <div class="flex-1 min-w-0">
+              <p id="home-daytime" class="hidden text-xs text-slate-400 leading-snug"></p>
+              <h2 id="home-greeting" class="text-xl font-bold text-slate-100 leading-tight">Willkommen bei Boulderlytics!</h2>
+            </div>
+            <!-- Konto-Einstellungen (nur angemeldet): Benutzername, E-Mail, Passwort, Abmelden -->
+            <button id="home-account-btn" type="button" data-on-click="openAccountSettings()" class="hidden flex-shrink-0 w-11 h-11 -mr-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-700/60 items-center justify-center transition" title="Konto-Einstellungen" aria-label="Konto-Einstellungen">⚙️</button>
+            <!-- nur für Gäste -->
+            <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
+              Anmelden
+            </button>
           </div>
-          <!-- Konto-Einstellungen (nur angemeldet): Benutzername, E-Mail, Passwort unter Privatsphäre → Mein Konto -->
-          <button id="home-account-btn" type="button" data-on-click="openAccountSettings()" class="hidden flex-shrink-0 w-8 h-8 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-700/60 items-center justify-center transition" title="Konto-Einstellungen" aria-label="Konto-Einstellungen">⚙️</button>
-          <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
-            Anmelden
-          </button>
+          <p id="home-subline" class="text-xs text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
         </div>
-
-        <div class="flex items-center gap-3 flex-wrap text-xs pt-3 border-t border-slate-700/50">
-          <button data-on-click="openFriendsListModal()" class="text-slate-400 hover:text-emerald-400 transition flex items-center gap-1" title="Alle Freunde anzeigen">
-            <span>👥</span> <b id="friends-count-display" class="text-emerald-400">0</b> <span>Freunde</span> <span class="text-slate-600">›</span>
-          </button>
-          <span class="text-slate-400">🏢 <b id="sidebar-gym-count" class="text-slate-200">0</b> Hallen</span>
-          <button data-on-click="openCommunitiesModal()" class="text-slate-400 hover:text-emerald-400 transition flex items-center gap-1" title="Communities anzeigen">
-            <span class="community-icon"></span> <b id="communities-count-display" class="text-emerald-400">0</b> <span>Communities</span> <span class="text-slate-600">›</span>
-          </button>
+        <div id="home-stats" class="hidden border-t border-slate-700/50">
           <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
           <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
           <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
           <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
-          <div class="ml-auto flex items-center gap-2">
-            <button data-on-click="toggleAddFriendRow()" class="text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition">＋ Freund*in</button>
-            <button data-on-click="openModal('friend-requests-modal')" class="relative text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1 rounded-lg transition flex items-center gap-1.5" title="Offene Anfragen">
-              <span>📧</span>
-              <span id="requests-badge" class="hidden bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">0</span>
-            </button>
-          </div>
+          <button type="button" data-on-click="openFriendsListModal()" class="home-stat" title="Alle Freunde anzeigen">
+            <span class="hs-n"><span>👥</span><b id="friends-count-display">0</b><span id="requests-badge" class="hs-badge hidden" title="Offene Anfragen">0</span></span><span class="hs-l">Freunde</span>
+          </button>
+          <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
+            <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b></span><span class="hs-l">Communities</span>
+          </button>
         </div>
-
-        <div id="add-friend-row" class="hidden items-center gap-2">
-          <input type="text" id="add-friend-input" placeholder="Benutzername suchen..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">
-          <button data-on-click="searchAndAddFriend()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Anfrage senden</button>
-        </div>
-        <div id="add-friend-invite" class="hidden items-center justify-between gap-2 text-xs text-slate-400">
-          <span>Noch nicht bei Boulderlytics?</span>
-          <button type="button" data-on-click="openFriendInviteModal()" class="flex-shrink-0 text-slate-200 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1.5 rounded-lg font-semibold transition">🔗 Per Link einladen</button>
-        </div>
-        <div id="social-search-status" class="text-xs text-slate-300 hidden bg-slate-900/80 p-2.5 rounded-lg border border-slate-700"></div>
       </section>
 
       <!-- SESSION STARTEN / LAUFENDE SESSION: zwischen Profilkarte und Feed (renderActiveSession) -->
@@ -3326,9 +3312,24 @@
         <h3 class="text-sm font-bold text-slate-100">👥 Deine Freunde <span id="friends-list-count" class="text-slate-500 font-medium"></span></h3>
         <button data-on-click="closeModal('friends-list-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
+      <!-- Postfach: Freundschaftsanfragen, Challenge- und Community-Einladungen (Zähler: renderSocial) -->
+      <div class="px-3 pt-3">
+        <button type="button" data-on-click="closeModal('friends-list-modal'); openModal('friend-requests-modal')" class="w-full min-h-[44px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-700/60 px-3 text-sm text-slate-200 transition" title="Offene Anfragen">
+          <span>📧</span><span class="flex-1 text-left">Postfach</span><span id="friends-inbox-badge" class="hidden bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">0</span><span class="text-slate-500">›</span>
+        </button>
+      </div>
       <div id="friends-list-body" class="overflow-y-auto p-3 space-y-1.5"></div>
-      <div class="p-3 border-t border-slate-700/70">
-        <button data-on-click="closeModal('friends-list-modal'); toggleAddFriendRow(true)" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Freund*in hinzufügen</button>
+      <div class="p-3 border-t border-slate-700/70 space-y-2.5">
+        <p class="text-xs font-semibold text-slate-300">Freund*in hinzufügen</p>
+        <div id="add-friend-row" class="flex items-center gap-2">
+          <input type="text" id="add-friend-input" placeholder="Benutzername suchen..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+          <button data-on-click="searchAndAddFriend()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Anfrage senden</button>
+        </div>
+        <div id="social-search-status" class="text-xs text-slate-300 hidden bg-slate-900/80 p-2.5 rounded-lg border border-slate-700"></div>
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-400">
+          <span>Noch nicht bei Boulderlytics?</span>
+          <button type="button" data-on-click="openFriendInviteModal()" class="flex-shrink-0 text-slate-200 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 px-2.5 py-1.5 rounded-lg font-semibold transition">🔗 Per Link einladen</button>
+        </div>
       </div>
     </div>
   </div>

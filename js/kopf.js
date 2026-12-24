@@ -34,6 +34,8 @@
   d.setAttribute('data-theme', mode === 'light' ? 'light' : 'dark');
   d.setAttribute('data-accent', ['emerald', 'purple', 'blue', 'orange'].indexOf(acc) >= 0 ? acc : 'emerald');
   d.setAttribute('data-dark', shade);
+  // Play-Store-App (/?app=1, vgl. APP_MODUS in js/anmeldung.js): Ladebildschirm vom ersten Bild an wie das Startbild der Hülle
+  try { if (/[?&]app=1(&|$)/.test(location.search) || sessionStorage.getItem('boulder_app') === '1') d.setAttribute('data-app-play', '1'); } catch (e) {}
 })();
 
 /* Browser-Zoom komplett unterbinden (iOS Safari ignoriert user-scalable=no) */

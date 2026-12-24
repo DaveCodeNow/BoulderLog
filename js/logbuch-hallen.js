@@ -459,12 +459,10 @@ export function onGymCardToggle(el) {
 
 export function renderGymScalesView() {
   const container = document.getElementById('gym-scales-container');
-  const countEl = document.getElementById('sidebar-gym-count');
   // Hallenadmin-Ansicht: nur die eigenen Partnerhallen, jeweils mit Partner-Verwaltung in der Karte
   const adminView = partnerUiRole === 'hall_admin';
   const gymKeys = Object.keys(scales).filter(g => !adminView || (scales[g].isPartner && scales[g].isOwner));
 
-  if (countEl) countEl.innerText = Object.keys(scales).length;
 
   if (gymKeys.length === 0) {
     container.innerHTML = adminView

@@ -100,18 +100,28 @@ html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 
 .pt-tol input { width: 3.5rem; padding: .3rem .4rem; border-radius: .45rem; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900)); color: rgb(var(--s-100)); font-weight: 700; text-align: right; }
 .pt-add { width: 100%; text-align: left; font-size: 11px; color: rgb(var(--s-500)); border: 1px dashed rgb(var(--s-700) / .8); border-radius: .6rem; padding: .4rem .75rem; transition: color .15s, border-color .15s; }
 .pt-add:hover { color: rgb(var(--s-300)); border-color: rgb(var(--s-600)); }
-/* Flamme (Ziel „Regular“) in der Profilzeile: ohne Chip, wie die übrigen Einträge der Zeile; Flamme orange-rot */
-.streak-pill { display: inline-flex; align-items: baseline; gap: .3rem; transition: opacity .15s; }   /* Text auf einer Schriftlinie wie „7 Freunde“ */
-.streak-pill:hover { opacity: .85; }
+/* Profilkarte der Startseite: bis zu vier gleich breite Spalten (Flamme, Trophäen, Freunde, Communities) – feste Plätze,
+   damit nichts umbricht; ausgeblendete Trophäen → drei Spalten */
+#home-stats:not(.hidden) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.home-stat { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 0; padding: .7rem .1rem .65rem; color: rgb(var(--s-100)); transition: background .15s; }
+.home-stat:hover { background: rgb(var(--s-700) / .4); }
+.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.home-stat .hs-n { position: relative; display: inline-flex; align-items: center; gap: .4rem; font-size: 1.125rem; line-height: 1.5rem; }
+.home-stat .hs-n svg { width: 1.1rem; height: 1.1rem; }
+.home-stat .hs-l { max-width: 100%; font-size: 11px; line-height: 1.2; white-space: nowrap; color: rgb(var(--s-400)); }
+.home-stat .hs-badge { position: absolute; left: calc(100% + .2rem); top: -.35rem; min-width: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--accent); color: #1c1c1e; font-size: 10px; font-weight: 700; line-height: 1rem; text-align: center; }
+.home-stat .hs-badge.hidden { display: none; }
+.home-stat .tro-dot { position: absolute; left: calc(100% + .25rem); top: .1rem; }
+.home-stat-tro { color: var(--tro-gold); }
+/* Flamme (Ziel „Regular“): ohne Chip, wie die übrigen Spalten; Flamme orange-rot */
 .streak-pill .streak-flame { width: 1.05rem; height: 1.05rem; flex-shrink: 0; display: block; align-self: center; }
 .streak-pill.streak-lit { color: #ff4a1c; }
 .streak-pill.streak-lit b { font-weight: 700; }
 .streak-pill.streak-lit .streak-flame { animation: streak-flicker 2.4s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 0 4px rgba(255, 74, 28, .45)); }
 html[data-theme="light"] .streak-pill.streak-lit { color: #e0360b; }
-.streak-pill .streak-sub { font-size: 10px; font-weight: 500; color: rgb(var(--s-400, 148 163 184)); }
 .streak-pill.streak-cold { color: rgb(var(--s-300, 203 213 225)); }
 .streak-pill.streak-cold .streak-flame { color: #ff4a1c; opacity: .55; }
-.streak-pill.streak-cta { color: var(--accent, rgb(var(--ac-400))); }
+.streak-pill.streak-cta .hs-l { color: var(--accent, rgb(var(--ac-400))); }
 .streak-pill.streak-cta .streak-flame { color: #ff4a1c; opacity: .7; }
 .streak-pill.streak-paused { color: rgb(var(--s-400, 148 163 184)); }
 .streak-pill.streak-paused .streak-flame { color: rgb(var(--s-400, 148 163 184)); }
@@ -445,6 +455,10 @@ body.auth-pending #ws-site { display: none; }
 .lp-logo::before { content: ''; position: absolute; inset: -15%; z-index: -1; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%); filter: blur(12px); }
 .lp-logo .gl-logo { height: clamp(6rem, 22vh, 11rem); }
+/* Android-App: Größe und Farben genau wie das Startbild der Hülle (intern/tools/android/splash.xml, backgroundColor in
+   twa-manifest.json), egal welches Design gewählt ist – sonst springt oder blitzt es beim Laden */
+html[data-app-play] #lp-splash { background: #121214 !important; --logo-fg: #ededf0; --logo-grey: #8f8f98; --accent: #10b981; }
+html[data-app-play] .lp-logo .gl-logo { height: 11rem; }
 html[lang="en"] .only-de, html:not([lang="en"]) .only-en { display: none; }
 .demo-pill { display: none; }
 html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left: .75rem;
@@ -453,12 +467,13 @@ html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left:
   background: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .35); opacity: .92; }
 body.app-standalone .install-entry { display: none !important; }
 
-/* Anmeldefenster über der Website: Hintergrund abgedunkelt + weichgezeichnet, Karte wie die Website (dunkel, grüner Schein);
+/* Anmeldefenster: Hintergrund deckend – die Website dahinter ist nicht zu sehen (24.12.2026, wirkte unprofessionell); Karte wie die Website (dunkel, grüner Schein);
    auch am Handy mittig */
-body.guest-mode #auth-modal { background: rgb(0 0 0 / .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 70; }
+body.guest-mode #auth-modal { background: rgb(var(--s-950)); z-index: 70; }
 body.guest-mode #auth-card { max-width: 25rem; padding: 1.75rem; border-radius: 1.25rem; background: rgb(var(--s-900)); border-color: color-mix(in srgb, var(--accent) 40%, rgb(var(--s-800)));
   box-shadow: 0 30px 70px -20px rgba(0,0,0,.85), 0 0 60px -16px color-mix(in srgb, var(--accent) 45%, transparent); max-height: calc(100dvh - 2rem); overflow-y: auto;
   animation: ws-auth-in .28s cubic-bezier(.2,.8,.2,1); }
+html[data-theme="light"] body.guest-mode #auth-card { box-shadow: 0 16px 40px -20px rgba(0,0,0,.35); }
 body.guest-mode #auth-card input { background-color: rgb(var(--s-950)); }
 .ws-auth-demo { display: none; }
 body.guest-mode .ws-auth-demo { display: block; text-align: center; font-size: .85rem; font-weight: 700; color: var(--accent); padding-top: .25rem; }
@@ -835,8 +850,6 @@ button.hl-row:hover { background: rgb(var(--s-700) / .25); }
 :root { --tro-bronze: #d08a4e; --tro-silver: #c3cad6; --tro-gold: #f0b030; --tro-diamond: #67e8f9; --tro-proj: #a78bfa; }
 html[data-theme="light"] { --tro-bronze: #9a5a24; --tro-silver: #6b7686; --tro-gold: #a06e00; --tro-diamond: #0e7490; }
 .tro-i { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -.15em; flex-shrink: 0; }
-.tro-pill { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; padding: .25rem .6rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tro-gold) 45%, transparent); color: var(--tro-gold); background: rgb(var(--s-900) / .7); transition: background .15s; }
-.tro-pill:hover { background: color-mix(in srgb, var(--tro-gold) 10%, transparent); }
 .tro-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .tro-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; padding-top: 2px; }
 .tro-tabs::-webkit-scrollbar { display: none; }

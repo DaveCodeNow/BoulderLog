@@ -299,9 +299,9 @@ export function renderHomeTrophies() {
   if (!el) return;
   if (!currentAuthUser || !troPrefs.on || !troReady) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const t = troEarnedTotals();
-  el.className = 'tro-pill';
+  el.className = 'home-stat home-stat-tro';
   el.title = 'Trophäenkammer öffnen';
-  el.innerHTML = `${troIcon('trophy')}<span>${t.got} Trophäen</span>${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}`;
+  el.innerHTML = `<span class="hs-n">${troIcon('trophy')}<b>${t.got}</b>${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}</span><span class="hs-l">Trophäen</span>`;
 }
 export function openTrophies(scope) {
   if (!troPrefs.on) return;

@@ -668,6 +668,7 @@ export async function openCommunityCopy(id) {
 
 export function openFriendsListModal() {
   renderFriendsListModal();
+  document.getElementById('social-search-status')?.classList.add('hidden');   // Meldung der letzten Suche
   openModal('friends-list-modal');
 }
 

@@ -986,12 +986,16 @@ export function renderHomeStreak() {
   const g = homeRegularGoal();
   // Lucide „flame“ (ISC-Lizenz): leuchtend mit Verlauf orange → rot, sonst einfarbig über currentColor
   const flame = `<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="streak-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1c"/><stop offset="1" stop-color="#ff2d1c"/></linearGradient></defs><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="FILL" stroke="STROKE" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  // Spalte der Profilkarte: Flamme + Zahl, darunter ein kurzes Wort; Einzelheiten zur Woche im title
+  const spalte = (cls, svg, zahl, wort) => {
+    el.className = `home-stat streak-pill ${cls}`;
+    el.innerHTML = `<span class="hs-n">${svg}<b>${zahl}</b></span><span class="hs-l">${wort}</span>`;
+  };
   const flameLit = flame.replace('FILL', 'url(#streak-grad)').replace('STROKE', '#ff2d1c');
   const flameOff = flame.replace('FILL', 'none').replace('STROKE', 'currentColor');
   if (!g) {
-    el.className = 'streak-pill streak-cta';
     el.title = 'Setze dir ein Wochenziel und sammle Flammen für jede Woche, in der du es schaffst';
-    el.innerHTML = `${flameOff}<span>Lege dein Wochenziel an</span><span class="text-slate-600" aria-hidden="true">›</span>`;
+    spalte('streak-cta', flameOff, '–', 'Ziel setzen');
     return;
   }
   const ev = goalEval(g);
@@ -1000,17 +1004,10 @@ export function renderHomeStreak() {
   const left = Math.max(0, Math.ceil(g.target) - ev.n);
   const weekWord = streak === 1 ? 'Woche' : 'Wochen';
   const thisWeek = !started ? `ab ${goalDate(goalStartMs(g))}` : ev.met ? 'diese Woche ✓' : `noch ${left} diese Woche`;
-  el.title = `Wochenziel ${goalNum(g.target, 1)}× pro Woche – diese Woche ${goalNum(ev.n)} / ${goalNum(g.target, 1)}${ev.best > streak ? ` · Rekord ${ev.best} Wochen` : ''}`;
-  if (ev.paused) {
-    el.className = 'streak-pill streak-paused';
-    el.innerHTML = `${flameOff}<b>${streak}</b><span>pausiert</span>`;
-  } else if (streak > 0) {
-    el.className = 'streak-pill streak-lit';
-    el.innerHTML = `${flameLit}<b>${streak}</b><span>${weekWord}</span><span class="streak-sub">· ${escapeHtmlText(thisWeek)}</span>`;
-  } else {
-    el.className = 'streak-pill streak-cold';
-    el.innerHTML = `${flameOff}<span>Entfache deine Flamme</span><span class="streak-sub">· ${escapeHtmlText(thisWeek)}</span>`;
-  }
+  el.title = `Wochenziel ${goalNum(g.target, 1)}× pro Woche – ${thisWeek}${ev.best > streak ? ` · Rekord ${ev.best} Wochen` : ''}`;
+  if (ev.paused) spalte('streak-paused', flameOff, streak, 'pausiert');
+  else if (streak > 0) spalte('streak-lit', flameLit, streak, weekWord);
+  else spalte('streak-cold', flameOff, 0, weekWord);
 }
 export function homeStreakClick() {
   const g = homeRegularGoal();

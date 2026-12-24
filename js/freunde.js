@@ -482,8 +482,10 @@ export function renderSocial() {
   const commCountEl = document.getElementById('communities-count-display');
   if (commCountEl) commCountEl.innerText = acceptedCommunities().length;
 
-  const badgeEl = document.getElementById('requests-badge');
-  if (badgeEl) {
+  // Offene Anfragen und Einladungen: Zahl an „Freunde“ in der Profilkarte und am Postfach im Freunde-Fenster
+  for (const id of ['requests-badge', 'friends-inbox-badge']) {
+    const badgeEl = document.getElementById(id);
+    if (!badgeEl) continue;
     const inboxTotal = pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
     if (inboxTotal > 0) {
       badgeEl.innerText = inboxTotal;
@@ -534,17 +536,6 @@ export let socialFeedExpanded = false;
 export function toggleSocialFeedExpanded() {
   socialFeedExpanded = !socialFeedExpanded;
   renderSocialFeed();
-}
-
-export function toggleAddFriendRow(forceShow) {
-  const row = document.getElementById('add-friend-row');
-  if (!row) return;
-  const show = forceShow === true ? true : row.classList.contains('hidden');
-  row.classList.toggle('hidden', !show);
-  row.classList.toggle('flex', show);
-  const inv = document.getElementById('add-friend-invite');
-  if (inv) { inv.classList.toggle('hidden', !show); inv.classList.toggle('flex', show); }
-  if (show) document.getElementById('add-friend-input')?.focus();
 }
 
 // --- AVATARE ---
