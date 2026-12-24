@@ -31,6 +31,7 @@ import { chLoadInbox, chLoadLive } from './challenges.js';
 import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.js';
 import { trophyAfterSync } from './trophaeen.js';
 import { socLoadSettings } from './social.js';
+import { loadBlocks } from './melden.js';
 // ---------- Ende Importe ----------
 
 // --- SUPABASE DATA SYNC ---
@@ -400,7 +401,7 @@ export async function loadFriendsAndSocialFeed() {
           imageUrl: sf.image_url
         })));
     }
-    await Promise.all([chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers(), loadCommunityFeed(false)]);
+    await Promise.all([loadBlocks(), chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers(), loadCommunityFeed(false)]);
   } catch (e) {
     console.error("Fehler beim Laden der Social-Daten:", e);
   }

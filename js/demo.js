@@ -468,6 +468,21 @@ Object.assign(demoRpcFunktionen, {
     const p = demoErste('profiles', x => String(x.username).toLowerCase() === n && (x.id === demoIch() || !demoAnon(x.id)));
     return p ? [{ id: p.id, username: p.username, disable_requests: false }] : [];
   },
+  // Blockieren (js/melden.js); Meldungen verschickt die Demo nicht
+  block_user({ p_user }) {
+    const me = demoIch(), p = demoErste('profiles', x => x.id === p_user), t = demoTabelle('friend_requests');
+    const befreundet = demoFreunde().includes(p_user);
+    if (!demoErste('user_blocks', b => b.blocker_id === me && b.blocked_id === p_user))
+      demoTabelle('user_blocks').push({ blocker_id: me, blocked_id: p_user, label: befreundet || !demoAnon(p_user) ? p?.username : demoDeckname(p_user), created_at: new Date().toISOString() });
+    for (let i = t.length - 1; i >= 0; i--)
+      if ((t[i].sender_id === me && t[i].receiver_id === p_user) || (t[i].sender_id === p_user && t[i].receiver_id === me)) t.splice(i, 1);
+    return true;
+  },
+  unblock_user({ p_user }) {
+    const t = demoTabelle('user_blocks'), i = t.findIndex(b => b.blocker_id === demoIch() && b.blocked_id === p_user);
+    if (i >= 0) t.splice(i, 1);
+    return i >= 0;
+  },
   friend_request_send({ p_users }) {
     const me = demoIch(); let n = 0;
     for (const u of p_users || []) {

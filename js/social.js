@@ -30,6 +30,7 @@ import { goalFromRow, goalTitle } from './ziele.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 import { endMapHeatView } from './heatmap.js';
+import { blockListHtml, isBlocked, meldenKnopfHtml } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -106,7 +107,7 @@ export function socGymCid(gymName) {
 export const socCurrentCid = () => (currentAuthUser ? socGymCid(getMapGymName()) : null);
 export const socActive = () => !SOC.settings || SOC.settings.active !== false;
 export const socCommunityName = cid => (myCommunities.find(c => String(c.id) === String(cid))?.name) || 'Community';
-export const socMembers = () => SOC.overview?.members || [];
+export const socMembers = () => (SOC.overview?.members || []).filter(m => !isBlocked(m.user_id));   // Blockierte ausblenden (melden.js)
 export const socMember = uid => socMembers().find(m => String(m.user_id) === String(uid)) || null;
 export const socName = uid => socIsMe(uid) ? getActiveUserName() : (socMember(uid)?.username || 'Jemand');
 export const socGroups = () => SOC.overview?.groups || [];
@@ -296,12 +297,12 @@ export function socFeedItems() {
   const cid = SOC.cid;
   const scope = SOC.settings?.notif_scope === 'groups' ? 'groups' : 'community';
   const items = (SOC.feed || []).filter(x => x.kind !== 'invite').filter(x => {
-    if (socIsMe(x.user_id)) return false;
+    if (socIsMe(x.user_id) || isBlocked(x.user_id)) return false;
     if (x.kind === 'joined') return true;
     return scope === 'community' || socSharesGroup(x.user_id);
   });
   // Neue Routen (Community-Feed) zeigen wir immer – unabhängig von der Auswahl
-  (communityFeed || []).filter(f => String(f.communityId) === String(cid) && f.type === 'community_routes' && !socIsMe(f.userId))
+  (communityFeed || []).filter(f => String(f.communityId) === String(cid) && f.type === 'community_routes' && !socIsMe(f.userId) && !isBlocked(f.userId))
     .forEach(f => items.push({ kind: 'routes', user_id: f.userId, at: f.createdAt, text: f.text || f.title || '', username: f.user }));
   return items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
@@ -466,7 +467,7 @@ export function socPrivacyHtml() {
 }
 // Matrix „Was teilst du?“ – nur unter Einstellungen › Privatsphäre (#priv-matrix, Wunsch Nutzer*in 21.12.: eine Stelle für alle
 // Privatsphäre-Schalter). Der Social Tab springt mit socGoPrivacySettings() dorthin.
-export const socPrivacySettingsHtml = () => socPrivacyMatrixHtml() + socHiddenListHtml();
+export const socPrivacySettingsHtml = () => socPrivacyMatrixHtml() + socHiddenListHtml() + blockListHtml();
 export function socGoPrivacySettings() { socCloseDrawer(); switchView('privacy'); }
 // Spalten: Freund*innen (privacySettings, konto.js) | Community | Kleingruppen (social_settings.share). Ohne Community
 // (oder ohne Social-Tab-Datenbank) nur die Spalte Freund*innen.
@@ -781,6 +782,7 @@ export function socCommunityListHtml() {
       ${socActionRow('🗺️', 'Aktivität aller Mitglieder auf der Karte', `socViewGroup(${jsAttrArg(g.id)})`)}
       ${socActionRow('🏅', 'Challenge für diese Gruppe', `socGroupChallenge(${jsAttrArg(g.id)})`)}
       ${socActionRow('✏️', 'Umbenennen', `socRenameGroup(${jsAttrArg(g.id)})`)}
+      ${socIsMe(g.created_by) ? '' : socActionRow('🚩', 'Gruppe melden', `openMelden('group', ${jsAttrArg(g.id)}, ${jsAttrArg(g.name)}, ${jsAttrArg(g.created_by || '')}, ${jsAttrArg(SOC.cid)})`)}
       ${socActionRow('', nIn <= 1 ? 'Gruppe auflösen' : 'Gruppe verlassen', `socLeaveGroup(${jsAttrArg(g.id)})`, true)}</div>`;
     const by = socIsMe(g.created_by) ? 'dir' : (socMember(g.created_by)?.username || 'jemandem');
     return socCardHtml(g.id, g.name, `${nIn} ${nIn === 1 ? 'Mitglied' : 'Mitglieder'}${nInv ? ` · ${nInv} eingeladen` : ''} · von ${by}`,
@@ -1030,6 +1032,7 @@ export function socFriendRequestsHtml() {
         <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> <span>möchte mit dir befreundet sein</span></p>
           ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div></div>
         <div class="flex justify-end gap-2"><button type="button" data-on-click="socDeclineFriend(${jsAttrArg(r.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
+          ${meldenKnopfHtml('user', uid, r.senderUsername || '', '', inC ? SOC.cid : '', 'bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs')}
           <button type="button" data-on-click="socAcceptFriend(${jsAttrArg(r.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
   }).join('')}</div>`;
 }
@@ -1158,7 +1161,7 @@ export function socChDetailsHtml(x, invited) {
   if (invited) actions = btn(`socChRespond(${cid}, true)`, 'Annehmen', true) + btn(`socChRespond(${cid}, false)`, 'Ablehnen');
   else if (!joined) actions = btn(`socChJoin(${cid})`, '✋ Teilnehmen', true);
   else if (st.key === 'ready') actions = btn(`chStart(${cid})`, '⏵ Jetzt starten', true);
-  actions += btn(`chOpenLeaderboard(${cid})`, joined ? '🏆︎ Bestenliste &amp; Routen' : '🏆︎ Ganze Bestenliste');
+  actions += btn(`chOpenLeaderboard(${cid})`, joined ? '🏆︎ Bestenliste &amp; Routen' : '🏆︎ Ganze Bestenliste') + meldenKnopfHtml('challenge', c.id, c.title, c.created_by || '', SOC.cid || '');
   const rows = SOC.chLb[String(c.id)];
   const ranked = (rows || []).filter(r => r.status === 'accepted' && (!r.hidden || socIsMe(r.user_id)));
   const lb = rows === undefined ? '<p class="text-[11px] text-slate-500">Bestenliste lädt …</p>'
@@ -1290,6 +1293,7 @@ export function socProfileHtml(m, acts) {
       ${tiles.length ? `<div class="grid ${tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-2 text-center">${tiles.join('')}</div>` : ''}
       ${socSeesActs(uid) ? `<button type="button" data-on-click="socViewPerson(${jsAttrArg(uid)})" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-lg text-sm flex items-center justify-center gap-2">🗺️ Aktivität in der Hallenkarte ansehen</button>`
         : `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-[12px] text-slate-400">🔒 ${off ? 'Teilt gerade nichts.' : 'Teilt keine Aktivität mit dir.'}</div>`}
+      ${meldenKnopfHtml('user', uid, m.username || '', '', SOC.cid || '', 'w-full rounded-lg border border-slate-700 hover:border-slate-500 py-2 text-[12px] text-slate-400 hover:text-slate-200 transition')}
     </div>`;
 }
 

@@ -20,6 +20,7 @@ import { partnerGymKeyById } from './partnerhallen.js';
 import { startMapBackfill } from './projekte-sessions.js';
 import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
 import { socAnyMember, socRoboHtml } from './social.js';
+import { blockLabel, isBlocked, meldenKnopfHtml } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -278,7 +279,7 @@ export function renderCommunitiesModal() {
     const canInvite = isAdmin || c.members_can_invite !== false;
     // Gründer*in: geschützt, entzieht als Einzige anderen das Hallenrecht und darf die Community auflösen
     const ownerId = String(c.owner_id || c.created_by || ''), iAmOwner = !!me && ownerId === me;
-    const ownerName = iAmOwner ? 'dir' : (c.owner_name || (c.members || []).find(m => String(m.user_id) === ownerId)?.username || '');
+    const ownerName = iAmOwner ? 'dir' : isBlocked(ownerId) ? blockLabel(ownerId) : (c.owner_name || (c.members || []).find(m => String(m.user_id) === ownerId)?.username || '');
     const members = c.members || [];
     const accepted = members.filter(m => m.status === 'accepted');
     const gyms = (c.gyms || []).map(g => {
@@ -296,9 +297,11 @@ export function renderCommunitiesModal() {
       const protectedRow = isOwnerRow || (activeAdmin && !self && !iAmOwner);
       const removeCtl = isAdmin && !self && !protectedRow
         ? `<button type="button" data-on-click="cmRemoveMember('${c.id}', '${id}')" class="flex-shrink-0 text-slate-500 hover:text-red-400 text-xs px-1" title="${pending ? 'Einladung zurückziehen' : 'Aus der Community entfernen'}">✕</button>` : '';
+      const blocked = isBlocked(id), name = blocked ? blockLabel(id) : m.username || 'Unbekannt';
       return `<div class="flex items-center gap-2.5 py-1.5">
             ${socRoboHtml(m.user_id, 28)}
-            <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(m.username || 'Unbekannt')}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
+            <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(name)}${blocked ? ' <span class="text-[10px] text-slate-500">· blockiert</span>' : ''}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
+            ${self || blocked ? '' : `<button type="button" data-on-click="openMelden('user', ${jsAttrArg(id)}, ${jsAttrArg(name)}, '', ${jsAttrArg(c.id)})" class="flex-shrink-0 rounded-md bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-300 hover:bg-slate-600" title="Melden oder blockieren" aria-label="Melden oder blockieren">⋯</button>`}
             ${removeCtl}
           </div>`;
     }).join('');
@@ -320,6 +323,7 @@ export function renderCommunitiesModal() {
                 ${canInvite ? `<button type="button" data-on-click="cmShow('invite', '${c.id}')" class="gc-btn primary">＋ Einladen</button>
                   <button type="button" data-on-click="openCommunityLinkModal('${c.id}')" class="gc-btn">🔗 Per Link einladen</button>` : ''}
                 ${isAdmin ? `<button type="button" data-on-click="cmRename('${c.id}')" class="gc-btn">✏️ Umbenennen</button>` : ''}
+                ${iAmOwner ? '' : meldenKnopfHtml('community', c.id, c.name, ownerId, c.id, 'gc-btn')}
                 <button type="button" data-on-click="cmLeave('${c.id}')" class="gc-btn danger">Verlassen</button>
                 ${iAmOwner ? `<button type="button" data-on-click="cmDelete('${c.id}')" class="gc-btn danger">🗑️ Löschen</button>` : ''}
               </div>
@@ -500,6 +504,7 @@ export function renderInboxCommunityInvites() {
           <div class="flex gap-1.5">
             <button data-on-click="respondCommunityInvite('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
             <button data-on-click="respondCommunityInvite('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            ${meldenKnopfHtml('community', c.id, c.name, c.invited_by || '', c.id, 'bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition')}
           </div>
         </div>`).join('')
     : '<p class="text-xs text-slate-500 py-2 text-center">Keine offenen Einladungen.</p>';

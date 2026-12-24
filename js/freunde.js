@@ -22,6 +22,7 @@ import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, r
 import { renderInboxChallengeInvites } from './challenges.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
 import { SOC, renderSocialDrawer, socFriendNowHtml, socRobotOf, socSaveSettings } from './social.js';
+import { meldenKnopfHtml, openMelden } from './melden.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -242,6 +243,10 @@ export async function removeFriendFromProfile() {
   await loadFriendsAndSocialFeed();
 }
 
+export function fpMelden() {
+  if (activeFriendData?.id) openMelden('user', activeFriendData.id, activeFriendData.username);
+}
+
 export async function viewFriendProfile(friendId, friendUsername) {
   const f = localFriendsList.find(x => String(x.id) === String(friendId)) || {};
   const name = friendUsername || f.username || 'Freund*in';
@@ -252,7 +257,8 @@ export async function viewFriendProfile(friendId, friendUsername) {
 
   document.getElementById('friend-profile-name').innerText = name;
   document.getElementById('friend-profile-avatar').innerHTML = avatarInnerHtml(f.avatarUrl, name, friendId);
-  document.getElementById('fp-remove-wrap').classList.toggle('hidden', !(currentAuthUser && f.id));
+  document.getElementById('fp-remove-wrap').classList.toggle('hidden', !currentAuthUser);
+  document.getElementById('fp-remove-btn').classList.toggle('hidden', !f.id);
   switchFriendProfileTab('projects', true);
   const loading = (t) => `<p class="text-xs text-slate-400 py-8 text-center">${t}</p>`;
   document.getElementById('fp-tab-content-projects').innerHTML = loading('Lade Projekte...');
@@ -531,11 +537,12 @@ export function renderFriendRequestsList() {
         <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-base">👤</span>
-            <span class="text-xs font-semibold text-slate-200">${req.senderUsername}</span>
+            <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(req.senderUsername)}</span>
           </div>
-          <div class="flex gap-1.5">
+          <div class="flex flex-wrap justify-end gap-1.5">
             <button data-on-click="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
             <button data-on-click="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
+            ${meldenKnopfHtml('user', req.senderId, req.senderUsername, '', '', 'bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition')}
           </div>
         </div>
       `).join('');

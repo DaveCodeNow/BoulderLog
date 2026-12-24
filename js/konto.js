@@ -79,7 +79,10 @@ export async function exportMyData() {
         challengeAscents: supabaseClient.from('challenge_ascents').select('*').eq('user_id', uid),
         challengeRemovedHits: supabaseClient.from('challenge_removed_hits').select('*').eq('user_id', uid),
         // Feedback aus der App (supabase_feedback.sql, 17zh)
-        feedback: supabaseClient.from('app_feedback').select('*').eq('user_id', uid)
+        feedback: supabaseClient.from('app_feedback').select('*').eq('user_id', uid),
+        // Melden und Blockieren (supabase_report_block.sql, 17zi)
+        blockedPeople: supabaseClient.from('user_blocks').select('label, created_at').eq('blocker_id', uid),
+        reports: supabaseClient.from('content_reports').select('target_type, target_id, reason, message, created_at, status').eq('reporter_id', uid)
       };
       const keys = Object.keys(q);
       const res = await Promise.all(keys.map(k => q[k]));

@@ -17,6 +17,7 @@ import { goalLists, goalListsInvalidate, goalListsLoad, goalTitle, goalTodoEdit,
   goalsActiveSorted } from './ziele.js';
 import { SOC, renderSocialDrawer, socActive, socCloseDrawer, socGroupMemberIds, socGymCid, socIsMe, socLoad,
   socMembers, socMyGroups, socRoboHtml, socRoboStack } from './social.js';
+import { meldenKnopfHtml } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -381,7 +382,7 @@ export function rlDetailHtml(l) {
     const note = l.own ? `<button type="button" data-on-click="rlEditNote(${jsAttrArg(l.id)}, ${rid})" title="Notiz" class="flex-shrink-0 text-slate-400 hover:text-slate-100 px-1.5 py-1 rounded">${it.note ? '✎' : '📝'}</button>` : '';
     return `<div class="flex items-center gap-2 py-2 border-b konto-linie${r.archived ? ' opacity-50' : ''}">${tap}${note}</div>`;
   }).join('');
-  const who = l.own ? '' : `<div class="flex items-center gap-2">${socRoboHtml(l.userId, 24)}<span class="text-[11px] text-slate-400">Liste von <b class="text-slate-200">${escapeHtmlText(l.username)}</b></span></div>`;
+  const who = l.own ? '' : `<div class="flex items-center gap-2">${socRoboHtml(l.userId, 24)}<span class="text-[11px] text-slate-400">Liste von <b class="text-slate-200">${escapeHtmlText(l.username)}</b></span><span class="ml-auto">${meldenKnopfHtml('route_list', l.id, l.name, l.userId)}</span></div>`;
   return `${who}<div class="flex flex-wrap gap-2">${actions}</div>${share}
     <div class="space-y-1.5">${rows || '<p class="text-[11px] text-slate-500 text-center py-4">Noch keine Routen in dieser Liste.</p>'}</div>
     ${l.own ? '<p class="text-[10px] text-slate-500">Antippen springt zur Route auf der Karte. Abgeschraubte Routen bleiben ausgegraut in der Liste.</p>' : ''}`;

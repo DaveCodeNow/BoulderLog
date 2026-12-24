@@ -24,6 +24,7 @@ import { renderGymScalesView } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
 import { socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
+import { isBlocked, meldenKnopfHtml, openMeldenAuswahl } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -243,6 +244,7 @@ export function chCardHtml(x) {
     if (canAddPeople && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">＋ Personen</button>`;
     actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
+  if (!isOwner) actions += meldenKnopfHtml('challenge', c.id, c.title, c.created_by || '', communityGymMeta[String(c.gym_id)]?.communityId || '');
   // Ruhige Zeile mit Ring wie im Fokus (24.12.2026): Regeln, Beschreibung, Bestenliste, Personen, Verlassen erst nach Antippen
   const open = CH.openCards.has(String(c.id)), done = st.key === 'done', joined = x.status === 'accepted';
   const frac = done ? 1 : joined && x.target ? (x.progress || 0) / x.target : null;
@@ -548,6 +550,10 @@ export function chPodiumHtml(rows, c, meId) {
           <div class="w-full ${s.h} rounded-t-lg bg-gradient-to-b ${s.bg} flex items-start justify-center pt-1 text-slate-900 font-extrabold text-lg">${i + 1}</div></div>`;
   }).join('')}</div>`;
 }
+export function chMeldenPerson() {
+  const c = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge;
+  openMeldenAuswahl(CH.lbRows.map(r => ({ id: r.user_id, name: r.username || '?' })), communityGymMeta[String(c?.gym_id)]?.communityId || '');
+}
 export function chRenderLeaderboard() {
   const item = CH.list.find(x => x.challenge.id === CH.activeId); if (!item) return;
   const c = item.challenge, me = currentAuthUser.id;
@@ -581,7 +587,8 @@ export function chRenderLeaderboard() {
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
-        <div class="flex gap-2">${canInvite && !['done', 'ended'].includes(st.key) ? `<button data-on-click="chOpenInvite('${c.id}')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold py-2.5 rounded-xl text-sm transition">＋ Personen hinzufügen</button>` : ''}</div>`;
+        <div class="flex gap-2">${canInvite && !['done', 'ended'].includes(st.key) ? `<button data-on-click="chOpenInvite('${c.id}')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold py-2.5 rounded-xl text-sm transition">＋ Personen hinzufügen</button>` : ''}</div>
+        ${joined.concat(invited).some(r => r.user_id !== me && !isBlocked(r.user_id)) ? '<button type="button" data-on-click="chMeldenPerson()" class="mx-auto block rounded-lg border border-slate-700 px-3 py-1.5 text-[11px] text-slate-400 hover:border-slate-500 hover:text-slate-200">Person melden oder blockieren</button>' : ''}`;
   chStartTick();
 }
 

@@ -9,14 +9,14 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
   assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
-  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, getClimbCfg, getDaysUntilReset,
-  goalIsTop, hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate,
-  levelLabel, mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes,
-  mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, mrClimbOptions, normClimb,
-  pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks,
-  renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel,
-  saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
-  tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
+  climbOptionRows, climbPrimaryGrade, climbUses, communityGymMeta, currentAuthUser, disciplineAtPoint, getClimbCfg,
+  getDaysUntilReset, goalIsTop, hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel,
+  initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId,
+  mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin,
+  mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml,
+  renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel,
+  routeSetLabel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords,
+  tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
 import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -37,6 +37,7 @@ import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './zie
 import { SOC_FEEL, socAnyMember, socRenderRouteBox } from './social.js';
 import { rlRenderRouteBox } from './listen.js';
 import { smTap } from './statmodus.js';
+import { openMelden } from './melden.js';
 // ---------- Ende Importe ----------
 
 // --- AUSKLAPPBARE ROUTENLISTE (sortierbar) ---
@@ -1166,6 +1167,16 @@ export function openBetaPicker(id) {
   });
 }
 
+// Melden nur bei Routen anderer Personen (Community- und Partnerhallen)
+export function mriMeldbar(route) {
+  return !!currentAuthUser && !!route && String(route.createdBy || '') !== String(currentAuthUser.id)
+    && (!!route.createdBy || !!scales[route.gymName]?.isPartner);
+}
+export function mriMelden() {
+  const r = mapRoutes.find(x => String(x.id) === String(activeInteractionRouteId));
+  if (!r) return;
+  openMelden('route', r.id, `${r.name || holdColorLabel(r.holdColor) || 'Route'} · ${r.grade || ''}`, r.createdBy || '', communityGymMeta[String(r.gymId)]?.communityId || '');
+}
 export function openMapInteractionModal(routeId) {
   const route = mapRoutes.find(r => r.id === routeId || r.id === String(routeId) || r.id === Number(routeId));
   if (!route) return;
@@ -1175,6 +1186,7 @@ export function openMapInteractionModal(routeId) {
   const buildMode = inRouteBuildMode();
   const delBtn = document.getElementById('mri-delete-btn');
   if (delBtn) delBtn.classList.toggle('hidden', !buildMode);   // Löschen nur im Baumodus
+  document.getElementById('mri-report-btn')?.classList.toggle('hidden', !mriMeldbar(route) || buildMode);
   // Neigung/Stil/Grifftyp: im Setzmodus offen und änderbar, sonst zugeklappt und nur lesbar
   const tagFields = document.getElementById('mri-tag-fields');
   tagFields.classList.toggle('is-readonly', !buildMode);
