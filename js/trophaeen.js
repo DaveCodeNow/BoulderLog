@@ -188,7 +188,7 @@ export function troAllSections() {
       { key: 'a:goals', icon: 'target', title: 'Ziele erreicht', steps: [1, 5, 10, 25], n: goals.filter(g => g.achievedAt).length, unit: 'Ziele' },
       { key: 'a:nextlevel', icon: 'up', title: 'Next Level', steps: [1, 3, 5], n: goals.filter(g => g.type === 'next_level' && (g.achievedAt || (goalEval(g).n || 0) >= 1)).length, unit: '× erreicht', color: '#22d3ee' }] },
     { icon: 'users', title: 'Community & Unterwegs', kind: 'tiles', items: [
-      { key: 'a:friends', icon: 'users', title: 'Freund*innen', steps: [1, 5, 10], n: localFriendsList.length, unit: 'Freund*innen' },
+      { key: 'a:friends', icon: 'user', title: 'Freund*innen', steps: [1, 5, 10], n: localFriendsList.length, unit: 'Freund*innen' },
       { key: 'a:beta', icon: 'video', title: 'Beta-Videos geteilt', steps: [1, 5, 20], n: mapRoutes.concat(archivedRoutes).reduce((a, r) => a + (r.betaBys || []).filter(b => me && b === me).length, 0), unit: 'Videos' },
       { key: 'a:gyms', icon: 'pin', title: 'Hallen besucht', steps: [3, 5, 10, 20], n: new Set(ses.map(s => s.gym).filter(Boolean)).size, unit: 'Hallen' }] }
   ];

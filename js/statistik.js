@@ -1196,7 +1196,7 @@ export function heatGrid(days, first, end, scale, pickFn, cell = 13) {
   const CELL = cell, GAP = 3;
   const cells = weeks.map(col => `<div style="display:grid;grid-template-rows:repeat(7,${CELL}px);gap:${GAP}px">${col.map(c => {
     if (!c.inRange) return `<span style="width:${CELL}px;height:${CELL}px"></span>`;
-    const t = `${gsIsoDe(c.iso)}${c.e ? ` · ${c.e.tops} Durchstiege${c.e.n ? ` · ${gsFmtDur(c.e.dur)}` : ''}` : ' · keine Session'}`;
+    const t = `${gsIsoDe(c.iso)}${c.e ? ` · ${c.e.tops} Durchstiege${c.e.dur ? ` · ${gsFmtDur(c.e.dur)}` : ''}` : ' · keine Session'}`;
     return `<button type="button" data-on-click="${pickFn}('${c.iso}')" title="${escapeHtmlText(t)}" aria-label="${escapeHtmlText(t)}" style="width:${CELL}px;height:${CELL}px;border-radius:3px;background:${shades[lvl(c.e)]};padding:0;border:0"></button>`;
   }).join('')}</div>`).join('');
   const months = `<div style="position:relative;height:14px;margin-left:24px;width:${weeks.length * (CELL + GAP)}px">${monthLabels.map(m => `<span style="position:absolute;left:${m.w * (CELL + GAP)}px" class="text-[10px] text-slate-500">${m.t}</span>`).join('')}</div>`;

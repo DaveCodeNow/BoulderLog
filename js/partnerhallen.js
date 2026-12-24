@@ -16,8 +16,8 @@ import { openMapBuilder } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openAuthModal, openModal } from './anmeldung.js';
 import { communityRightsText } from './community.js';
-import { PARTNER_ROLE_LABELS, renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
-  renderHomeToday } from './startseite.js';
+import { PARTNER_ROLE_LABELS, renderHome, renderHomeFocus, renderHomeHighlights, renderHomeLoose,
+  renderHomeOnboarding, renderHomeToday } from './startseite.js';
 import { getSectorStatus, partnerOpsGymName, partnerPlanSetterColor, renderPartnerOps } from './hallenplan.js';
 import { partnerCodeUntil } from './einladungen.js';
 import { compressImageFile, openCustomScaleModal, renderGymScalesView } from './logbuch-hallen.js';
@@ -119,7 +119,7 @@ export function renderPartnerRoleUi() {
   document.querySelectorAll('[data-user-home-only]').forEach(section => {
     section.classList.toggle('hidden', partnerUiRole !== 'user');
   });
-  renderHomeOnboarding(); renderHomeHighlights(); renderHomeFocus(); renderHomeToday();
+  renderHomeOnboarding(); renderHomeLoose(); renderHomeHighlights(); renderHomeFocus(); renderHomeToday();
 
   document.getElementById('partner-settings-user')?.classList.toggle('hidden', partnerUiRole !== 'user');
   // Missionsstatement per Logo nur in der Nutzer*innen-Ansicht

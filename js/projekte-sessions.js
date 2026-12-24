@@ -483,17 +483,36 @@ export const clockToMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); r
 export const minToClock = n => { n = ((n % 1440) + 1440) % 1440; return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; };
 export const fmtSessionDur = min => { const h = Math.floor(min / 60), r = min % 60; return h ? `${h} Std. ${String(r).padStart(2, '0')} Min` : `${r} Min`; };
 // Start + Dauer (+ Pause, nur beim Beenden per Timer) → Endzeit
+// Uhrzeit ist freiwillig (24.12.2026): ohne Start bleiben beide Felder leer, ohne Dauer nur das Ende
 export function sessionTimesSet(start, durationMin, pauseMin = 0) {
-  document.getElementById('s-time').value = start;
+  const s = clockToMin(start), dur = +durationMin || 0;
+  document.getElementById('s-time').value = s === null ? '' : minToClock(s);
   document.getElementById('s-pause').value = String(pauseMin || 0);
-  document.getElementById('s-end-time').value = minToClock(clockToMin(start) + (+durationMin || 0) + (pauseMin || 0));
+  document.getElementById('s-end-time').value = s === null || !dur ? '' : minToClock(s + dur + (pauseMin || 0));
   sessionDurationUpdate();
+}
+export function sessionTimesClear() { sessionTimesSet('', 0); }
+// Kurzform: nur Halle + Datum. „Mehr angeben“ zeigt Uhrzeit, Gravity, Art, Routen und Kommentar
+export function sessionMoreSet(open) {
+  document.getElementById('s-more').classList.toggle('hidden', !open);
+  document.getElementById('s-more-btn').classList.toggle('hidden', !!open);
+  sessionQuickRoutesUpdate();
+}
+// In der Kurzform sagen, dass die Routen vom Tag mitkommen (die Auswahl selbst steht in der langen Form)
+export function sessionQuickRoutesUpdate() {
+  const el = document.getElementById('s-quick-routes');
+  if (!el) return;
+  const n = routeActGroups(routeActivities.filter(a => sessionActSel.has(a.id))).length;
+  const short = document.getElementById('s-more').classList.contains('hidden');
+  el.classList.toggle('hidden', !short || !n);
+  el.textContent = n === 1 ? '1 Route von diesem Tag wird zugeordnet.' : `${n} Routen von diesem Tag werden zugeordnet.`;
 }
 // Endzeit vor der Startzeit = über Mitternacht. 0 = ungültig (Start = Ende)
 export function sessionDurationUpdate() {
   const s = clockToMin(document.getElementById('s-time').value), e = clockToMin(document.getElementById('s-end-time').value);
   const pause = parseInt(document.getElementById('s-pause').value) || 0;
   const label = document.getElementById('s-duration-label');
+  document.getElementById('s-time-clear').classList.toggle('hidden', s === null && e === null);
   if (s === null || e === null) { label.textContent = '–'; document.getElementById('s-duration').value = ''; return; }
   const wall = ((e - s) + 1440) % 1440;
   const dur = wall ? Math.max(1, wall - pause) : 0;
@@ -549,7 +568,7 @@ export function openSessionModal(editId = null) {
     document.getElementById('s-edit-id').value = sess.id;
     document.getElementById('s-gym').value = sess.gym;
     document.getElementById('s-date').value = sess.date;
-    sessionTimesSet(sess.time || '18:00', sess.durationMinutes);
+    sessionTimesSet(sess.time, sess.durationMinutes);
     sessionGravitySet(sess.rating);
     document.getElementById('s-comment').value = sess.comment || '';
     setSessionDisciplines(sessionDisciplines(sess));
@@ -560,17 +579,25 @@ export function openSessionModal(editId = null) {
     document.getElementById('s-edit-id').value = '';
     document.getElementById('session-form').reset();
     sessionGravitySet(GV_EARTH);
-    const pre = [homeGym, getMapGymName()].find(g => g && scales[g]);
+    // Halle: Stammhalle, sonst die der letzten Session, sonst die gerade geöffnete Karte
+    const lastGym = sessions.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.gym;
+    const pre = (homeGym && scales[homeGym] && homeGym) || lastGym || [getMapGymName()].find(g => g && scales[g]);
     if (pre) gymSelect.value = pre;
-    document.getElementById('s-date').valueAsDate = new Date();
-    // Nachtragen: Ende = jetzt, Start 2 Std. vorher
-    const start = new Date(Date.now() - 120 * 60000);
-    sessionTimesSet(`${start.getHours().toString().padStart(2, '0')}:${start.getMinutes().toString().padStart(2, '0')}`, 120);
+    document.getElementById('s-date').value = todayLocalIso();
+    sessionTimesClear();
     setSessionDisciplines(['boulder']);
     onSessionGymChange();
   }
+  sessionMoreSet(!!editId);
 
   openModal('session-modal');
+}
+// Aus der Frage auf der Startseite: Kurzform mit Halle und Tag der losen Routen
+export function openSessionModalFor(gym, dateIso) {
+  openSessionModal();
+  document.getElementById('s-gym').value = gym;
+  document.getElementById('s-date').value = dateIso;
+  onSessionGymChange();
 }
 
 // Halle gewechselt: Routenliste neu (die Zählung je Grad gibt es seit Phase 4 nicht mehr)
@@ -586,18 +613,24 @@ export async function saveSession(e) {
   e.preventDefault();
   const editId = document.getElementById('s-edit-id').value;
   // Alte, von Hand gezählte Grade bleiben gespeichert (werden nicht mehr angezeigt); neue Sessions haben keine
-  const counts = (editId && sessions.find(x => String(x.id) === String(editId))?.boulderCounts) || {};
+  const editSess = editId ? sessions.find(x => String(x.id) === String(editId)) : null;
+  const counts = editSess?.boulderCounts || {};
 
   const disciplines = readSessionDisciplines();
   if (!disciplines.length) { alert('Bitte mindestens „Bouldern“ oder „Klettern“ auswählen.'); return; }
-  if (!parseInt(document.getElementById('s-duration').value)) { alert('Endzeit und Startzeit sind gleich.\n\nBitte gib an, wann die Session geendet hat.'); return; }
+  // Uhrzeit freiwillig: gar keine, nur Start oder beides (dann mit Dauer)
+  const sTime = document.getElementById('s-time').value, sEnd = document.getElementById('s-end-time').value;
+  if (!sTime && sEnd) { alert('Bitte gib auch die Startzeit an oder lass beide Zeiten leer.'); return; }
+  if (sTime && sEnd && !parseInt(document.getElementById('s-duration').value)) { alert('Endzeit und Startzeit sind gleich.\n\nBitte gib an, wann die Session geendet hat.'); return; }
   const gymName = sessionGymValue('s-gym', 's-gym-other');
   if (!gymName) { alert('Bitte gib den Namen der Halle an.'); return; }
   const sessionData = {
     gym: gymName,
     date: document.getElementById('s-date').value,
-    time: document.getElementById('s-time').value,
-    duration_minutes: parseInt(document.getElementById('s-duration').value) || 60,
+    time: sTime || null,
+    // Alt-Daten mit Dauer, aber ohne Uhrzeit: Dauer behalten (ausdrücklich null, sonst setzt die DB 60)
+    duration_minutes: sTime && sEnd ? parseInt(document.getElementById('s-duration').value)
+      : (!sTime && editSess && !editSess.time && editSess.durationMinutes) || null,
     rating: document.getElementById('s-rating').value,
     boulder_counts: counts,
     comment: document.getElementById('s-comment').value,
@@ -750,6 +783,7 @@ export function endActiveSession() {
   const now = a.endedAt || Date.now(), active = Math.max(1, Math.round(activeSessionMs(a) / 60000));
   const wall = Math.round((now - a.startedAt) / 60000);
   sessionTimesSet(fmtClock(a.startedAt), active, Math.max(0, wall - active));
+  sessionMoreSet(true);
   document.getElementById('s-from-timer').value = '1';
   document.getElementById('s-timer-discard').classList.remove('hidden');
   // Routen aus der Zeit der Session sind vorausgewählt (nur gleiche Halle)
@@ -1190,6 +1224,7 @@ export function renderSessionRouteList(resetSelection = false) {
   }
   const cnt = document.getElementById('s-route-count');
   if (cnt) cnt.textContent = total ? `${picked} von ${total}` : '';
+  sessionQuickRoutesUpdate();
 }
 export function sessionActsSelectAll(on) {
   (sessionActCtx.candIds || []).forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
@@ -1221,6 +1256,41 @@ export async function assignSessionActivities(sessionId) {
   }
   if (rest.length) await markActsBackfill(rest);
   routeActsSaveLocal();
+}
+// ---- Lose Routen: eingetragen, aber in keiner Session (Frage auf der Startseite, 24.12.2026) ----
+// Nur frühere Tage (heute klettert man vielleicht noch), höchstens 7 Tage zurück. Nachgetragene und importierte Einträge
+// sowie reine Projekt-Markierungen zählen nicht. Neuester Tag zuerst: [{ day, gym, acts, groups }]
+export const LOOSE_DAYS = 7;
+export function looseActGroups() {
+  const today = todayLocalIso(), min = isoLocalDate(new Date(Date.parse(today + 'T12:00:00') - LOOSE_DAYS * 864e5).toISOString());
+  const run = loadActiveSession(), m = new Map();
+  routeActivities.forEach(a => {
+    if (a.sessionId || (a.origin || 'app') !== 'app' || a.kind === 'project') return;
+    const day = actDay(a.at);
+    if (!day || day >= today || day < min) return;
+    const gym = routeByIdAny(a.routeId)?.gymName;
+    if (!gym || !scales[gym]) return;
+    if (run && run.gym === gym && Date.parse(a.at) >= run.startedAt) return;   // gehört zur laufenden Session
+    const k = `${day}|${gym}`;
+    if (!m.has(k)) m.set(k, { key: k, day, gym, acts: [] });
+    m.get(k).acts.push(a);
+  });
+  return [...m.values()].map(g => ({ ...g, groups: routeActGroups(g.acts) })).sort((a, b) => b.day.localeCompare(a.day));
+}
+// Einträge einer vorhandenen Session hinzufügen (deren übrige Routen bleiben); true = gespeichert
+export async function addActsToSession(acts, sessionId) {
+  const target = (sessions || []).find(s => String(s.id) === String(sessionId));
+  if (!target || !acts.length) return false;
+  if (routeActsUseDb()) {
+    const ids = acts.map(a => a.id).filter(id => !id.startsWith('loc-'));
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabaseClient.from('route_activities').update({ session_id: target.id }).in('id', ids.slice(i, i + 200));
+      if (error) { alert('Die Routen konnten nicht zugewiesen werden: ' + error.message); return false; }
+    }
+  }
+  acts.forEach(a => { a.sessionId = String(target.id); });
+  routeActsSaveLocal();
+  return true;
 }
 // Einträge als nachgetragen markieren: keine Session mehr; ein Top vom selben Tag verliert sein Datum („Früher“)
 export async function markActsBackfill(acts) {

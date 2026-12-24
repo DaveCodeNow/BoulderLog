@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NAGf+nq4TkIC5IegCLYoIJQ8eExv0WfE3Rmk7lh7mSs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gdlYJLDuSWJv2JoIKMQiPGYUSncAJxl+6QJTEh+vJUk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=fa125efd60","./js/partnerhallen.js":"./js/partnerhallen.js?v=d1f6a4a21a","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=3a7ae5be87","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=39355223d1","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=f7d515b1b2","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=fb6de08480","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=cb00dc9226"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f2e4abccad","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=b014debc8c","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=f1521dcf52","./js/partnerhallen.js":"./js/partnerhallen.js?v=5cedefae50","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f89951101c","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=39355223d1","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=7870b3d5c0","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/social.js":"./js/social.js?v=271824a7e7","./js/listen.js":"./js/listen.js?v=a5e393d1f9","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=af07cec61c"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=2493bfd973">
+  <link rel="stylesheet" href="css/app.css?v=02f270db59">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -358,7 +358,7 @@
           <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
           <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
           <button type="button" data-on-click="openFriendsListModal()" class="home-stat" title="Alle Freunde anzeigen">
-            <span class="hs-n"><span>👥</span><b id="friends-count-display">0</b><span id="requests-badge" class="hs-badge hidden" title="Offene Anfragen">0</span></span><span class="hs-l">Freunde</span>
+            <span class="hs-n"><span>👤</span><b id="friends-count-display">0</b><span id="requests-badge" class="hs-badge hidden" title="Offene Anfragen">0</span></span><span class="hs-l">Freunde</span>
           </button>
           <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
             <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b></span><span class="hs-l">Communities</span>
@@ -371,6 +371,9 @@
       <section data-user-home-only style="margin-top: 0.5rem">
         <div id="home-active-session" class="flex"></div>
       </section>
+
+      <!-- Eingetragene Routen ohne Session: als Session anlegen oder zuweisen? (renderHomeLoose) -->
+      <section id="home-loose" class="hidden"></section>
 
       <!-- DEINE LETZTEN SCHRITTE: was du in den letzten 2 Wochen geschafft hast (renderHomeHighlights) -->
       <section id="home-highlights" class="hidden space-y-3"></section>
@@ -2280,20 +2283,25 @@
           <label class="block text-xs text-slate-400 mb-1">Datum</label>
           <input type="date" id="s-date" required data-on-change="renderSessionRouteList(true)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
         </div>
+        <!-- Kurzform (24.12.2026): neue Sessions brauchen nur Halle + Datum; alles Weitere hinter „Mehr angeben“ (sessionMoreSet) -->
+        <p id="s-quick-routes" class="hidden text-xs text-slate-400"></p>
+        <button type="button" id="s-more-btn" data-on-click="sessionMoreSet(true)" class="ico-cur text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1.5 transition">Mehr angeben ▾</button>
+        <div id="s-more" class="hidden space-y-3">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Startzeit</label>
-            <input type="time" id="s-time" required data-on-input="sessionDurationUpdate()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            <input type="time" id="s-time" data-on-input="sessionDurationUpdate()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Endzeit</label>
-            <input type="time" id="s-end-time" required data-on-input="sessionDurationUpdate()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            <input type="time" id="s-end-time" data-on-input="sessionDurationUpdate()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
           </div>
         </div>
         <!-- Dauer wird aus Start/Ende berechnet (über Mitternacht = nächster Tag); s-pause nur beim Beenden per Timer -->
         <input type="hidden" id="s-duration" value="120">
         <input type="hidden" id="s-pause" value="0">
-        <p class="text-xs text-slate-400 -mt-1">Dauer: <b id="s-duration-label" class="text-slate-200">2 Std</b></p>
+        <p class="text-xs text-slate-400 -mt-1 flex items-center justify-between gap-2"><span>Dauer: <b id="s-duration-label" class="text-slate-200">–</b></span>
+          <button type="button" id="s-time-clear" data-on-click="sessionTimesClear()" class="hidden font-semibold text-slate-400 hover:text-slate-200 py-1">Ohne Uhrzeit</button></p>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Gravity</label>
           <div class="bg-slate-900 border border-slate-700 rounded-lg px-3 pt-3 pb-4">
@@ -2328,6 +2336,7 @@
         <div>
           <label class="block text-xs text-slate-400 mb-1">Kommentar</label>
           <textarea id="s-comment" rows="2" placeholder="Gefühl, Haut..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs"></textarea>
+        </div>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" id="s-timer-discard" data-on-click="discardActiveSession()" class="hidden mr-auto text-xs text-slate-500 hover:text-red-400 underline underline-offset-2 transition">Session verwerfen</button>
@@ -3309,7 +3318,7 @@
   <div id="friends-list-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" data-on-click.self="closeModal('friends-list-modal')">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] flex flex-col">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700/70">
-        <h3 class="text-sm font-bold text-slate-100">👥 Deine Freunde <span id="friends-list-count" class="text-slate-500 font-medium"></span></h3>
+        <h3 class="text-sm font-bold text-slate-100">👤 Deine Freunde <span id="friends-list-count" class="text-slate-500 font-medium"></span></h3>
         <button data-on-click="closeModal('friends-list-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <!-- Postfach: Freundschaftsanfragen, Challenge- und Community-Einladungen (Zähler: renderSocial) -->
