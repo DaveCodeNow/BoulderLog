@@ -185,6 +185,7 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
   --or-300: 255 195 138; --or-400: 255 154 61; --or-500: 255 122 20; --or-600: 232 93 0; --or-700: 184 74 0; --or-900: 110 45 0; --or-950: 61 25 0;
   --gold: 250 214 61;
   --beta: #ff2fd2;   /* Beta-Videos: Neon-Pink wie die Kamera an den Routenpunkten */
+  --proj: #a78bfa;   /* Projekte: Lila wie der Projekt-Ring am Routenpunkt */
   --chal: #ff8a1f;   /* Laufende Challenges in der Hallenkarte: Neon-Orange (Fähnchen am Routenpunkt, Kasten in der Routenkarte) */
   --list: #b4f03c;   /* Routenlisten: Neon-Lime (Abzeichen unten links am Routenpunkt, Kasten in der Routenkarte) */
   --logo-fg: #ededf0; --logo-grey: #8f8f98;
@@ -201,6 +202,7 @@ html[data-theme="light"] {
   --or-300: 184 112 56; --or-400: 173 98 38; --or-500: 201 116 58; --or-600: 173 90 38; --or-700: 140 70 32; --or-900: 226 190 160; --or-950: 246 230 218;
   --gold: 150 120 10;
   --beta: #d4119f;   /* Hell: dunkleres Neon-Pink für Schrift auf hellem Grund */
+  --proj: #7c3aed;   /* Hell: dunkleres Lila für Schrift auf hellem Grund */
   --chal: #d65f00;   /* Hell: dunkleres Orange für Schrift auf hellem Grund */
   --list: #4d7c0f;   /* Hell: dunkleres Lime für Schrift auf hellem Grund */
   --logo-fg: #2b2a27; --logo-grey: #8d897e;
@@ -769,6 +771,7 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 #mri-card { padding: 1rem 1.125rem .5rem; }
 #mri-card .hidden { display: none; }
 #mri-subtitle > span, #mri-verlauf-txt > span { white-space: nowrap; }
+label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole im Filter und beim Setzen in ihrer Statusfarbe */
 #mri-card .st-ico svg { stroke: rgb(var(--s-400)); }   /* icons.js setzt stroke als Attribut */
 #mri-card label.inc-chip:has(> input:checked) .st-ico svg { stroke: var(--stc); }
 #mri-card label.inc-chip.st-chip .st-ico { filter: none; }
@@ -941,7 +944,8 @@ html[data-theme="light"] .neon-text svg, html[data-theme="light"] .neon-ico svg 
 
 .ht-ico { width: 1.4rem; flex-shrink: 0; display: grid; place-items: center; font-size: 1.1rem; color: rgb(var(--s-400)); }
 .ht-ico-ac { color: var(--accent); }
-.ht-ico-chal { color: var(--chal); }
+.proj-farbe { color: var(--proj); }
+.proj-kasten { border-color: color-mix(in srgb, var(--proj) 45%, transparent); background: color-mix(in srgb, var(--proj) 10%, transparent); }
 .ht-big { font-size: 1.3rem; font-weight: 700; color: var(--accent); margin-right: 2px; }
 .ht-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .ht-dots i { width: 12px; height: 12px; border-radius: 50%; display: block; border: 1px solid rgb(0 0 0 / .25); }

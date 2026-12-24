@@ -1077,10 +1077,10 @@ export function renderRouteHangHtml(route) {
   const isProject = route.interaction?.status === 'project';
   if (isProject && days !== null && days <= PROJECT_COUNTDOWN_DAYS) {
     const urgent = days <= 3;
-    const cls = urgent ? 'border-red-500/50 bg-red-500/10 text-red-300' : 'border-blue-500/40 bg-blue-500/10 text-blue-300';
+    const cls = urgent ? 'border-red-500/50 bg-red-500/10 text-red-300' : 'proj-kasten proj-farbe';
     html += days > 0
       ? `<div class="mt-2 border ${cls} rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-xs font-semibold">🎯 Projekt-Restzeit</span><span class="text-lg font-bold leading-none">${days}<span class="text-[11px] font-semibold ml-1">${days === 1 ? 'Tag' : 'Tage'}</span></span></div>`
-      : `<div class="mt-2 border border-slate-600 bg-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">🎯 Countdown abgelaufen – Route ist wohl bald weg</div>`;
+      : `<div class="mt-2 border border-slate-600 bg-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"><span class="proj-farbe">🎯</span> Countdown abgelaufen – Route ist wohl bald weg</div>`;
   }
   return html;
 }

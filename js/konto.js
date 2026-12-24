@@ -479,7 +479,7 @@ export function adLogEntries() {
 export const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
 export const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
 export const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
-export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'text-sky-400'] };
+export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'proj-farbe'] };
 
 export function adRouteRowHtml(x) {
   const r = x.r, id = escapeHtmlText(String(r.id));

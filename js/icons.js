@@ -115,12 +115,14 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|TITLE|INPUT|SVG)$/i;
   // Challenge-Symbole in der Challenge-Farbe: Medaille immer, Fahne/Pokal/Flamme nur im Challenge-Zusammenhang
   const istChal = (ch, host) => ch === '🏅' || (/^(🏁|🏆\uFE0E|🔥)$/u.test(ch) && !!host?.closest('#challenges-modal,#challenge-leaderboard-modal,.chal-sym'));
-  function svg(ch, host) {
+  // Projekt-Aussagen immer in der Projektfarbe: 🎯 direkt vor „Projekt“ (🎯 steht sonst auch für Ziele) oder alles unter .proj-farbe
+  const istProj = (ch, host, danach) => (ch === '🎯' && /^\s*((neue|aktive|laufende|new|active)s?\s+)?proje[ck]t/i.test(danach || '')) || !!host?.closest('.proj-farbe');
+  function svg(ch, host, danach) {
     const n = M[ch]; const dot = n === 'dot';
     const name = dot ? 'circle' : n.replace(/0$/, '');
     const fill = dot ? DOT[ch] : (FILLED[name] && n !== 'star0' && n !== 'circle0') ? 'currentColor' : 'none';
     const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"],.ico-cur');
-    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : istChal(ch, host) ? 'var(--chal)' : 'var(--accent)';
+    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : istChal(ch, host) ? 'var(--chal)' : istProj(ch, host, danach) ? 'var(--proj)' : 'var(--accent)';
     // Jedes Symbol (je Farbe) nur einmal bauen und danach kopieren – innerHTML je Emoji kostete beim Start und bei jedem
     // Neuaufbau eines Reiters spürbar Zeit (am Handy ~25 ms). Die Kopie ist dasselbe Element.
     const key = ch + '|' + col;
@@ -148,7 +150,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
       const frag = document.createDocumentFragment(); let last = 0; const v = t.nodeValue; RE.lastIndex = 0; let m;
       while ((m = RE.exec(v))) {
         frag.appendChild(document.createTextNode(v.slice(last, m.index)));
-        frag.appendChild(svg(m[1], p)); last = m.index + m[0].length;
+        frag.appendChild(svg(m[1], p, v.slice(m.index + m[0].length, m.index + m[0].length + 24))); last = m.index + m[0].length;
       }
       frag.appendChild(document.createTextNode(v.slice(last)));
       t.replaceWith(frag);

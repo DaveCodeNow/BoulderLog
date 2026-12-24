@@ -293,7 +293,7 @@ export function renderMapRouteList() {
               <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(meta)}</span>
               ${routeTagChipsHtml(r)}
             </span>
-            <span class="text-sm flex-shrink-0">${isSel ? '✅' : statusEmoji}</span>
+            <span class="text-sm flex-shrink-0${!isSel && status === 'project' ? ' proj-farbe' : ''}">${isSel ? '✅' : statusEmoji}</span>
           </button>`;
     }).join('');
     return `<div class="space-y-1.5">

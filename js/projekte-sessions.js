@@ -1124,7 +1124,7 @@ export function routeActResultHtml(list) {
   const f = has('flash'), t = has('top');
   if (f) return '<span class="text-amber-300">⚡ Flash</span>';
   if (t) { const n = t.total || tries; return `<span class="text-emerald-400">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
-  if (has('project')) return `<span class="text-sky-400">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
+  if (has('project')) return `<span class="proj-farbe">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
   const nRep = list.filter(a => a.kind === 'repeat').length;
   if (nRep) return `<span class="text-emerald-400">🔁 Wiederholt${nRep > 1 ? ` ×${nRep}` : ''}</span>`;
   return `<span class="text-slate-300">${nV(tries)}</span>`;
@@ -1466,7 +1466,7 @@ export function sessionPinBadgeHtml(acts) {
   let txt, cls;
   if (has('flash')) { txt = '⚡'; cls = 'text-amber-300'; }
   else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
-  else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'text-sky-400'; }
+  else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'proj-farbe'; }
   else if (has('repeat')) { const n = acts.filter(a => a.kind === 'repeat').length; txt = '🔁' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
   else { txt = `${tries}×`; cls = 'text-slate-200'; }
   return `<span class="sess-pin-badge ${cls} bg-slate-900" style="position:absolute;top:-9px;right:-15px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px;border-radius:9999px;border:1px solid currentColor;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)">${txt}</span>`;

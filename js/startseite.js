@@ -213,7 +213,7 @@ export function renderHomeActivity() {
     row('🏆', 'Zuletzt durchstiegen',
       topped.length ? `<div class="flex flex-wrap gap-1.5">${topped.map(x => homeRouteChip(x.r, x.ts)).join('')}</div>`
                     : `<span class="text-xs text-slate-500 italic">Noch kein Durchstieg – der erste kommt bestimmt! 💪</span>`) +
-    row('🎯', 'Neu als Projekt angelegt',
+    row('<span class="proj-farbe">🎯</span>', 'Neu als Projekt angelegt',
       newProjects.length ? `<div class="flex flex-wrap gap-1.5">${newProjects.map(x => homeRouteChip(x.r, x.ts)).join('')}</div>`
                          : `<span class="text-xs text-slate-500 italic">Markiere auf der Hallenkarte eine Route als Projekt.</span>`) +
     row('📅', 'Letzte Session', sessionHtml);
@@ -254,11 +254,11 @@ export function renderHomeActiveProjects() {
       </button>`;
   }).join('');
 }
-// Restzeit bis zum Umschrauben, knapp („16 Tage“); in der letzten Woche in Orange
+// Restzeit bis zum Umschrauben, knapp („16 Tage“); in der letzten Woche in der Projektfarbe
 export function homeRestHtml(r) {
   const d = r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
   if (d == null) return '<span class="text-slate-500">›</span>';
-  return `<span class="home-zeit"${d <= 7 ? ' style="color:var(--chal)"' : ''}>${d < 0 ? 'überfällig' : d === 0 ? 'heute' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`}</span>`;
+  return `<span class="home-zeit"${d <= 7 ? ' style="color:var(--proj)"' : ''}>${d < 0 ? 'überfällig' : d === 0 ? 'heute' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`}</span>`;
 }
 
 // ---------- ERSTE SCHRITTE: „Los geht's“ & Einrichtungs-Checkliste ----------
@@ -1576,7 +1576,7 @@ export function renderHomeToday() {
     const why = soon.some(x => x.sec === 'resetting') ? 'Wand wird gerade umgeschraubt'
       : soon.some(x => x.sec === 'outdated') ? 'Wand als veraltet markiert' : '';
     rows.push(`<button type="button" data-on-click="homeTodayOpen('projects')" class="zeile">
-        <span class="ht-ico ico-cur ht-ico-chal">⏳</span>
+        <span class="ht-ico proj-farbe">⏳</span>
         <span class="flex-1 min-w-0 text-left">
           <span class="block text-sm text-slate-100">${soon.length === 1 ? '1 deiner Projekte ist bald weg' : `${soon.length} deiner Projekte sind bald weg`}</span>
           ${why ? `<span class="block text-xs text-slate-400">${escapeHtmlText(why)}</span>` : ''}
@@ -1587,7 +1587,7 @@ export function renderHomeToday() {
   if (secs.length) {
     const lbl = { resetting: 'Umbau', new: 'Neu', outdated: 'Veraltet' };
     rows.push(`<div class="zeile">
-        <span class="ht-ico">${CONSTRUCTION_ICON_SVG}</span>
+        <span class="ht-ico ht-ico-ac">${CONSTRUCTION_ICON_SVG}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-sm text-slate-100">Wandstatus</span>
           <span class="flex flex-wrap gap-1.5 mt-1">${secs.map(x => `<span class="ht-sec ht-sec-${x.st}">${lbl[x.st]}: ${escapeHtmlText(x.n)}</span>`).join('')}</span>

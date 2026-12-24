@@ -851,7 +851,7 @@ export function renderSocialFeed() {
     return `
           <div class="flex items-center gap-2.5 bg-slate-800/40 border border-slate-700/40 rounded-xl pl-2.5 pr-2 py-2">
             ${item.userId ? socRoboHtml(item.userId, 28) : avatarCircle(null, user, 'w-7 h-7 text-[11px]')}
-            <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1">${icon}</span>${textHtml}</p>
+            <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1${item.type === 'new_project' ? ' proj-farbe' : ''}">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
             ${safeImageUrl(item.imageUrl) ? `<img src="${escapeHtmlText(safeImageUrl(item.imageUrl))}" alt="Routenbild" data-on-click="openImageViewerModalDirect(${jsAttrArg(safeImageUrl(item.imageUrl))})" class="w-8 h-8 object-cover rounded-md border border-slate-700 cursor-pointer flex-shrink-0 hover:opacity-80 transition">` : ''}
             ${item.inviteCid ? `<button data-on-click="openModal('friend-requests-modal')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2 py-1 rounded-md text-[11px] transition flex-shrink-0">Ansehen</button>` : ''}

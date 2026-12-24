@@ -1652,7 +1652,7 @@ export function communityStatsHtml(c) {
 
   const facts = [
     maxLv ? `🚀 Höchster gemeinsamer Durchstieg: <b class="text-slate-200">Level ${maxLv}</b>` : '',
-    Number(c.projects) ? `🎯 <b class="text-slate-200">${fmt(c.projects)}</b> laufende ${Number(c.projects) === 1 ? 'Projekt' : 'Projekte'} in der Community` : '',
+    Number(c.projects) ? `<span class="proj-farbe">🎯</span> <b class="text-slate-200">${fmt(c.projects)}</b> laufende ${Number(c.projects) === 1 ? 'Projekt' : 'Projekte'} in der Community` : '',
     `🔥 <b class="text-slate-200">${fmt(c.active_members_30d)} von ${fmt(counted)}</b> ${counted === 1 ? 'Mitglied war' : 'Mitgliedern waren'} in den letzten 30 Tagen aktiv`,
     Number(c.climb_tops) ? `🧗 Dazu <b class="text-slate-200">${fmt(c.climb_tops)}</b> geschaffte Kletterrouten` : ''
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
@@ -1712,9 +1712,9 @@ export function getProjectRecords(range, allGyms = false) {
 // Timer: wann ein aktives Projekt voraussichtlich abläuft (Umschraubzyklus der Halle)
 export function projectTimerBadge(r) {
   const days = r && r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
-  if (days === null) return '<span class="block text-[10px] text-slate-600">⏳ Schraubdatum fehlt</span>';
-  const cls = days <= 0 ? 'text-slate-400' : days <= 3 ? 'text-red-400' : days <= PROJECT_COUNTDOWN_DAYS ? 'text-blue-400' : 'text-slate-300';
-  return `<span class="block text-[11px] font-bold ${cls}">⏳ ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
+  if (days === null) return '<span class="block text-[10px] text-slate-600"><span class="proj-farbe">⏳</span> Schraubdatum fehlt</span>';
+  const cls = days <= 0 ? 'text-slate-400' : days <= 3 ? 'text-red-400' : days <= PROJECT_COUNTDOWN_DAYS ? 'proj-farbe' : 'text-slate-300';
+  return `<span class="block text-[11px] font-bold ${cls}"><span class="proj-farbe">⏳</span> ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
 }
 // Eigener Projektname (nur für dich sichtbar). Bewusst nur in eigenen Ansichten verwenden – nie in Feed, Challenges oder geteilten Daten.
 export function ownProjectName(r) { return (r && privateRouteNames[String(r.id)]) || ''; }
@@ -1751,7 +1751,7 @@ export function projectRowHtml(x) {
               <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText([own ? routeLabel(x.r) : '', where].filter(Boolean).join(' · '))}</span>
               <!-- Status, Dauer und Countdown unter dem Namen, damit der Name die volle Breite bekommt -->
               <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-0.5">
-                <span class="text-[11px] ${x.kind === 'done' ? 'text-emerald-400' : 'text-sky-400'} font-semibold">${x.kind === 'done' ? '🏆 Durchstiegen' : '🎯 Aktiv'}</span>
+                <span class="text-[11px] ${x.kind === 'done' ? 'text-emerald-400' : 'proj-farbe'} font-semibold">${x.kind === 'done' ? '🏆 Durchstiegen' : '🎯 Aktiv'}</span>
                 ${[daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).length ? `<span class="text-[10px] text-slate-500">${[daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).join(' · ')}</span>` : ''}
                 ${x.kind === 'active' ? projectTimerBadge(x.r) : ''}
               </span>
