@@ -362,7 +362,7 @@ export function clampWin(s, tx, ty) {
   // Kleiner als der Bildschirm: komplett im Bild halten.
   // Größer als der Bildschirm: frei verschiebbar, bis JEDER Punkt des Fensters (auch die Ränder) in der Bildschirmmitte liegen kann.
   const cx = W <= A.w ? Math.min(Math.max(px, 0), A.w - W) : Math.min(Math.max(px, A.w / 2 - W), A.w / 2);
-  const cy = H <= A.h ? Math.min(Math.max(py, 0), A.h - H) : Math.min(Math.max(py, A.h / 2 - H), A.h / 2);
+  const cy = H <= A.h ? Math.min(Math.max(py, 0), A.h - H) : Math.min(Math.max(py, A.h / 2 - H), A.h * .78);   // oben mehr Luft: Routen an der Oberkante bleiben unter der Routenkarte sichtbar
   return { s, tx: cx - base.x, ty: cy - base.y };
 }
 export function setWin(s, tx, ty) {
@@ -1023,7 +1023,7 @@ export function mapPrefsNormalize(p) {
   const lm = p && p.listMarks && typeof p.listMarks === 'object' && !Array.isArray(p.listMarks) ? p.listMarks : {};
   // levelLocks: je Halle (db_id) festgesetzter Gradbereich { min, max } (Levelnamen; '' = keine Grenze), navigation.js
   const ll = p && p.levelLocks && typeof p.levelLocks === 'object' && !Array.isArray(p.levelLocks) ? p.levelLocks : {};
-  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false), listMarks: lm, levelLocks: ll };
+  return { statusMarks: marks, betaMarks: !(p && p.betaMarks === false), challengeMarks: !(p && p.challengeMarks === false), listMarks: lm, levelLocks: ll, quick: !!(p && p.quick === true) };
 }
 // Gast bzw. nach dem Abmelden: Stand dieses Browsers
 export function loadGuestMapPrefs() {

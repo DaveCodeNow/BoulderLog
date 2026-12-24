@@ -812,6 +812,43 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 #mri-social-box.offen .mri-soc-list { display: block; }
 .mri-soc-chev { transition: transform .15s; }
 #mri-social-box.offen .mri-soc-chev { transform: rotate(180deg); }
+/* Quick Mode (js/schnell.js): vier Karten an der Route. Innen leuchtet das Symbol schon; beim Antippen läuft der Rand in der
+   Statusfarbe einmal herum (SVG-Linie, pathLength 1), die übrigen Karten treten zurück, dann verschwindet alles. */
+#quick-pop { position: fixed; inset: 0; z-index: 42; pointer-events: none; }
+.qk-karten { position: absolute; display: flex; gap: 7px; transform-origin: 50% 100%; animation: qk-rein .16s cubic-bezier(.2,.8,.2,1); }
+.qk-karten.unten { transform-origin: 50% 0; }
+.qk-karte { position: relative; width: 68px; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; border-radius: 13px; pointer-events: auto;
+  color: var(--c); background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c) 30%, rgb(var(--s-900))), color-mix(in srgb, var(--c) 9%, rgb(var(--s-900))) 75%);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--s-600)), 0 8px 22px rgb(0 0 0 / .45); touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .18s, box-shadow .3s; }
+.qk-karte:disabled { background: rgb(var(--s-900)); }
+.qk-karte:disabled > * { opacity: .35; }
+.qk-karte.ist { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 65%, transparent), 0 8px 22px rgb(0 0 0 / .45); }
+.qk-ico { font-size: 1.6rem; line-height: 0; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 65%, transparent)); }
+.qk-ico svg { stroke: var(--c); }
+.qk-txt { font-size: 11px; line-height: 1; font-weight: 700; }
+.qk-n { position: absolute; top: 5px; right: 7px; font-size: 11px; line-height: 1; font-weight: 700; }
+.qk-rand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.qk-rand rect { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 5px var(--c)); }
+.qk-karte.an .qk-rand rect { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .38s cubic-bezier(.45,.05,.35,1); }
+.qk-karte.an { box-shadow: 0 0 26px 2px color-mix(in srgb, var(--c) 55%, transparent); }
+#quick-pop.gewaehlt .qk-karte { pointer-events: none; }
+#quick-pop.gewaehlt .qk-karte:not(.an) { opacity: .25; }
+#quick-pop.gewaehlt .qk-karten { animation: qk-raus .16s .46s ease-in forwards; }
+.qk-ring { --c: #fff; position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 9999px; border: 2px solid var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); transition: border-color .3s, box-shadow .3s; }
+@keyframes qk-rein { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+@keyframes qk-raus { to { opacity: 0; transform: translateY(6px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .qk-karten, #quick-pop.gewaehlt .qk-karten { animation: none; } .qk-karte.an .qk-rand rect { transition: none; } }
+html[data-theme="light"] .qk-karte { --cd: color-mix(in srgb, var(--c) 62%, #1c1c1e); color: var(--cd); }
+html[data-theme="light"] .qk-ico svg { stroke: var(--cd); }
+html[data-theme="light"] .qk-ring { --c: #1c1c1e; }
+.qk-schalter { flex: none; position: relative; width: 42px; height: 24px; border-radius: 9999px; background: rgb(var(--s-600)); transition: background .15s; }
+.qk-schalter::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9999px; background: #fff; transition: transform .15s; }
+input:checked + .qk-schalter { background: var(--accent); }
+input:checked + .qk-schalter::after { transform: translateX(18px); }
+input:focus-visible + .qk-schalter { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qk-bew { padding: .5rem 0; border-top: 1px solid rgb(var(--s-700) / .8); }
+.qk-bew .mri-feel-btn { border: 0; padding: .6rem .45rem; font-size: 12.5px; font-weight: 400; }
+.qk-bew .mri-feel-btn.is-on { background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 /* Routen ohne Session (js/lose.js): Routenzeilen ohne Kasten */
 .lose-routen > div, .lose-routen label > span > div { background: none; border: 0; padding: .3rem 0; }
 /* Wann durchstiegen? (Routenkarte, 23.12.2026): vier Segmente in der Statusfarbe der Karte (--mrc von #mri-card) */

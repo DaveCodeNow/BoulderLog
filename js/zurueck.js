@@ -16,6 +16,7 @@ import { MAP_POPOVERS, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, cu
   switchView, toggleMapFilterDrawer, updateMapEditModeUI } from './navigation.js';
 import { builderCancel } from './karte-bau.js';
 import { endMapBackfill, endMapSessionView, mapBackfill, showMapSessionDetail } from './projekte-sessions.js';
+import { quickClose } from './schnell.js';
 import { chEndMapPick } from './challenges.js';
 import { closeLogbook } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView } from './social.js';
@@ -90,6 +91,7 @@ export function zurueckSchliessen() {
   const flt = document.getElementById('map-filter-drawer');
   if (flt && !flt.classList.contains('translate-x-full')) { toggleMapFilterDrawer(); return true; }
   // 4. Popover und Menüs der Karte
+  if (quickClose()) return true;
   if (MAP_POPOVERS.some(id => zurueckSichtbar(document.getElementById(id)))) { closeMapPopovers(); return true; }
   if (zurueckSichtbar(document.getElementById('map-edit-menu'))) { closeMapEditMenu(); return true; }
   // 5. Kartenmodi

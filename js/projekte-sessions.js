@@ -26,6 +26,7 @@ import { postFeedEvent } from './community.js';
 import { onbGoToGym, renderHomeOnboarding, updateMapOnboarding } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { DAY_MS } from './hallenstatistik.js';
+import { quickRateOffer, quickToggleHtml } from './schnell.js';
 import { renderEntries, updateImagePreview, updateProjectPinStatusUI } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeCountsInStats, routeLabel } from './statistik-basis.js';
 import { ownProjectName, routeHangStartTs } from './statistik.js';
@@ -679,6 +680,7 @@ export async function saveSession(e) {
       }
       await refreshInBackground();
       celebrateActivity(null, await goalsCheckReached());   // Regular
+      if (!editId) quickRateOffer(sid);   // Quick Mode: Bewertungen gesammelt nachtragen
     })().catch(err => console.warn('Session im Hintergrund:', err?.message || err));
     return;
   } else {
@@ -973,7 +975,7 @@ export async function logRouteActivity(route, before, after) {
     } catch (err) { console.warn('route_activities:', err?.message || err); }
   }
   routeActsSaveLocal();
-  if (fresh.some(a => !actIsBackfill(a)) && activeSessionCovers(route)) showAppToast('Gespeichert · zur laufenden Session');
+  if (!after?.quiet && fresh.some(a => !actIsBackfill(a)) && activeSessionCovers(route)) showAppToast('Gespeichert · zur laufenden Session');
 }
 
 // Routen weg (Aktivitätsdaten löschen / zurücksetzen): zugehörige Einträge ebenfalls löschen
@@ -1771,7 +1773,7 @@ export function renderMapSessionBox() {
             <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">⏵ Starten</button>
           </div>
           <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>
-          ${gym && !mapBackfillOn(gym) ? `<button type="button" data-on-click="startMapBackfill()" class="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 pt-1">🕘 Alte Routen nachtragen <span class="text-slate-500">– ohne Session und Datum</span></button>` : ''}`;
+          ${gym && !mapBackfillOn(gym) ? `<button type="button" data-on-click="startMapBackfill()" class="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 pt-1">🕘 Alte Routen nachtragen <span class="text-slate-500">– ohne Session und Datum</span></button>` : ''}${quickToggleHtml()}`;
     return;
   }
   const paused = !!a.pausedAt;
@@ -1785,7 +1787,7 @@ export function renderMapSessionBox() {
         <div class="flex gap-2">
           ${a.endedAt ? '' : `<button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">${paused ? '⏵ Fortsetzen' : '⏸ Pausieren'}</button>`}
           <button type="button" data-on-click="endActiveSession()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white font-bold">${a.endedAt ? 'Speichern' : '⏹ Beenden'}</button>
-        </div>`;
+        </div>${quickToggleHtml()}`;
 }
 export async function startMapSession() {
   const gym = getMapGymName();

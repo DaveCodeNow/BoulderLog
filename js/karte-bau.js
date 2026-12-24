@@ -25,14 +25,15 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
   pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, round1,
   stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets,
   viewportIsDefault } from './karte-ansicht.js';
-import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, openMapInteractionModal, openMapRouteModal, routeBetaList,
-  routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
+import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
+  routeBetaList, routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { loadCommunityFeed, logCommunityActivity } from './community.js';
 import { bTut, bTutAfterSave, bTutRender, onbAfterFirstBuild, tutPausing, tutQuit } from './startseite.js';
 import { canEditPartnerGym } from './partnerhallen.js';
 import { routeHiddenBySectorStatus, routeInOutdatedSector } from './hallenplan.js';
 import { endMapSessionView, renderMapSessionPins, updateMapSessionViewUI } from './projekte-sessions.js';
+import { quickOn, quickOpen } from './schnell.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
@@ -1008,7 +1009,7 @@ export function renderMapPins(gymName) {
     const isLight = holdColorIsLight(route.holdColor);
     
     let statusEmoji = '📍';
-    const status = route.interaction?.status || 'open';
+    const status = mriSavedStatus(route);   // auch, was gerade noch im Hintergrund speichert
     if (status === 'project') statusEmoji = '🎯';
     if (status === 'attempted') statusEmoji = '🔼';
     if (status === 'topped') statusEmoji = '🏆';
@@ -1081,6 +1082,7 @@ export function renderMapPins(gymName) {
       if (CH.mapPick) { chMapPickTap(route.id); return; }   // Routen für eine Challenge auswählen
       if (inRouteBuildMode() && mapSelectedRoutes.size > 0) { toggleRouteSelected(route.id); return; }   // Auswahl aktiv: Tippen markiert/entmarkiert
       if (inRouteBuildMode()) { openMapRouteModal(route); return; }   // Baumodus: direkt Bearbeiten-Dialog
+      if (quickOn()) { quickOpen(route.id, pin); return; }   // Quick Mode (js/schnell.js), Halten öffnet die Routenkarte
       openMapInteractionModal(route.id);
     };
 

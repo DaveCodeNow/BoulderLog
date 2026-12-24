@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yydpiE9h71NxXR99DmuRT59QTcChpdhtZZao0L8GfSE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YR51rNn2SBbCwKBc7WRl4jBWPTNSbgbTTjjlbgO1yJg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e191de87cf","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=6fa0b67fa5","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=1bee2936aa","./js/routen.js":"./js/routen.js?v=90fedb0ac0","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=fa125efd60","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=45723b723e","./js/lose.js":"./js/lose.js?v=08a52a8d08","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=7a3adb74f0","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=7870b3d5c0","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/social.js":"./js/social.js?v=a9231f7e3e","./js/listen.js":"./js/listen.js?v=f40f3462e0","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=ee42b175fb","./js/i18n.js":"./js/i18n.js?v=326e89b4a6"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e191de87cf","./js/sync.js":"./js/sync.js?v=d3955358a8","./js/navigation.js":"./js/navigation.js?v=a74370e921","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=78c82c368e","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=fc30e3e673","./js/routen.js":"./js/routen.js?v=706b3859b3","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=7942ddd8c5","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=fa125efd60","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8dc2b11232","./js/lose.js":"./js/lose.js?v=08a52a8d08","./js/schnell.js":"./js/schnell.js?v=08c0c0ba4b","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=a6f0d4ea5c","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=7870b3d5c0","./js/challenges.js":"./js/challenges.js?v=b35b363998","./js/ziele.js":"./js/ziele.js?v=6b5cef632e","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/social.js":"./js/social.js?v=a9231f7e3e","./js/listen.js":"./js/listen.js?v=f40f3462e0","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/ruhetimer.js":"./js/ruhetimer.js?v=33e13f6638","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=5a14f6e689","./js/i18n.js":"./js/i18n.js?v=ec2c572c44"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=dc1d0ab769">
+  <link rel="stylesheet" href="css/app.css?v=b88d5c8cce">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -441,6 +441,7 @@
         <button id="map-fab-timer-btn" data-on-click="toggleMapPopover('map-timer-popover')" class="relative w-10 h-10 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Ruhetimer" aria-label="Ruhetimer">
           <span class="text-base">⏱</span>
           <span id="map-fab-session-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900" style="background:var(--accent)" title="Session läuft"></span>
+          <span id="map-fab-quick-dot" class="hidden absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full bg-slate-900 border border-slate-600 text-[10px] flex items-center justify-center" title="Quick Mode an">⚡</span>
           <span id="map-fab-timer-badge" data-i18n-skip class="hidden absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-bold items-center justify-center whitespace-nowrap">02:00</span>
         </button>
       </div>
@@ -1867,8 +1868,23 @@
     </div>
   </div>
 
+  <!-- QUICK MODE (js/schnell.js): vier Karten an der Route, Rückmeldung, Bewertungen am Session-Ende -->
+  <div id="quick-pop" class="hidden"></div>
+  <div id="quick-toast" role="status" class="hidden fixed left-4 right-4 sm:left-auto sm:w-96 z-[45] items-center justify-between gap-2 rounded-xl bg-slate-800 border border-slate-700 shadow-2xl pl-4 pr-1" style="bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));"></div>
+  <div id="quick-rate-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl px-5 pt-4 pb-4 max-w-md w-full max-h-[85vh] flex flex-col">
+      <h3 class="text-lg font-bold text-slate-100">Wie waren die Routen?</h3>
+      <p class="text-xs text-slate-400">Aus dem Quick Mode, alles freiwillig.</p>
+      <div id="quick-rate-list" class="flex-1 min-h-0 overflow-y-auto mt-2"></div>
+      <div class="flex justify-end gap-2 pt-3">
+        <button type="button" data-on-click="closeModal('quick-rate-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300 text-sm">Überspringen</button>
+        <button type="button" data-on-click="quickRateSave()" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white text-sm">Speichern</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL MAP ROUTE INTERAKTION -->
-  <div id="map-interaction-modal" data-on-click.self="closeMriModal()" class="fixed inset-0 bg-black/40 hidden items-end justify-center p-4 z-50" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
+  <div id="map-interaction-modal" data-on-click.self="closeMriModal()" class="fixed inset-0 bg-black/40 hidden items-start justify-center p-4 z-50" style="padding-top: calc(1rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
     <!-- Neu gestaltet 24.12.2026 (Entwurf B „Kurz“): eine Fläche, Trennlinien statt Kästen (.mri-z in css/stile.css) -->
     <div id="mri-card" data-st="open" class="bg-slate-800 border border-slate-700 rounded-xl max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-start gap-3">
@@ -3855,7 +3871,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=23033990b0"></script>
+  <script type="module" src="js/main.js?v=d72f82d20b"></script>
 
 </body>
 </html>

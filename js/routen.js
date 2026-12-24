@@ -28,6 +28,7 @@ import { bTutRouteModal, bTutRouteSaved, recordRouteProgress, renderHome } from 
 import { canCreatePartnerRoute, partnerRoleFor } from './partnerhallen.js';
 import { logRouteActivity, mapBackfillOn, routeByIdAny, routeToppedUnknown,
   showMapSessionDetail } from './projekte-sessions.js';
+import { quickReloadLater } from './schnell.js';
 import { openEntryModal } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
@@ -1025,7 +1026,7 @@ export async function closeMriModal() {
 }
 export let mriNachladen = false;   // Zwischenspeichern hat nur lokal nachgezogen → beim Schließen einmal alles nachladen
 
-// Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie oberhalb der Routenansicht sichtbar ist
+// Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie unterhalb der Routenansicht sichtbar ist (die Karte steht oben und wächst nach unten)
 export function focusMapRoute(route) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
@@ -1035,8 +1036,8 @@ export function focusMapRoute(route) {
   const A = getVisibleArea();
   const modal = document.getElementById('map-interaction-modal');
   const panel = modal && !modal.classList.contains('hidden') ? modal.firstElementChild : null;
-  const freeBottom = panel ? panel.getBoundingClientRect().top : A.h;   // Platz über der Routenansicht
-  const targetY = Math.max(48, Math.min(A.h / 2, freeBottom / 2));
+  const freeTop = panel ? panel.getBoundingClientRect().bottom : 0;   // Platz unter der Routenansicht
+  const targetY = Math.min(A.h - 48, Math.max(A.h / 2, (freeTop + A.h) / 2));
   const s2 = Math.min(Math.max(mapWin.s, getPinZoomThreshold() * 1.25, 2.5), MAP_WIN_MAX);
   const lcx = mapView.x + x / 100 * Sw * mapView.k + c.clientLeft;
   const lcy = mapView.y + y / 100 * Sh * mapView.k + c.clientTop;
@@ -1642,16 +1643,17 @@ export async function saveMapRouteInteraction(e, opts = {}) {
       alert("Fehler beim Speichern der Interaktion: " + error.message);
       return false;
     }
-    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown });
+    await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown, quiet: !!opts.quick });
     if (!backfill && !toppedUnknown) await postRouteFeedEvents(route, prevStatus, status);   // Nachgetragenes nicht in den Feed
-    if (opts.auto && !opts.final) {
+    if (opts.quick || (opts.auto && !opts.final)) {
       // Zwischenspeichern bei offener Routenkarte (Versuche, Sterne …; Status bleibt bis zum Schließen): nur lokal
       // nachziehen. Alles neu laden + neu aufbauen blockierte am Handy jedes Mal einen Moment – wer gerade „+“ bei den
       // Versuchen tippte, merkte die Verzögerung. Nachgeladen wird einmal beim Schließen (closeMriModal).
       route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();
-      if (document.getElementById('map-interaction-modal')?.classList.contains('hidden')) refreshInBackground();   // inzwischen geschlossen
+      if (opts.quick) quickReloadLater();
+      else if (document.getElementById('map-interaction-modal')?.classList.contains('hidden')) refreshInBackground();   // inzwischen geschlossen
       else mriNachladen = true;
     } else {
       await challengesOnRouteSaved();
