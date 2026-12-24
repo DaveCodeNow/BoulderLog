@@ -1,7 +1,7 @@
 /* Boulderlytics – Social Tab in Community-Hallen (Seitenleiste, Kleingruppen, Aktivität auf der Karte, Routenkarte).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './trophaeen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach trophaeen.js
+import './roboter.js'; // Ladereihenfolge: dieses Modul läuft direkt nach roboter.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignPendingRequests, builderActive,
@@ -26,6 +26,7 @@ import { chActiveGym, chCountdown, chIsCount, chIsStreak, chJoinOfficial, chLoad
   chRenderAudience, chRespond, chRowMetric, chRuleText, chSameGym, chState, chStreakNow, chSwitchTab, chTimeText,
   chTypeLabel, openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
+import { roboterSvg, roboterZufall } from './roboter.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 import { endMapHeatView } from './heatmap.js';
 // ---------- Ende Importe ----------
@@ -136,7 +137,7 @@ export function socRouteLabel(routeId) {
 export function socToast(text) { if (typeof showAppToast === 'function') showAppToast(text); }
 
 // ---------- Roboter-Avatare ----------
-// robot = [Farbton 0–359, Kopf 0–2, Augen 0–2, Antenne 0–2, Mund 0–2]; ohne eigene Wahl aus der Nutzer-ID abgeleitet
+// robot = [Farbton 0–359, 4 × 0–2]; ohne eigene Wahl aus der Nutzer-ID abgeleitet. Gezeichnet wird in js/roboter.js
 export function socHash(s) {
   let h = 2166136261;
   for (const ch of String(s || '')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -149,23 +150,6 @@ export function socRobotFor(uid, robot) {
   }
   const h = socHash(uid);
   return [h % 360, (h >>> 9) % 3, (h >>> 12) % 3, (h >>> 15) % 3, (h >>> 18) % 3];
-}
-export const socRandomRobot = () => [Math.floor(Math.random() * 360), ...[0, 0, 0, 0].map(() => Math.floor(Math.random() * 3))];
-export function socRobotSvg(r) {
-  const [h, head, eyes, ant, mouth] = r;
-  const c = `hsl(${h} 65% 58%)`, cd = `hsl(${h} 55% 40%)`, bg = `hsl(${h} 35% 18%)`, glow = `hsl(${h} 95% 80%)`;
-  const heads = [`<rect x="9" y="12" width="22" height="19" rx="4" fill="${c}"/>`, `<rect x="9" y="11" width="22" height="21" rx="10.5" fill="${c}"/>`,
-    `<rect x="10" y="10" width="20" height="22" rx="7" fill="${c}"/>`];
-  const eyesSvg = [`<circle cx="16.5" cy="20.5" r="2.2" fill="${glow}"/><circle cx="23.5" cy="20.5" r="2.2" fill="${glow}"/>`,
-    `<rect x="14" y="19.2" width="12" height="2.8" rx="1.4" fill="${glow}"/>`,
-    `<rect x="14.6" y="18.8" width="3.4" height="3.4" rx=".6" fill="${glow}"/><rect x="22" y="18.8" width="3.4" height="3.4" rx=".6" fill="${glow}"/>`];
-  const ants = [`<path d="M20 12V6.5" stroke="${cd}" stroke-width="1.6"/><circle cx="20" cy="5.5" r="2" fill="${glow}"/>`,
-    `<path d="M15 12 13 6.5M25 12l2-5.5" stroke="${cd}" stroke-width="1.5"/><circle cx="13" cy="6" r="1.5" fill="${glow}"/><circle cx="27" cy="6" r="1.5" fill="${glow}"/>`,
-    `<rect x="6" y="18" width="3.5" height="6" rx="1.2" fill="${cd}"/><rect x="30.5" y="18" width="3.5" height="6" rx="1.2" fill="${cd}"/>`];
-  const mouths = [`<rect x="15.5" y="26.2" width="2" height="2.4" rx=".4" fill="#18181b"/><rect x="19" y="26.2" width="2" height="2.4" rx=".4" fill="#18181b"/><rect x="22.5" y="26.2" width="2" height="2.4" rx=".4" fill="#18181b"/>`,
-    `<path d="M16 26.2q4 3 8 0" stroke="#18181b" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
-    `<path d="M16.5 27.2h7" stroke="#18181b" stroke-width="1.5" stroke-linecap="round"/>`];
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/><rect x="11" y="32" width="18" height="10" rx="4" fill="${cd}"/>${ants[ant]}${heads[head]}<rect x="12.5" y="16.5" width="15" height="8" rx="3" fill="#18181b"/>${eyesSvg[eyes]}${mouths[mouth]}</svg>`;
 }
 export const SOC_IG_SVG = '<svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/></svg>';
 export const socIgIcon = size => SOC_IG_SVG.replace('width="9" height="9"', `width="${size}" height="${size}"`);
@@ -198,7 +182,7 @@ export function socRoboHtml(uid, size = 32, { off = false, ig = false, robot = n
   const m = socIsMe(uid) ? null : socMember(uid);
   const isOff = off || (m && m.active === false);
   const src = !robot && photo ? safeImageUrl(socPhotoOf(uid)) : null;
-  const inner = src ? `<img src="${escapeHtmlText(src)}" alt="" class="w-full h-full object-cover">` : socRobotSvg(robot || socRobotOf(uid));
+  const inner = src ? `<img src="${escapeHtmlText(src)}" alt="" class="w-full h-full object-cover">` : roboterSvg(robot || socRobotOf(uid));
   const el = `<span class="soc-robo${isOff ? ' is-off' : ''}" style="width:${size}px;height:${size}px">${inner}</span>`;
   const hasIg = ig && (socIsMe(uid) ? !!SOC.settings?.instagram : !!m?.instagram);
   return hasIg ? `<span class="soc-robo-wrap">${el}<span class="soc-ig-badge">${SOC_IG_SVG}</span></span>` : el;
@@ -732,10 +716,10 @@ export function socSetInstagram(v) {
   renderSocialDrawer();
 }
 export function socRobotOpen() {
-  SOC.roboChoices = SOC.roboChoices ? null : Array.from({ length: 8 }, socRandomRobot);
+  SOC.roboChoices = SOC.roboChoices ? null : Array.from({ length: 8 }, roboterZufall);
   renderSocialDrawer();
 }
-export function socRobotDice() { SOC.roboChoices = Array.from({ length: 8 }, socRandomRobot); renderSocialDrawer(); }
+export function socRobotDice() { SOC.roboChoices = Array.from({ length: 8 }, roboterZufall); renderSocialDrawer(); }
 export function socPickRobot(i) {
   const r = SOC.roboChoices?.[i];
   if (!r) return;

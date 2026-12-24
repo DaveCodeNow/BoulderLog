@@ -505,7 +505,7 @@ export function gsKpiHtml(sc) {
   const infoTxt = `Links: Status aller gezählten ${word} – jede zählt genau einmal, Flash-Begehungen gehören zu „Durchstiegen“.`
     + (sc.live ? '' : ' Ein Status zählt, wenn du ihn im Zeitraum gesetzt hast; alle übrigen sind „Offen“.')
     + ' Rechts: Anteil der Flash-Begehungen an deinen Durchstiegen. Anteile unter 1&nbsp;% stehen als „&lt;&nbsp;1&nbsp;%“.';
-  return gsUCard('Routenstatus', infoTxt, `<span class="text-[11px] text-slate-500">${head}</span>`, `<div class="space-y-3">
+  return gsUCard('Routenstatus', infoTxt, `<span id="gs-status-kopf" class="text-[11px] text-slate-500">${head}</span>`, `<div class="space-y-3">
         <div class="grid grid-cols-2 gap-4">
           <div class="space-y-2 min-w-0">
             ${statusRing}

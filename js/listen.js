@@ -3,16 +3,18 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social.js
 import { supabaseClient } from './supabase-start.js';
-import { CH, currentAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, mapFilters, mapRoutes, routeDisplayName,
-  scales } from './kern.js';
-import { renderMapChallengeFilter, switchView, updateFilterResetFabUI } from './navigation.js';
+import { CH, GOAL_TYPES, currentAuthUser, goalNotStarted, holdColorBg, holdColorIsLight, holdColorLabel, mapFilters,
+  mapRoutes, routeDisplayName, scales } from './kern.js';
+import { renderMapChallengeFilter, switchView, toggleMapFilterDrawer, updateFilterResetFabUI } from './navigation.js';
 import { getMapGymName, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
 import { MAP_ROUTE_SORT_SHORT, escapeHtmlText, inRouteBuildMode, jsAttrArg, mapRouteTap } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
+import { expAction } from './startseite.js';
 import { chActiveGym, chCleanGrade, chNormId, chPickRoutes, chSetType, chSwitchTab, routeMapPickStart,
   routePickSortMenuHtml, routePickerHtml } from './challenges.js';
-import { goalListsInvalidate } from './ziele.js';
+import { goalLists, goalListsInvalidate, goalListsLoad, goalTitle, goalTodoEdit, goalTodoStats,
+  goalsActiveSorted } from './ziele.js';
 import { SOC, renderSocialDrawer, socActive, socCloseDrawer, socGroupMemberIds, socGymCid, socIsMe, socLoad,
   socMembers, socMyGroups, socRoboHtml, socRoboStack } from './social.js';
 // ---------- Ende Importe ----------
@@ -192,6 +194,12 @@ export function rlRender() {
     body.innerHTML = rlDetailHtml(l);
     return;
   }
+  if (RL.view === 'goals') {
+    title.textContent = 'Liste zu einem Ziel';
+    back.classList.remove('hidden');
+    body.innerHTML = rlGoalsHtml();
+    return;
+  }
   title.textContent = 'Routenlisten';
   back.classList.add('hidden');
   body.innerHTML = rlOverviewHtml();
@@ -222,13 +230,55 @@ export function rlOverviewHtml() {
   if (RL.missing) return '<p class="text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-3">Routenlisten sind noch nicht eingerichtet – dafür fehlt das Datenbank-Update supabase_route_lists.sql.</p>';
   const err = RL.error ? `<p class="text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-2">${escapeHtmlText(RL.error)}</p>` : '';
   const head = `<p class="text-[11px] text-slate-500">Hallenprofil: <b class="text-slate-300">${escapeHtmlText(gym.name)}</b>${gym.isCommunity ? ' 👥' : ''}</p>`;
-  const create = `<button type="button" data-on-click="rlNew()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-200 py-2.5 text-sm font-semibold transition">＋ Liste erstellen</button>`;
+  const create = `<button type="button" data-on-click="rlNew()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-200 py-2.5 text-sm font-semibold transition">＋ Liste erstellen</button>
+    <button type="button" data-on-click="rlGoalsView()" class="ico-cur w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-200 py-2.5 text-sm font-semibold transition">🎯 Liste zu einem Ziel</button>`;
   const mine = RL.mine.length ? RL.mine.map(rlCardHtml).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine eigenen Listen – z. B. „Wanna do“ oder „eher soft“.</p>';
   const shared = gym.isCommunity ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">👥 Aus deiner Community</h4>
       ${RL.shared.length ? RL.shared.map(rlCardHtml).join('') : '<p class="text-[11px] text-slate-500">Noch keine Listen anderer Mitglieder, die für dich sichtbar sind.</p>'}</div>`
     : '<p class="text-[11px] text-slate-500">Listen in dieser Halle sind nur für dich. Teilen kannst du Listen in Community-Hallen.</p>';
   return err + create + head + `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">Meine Listen</h4>${mine}</div>` + shared;
+}
+
+// ---------- To-do-Liste zu einem Ziel: erst das Ziel wählen, dann die Routen auf der Karte (24.12.2026) ----------
+// Aufgerufen aus der Übersicht, dem Kartenfilter „Meine Ziele“ und von Robo; auch bei nur einem Ziel wird gefragt.
+export async function openGoalListPicker() {
+  RL.view = 'goals'; RL.activeId = null; RL.edit = null;
+  openModal('route-lists-modal');
+  rlRender();
+  await Promise.allSettled([rlLoad(), currentAuthUser ? goalListsLoad() : null]);
+  if (RL.view === 'goals') rlRender();
+}
+export function openGoalListPickerFromFilter() { toggleMapFilterDrawer(); openGoalListPicker(); }
+export function rlGoalsView() { RL.view = 'goals'; rlRender(); goalListsLoad().then(() => { if (RL.view === 'goals') rlRender(); }); }
+export function rlGoalPick(id) { rlClose(); goalTodoEdit(id); }
+export function rlGoalNew() { rlClose(); expAction('goal'); }
+// Warum es zu einem Ziel keine Liste geben kann ('' = geht)
+export function rlGoalBlocked(g) {
+  if (g.type === 'regular') return 'Zählt Sessions, keine Routen';
+  if (!g.gym || !scales[g.gym]) return 'Hallenprofil fehlt';
+  return goalNotStarted(g) ? 'Startet erst später' : '';
+}
+export function rlGoalsHtml() {
+  if (!currentAuthUser) return '<p class="text-center text-slate-400 py-8">Melde dich an, um Routenlisten zu nutzen.</p>';
+  if (goalLists.missing) return '<p class="text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-3">Listen zu Zielen sind gerade nicht verfügbar.</p>';
+  const here = getMapGymName(), all = goalsActiveSorted(), geht = all.filter(g => !rlGoalBlocked(g));
+  const list = [...geht.filter(g => g.gym === here), ...geht.filter(g => g.gym !== here), ...all.filter(rlGoalBlocked)];
+  const neu = `<button type="button" data-on-click="rlGoalNew()" class="w-full ${geht.length ? 'border border-slate-600 hover:border-slate-500 text-slate-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} font-semibold py-2.5 rounded-xl text-sm transition">${all.length ? 'Neues Ziel setzen' : 'Ziel setzen'}</button>`;
+  const text = geht.length ? 'Für welches Ziel? Danach wählst du die passenden Routen auf der Karte aus.'
+    : all.length ? 'Zu deinen aktuellen Zielen passt keine Liste. Setz dir ein Ziel mit Routen, zum Beispiel den nächsten Grad.'
+    : 'Du hast noch kein Ziel. Setz dir zuerst eins, dann kannst du eine Liste dazu anlegen.';
+  return `<p class="text-sm text-slate-300">${text}</p>${list.length ? `<div class="space-y-2">${list.map(rlGoalRowHtml).join('')}</div>` : ''}${neu}`;
+}
+export function rlGoalRowHtml(g) {
+  const no = rlGoalBlocked(g), L = goalLists.byGoal.get(String(g.id)), st = L && !no ? goalTodoStats(g, L) : null;
+  return `<button type="button" ${no ? 'disabled' : ''} data-on-click="rlGoalPick(${jsAttrArg(String(g.id))})" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 ${no ? 'opacity-50' : 'hover:border-slate-500'} p-3 flex items-center gap-3 transition">
+      <span class="flex-1 min-w-0">
+        <span class="block text-[13px] font-bold text-slate-100 break-words">${GOAL_TYPES[g.type]?.icon || '🎯'} ${escapeHtmlText(goalTitle(g))}</span>
+        ${g.gym ? `<span class="block text-[11px] text-slate-400 truncate">${escapeHtmlText(g.gym)}</span>` : ''}
+      </span>
+      <span class="flex-shrink-0 text-[11px] ${st ? 'text-slate-300' : 'text-slate-500'}">${no || (st ? `${st.done} von ${st.total} erledigt` : 'Noch keine Liste')}</span>
+    </button>`;
 }
 export function rlOpen(id) { RL.view = 'detail'; RL.activeId = String(id); rlRender(); rlEnsureSocial(); }
 

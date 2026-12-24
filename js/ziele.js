@@ -551,7 +551,7 @@ export async function goalTodoEdit(id) {
   const L = RL.mine.find(l => l.goalId === String(g.id));
   const picked = new Map(L ? L.items.filter(it => !rlItemRoute(it).archived).map(it => [it.routeId, chNormId(it.routeId)]) : []);
   const before = new Set(picked.keys());
-  routeMapPickStart({ gym: g.gym, picked, label: 'die To-do-Liste', title: '☑ To-do-Liste fürs Ziel',
+  routeMapPickStart({ gym: g.gym, picked, label: 'die To-do-Liste', title: `${GOAL_TYPES[g.type]?.icon || '🎯'} ${goalTitle(g)}`,
     done: () => {
       const same = picked.size === before.size && [...picked.keys()].every(k => before.has(k));
       if (!same) goalTodoSave(g, L, picked);

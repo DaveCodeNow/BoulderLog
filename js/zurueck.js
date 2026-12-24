@@ -21,6 +21,7 @@ import { chEndMapPick } from './challenges.js';
 import { closeLogbook } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView } from './social.js';
 import { endMapHeatView } from './heatmap.js';
+import { roboClose } from './robo.js';
 // ---------- Ende Importe ----------
 
 export let zurueckAktiv = false;
@@ -69,6 +70,8 @@ export function zurueckFensterSchliessen(el) {
 }
 
 export function zurueckSchliessen() {
+  // 0. Robos Textfenster
+  if (roboClose()) return true;
   // 1. App-Dialog (uiAlert/uiConfirm/uiPrompt)
   const dlg = document.getElementById('app-dialog');
   if (zurueckSichtbar(dlg)) {

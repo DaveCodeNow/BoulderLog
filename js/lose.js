@@ -126,7 +126,7 @@ export function looseButtonsHtml(g, off = false) {
   const zu = looseHasSessions(g) ? btn(`loosePickToggle(${k})`, 'Session zuweisen', same ? main : quiet) : '';
   return `<div class="flex gap-2">${same ? zu + neu : neu + zu}</div>
     ${looseUi.pick === g.key && !off ? looseSessionsHtml(g) : ''}
-    <button type="button" ${dis} data-on-click="looseEarlier(${k})" class="w-full text-center text-xs text-slate-400 hover:text-slate-200 disabled:opacity-40 py-1 transition">Weiß nicht mehr – als „Früher“ speichern</button>`;
+    <button type="button" ${dis} data-on-click="looseEarlier(${k})" class="w-full border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-300 disabled:opacity-40 px-3 py-2.5 rounded-lg text-xs transition">Weiß nicht mehr – als „Früher“ speichern</button>`;
 }
 export function looseDismiss() {
   const g = looseCurrent();
@@ -177,6 +177,6 @@ export function renderLooseList() {
         return `<label class="flex items-center gap-3 cursor-pointer ${sel ? '' : 'opacity-50'}"><input type="checkbox" ${sel ? 'checked' : ''} data-on-change="looseActToggle('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)"><span class="flex-1 min-w-0">${sessionRouteRowHtml(r.route, routeActResultHtml(r.acts), false)}</span></label>`;
       }).join('')}</div>${looseButtonsHtml(g, none)}</div>` : ''}</div>`;
   }).join('')}</div>
-  ${all.length > 1 ? '<button type="button" data-on-click="looseEarlier()" class="w-full border-t border-slate-700/60 text-center text-xs text-slate-400 hover:text-slate-200 pt-3 pb-2 transition">Alle als „Früher“ speichern</button>' : ''}`;
+  ${all.length > 1 ? '<div class="border-t border-slate-700/60 pt-3"><button type="button" data-on-click="looseEarlier()" class="w-full border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-300 px-3 py-2.5 rounded-lg text-xs transition">Alle als „Früher“ speichern</button></div>' : ''}`;
 }
 export function renderLoose() { renderHomeLoose(); renderLooseList(); }

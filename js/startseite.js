@@ -35,6 +35,7 @@ import { chCleanGrade, chCountUnit, chFetchParticipations, chFmtRemaining, chIsC
 import { goalColor, goalEval, goalNeon, goalSessionsBetween, goalTitle, goalTopTs, goalsActiveSorted, openGoalModal,
   openLogbook, renderHomeStreak } from './ziele.js';
 import { trophyCheck } from './trophaeen.js';
+import { renderRobo } from './robo.js';
 // ---------- Ende Importe ----------
 
 // --- HOME: BEGRÜSSUNG, LETZTE AKTIVITÄT, AKTIVE PROJEKTE (nur Routen der Hallenkarte) ---
@@ -1588,6 +1589,7 @@ export function renderHome() {
   renderHomeActiveProjects();
   trophyCheck();   // Pille neben der Flamme + neue Trophäen feiern (js/trophaeen.js)
   renderPartnerRoleUi();
+  renderRobo();   // Robo auf der Profilkarte (js/robo.js)
 }
 
 export const PARTNER_ROLE_LABELS = {

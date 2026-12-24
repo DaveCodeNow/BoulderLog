@@ -19,8 +19,8 @@ import { renderInboxGymShares } from './logbuch-hallen.js';
 import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
   statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
-import { SOC, renderSocialDrawer, socFriendNowHtml, socRandomRobot, socRobotOf, socRobotSvg,
-  socSaveSettings } from './social.js';
+import { roboterSvg, roboterZufall } from './roboter.js';
+import { SOC, renderSocialDrawer, socFriendNowHtml, socRobotOf, socSaveSettings } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -543,7 +543,7 @@ export function toggleSocialFeedExpanded() {
 export function avatarInnerHtml(url, name, uid = null) {
   const src = safeImageUrl(url);
   if (src) return `<img src="${escapeHtmlText(src)}" alt="" class="w-full h-full object-cover">`;
-  if (uid) return `<span class="soc-robo w-full h-full">${socRobotSvg(socRobotOf(uid))}</span>`;
+  if (uid) return `<span class="soc-robo w-full h-full">${roboterSvg(socRobotOf(uid))}</span>`;
   return escapeHtmlText((name || '?').charAt(0).toUpperCase());
 }
 
@@ -576,7 +576,7 @@ export function renderAvatarRobot() {
   const me = currentAuthUser?.id;
   if (!me || SOC.missing) { box.innerHTML = ''; box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  const robo = (r, px) => `<span class="soc-robo block rounded-full overflow-hidden" style="width:${px}px;height:${px}px">${socRobotSvg(r)}</span>`;
+  const robo = (r, px) => `<span class="soc-robo block rounded-full overflow-hidden" style="width:${px}px;height:${px}px">${roboterSvg(r)}</span>`;
   const choices = avatarRoboChoices ? `<div class="grid grid-cols-4 gap-2">${avatarRoboChoices.map((r, i) => `<button type="button" data-on-click="avatarPickRobot(${i})"
           class="rounded-full p-0.5 border border-slate-700 hover:border-emerald-400 flex items-center justify-center" aria-label="Diesen Roboter nehmen">${robo(r, 52)}</button>`).join('')}</div>
         <button type="button" data-on-click="avatarRobotDice()" class="text-[11px] text-emerald-400 font-semibold">🎲 Neue Vorschläge</button>` : '';
@@ -589,8 +589,8 @@ export function renderAvatarRobot() {
         <button type="button" data-on-click="avatarRobotOpen()" class="flex-shrink-0 text-[11px] text-emerald-400 font-semibold">${avatarRoboChoices ? 'Schließen' : '🎲 Wechseln'}</button>
       </div>${choices}`;
 }
-export function avatarRobotOpen() { avatarRoboChoices = avatarRoboChoices ? null : Array.from({ length: 8 }, socRandomRobot); renderAvatarRobot(); }
-export function avatarRobotDice() { avatarRoboChoices = Array.from({ length: 8 }, socRandomRobot); renderAvatarRobot(); }
+export function avatarRobotOpen() { avatarRoboChoices = avatarRoboChoices ? null : Array.from({ length: 8 }, roboterZufall); renderAvatarRobot(); }
+export function avatarRobotDice() { avatarRoboChoices = Array.from({ length: 8 }, roboterZufall); renderAvatarRobot(); }
 export async function avatarPickRobot(i) {
   const r = avatarRoboChoices?.[i];
   if (!r) return;

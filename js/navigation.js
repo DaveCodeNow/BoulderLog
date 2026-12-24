@@ -38,6 +38,7 @@ import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goal
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
 import { rlFilterItems } from './listen.js';
 import { endMapHeatView, renderMapHeatFilter } from './heatmap.js';
+import { renderRobo, roboNeuePose } from './robo.js';
 // ---------- Ende Importe ----------
 
 // --- VIEW SWITCHING (4 Haupt-Tabs der Bottom-Navigation + Unter-Reiter) ---
@@ -77,6 +78,7 @@ export function switchView(viewName) {
     tab = Object.keys(TAB_GROUPS).find(t => TAB_GROUPS[t].views.includes(viewName)) || 'home';
     if (TAB_GROUPS[tab].sub) lastSubView[tab] = viewName;
   }
+  if (tab === 'home' && currentTab !== 'home') roboNeuePose();
   currentTab = tab;
   const group = TAB_GROUPS[tab];
 
@@ -578,6 +580,7 @@ export function pruneMapGoalFilter(gym) {
   const keep = mapFilters.goals.filter(id => valid.has(id));
   if (keep.length !== mapFilters.goals.length) { mapFilters.goals = keep; updateFilterResetFabUI(); }
 }
+export const MAP_GOAL_LIST_BTN = '<button type="button" data-on-click="openGoalListPickerFromFilter()" class="ico-cur w-full mt-1 border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-200 rounded-lg px-3 py-2 text-xs font-semibold transition">☑ Liste zu einem Ziel</button>';
 export function renderMapGoalFilter() {
   const box = document.getElementById('flt-goal-list');
   if (!box) return;
@@ -590,7 +593,7 @@ export function renderMapGoalFilter() {
   const later = routeGoals.filter(g => g.gym === gymName && goalNotStarted(g)).length;
   const note = (elsewhere.length ? `<p class="w-full px-0.5 text-[10px] text-slate-500">Weitere Ziele in: ${elsewhere.map(escapeHtmlText).join(', ')}</p>` : '')
     + (later ? `<p class="w-full px-0.5 text-[10px] text-slate-500">${later} ${later === 1 ? 'Ziel startet' : 'Ziele starten'} erst später.</p>` : '');
-  if (!items.length) { box.innerHTML = '<p class="w-full px-0.5 text-[11px] text-slate-500">Für diese Halle hast du gerade kein aktives Ziel mit Routen. Ziele setzt du im Logbuch.</p>' + note; return; }
+  if (!items.length) { box.innerHTML = '<p class="w-full px-0.5 text-[11px] text-slate-500">Für diese Halle hast du gerade kein aktives Ziel mit Routen. Ziele setzt du im Logbuch.</p>' + note + MAP_GOAL_LIST_BTN; return; }
   const gymRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));
   const selected = new Set(mapFilters.goals || []);
   box.innerHTML = items.map(g => {
@@ -604,7 +607,7 @@ export function renderMapGoalFilter() {
               <span class="text-[10px] text-slate-500">${MAP_GOAL_RULE[g.type] || ''} · ${count} ${count === 1 ? 'Route' : 'Routen'}</span>
             </span>
           </label>`;
-  }).join('') + note;
+  }).join('') + note + MAP_GOAL_LIST_BTN;
 }
 
 // Challenges und Routenlisten (js/listen.js) im Filter „Meine Challenges & Listen“
@@ -858,7 +861,7 @@ export function toggleMapPopover(id) {
   closeMapPopovers(id);
   el.classList.toggle('hidden', !open);
   if (open && id === 'map-route-list-panel') { assignMapRouteListOpen(true); assignMapRouteListSignature(''); renderMapRouteList(); }
-  if (open && id === 'map-timer-popover') renderMapSessionBox();
+  if (open && id === 'map-timer-popover') { renderMapSessionBox(); renderRobo(); }
 }
 
 // Klick außerhalb schließt die Popover (composedPath, weil Listeninhalte beim Klick neu gerendert werden)

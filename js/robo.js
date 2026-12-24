@@ -1,0 +1,242 @@
+// ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
+import './heatmap.js'; // Ladereihenfolge: dieses Modul läuft direkt nach heatmap.js
+import { CH, currentAuthUser, friendsCount, loadStorage, localFriendsList, myCommunities, routeActivities,
+  saveStorage, scales, sessions, todayLocalIso } from './kern.js';
+import { closeMapPopovers, mapGoalFilterItems, partnerUiRole, switchSubView, switchView, toggleMapFilterDrawer,
+  toggleMapPopover } from './navigation.js';
+import { getMapGymName } from './karte-ansicht.js';
+import { escapeHtmlText } from './routen.js';
+import { showAppToast } from './anmeldung.js';
+import { expAction, expGym, expSteps, saveSeenToAccount, seenAccount } from './startseite.js';
+import { openFriendInviteModal } from './einladungen.js';
+import { loadActiveSession, openSessionModal } from './projekte-sessions.js';
+import { quickOn, setQuickMode } from './schnell.js';
+import { chSwitchTab, openChallengesModal } from './challenges.js';
+import { goalLists, goalListsLoad, goalsActiveSorted } from './ziele.js';
+import { openTrophies, troPrefs } from './trophaeen.js';
+import { ROBO_POSEN, roboFigurSvg } from './roboter.js';
+import { socCurrentCid, socOpenDrawer, socOpenPrivacy } from './social.js';
+import { RL, openGoalListPicker, openRouteListsModal, rlGym, rlLoad, rlNew } from './listen.js';
+import { heatStatGym, openHeatmapOnMap } from './heatmap.js';
+// ---------- Ende Importe ----------
+// Boulderlytics – Robo (24.12.2026): Figur auf der Profilkarte der Startseite. Meldet sich nie von selbst, nur ein kleiner Punkt zeigt
+// „etwas Neues“ (höchstens ein neuer Tipp je Tag). Antippen öffnet das Textfenster (#robo-fenster): Empfehlung oder Themen-Menü. Inhalte: ROBO_TIPPS.
+// Gemerkt im Konto unter user_metadata.seen.robo = { s: [gesehene Tipps], d: Tag des letzten Tipps, off }, als Gast in ROBO_KEY.
+
+export const ROBO_KEY = 'boulder_robo';
+export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', menu: '', neu: false, uid: null };
+// Zufällige Pose, nie zweimal dieselbe hintereinander; wechselt bei jedem Öffnen der Startseite und nach jedem Gespräch
+export function roboNeuePose() {
+  const l = Object.keys(ROBO_POSEN).filter(k => k !== roboUi.pose);
+  roboUi.pose = roboState().s.includes('hallo') ? l[Math.floor(Math.random() * l.length)] : 'winken';   // zum Kennenlernen winkt er
+  const btn = document.getElementById('robo-btn');
+  if (btn) btn.innerHTML = roboFigurSvg(roboUi.pose, .33) + '<span class="robo-punkt hidden"></span>';
+}
+export function roboState() {
+  const s = currentAuthUser ? seenAccount?.robo : loadStorage(ROBO_KEY, null);
+  return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', off: !!s?.off };
+}
+export function roboSave(patch) {
+  const st = { ...roboState(), ...patch };
+  if (currentAuthUser) { if (seenAccount) { seenAccount.robo = st; saveSeenToAccount(); } }
+  else saveStorage(ROBO_KEY, st);
+}
+
+// ---------- Sprünge: genau zur Karte bzw. zum Abschnitt, nicht nur in den Reiter ----------
+// oeffnen wechselt die Ansicht; die Statistik baut sich erst danach auf, deshalb warten, bis der Abschnitt da und ruhig ist
+export async function roboSprung(sel, oeffnen) {
+  oeffnen();
+  let el = null, vorher = null;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 80));
+    el = document.querySelector(sel);
+    const y = el && el.getClientRects().length ? Math.round(el.getBoundingClientRect().top + window.scrollY) : null;
+    if (i > 2 && y != null && y === vorher) break;
+    vorher = y;
+  }
+  if (!el || vorher == null) return;
+  const ziel = el.closest('section') || el.querySelector('section') || el;
+  ziel.classList.add('robo-ziel');
+  setTimeout(() => ziel.classList.remove('robo-ziel'), 2600);
+  ziel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+export const roboStat = sel => () => roboSprung(sel, () => switchView('stats'));
+export const roboKarte = () => switchView('map');
+export const roboFilter = () => { switchView('map'); if (document.getElementById('map-filter-drawer')?.classList.contains('translate-x-full')) toggleMapFilterDrawer(); };
+export const roboTimer = () => { switchView('map'); if (document.getElementById('map-timer-popover')?.classList.contains('hidden')) toggleMapPopover('map-timer-popover'); };
+export const roboZielOhneListe = () => currentAuthUser && !goalLists.missing
+  ? goalsActiveSorted().find(g => scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id)) && !goalLists.byGoal.has(String(g.id))) : null;
+export async function roboListeNeu() { await openRouteListsModal(); if (currentAuthUser && rlGym().id != null && RL.loaded && !RL.missing) rlNew(); }
+export async function roboChallengeNeu() { await openChallengesModal(); if (currentAuthUser) chSwitchTab('create', true); }
+export async function roboAnonym() { switchView('map'); await socOpenDrawer(); socOpenPrivacy(); }
+
+// ---------- Was Robo weiß ----------
+// thema + name: Eintrag im Themen-Menü · text: Erklärung (eine oder mehrere Seiten) · btn/run: Knopf und genaues Ziel ·
+// da: nur anbieten, wenn es gerade geht · neu: von sich aus empfehlen (Punkt), neuText ersetzt dann den Text.
+// Reihenfolge = Wichtigkeit der Empfehlungen.
+export const ROBO_THEMEN = [['stats', 'Statistik'], ['karte', 'Karte & Sessions'], ['ziele', 'Ziele & Listen'], ['leute', 'Challenges & Freunde'], ['privat', 'Privatsphäre']];
+export const ROBO_TIPPS = [
+  { id: 'session', thema: 'karte', name: 'Session eintragen', btn: 'Session eintragen', run: () => openSessionModal(), neu: () => !sessions.length && !loadActiveSession(),
+    neuText: ['Du hast noch keine Session eingetragen. Halle und Datum reichen schon, den Rest kannst du weglassen.'],
+    text: ['Für eine Session reichen Halle und Datum. Routen, die du an dem Tag abgehakt hast, kommen automatisch mit.'] },
+  { id: 'ziel', thema: 'ziele', name: 'Ziele', btn: 'Ziel setzen', run: () => expAction('goal'), neu: () => !goalsActiveSorted().length,
+    neuText: ['Du hast gerade kein Ziel. Wie wäre es mit dem nächsten Grad oder einem festen Rhythmus?'],
+    text: ['Ziele gibt es für den nächsten Grad, für Flashes, für einen festen Rhythmus und mehr. Im Logbuch siehst du, wie nah du dran bist.'] },
+  { id: 'projekt', thema: 'karte', name: 'Projekte', btn: 'Zur Karte', run: () => expSteps()[2].done || !expGym() ? roboKarte() : expAction('project'), neu: () => !!expGym() && !expSteps()[2].done,
+    text: ['Kennst du schon Projekte? Setz eine Route auf „Projekt“, dann zähle ich Versuche und Tage mit.'] },
+  { id: 'quick', thema: 'karte', name: 'Quick Mode', btn: () => quickOn() ? 'Zur Karte' : 'Einschalten', neu: () => !quickOn() && routeActivities.length >= 5,
+    run: () => { switchView('map'); if (!quickOn()) { setQuickMode(true); showAppToast('Quick Mode ist an. Ausschalten kannst du ihn im Timer-Menü der Karte.'); } },
+    text: ['Mit dem Quick Mode hakst du Routen direkt auf der Karte ab: kurz tippen, Status wählen, fertig.', 'Halten öffnet weiter die ganze Routenkarte.'] },
+  { id: 'zielliste', thema: 'ziele', name: 'To-do-Liste zum Ziel', da: () => !!currentAuthUser, btn: () => goalsActiveSorted().length ? 'Ziel auswählen' : 'Ziel setzen',
+    run: () => { if (goalsActiveSorted().length) openGoalListPicker(); else expAction('goal'); }, neu: () => goalLists.loaded && !!roboZielOhneListe(),
+    get text() { return goalsActiveSorted().length ? ['Zu einem Ziel in deiner Halle kannst du eine To-do-Liste anlegen. Du wählst passende Routen auf der Karte aus und siehst, was noch fehlt.']
+      : ['Für eine To-do-Liste brauchst du zuerst ein Ziel. Setz dir eins, danach suchst du dir passende Routen dafür aus.']; } },
+  { id: 'heatmap', thema: 'stats', name: 'Wo du kletterst', btn: 'Hinspringen', run: roboStat('#gs-part-spots'), neu: () => routeActivities.length >= 20,
+    text: ['Willst du wissen, wo du am meisten kletterst? Hier siehst du es für jeden Wandbereich.'] },
+  { id: 'freunde', thema: 'leute', name: 'Freunde einladen', da: () => !!currentAuthUser, btn: 'Link zeigen', run: () => openFriendInviteModal(), neu: () => !friendsCount && !(localFriendsList || []).length,
+    text: ['Zusammen klettert es sich besser. Mit deinem Link bist du sofort mit anderen befreundet.'] },
+  { id: 'sichtbar', thema: 'privat', name: 'Wer sieht was?', da: () => !!currentAuthUser, btn: 'Hinspringen', run: () => roboSprung('#priv-matrix', () => switchSubView('privacy')), neu: () => friendsCount > 0 || (myCommunities || []).length > 0,
+    text: ['Für Freunde, Community und Kleingruppen stellst du einzeln ein, was sie von dir sehen.', 'Mein Tipp: Gib erst wenig frei, zum Beispiel nur für Freunde. Mehr freigeben kannst du jederzeit.'] },
+  { id: 'challenges', thema: 'leute', name: 'Challenges', da: () => !!currentAuthUser, btn: 'Challenge erstellen', run: () => roboChallengeNeu(), neu: () => routeActivities.length >= 10 && !(CH.live || []).length,
+    text: ['In einer Challenge kletterst du mit anderen um die Wette: bestimmte Routen, die meisten Tops oder die längste Serie.', 'Durchstiege im Zeitraum zählen automatisch mit.'] },
+  { id: 'listen', thema: 'ziele', name: 'Routenlisten', da: () => !!currentAuthUser, btn: 'Liste erstellen', run: () => roboListeNeu(), neu: () => routeActivities.length >= 10 && RL.loaded && !RL.mine.length,
+    text: ['Mit Listen sammelst du Routen, zum Beispiel alle, die du noch probieren willst.', 'Auf der Karte kannst du dir eine Liste anzeigen lassen, und aus jeder Liste kann eine Challenge werden.'] },
+  { id: 'heatkarte', thema: 'karte', name: 'Heatmap', da: () => !!(heatStatGym() || getMapGymName()), btn: 'Heatmap zeigen', run: () => openHeatmapOnMap(heatStatGym() || getMapGymName(), 30), neu: () => routeActivities.length >= 30,
+    text: ['Die Heatmap färbt deine Halle dort ein, wo du am meisten geklettert bist. Du kannst 7, 14 oder 30 Tage wählen.'] },
+  { id: 'perf', thema: 'stats', name: 'Stärken & Schwächen', btn: 'Hinspringen', run: roboStat('#gs-part-perf'), neu: () => routeActivities.length >= 40,
+    text: ['Welche Griffe, Stile und Neigungen liegen dir? Verglichen wird mit dem, was in deinen Graden zu erwarten wäre.', 'Griffe und Stile zählen nur, wenn bei der Route die Crux eingetragen ist.'] },
+  { id: 'pyramide', thema: 'stats', name: 'Gradpyramide', btn: 'Hinspringen', run: roboStat('#gs-part-pyramid'), neu: () => routeActivities.length >= 40,
+    text: ['Für jeden Grad siehst du, wie viele Routen du geschafft hast und wie viele noch offen sind.'] },
+  { id: 'progression', thema: 'stats', name: 'Progressionsverlauf', btn: 'Hinspringen', run: roboStat('#gs-progress-body'),
+    text: ['Hier siehst du, wie sich deine schwersten Tops über die Zeit entwickeln. Eine Rakete heißt: neuer höchster Grad.'] },
+  { id: 'status', thema: 'stats', name: 'Routenstatus', btn: 'Hinspringen', run: roboStat('#gs-status-kopf'),
+    text: ['Der linke Ring zeigt, was du geschafft, versucht oder noch offen hast. Der rechte zeigt, wie viele Durchstiege Flashes waren.'] },
+  { id: 'kalender', thema: 'stats', name: 'Aktivitäts-Kalender', btn: 'Hinspringen', run: roboStat('#gs-part-heatmap'),
+    text: ['Jedes Feld ist ein Tag: je kräftiger die Farbe, desto mehr war los. Tippe auf ein Feld für Details.'] },
+  { id: 'volumen', thema: 'stats', name: 'Tops je Session', btn: 'Hinspringen', run: roboStat('#gs-part-volume'),
+    text: ['Die Säulen sind deine Durchstiege je Session, die Linie zeigt, wie lange du da warst.'] },
+  { id: 'filter', thema: 'karte', name: 'Filter & Gradsperre', btn: 'Filter öffnen', run: roboFilter, neu: () => routeActivities.length >= 30,
+    text: ['Im Filter blendest du Routen nach Status, Grad, Stil und mehr ein und aus.', 'Mit dem Schloss legst du deinen Gradbereich fest. Alles andere bleibt dann grau, bis du es wieder öffnest.'] },
+  { id: 'nachtragen', thema: 'karte', name: 'Alte Routen nachtragen', btn: 'Menü öffnen', run: roboTimer,
+    text: ['Routen von früher trägst du ohne Session und Datum nach. Den Schalter findest du im Timer-Menü der Karte.'] },
+  { id: 'gruppen', thema: 'leute', name: 'Kleingruppen', da: () => !!socCurrentCid(), btn: 'Social Tab öffnen', run: () => { switchView('map'); socOpenDrawer(); },
+    text: ['In einer Community kannst du Kleingruppen bilden, etwa für deine feste Trainingsrunde. Was sie sehen, stellst du extra ein.'] },
+  { id: 'anonym', thema: 'privat', name: 'Anonym bleiben', da: () => !!socCurrentCid(), btn: 'Hinspringen', run: () => roboAnonym(),
+    text: ['In einer Community kannst du anonym sein. Andere sehen dann einen Decknamen und einen eigenen Roboter, nur Freunde sehen deinen Namen.'] },
+  { id: 'daten', thema: 'privat', name: 'Meine Daten', da: () => !!currentAuthUser, btn: 'Hinspringen', run: () => roboSprung('#activity-data', () => switchSubView('privacy')),
+    text: ['Einzelne Einträge kannst du ausblenden oder löschen. Weiter unten lädst du alle deine Daten als Datei herunter.'] },
+  { id: 'trophaeen', thema: 'ziele', name: 'Trophäen', da: () => troPrefs.on, btn: 'Ansehen', run: () => openTrophies(), neu: () => routeActivities.length >= 1,
+    text: ['In der Trophäenkammer sammelst du Auszeichnungen für Grade, Flashes und Projekte.'] }
+];
+export const ROBO_FRAGEN = ['Worüber willst du mehr wissen?', 'Alles im grünen Bereich. Willst du etwas wissen?', 'Meine Gelenke sind geölt. Was darf ich dir erklären?'];
+export const roboGeht = t => { try { return !t.da || !!t.da(); } catch (e) { return false; } };
+// Empfehlung des Tages: höchstens eine neue je Tag
+export function roboTipp() {
+  const st = roboState();
+  if (st.d === todayLocalIso()) return null;
+  return ROBO_TIPPS.find(t => t.neu && !st.s.includes(t.id) && roboGeht(t) && t.neu()) || null;
+}
+export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off;
+
+export function renderRobo() {
+  const btn = document.getElementById('robo-btn');
+  if (!btn) return;
+  const show = roboReady(), tm = document.getElementById('robo-timer');
+  // im ⏱-Menü der Karte sitzt er im Schneidersitz neben dem Ruhetimer
+  if (tm) { tm.classList.toggle('hidden', !show); if (show && !tm.firstElementChild) tm.innerHTML = roboFigurSvg('sitzen', .4); }
+  btn.classList.toggle('hidden', !show);
+  const box = document.getElementById('robo-toggle');
+  if (box) box.checked = !roboState().off;
+  if (!show) return;
+  if (!btn.firstElementChild) roboNeuePose();
+  btn.lastElementChild.classList.toggle('hidden', !roboTipp());
+  // Für zwei Empfehlungen (Listen) einmal je Anmeldung im Hintergrund laden, solange sie noch offen sind
+  if (currentAuthUser && roboUi.uid !== currentAuthUser.id && routeActivities.length >= 10 && roboState().d !== todayLocalIso()) {
+    roboUi.uid = currentAuthUser.id;
+    Promise.allSettled([goalsActiveSorted().length ? goalListsLoad() : null, rlLoad()]).then(renderRobo);
+  }
+}
+export function setRoboOn(on) { roboSave({ off: !on }); renderRobo(); }
+
+// ---------- Textfenster ----------
+export function roboOpen(ausKarte = false) {
+  if (ausKarte) { closeMapPopovers(); roboUi.pose = 'sitzen'; }
+  const t = roboTipp(), hallo = !roboState().s.includes('hallo');
+  roboUi.bye = false;
+  roboUi.menu = t ? '' : 'themen'; roboUi.tip = t; roboUi.neu = !!t;
+  roboUi.pages = (hallo ? ['Hey, ich bin Robo.', 'Ich zeige dir, was in der App noch steckt. Leuchtet mein Punkt, habe ich etwas Neues für dich.'] : [])
+    .concat(t ? t.neuText || t.text : ROBO_FRAGEN[roboUi.idle++ % ROBO_FRAGEN.length]);
+  document.getElementById('robo-figur').innerHTML = roboFigurSvg(roboUi.pose, .58);
+  document.getElementById('robo-fenster').classList.remove('hidden');
+  document.getElementById('robo-btn').style.visibility = 'hidden';   // steht jetzt groß im Fenster
+  roboSay(0);
+}
+export function roboSay(i) {
+  roboUi.i = i; roboUi.done = false;
+  const full = window.t(roboUi.pages[i]), el = document.getElementById('robo-text');
+  document.getElementById('robo-text-lang').textContent = full;
+  document.getElementById('robo-akt').innerHTML = '';
+  document.getElementById('robo-pfeil').classList.add('hidden');
+  document.getElementById('robo-aus').classList.add('hidden');
+  document.getElementById('robo-figur').classList.add('redet');
+  el.textContent = '';
+  clearInterval(roboUi.timer);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { roboSaid(); return; }
+  let n = 0;
+  roboUi.timer = setInterval(() => { n++; el.textContent = full.slice(0, n); if (n >= full.length) roboSaid(); }, 28);
+}
+export function roboSaid() {
+  clearInterval(roboUi.timer);
+  roboUi.done = true;
+  document.getElementById('robo-text').textContent = window.t(roboUi.pages[roboUi.i]);
+  document.getElementById('robo-figur').classList.remove('redet');
+  const last = roboUi.i === roboUi.pages.length - 1, t = roboUi.tip;
+  document.getElementById('robo-pfeil').classList.toggle('hidden', last);
+  if (!last || roboUi.bye) return;
+  const wahl = (l, fn) => `<button type="button" data-on-click="event.stopPropagation(); ${fn}">${escapeHtmlText(l)}</button>`, akt = document.getElementById('robo-akt');
+  akt.classList.toggle('ist-menu', !!roboUi.menu);
+  document.getElementById('robo-aus').classList.toggle('hidden', roboUi.menu !== 'themen');
+  if (roboUi.menu === 'themen') akt.innerHTML = ROBO_THEMEN.filter(([k]) => ROBO_TIPPS.some(x => x.thema === k && roboGeht(x))).map(([k, l]) => wahl(l, `roboThema('${k}')`)).join('');
+  else if (roboUi.menu) akt.innerHTML = ROBO_TIPPS.filter(x => x.thema === roboUi.menu && roboGeht(x)).map(x => wahl(x.name, `roboErklaer('${x.id}')`)).join('') + wahl('Zurück', 'roboThemen()');
+  else if (t) akt.innerHTML = wahl(typeof t.btn === 'function' ? t.btn() : t.btn, 'roboRun()') + (roboUi.neu ? wahl('Später', 'roboClose()') + wahl('Mehr Themen', 'roboThemen()') : wahl('Zurück', `roboThema('${t.thema}')`));
+  // erst jetzt gilt eine Empfehlung als gesehen (nicht, wenn man mittendrin schließt)
+  const st = roboState(), neu = [...new Set([...st.s, 'hallo', ...(t ? [t.id] : [])])];
+  if (neu.length !== st.s.length || (t && roboUi.neu && st.d !== todayLocalIso())) roboSave({ s: neu, d: t && roboUi.neu ? todayLocalIso() : st.d });
+  renderRobo();
+}
+export function roboThemen() { roboUi.menu = 'themen'; roboUi.tip = null; roboUi.pages = [ROBO_FRAGEN[0]]; roboSay(0); }
+export function roboThema(k) { roboUi.menu = k; roboUi.tip = null; roboUi.pages = ['Was genau?']; roboSay(0); }
+export function roboErklaer(id) {
+  const t = ROBO_TIPPS.find(x => x.id === id);
+  if (!t) return;
+  roboUi.menu = ''; roboUi.tip = t; roboUi.neu = false; roboUi.pages = t.text;
+  roboSay(0);
+}
+// Tipp ins Fenster: Text sofort ganz zeigen → nächste Seite → am Ende ohne Knöpfe schließen
+export function roboNext() {
+  if (!roboUi.done) roboSaid();
+  else if (roboUi.i < roboUi.pages.length - 1) roboSay(roboUi.i + 1);
+  else if (roboUi.bye) roboClose();
+}
+export function roboClose() {
+  const el = document.getElementById('robo-fenster');
+  if (!el || el.classList.contains('hidden')) return false;
+  clearInterval(roboUi.timer);
+  el.classList.add('hidden');
+  document.getElementById('robo-btn').style.visibility = '';
+  roboNeuePose(); renderRobo();
+  document.getElementById('robo-figur').innerHTML = '';
+  return true;
+}
+export function roboRun() {
+  const t = roboUi.tip;
+  roboClose();
+  if (t) t.run();
+}
+export function roboHide() {
+  setRoboOn(false);
+  roboUi.bye = true; roboUi.tip = null; roboUi.menu = '';
+  roboUi.pages = ['Alles klar, ich mache Pause. In den Einstellungen unter „Anleitung“ holst du mich zurück.'];
+  roboSay(0);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') roboClose(); });
