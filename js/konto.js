@@ -179,20 +179,20 @@ export function renderAccountSettings() {
   const box = document.getElementById('account-profile');
   if (!box) return;
   box.classList.toggle('hidden', !currentAuthUser);
-  if (!currentAuthUser) { box.innerHTML = ''; ACC.open = null; ACC.msg = null; return; }
+  if (!currentAuthUser) { box.innerHTML = ''; document.getElementById('account-logout').classList.add('hidden'); ACC.open = null; ACC.msg = null; return; }
   const u = currentAuthUser;
   const esc = escapeHtmlText;
   const input = 'mt-1 w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-slate-100';
   const label = 'block text-[11px] text-slate-400';
   const save = 'rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 py-1.5 font-semibold text-white transition';
   const row = (key, title, valueHtml, formHtml) => `
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
+        <div class="py-3 border-b konto-linie space-y-2">
           <div class="flex items-center gap-3">
             <div class="flex-1 min-w-0">
               <span class="block text-[11px] text-slate-400">${title}</span>
-              <span class="block font-semibold text-slate-100 [overflow-wrap:anywhere]">${valueHtml}</span>
+              <span class="block text-sm text-slate-100 [overflow-wrap:anywhere]">${valueHtml}</span>
             </div>
-            <button type="button" data-on-click="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-slate-300 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
+            <button type="button" data-on-click="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
           </div>
           ${ACC.open === key ? formHtml : ''}
           <div id="acc-msg-${key}">${accMsgHtml(key)}</div>
@@ -233,8 +233,10 @@ export function renderAccountSettings() {
 
   box.innerHTML = row('name', 'Benutzername', esc(getActiveUserName()), nameForm)
     + row('email', 'E-Mail-Adresse', esc(u.email || '–') + pending, emailForm)
-    + row('password', 'Passwort', '••••••••', pwForm)
-    + `<button type="button" data-on-click="logoutUser()" class="w-full min-h-[44px] rounded-lg border border-slate-600 px-3 font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;
+    + row('password', 'Passwort', '••••••••', pwForm);
+  const aus = document.getElementById('account-logout');
+  aus.classList.remove('hidden');
+  aus.innerHTML = `<button type="button" data-on-click="logoutUser()" class="min-h-[44px] rounded-lg border border-slate-600 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;
 }
 
 export async function accSaveName(e) {
@@ -522,7 +524,6 @@ export function renderActivityData() {
 
   // Ohne Bearbeitungsmodus nichts laden und nichts zum Löschen anbieten
   document.getElementById('ad-edit-toggle').checked = AD.edit;
-  document.getElementById('ad-locked').classList.toggle('hidden', AD.edit);
   document.getElementById('ad-body').classList.toggle('hidden', !AD.edit);
   document.getElementById('activity-danger').classList.toggle('hidden', !AD.edit);
   if (!AD.edit) {

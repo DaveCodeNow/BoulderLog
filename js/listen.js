@@ -209,7 +209,7 @@ export function rlRender() {
 export function rlCardHtml(l) {
   const marked = String(rlMarkedId(RL.gymId)) === l.id;
   const n = l.items.length, hang = rlHanging(l), gone = n - hang;
-  return `<button type="button" data-on-click="rlOpen(${jsAttrArg(l.id)})" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 hover:border-slate-500 p-3 flex items-center gap-3">
+  return `<button type="button" data-on-click="rlOpen(${jsAttrArg(l.id)})" class="zeile">
       ${l.own ? '<span class="rl-tile w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"><span class="rl-ico ico-cur">☑</span></span>' : socRoboHtml(l.userId, 36)}
       <span class="flex-1 min-w-0">
         <span class="block text-[13px] font-bold text-slate-100 truncate">${escapeHtmlText(l.name)}</span>
@@ -235,9 +235,9 @@ export function rlOverviewHtml() {
   const mine = RL.mine.length ? RL.mine.map(rlCardHtml).join('')
     : '<p class="text-[11px] text-slate-500">Noch keine eigenen Listen – z. B. „Wanna do“ oder „eher soft“.</p>';
   const shared = gym.isCommunity ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">👥 Aus deiner Community</h4>
-      ${RL.shared.length ? RL.shared.map(rlCardHtml).join('') : '<p class="text-[11px] text-slate-500">Noch keine Listen anderer Mitglieder, die für dich sichtbar sind.</p>'}</div>`
+      ${RL.shared.length ? `<div class="zeilen">${RL.shared.map(rlCardHtml).join('')}</div>` : '<p class="text-[11px] text-slate-500">Noch keine Listen anderer Mitglieder, die für dich sichtbar sind.</p>'}</div>`
     : '<p class="text-[11px] text-slate-500">Listen in dieser Halle sind nur für dich. Teilen kannst du Listen in Community-Hallen.</p>';
-  return err + create + head + `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">Meine Listen</h4>${mine}</div>` + shared;
+  return err + create + head + `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">Meine Listen</h4><div class="zeilen">${mine}</div></div>` + shared;
 }
 
 // ---------- To-do-Liste zu einem Ziel: erst das Ziel wählen, dann die Routen auf der Karte (24.12.2026) ----------
@@ -272,7 +272,7 @@ export function rlGoalsHtml() {
 }
 export function rlGoalRowHtml(g) {
   const no = rlGoalBlocked(g), L = goalLists.byGoal.get(String(g.id)), st = L && !no ? goalTodoStats(g, L) : null;
-  return `<button type="button" ${no ? 'disabled' : ''} data-on-click="rlGoalPick(${jsAttrArg(String(g.id))})" class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/60 ${no ? 'opacity-50' : 'hover:border-slate-500'} p-3 flex items-center gap-3 transition">
+  return `<button type="button" ${no ? 'disabled' : ''} data-on-click="rlGoalPick(${jsAttrArg(String(g.id))})" class="zeile ${no ? 'opacity-50' : ''}">
       <span class="flex-1 min-w-0">
         <span class="block text-[13px] font-bold text-slate-100 break-words">${GOAL_TYPES[g.type]?.icon || '🎯'} ${escapeHtmlText(goalTitle(g))}</span>
         ${g.gym ? `<span class="block text-[11px] text-slate-400 truncate">${escapeHtmlText(g.gym)}</span>` : ''}
@@ -379,7 +379,7 @@ export function rlDetailHtml(l) {
     const tap = r.archived ? `<div class="flex-1 min-w-0 flex items-center gap-3">${main}</div>`
       : `<button type="button" data-on-click="rlShowRoute(${rid})" class="flex-1 min-w-0 flex items-center gap-3 text-left">${main}</button>`;
     const note = l.own ? `<button type="button" data-on-click="rlEditNote(${jsAttrArg(l.id)}, ${rid})" title="Notiz" class="flex-shrink-0 text-slate-400 hover:text-slate-100 px-1.5 py-1 rounded">${it.note ? '✎' : '📝'}</button>` : '';
-    return `<div class="flex items-center gap-2 bg-slate-900 border border-slate-700/70 rounded-lg px-3 py-2${r.archived ? ' opacity-50' : ''}">${tap}${note}</div>`;
+    return `<div class="flex items-center gap-2 py-2 border-b konto-linie${r.archived ? ' opacity-50' : ''}">${tap}${note}</div>`;
   }).join('');
   const who = l.own ? '' : `<div class="flex items-center gap-2">${socRoboHtml(l.userId, 24)}<span class="text-[11px] text-slate-400">Liste von <b class="text-slate-200">${escapeHtmlText(l.username)}</b></span></div>`;
   return `${who}<div class="flex flex-wrap gap-2">${actions}</div>${share}

@@ -453,12 +453,12 @@ export function renderTrophySettings() {
   const box = document.getElementById('priv-trophies');
   if (!box) return;
   const row = (k, title, desc, on, sub, off, label = title) => `<div class="tro-set-r${sub ? ' sub' : ''}${off ? ' off' : ''}">
-      <div class="min-w-0 flex-1"><p class="text-sm text-slate-200">${title}</p><p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${desc}</p></div>
+      <div class="min-w-0 flex-1"><p class="text-sm text-slate-200">${title}</p>${desc ? `<p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${desc}</p>` : ''}</div>
       <button type="button" role="switch" aria-checked="${on}" ${off ? 'disabled' : ''} data-on-click="troSetPref('${k}', ${on ? 'false' : 'true'})" class="tro-tgl${on ? ' on' : ''}" aria-label="${label}"></button></div>`;
   box.innerHTML = `<div class="tro-set">
-      ${row('on', `<span class="ico-cur" style="color:var(--tro-gold)">🏆\uFE0E</span> Trophäen`, 'Aus: keine Trophäenkammer, kein Eintrag auf der Startseite, keine Gratulationen. Deine Daten bleiben – beim Einschalten ist alles wieder da.', troPrefs.on, false, false, 'Trophäen')}
-      ${row('celebrate', 'Gratulation bei neuen Trophäen', 'Fenster mit Konfetti; aus = nur der Punkt auf der Startseite', troPrefs.celebrate, true, !troPrefs.on)}
-      ${row('fun', 'Kategorie „Nur zum Spaß“', 'Frühaufsteher, Nachteule, Feiertage', troPrefs.fun, true, !troPrefs.on)}
+      ${row('on', `<span class="ico-cur" style="color:var(--tro-gold)">🏆\uFE0E</span> Trophäen`, 'Aus: Trophäen verschwinden überall. Deine Daten bleiben.', troPrefs.on, false, false, 'Trophäen')}
+      ${row('celebrate', 'Gratulation bei neuen Trophäen', '', troPrefs.celebrate, true, !troPrefs.on)}
+      ${row('fun', 'Kategorie „Nur zum Spaß“', '', troPrefs.fun, true, !troPrefs.on)}
     </div>`;
 }
 export async function troSetPref(k, v) {

@@ -12,8 +12,9 @@ import { loadFriendsAndSocialFeed } from './sync.js';
 import { parseLevelNumber } from './karte-bau.js';
 import { escapeHtmlText, safeImageUrl } from './routen.js';
 import { closeModal, getActiveUserName, openAuthModal, openModal } from './anmeldung.js';
-import { acceptedCommunities, pendingCommunityInvites, renderFriendsListModal, renderInboxCommunityCopies,
-  renderInboxCommunityInvites, renderInboxCommunityMerges, renderSocialFeed } from './community.js';
+import { acceptedCommunities, openFriendsListModal, pendingCommunityInvites, renderFriendsListModal,
+  renderInboxCommunityCopies, renderInboxCommunityInvites, renderInboxCommunityMerges,
+  renderSocialFeed } from './community.js';
 import { renderHome } from './startseite.js';
 import { renderInboxGymShares } from './logbuch-hallen.js';
 import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
@@ -476,24 +477,35 @@ export function fpStatsRoutesHtml() {
   return kpis + cards.join('') + climbNote;
 }
 
-export function renderSocial() {
-  const countEl = document.getElementById('friends-count-display');
-  if (countEl) countEl.innerText = friendsCount;
-  const commCountEl = document.getElementById('communities-count-display');
-  if (commCountEl) commCountEl.innerText = acceptedCommunities().length;
+export const inboxCount = () => pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
 
-  // Offene Anfragen und Einladungen: Zahl an „Freunde“ in der Profilkarte und am Postfach im Freunde-Fenster
-  for (const id of ['requests-badge', 'friends-inbox-badge']) {
-    const badgeEl = document.getElementById(id);
-    if (!badgeEl) continue;
-    const inboxTotal = pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
-    if (inboxTotal > 0) {
-      badgeEl.innerText = inboxTotal;
-      badgeEl.classList.remove('hidden');
-    } else {
-      badgeEl.classList.add('hidden');
-    }
+// Eingang zum Freunde-Fenster (Liste, Suche, Einladungslink, Postfach) – im Communities-Fenster und im Social Tab
+export function freundeZeileHtml() {
+  const n = inboxCount();
+  return `<button type="button" data-on-click="freundeOeffnen()" class="zeile text-sm text-slate-200" title="Alle Freunde anzeigen">
+      <span>👤</span><span class="flex-1 text-left">Freunde <span data-friends-count class="text-slate-500">${friendsCount}</span></span><span data-inbox-badge title="Offene Anfragen" class="${n ? '' : 'hidden '}bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">${n}</span><span class="text-slate-500">›</span>
+    </button>`;
+}
+export function freundeOeffnen() {
+  closeModal('communities-modal');
+  openFriendsListModal();
+}
+
+export function renderSocial() {
+  document.querySelectorAll('[data-friends-count]').forEach(el => { el.innerText = friendsCount; });
+  const commCountEl = document.getElementById('communities-count-display');
+  if (commCountEl) {
+    const n = acceptedCommunities().length;
+    commCountEl.innerText = n;
+    document.getElementById('communities-count-label').innerText = n === 1 ? 'Community' : 'Communities';
   }
+
+  // Offene Anfragen und Einladungen: Zahl an „Communities“ in der Kopf-Karte, an der Zeile „Freunde“ und am Postfach
+  const inboxTotal = inboxCount();
+  document.querySelectorAll('[data-inbox-badge]').forEach(el => {
+    el.innerText = inboxTotal;
+    el.classList.toggle('hidden', !inboxTotal);
+  });
 
   renderFriendsListModal();
 

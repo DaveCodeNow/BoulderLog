@@ -3,27 +3,26 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
 import { supabaseClient } from './supabase-start.js';
-import { tagArr } from './helfer.js';
 import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, archivedRoutes, assignCurrentUploadedPlan,
   assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending,
   assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout,
   builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan, expOpen, freshAuthUser,
   getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum, goals, gymLevels, holdColorBg, holdColorIsLight,
   homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView,
-  myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, renderProjectCountdownChip,
-  replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
+  myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, replaceOnboardingState,
+  routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
   todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
   setBuilderTool } from './karte-bau.js';
-import { TAG_HOLD_LABELS, celebrateWithConfetti, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
+import { celebrateWithConfetti, escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, openFriendsListModal,
   renderCommunitiesModal } from './community.js';
-import { canEditPartnerGym, renderPartnerRoleUi } from './partnerhallen.js';
+import { canEditPartnerGym, partnerGymKeyById, renderPartnerRoleUi } from './partnerhallen.js';
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
@@ -125,9 +124,10 @@ export function renderHomeGreeting() {
   if (!greetingEl) return;
   const sublineEl = document.getElementById('home-subline');
   const avatarEl = document.getElementById('home-avatar');
-  const accBtn = document.getElementById('home-account-btn');
-  if (accBtn) { accBtn.classList.toggle('hidden', !currentAuthUser); accBtn.classList.toggle('flex', !!currentAuthUser); }
   document.getElementById('home-stats').classList.toggle('hidden', !currentAuthUser);   // Gäste haben hier nichts zu sehen
+  const kontoBtn = document.getElementById('home-account-btn');
+  kontoBtn.classList.toggle('hidden', !currentAuthUser);
+  kontoBtn.classList.toggle('flex', !!currentAuthUser);
   const daytimeEl = document.getElementById('home-daytime');
   daytimeEl.classList.toggle('hidden', !currentAuthUser);
   greetingEl.classList.toggle('truncate', !!currentAuthUser);   // Name in einer Zeile, Gast-Begrüßung darf umbrechen
@@ -148,6 +148,9 @@ export function renderHomeGreeting() {
   const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
   sublineEl.innerText = homeSessionLine() || HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
+  const hallen = Object.keys(scales).length;
+  document.getElementById('gyms-count-display').innerText = hallen;
+  document.getElementById('gyms-count-label').innerText = hallen === 1 ? 'Halle' : 'Hallen';
 }
 
 export function homeRouteChip(r, ts) {
@@ -166,6 +169,12 @@ export function homeRouteChip(r, ts) {
         </span>
         ${ts ? `<span class="text-[10px] text-slate-500 flex-shrink-0">${formatRelativeTime(ts)}</span>` : ''}
       </button>`;
+}
+
+// Routenpunkt der Startseite: Grifffarbe mit Grad (gross = in Projektzeilen)
+export function homePunktHtml(r, gross) {
+  const light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff', g = String(chCleanGrade(r.grade));
+  return `<span class="home-punkt${gross ? ' gross' : ''}" style="background:${holdColorBg(r.holdColor)};border-color:${ink};color:${ink}${g.length > 2 ? ';font-size:9px' : ''}">${escapeHtmlText(g)}</span>`;
 }
 
 export function renderHomeActivity() {
@@ -219,38 +228,37 @@ export function renderHomeActiveProjects() {
     .map(r => ({ r, ts: getRouteStatusTimestamp(r), d: r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null }))
     .sort((a, b) => (a.d ?? 999) - (b.d ?? 999) || b.ts - a.ts);
 
+  const alle = document.getElementById('home-projects-all');
+  alle.classList.toggle('hidden', !active.length);
+  alle.textContent = active.length > 3 ? `Alle ${active.length} ›` : 'Alle ›';
+
   if (active.length === 0) {
-    container.innerHTML = `<div class="sm:col-span-2 text-center py-5 px-4 bg-slate-800/30 border border-slate-700/40 rounded-2xl space-y-3">
+    container.innerHTML = `<div class="py-3 space-y-3">
             <p class="text-xs text-slate-400 leading-snug">Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.</p>
             <button type="button" data-on-click="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
           </div>`;
     return;
   }
 
-  // Längliche Karten wie früher (Nutzer*in 23.12.2026), schmaler Streifen links in der Projektfarbe; „bald weg“ zuerst
-  container.innerHTML = active.map(({ r, ts }) => {
-    const colorHex = holdColorBg(r.holdColor);
-    const isLight = holdColorIsLight(r.holdColor);
-    const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+  // Die drei, die zuerst verschwinden, je eine Zeile (Startseite ohne Kästen, 24.12.2026); der Rest steht im Logbuch
+  container.innerHTML = active.slice(0, 3).map(({ r }) => {
     const own = ownProjectName(r);
-    const where = [own ? routeDisplayName(r) : '', [r.gymName, r.sectorName].filter(Boolean).join(' • ')].filter(Boolean).join(' · ');
-    const tags = [...tagArr(r.styles).map(styleLabel), ...tagArr(r.holdTypes).map(h => TAG_HOLD_LABELS[h] || h)].slice(0, 3);
-    const rating = r.interaction?.rating || 0;
-    return `
-          <button data-on-click="openMapInteractionModal('${r.id}')" class="hp-proj text-left flex items-center gap-3 bg-slate-800/50 hover:bg-slate-800 border border-slate-700/50 rounded-2xl p-3.5 pl-4 transition">
-            <span class="w-11 h-11 rounded-full border-2 flex items-center justify-center font-bold text-sm flex-shrink-0 shadow" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
-            <span class="flex-1 min-w-0 space-y-0.5">
-              <span class="block text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeDisplayName(r))}</span>
-              <span class="block text-[11px] text-slate-400 truncate">${escapeHtmlText(where)}</span>
-              ${tags.length ? `<span class="block text-[10px] text-emerald-400/80 truncate">${escapeHtmlText(tags.join(' · '))}</span>` : ''}
-            </span>
-            <span class="text-right flex-shrink-0 space-y-0.5">
-              ${renderProjectCountdownChip(r)}
-              ${rating > 0 ? `<span class="block text-[11px] text-gold">${'★'.repeat(rating)}</span>` : ''}
-              ${ts ? `<span class="block text-[10px] text-slate-500">${formatRelativeTime(ts)}</span>` : ''}
-            </span>
-          </button>`;
+    const where = [own ? routeDisplayName(r) : '', r.sectorName || r.gymName].filter(Boolean).join(' · ');
+    return `<button type="button" data-on-click="openMapInteractionModal('${r.id}')" class="zeile">
+        ${homePunktHtml(r, true)}
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm text-slate-100 leading-snug truncate">${escapeHtmlText(own || routeDisplayName(r))}</span>
+          <span class="block text-[11px] text-slate-400 truncate">${escapeHtmlText(where)}</span>
+        </span>
+        ${homeRestHtml(r)}
+      </button>`;
   }).join('');
+}
+// Restzeit bis zum Umschrauben, knapp („16 Tage“); in der letzten Woche in Orange
+export function homeRestHtml(r) {
+  const d = r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
+  if (d == null) return '<span class="text-slate-500">›</span>';
+  return `<span class="home-zeit"${d <= 7 ? ' style="color:var(--chal)"' : ''}>${d < 0 ? 'überfällig' : d === 0 ? 'heute' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`}</span>`;
 }
 
 // ---------- ERSTE SCHRITTE: „Los geht's“ & Einrichtungs-Checkliste ----------
@@ -1278,13 +1286,6 @@ export function homeHlLoadChallenges() {
     homeHlCh.uid = uid;
   }).catch(() => { homeHlCh.uid = uid; }).finally(() => { homeHlCh.loading = false; renderHomeHighlights(); });
 }
-export function homeHlRouteHtml(r) {
-  const bg = holdColorBg(r.holdColor), light = holdColorIsLight(r.holdColor);
-  const name = ownProjectName(r) || routeDisplayName(r);
-  return `<span class="flex items-center gap-1.5 min-w-0" style="flex: 0 1 auto">
-      <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center font-bold text-[9px] flex-shrink-0" style="background:${bg};border-color:${light ? '#1c1c1e' : '#ffffff'};color:${light ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(chCleanGrade(r.grade))}</span>
-      <span class="text-xs text-slate-100 truncate">${escapeHtmlText(name)}</span></span>`;
-}
 export function homeHighlightItems() {
   const since = Date.now() - HOME_HL_DAYS * 864e5;
   const items = [];
@@ -1326,7 +1327,7 @@ export function homeHighlightItems() {
   // abgeschlossene Challenges
   homeHlCh.list.forEach(x => {
     const t = Date.parse(x.completed_at);
-    if (t >= since) items.push({ ts: t, color: 'var(--chal)', icon: '🏅', label: 'Challenge geschafft', text: x.challenge.title || 'Challenge', open: 'openChallengesModal()' });
+    if (t >= since) items.push({ ts: t, color: 'var(--chal)', icon: '🏅', label: 'Challenge geschafft', text: x.challenge.title || 'Challenge', open: `homeFocusOpen('challenge', ${jsAttrArg(String(x.challenge.id))})` });
   });
   // gesetzte Routen in geteilten Hallen (Community/Partner), je Halle eine Karte
   const me = currentAuthUser?.id;
@@ -1344,13 +1345,11 @@ export function homeHighlightItems() {
   const lastS = goalSessionsBetween(since, Date.now()).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   if (lastS) {
     const mins = parseInt(lastS.durationMinutes) || 0;
-    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Letzte Session',
-      text: [lastS.gym, mins ? `${mins} Min` : ''].filter(Boolean).join(' · '), open: "openLogbook('entries')" });
+    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Session',
+      text: [mins ? `${mins} Min` : '', lastS.gym].filter(Boolean).join(' · '), open: "openLogbook('entries')" });
   }
   return { items: items.sort((a, b) => b.ts - a.ts), sends };
 }
-export let homeHlMore = false;   // „Mehr anzeigen“ in „Deine letzten Schritte“
-export function homeHlToggleMore() { homeHlMore = !homeHlMore; renderHomeHighlights(); }
 export function renderHomeHighlights() {
   const box = document.getElementById('home-highlights');
   if (!box) return;
@@ -1360,35 +1359,28 @@ export function renderHomeHighlights() {
   const since = Date.now() - HOME_HL_DAYS * 864e5;
   const sess = goalSessionsBetween(since, Date.now()).length;
   box.classList.remove('hidden');
-  const head = `<div>
-        <h3 class="text-lg font-bold text-slate-100">Deine letzten Schritte 🐾</h3>
-        <p class="text-xs text-slate-500">Was du in den letzten 2 Wochen geschafft hast</p>
+  const head = `<div class="home-kopf">
+        <h3 class="home-titel">Deine letzten Schritte 🐾</h3>
+        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Alle ›</button>
       </div>`;
   if (!items.length && !sess) {
-    box.innerHTML = head + `<div class="hl-list"><p class="px-4 py-4 text-xs text-slate-500 italic">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p></div>`;
+    box.innerHTML = head + `<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>`;
     return;
   }
   const fl = sends.filter(r => r.interaction.status === 'flashed').length;
   const num = (n, l) => `<span><b class="text-emerald-400">${n}</b> ${l}</span>`;
-  const summary = `<div class="hl-sum">${[num(sends.length, sends.length === 1 ? 'Top' : 'Tops'), fl ? num(fl, fl === 1 ? 'Flash' : 'Flashes') : '', num(sess, sess === 1 ? 'Session' : 'Sessions')].filter(Boolean).join('<span class="text-slate-600">·</span>')}</div>`;
-  const LIMIT = 5;
-  const shown = homeHlMore ? items.slice(0, 15) : items.slice(0, LIMIT);
-  const rows = shown.map(x => {
-    const sub = x.sub ? `<span class="text-slate-500 truncate min-w-0" style="flex: 0 100 auto"><span class="text-slate-600" aria-hidden="true">·</span> ${escapeHtmlText(x.sub)}</span>` : '';
-    const main = x.route ? `<span class="flex items-baseline gap-1 min-w-0 text-xs">${homeHlRouteHtml(x.route)}${sub}</span>`
-      : `<span class="block text-xs text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(x.text || '')}${x.sub ? ` <span class="text-slate-500">· ${escapeHtmlText(x.sub)}</span>` : ''}</span>`;
-    const meta = formatRelativeTime(x.ts);
-    const inner = `<span class="hl-ico ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}">${x.icon}</span>
-        <span class="flex-1 min-w-0">
-          <span class="block text-[11px] uppercase tracking-wide font-semibold text-slate-500 mb-1">${escapeHtmlText(x.label)}</span>
-          ${main}
-        </span>
-        <span class="text-[10px] text-slate-500 flex-shrink-0 whitespace-nowrap">${escapeHtmlText(meta)}</span>`;
-    return x.open ? `<button type="button" data-on-click="${x.open}" class="hl-row">${inner}</button>` : `<div class="hl-row">${inner}</div>`;
+  const summary = `<p class="text-[13px] text-slate-300 pb-1">${[num(sends.length, sends.length === 1 ? 'Top' : 'Tops'), fl ? num(fl, fl === 1 ? 'Flash' : 'Flashes') : '', num(sess, sess === 1 ? 'Session' : 'Sessions')].filter(Boolean).join(' <span class="text-slate-500">·</span> ')} <span class="text-slate-500">in 2 Wochen</span></p>`;
+  // eine Zeile je Schritt: Symbol (Art des Erfolgs), Route bzw. Text, Wand grau, Zeit rechts
+  const rows = items.slice(0, 3).map(x => {
+    const name = x.route ? ownProjectName(x.route) || routeDisplayName(x.route) : x.label;
+    const grau = x.route ? x.sub : [x.text, x.sub].filter(Boolean).join(' · ');
+    const inner = `<span class="hl-ico ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}" title="${escapeHtmlText(x.label)}">${x.icon}</span>
+        ${x.route ? homePunktHtml(x.route) : ''}
+        <span class="flex-1 min-w-0 flex items-baseline gap-1.5 text-sm"><span class="text-slate-100 truncate" style="flex: 0 ${x.route || !grau ? 1 : 0} auto">${escapeHtmlText(name)}</span>${grau ? `<span class="text-xs text-slate-500 truncate min-w-0" style="flex: 0 100 auto">${escapeHtmlText(grau)}</span>` : ''}</span>
+        <span class="home-zeit">${escapeHtmlText(formatRelativeTime(x.ts))}</span>`;
+    return x.open ? `<button type="button" data-on-click="${x.open}" class="zeile">${inner}</button>` : `<div class="zeile">${inner}</div>`;
   }).join('');
-  const more = items.length > LIMIT
-    ? `<button type="button" data-on-click="homeHlToggleMore()" class="w-full text-xs text-slate-400 hover:text-emerald-400 py-2.5 transition">${homeHlMore ? 'Weniger anzeigen' : `${Math.min(items.length, 15) - LIMIT} weitere anzeigen`}</button>` : '';
-  box.innerHTML = head + `<div class="hl-list">${summary}${rows}${more}</div>`;
+  box.innerHTML = head + summary + `<div class="zeilen">${rows}</div>`;
 }
 
 // Fortschrittsring (SVG): frac 0…1 oder null (ohne Bogen), Farbe als CSS-Wert; neon = Verlauf wie Next Level
@@ -1464,37 +1456,66 @@ export function homeFocusPick() {
   return { pick, more: all.length - pick.length };
 }
 export function homeFocusOpen(kind, id) {
-  if (kind === 'challenge') { openChallengesModal(); return; }
+  if (kind === 'challenge') {
+    // Die Challenge-Liste zeigt nur die Halle der Hallenkarte – gehört sie zu einer anderen, erst dorthin umstellen
+    const c = [...(CH.live || []).map(l => l.c), ...homeHlCh.list.map(x => x.challenge)].find(x => String(x?.id) === String(id));
+    const gym = c && partnerGymKeyById(c.gym_id);
+    if (gym && gym !== getMapGymName()) { assignPendingMapGym(gym); initMapGymDropdown(); populateFilterLevelDropdowns(); }
+    CH.openCards.add(String(id));
+    openChallengesModal();
+    zeileZeigen('#ch-panel-list', '.chal-card', 'chId', id);
+    return;
+  }
   assignGoalsOpenId(String(id));
   openLogbook('goals');
+  zeileZeigen('#logbook-goals-list', '.goal-row', 'goalId', id);
+}
+// Zur angetippten Zeile einer Liste rollen und sie kurz aufleuchten lassen. Wartet, bis die Liste steht (Daten kommen teils
+// nach). Rollt nur den Listenbereich selbst: scrollIntoView würde auch die gerade hereinfahrende Schublade verschieben.
+export async function zeileZeigen(liste, zeile, feld, id) {
+  const finde = () => [...document.querySelectorAll(`${liste} ${zeile}`)].find(e => e.dataset[feld] === String(id));
+  let el = null, vorher = null;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 80));
+    el = finde();
+    for (let d = el?.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])')) d.open = true;
+    const y = el && el.getClientRects().length ? Math.round(el.getBoundingClientRect().top) : null;
+    if (i > 2 && y != null && y === vorher) break;
+    vorher = y;
+  }
+  if (!el || vorher == null) return;
+  let box = el.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (box && box !== document.body && box !== document.documentElement) {
+    const top = box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    box.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  el.classList.add('robo-ziel');
+  setTimeout(() => el.classList.remove('robo-ziel'), 2600);
 }
 export function renderHomeFocus() {
   const box = document.getElementById('home-focus');
   if (!box) return;
-  const { pick, more } = currentAuthUser && partnerUiRole === 'user' ? homeFocusPick() : { pick: [], more: 0 };
+  const { pick } = currentAuthUser && partnerUiRole === 'user' ? homeFocusPick() : { pick: [] };
   box.classList.toggle('hidden', !pick.length);
   if (!pick.length) { box.innerHTML = ''; return; }
   const cards = pick.map((x, i) => {
     const hot = x.frac != null && !x.noArc && x.frac >= 0.85;
-    const needCls = x.neon ? 'neon-text' : '';
-    const right = x.kind === 'challenge'
-      ? `${hot ? '<span class="hf-pill">fast!</span>' : ''}<span class="block text-[10px] text-slate-400 mt-1">${escapeHtmlText(x.left)}</span>`
-      : (hot ? '<span class="hf-pill">fast!</span>' : '<span class="text-slate-500">›</span>');
-    return `<button type="button" data-on-click="homeFocusOpen(${jsAttrArg(x.kind)}, ${jsAttrArg(x.id)})" class="hf-goal${hot ? ' hf-hot' : ''}${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
+    const right = [hot ? '<span class="hf-pill">fast!</span>' : '', x.kind === 'challenge' ? `<span class="home-zeit">${escapeHtmlText(x.left)}</span>` : hot ? '' : '<span class="text-slate-500">›</span>'].join(' ');
+    return `<button type="button" data-on-click="homeFocusOpen(${jsAttrArg(x.kind)}, ${jsAttrArg(x.id)})" class="zeile${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
         ${homeRingHtml(x.noArc ? 1 : x.frac, x.color, x.noArc ? x.ring : escapeHtmlText(x.ring), x.neon, i, x.noArc)}
-        <span class="flex-1 min-w-0 text-left">
-          <span class="block text-sm text-slate-100 leading-snug truncate">${x.kind === 'challenge' ? '<span class="ico-cur" style="color:var(--chal)">🏆︎</span> ' : ''}${escapeHtmlText(x.title)}</span>
-          <span class="block text-[11px] text-slate-400 truncate"><b class="hf-need ${needCls}">${escapeHtmlText(x.need)}</b>${x.sub ? ` · ${escapeHtmlText(x.sub)}` : ''}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm text-slate-100 leading-snug truncate">${escapeHtmlText(x.title)}</span>
+          <span class="block text-xs text-slate-400 truncate"><b class="hf-need${x.neon ? ' neon-text' : ''}">${escapeHtmlText(x.need)}</b>${x.sub ? ` · ${escapeHtmlText(x.sub)}` : ''}</span>
         </span>
         <span class="flex-shrink-0 text-right text-[11px]">${right}</span>
       </button>`;
   }).join('');
-  box.innerHTML = `<div class="flex items-baseline justify-between gap-3">
-        <h3 class="text-lg font-bold text-slate-100">Fokus <span class="text-xs font-normal text-slate-500">Challenges &amp; Ziele</span></h3>
-        <button type="button" data-on-click="openLogbook('goals')" class="text-xs text-emerald-400 hover:text-emerald-300">Alle Ziele ›</button>
+  box.innerHTML = `<div class="home-kopf">
+        <h3 class="home-titel">Fokus</h3>
+        <button type="button" data-on-click="openLogbook('goals')" class="home-alle">Alle Ziele ›</button>
       </div>
-      <div class="space-y-2">${cards}</div>
-      <p class="text-[11px] text-slate-500 px-1">Woran du am nächsten dran bist${more > 0 ? ` · ${more} ${more === 1 ? 'weiteres' : 'weitere'} unter „Alle Ziele“` : ''}</p>`;
+      <div class="zeilen">${cards}</div>`;
 }
 
 // Halle für „Heute in deiner Halle“: Stammhalle, sonst die Halle der letzten Session
@@ -1541,7 +1562,7 @@ export function renderHomeToday() {
   const rows = [];
   if (fresh.length) {
     const dots = fresh.slice(0, 10).map(r => `<i style="background:${holdColorBg(r.holdColor)}"></i>`).join('');
-    rows.push(`<button type="button" data-on-click="homeTodayOpen('new')" class="ht-row">
+    rows.push(`<button type="button" data-on-click="homeTodayOpen('new')" class="zeile">
         <span class="ht-ico ht-ico-ac">✨</span>
         <span class="flex-1 min-w-0 text-left">
           <span class="block text-sm text-slate-100"><b class="ht-big">${fresh.length}</b> ${fresh.length === 1 ? 'neue Route' : 'neue Routen'} ${lastVisit ? 'seit deinem Besuch' : 'diese Woche'}</span>
@@ -1553,19 +1574,19 @@ export function renderHomeToday() {
   }
   if (soon.length) {
     const why = soon.some(x => x.sec === 'resetting') ? 'Wand wird gerade umgeschraubt'
-      : soon.some(x => x.sec === 'outdated') ? 'Wand als veraltet markiert' : 'Laut Umschraubzyklus in den nächsten 7 Tagen';
-    rows.push(`<button type="button" data-on-click="homeTodayOpen('projects')" class="ht-row">
-        <span class="ht-ico ht-ico-chal">⏳</span>
+      : soon.some(x => x.sec === 'outdated') ? 'Wand als veraltet markiert' : '';
+    rows.push(`<button type="button" data-on-click="homeTodayOpen('projects')" class="zeile">
+        <span class="ht-ico ico-cur ht-ico-chal">⏳</span>
         <span class="flex-1 min-w-0 text-left">
           <span class="block text-sm text-slate-100">${soon.length === 1 ? '1 deiner Projekte ist bald weg' : `${soon.length} deiner Projekte sind bald weg`}</span>
-          <span class="block text-[11px] text-slate-400">${escapeHtmlText(why)}</span>
+          ${why ? `<span class="block text-xs text-slate-400">${escapeHtmlText(why)}</span>` : ''}
         </span>
         <span class="text-slate-500">›</span>
       </button>`);
   }
   if (secs.length) {
     const lbl = { resetting: 'Umbau', new: 'Neu', outdated: 'Veraltet' };
-    rows.push(`<div class="ht-row">
+    rows.push(`<div class="zeile">
         <span class="ht-ico">${CONSTRUCTION_ICON_SVG}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-sm text-slate-100">Wandstatus</span>
@@ -1573,14 +1594,11 @@ export function renderHomeToday() {
         </span>
       </div>`);
   }
-  const visitTxt = lastVisit ? `zuletzt da: ${formatRelativeTime(Date.parse(lastVisit + 'T12:00:00'))}` : '';
-  box.innerHTML = `<div class="flex items-baseline justify-between gap-3">
-        <h3 class="text-lg font-bold text-slate-100">Hallen- &amp; Routenbau</h3>
+  box.classList.toggle('hidden', !rows.length);   // nichts Neues: kein leerer Abschnitt
+  box.innerHTML = rows.length ? `<div class="home-kopf">
+        <h3 class="home-titel flex-shrink-0">Hallen- &amp; Routenbau</h3><span class="text-xs text-slate-500 truncate">${escapeHtmlText(gym)}</span>
       </div>
-      <div class="ht-card">
-        <div class="ht-head"><span class="flex items-center gap-2 min-w-0"><span class="text-sm text-slate-100 truncate">${escapeHtmlText(gym)}</span>${gym === homeGym ? '<span class="ht-tag flex-shrink-0">Stammhalle</span>' : ''}</span><span class="text-[11px] text-slate-500 flex-shrink-0">${escapeHtmlText(visitTxt)}</span></div>
-        ${rows.length ? rows.join('') : `<p class="px-4 py-3 text-xs text-slate-400">Nichts Neues seit deinem letzten Besuch.</p>`}
-      </div>`;
+      <div class="zeilen">${rows.join('')}</div>` : '';
 }
 
 export function renderHome() {
@@ -1591,7 +1609,7 @@ export function renderHome() {
   renderHomeActiveProjects();
   trophyCheck();   // Pille neben der Flamme + neue Trophäen feiern (js/trophaeen.js)
   renderPartnerRoleUi();
-  renderRobo();   // Robo auf der Profilkarte (js/robo.js)
+  renderRobo();   // Robo neben der Begrüßung (js/robo.js)
 }
 
 export const PARTNER_ROLE_LABELS = {

@@ -9,14 +9,14 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
   assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
-  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, getDaysUntilReset, goalIsTop,
-  hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel,
-  mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId,
-  mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, mrClimbOptions, normClimb, pendingDeleteRouteIds,
-  readClimbFields, refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml,
-  routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel, saveRouteExtras,
-  saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName,
-  todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
+  climbOptionRows, climbPrimaryGrade, climbUses, currentAuthUser, disciplineAtPoint, getClimbCfg, getDaysUntilReset,
+  goalIsTop, hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate,
+  levelLabel, mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes,
+  mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, mrClimbOptions, normClimb,
+  pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks,
+  renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel, routeSetLabel,
+  saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
+  tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
 import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -466,6 +466,7 @@ export function openMapRouteModal(editRoute) {
   const badge = document.getElementById('mr-discipline-badge');
   badge.className = 'text-xs font-semibold rounded-lg px-3 py-2 border ' + (isClimb ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'bg-slate-900 border-slate-700 text-slate-300');
   badge.innerText = isClimb ? '🧗 Kletterroute (Seil) – Sektor liegt im Kletterbereich' : '🪨 Boulder – Sektor liegt im Boulderbereich';
+  badge.classList.toggle('hidden', !isClimb && !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat
   document.getElementById('mr-climb-fields').classList.toggle('hidden', !isClimb);
 
   const sectorSelect = document.getElementById('mr-sector');

@@ -13,7 +13,7 @@ import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './
 import { saveMapLayouts } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg, safeImageUrl } from './routen.js';
 import { closeModal, getActiveUserName, openAuthModal, openModal, showAppToast } from './anmeldung.js';
-import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, renderSocial,
+import { SOCIAL_FEED_PREVIEW_COUNT, assignSocialFeedExpanded, avatarCircle, freundeZeileHtml, renderSocial,
   socialFeedExpanded } from './freunde.js';
 import { formatRelativeTime } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
@@ -180,7 +180,7 @@ export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
   const friends = localFriendsList.filter(f => !exclude.has(String(f.id)))
     .sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   if (!friends.length) {
-    return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden über „＋ Freund*in“ hinzu.'}</p>`;
+    return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden unter „Freunde“ hinzu.'}</p>`;
   }
   return friends.map(f => {
     const id = String(f.id), picked = cmDraft.invites.has(id), role = cmDraft.invites.get(id) || 'member';
@@ -328,7 +328,7 @@ export function renderCommunitiesModal() {
   }).join('');
   const inviteNote = invites.length
     ? `<button type="button" data-on-click="closeModal('communities-modal'); openModal('friend-requests-modal')" class="w-full rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200">✉️ ${invites.length === 1 ? '1 offene Einladung' : `${invites.length} offene Einladungen`} – im Postfach annehmen</button>` : '';
-  body.innerHTML = `${inviteNote}
+  body.innerHTML = `<div class="zeilen border-b konto-linie">${freundeZeileHtml()}</div>${inviteNote}
         ${cards || '<p class="text-xs text-slate-500 text-center py-6 leading-relaxed">Noch keine Community. Gründe eine mit deinen Freund*innen und teilt euch ein Hallenprofil – z. B. für eure Boulderecke zuhause oder die Halle, in der ihr gemeinsam schraubt.</p>'}
         <button type="button" data-on-click="cmShow('create')" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Community gründen</button>`;
 }
@@ -684,7 +684,7 @@ export function renderFriendsListModal() {
   }
   const sorted = localFriendsList.slice().sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   body.innerHTML = sorted.map(f => `
-        <button data-on-click="viewFriendProfile('${f.id}')" class="w-full flex items-center gap-3 bg-slate-900/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-emerald-500/60 rounded-xl px-3 py-2.5 text-left transition">
+        <button data-on-click="viewFriendProfile('${f.id}')" class="zeile">
           ${avatarCircle(f.avatarUrl, f.username, 'w-9 h-9 text-sm', f.id)}
           <span class="flex-1 min-w-0 text-sm font-medium text-slate-200 truncate">${escapeHtmlText(f.username)}</span>
           <span class="text-slate-500 text-sm">›</span>

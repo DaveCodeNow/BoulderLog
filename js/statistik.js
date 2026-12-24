@@ -603,7 +603,7 @@ export function gsProgressionData(sc) {
 export function gsProgressionShell(gran) {
   return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
         <div class="flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">Progressionsverlauf</h4>${gsInfoBtn()}</div>
-        ${gsInfoText(`Ø deiner ${GS_AVG_TOP} schwersten Tops je ${GS_GRAN_TXT[gran]} (ein Punkt steht für das Zeitfenster ab dem genannten Datum) · Ø erst ab ${GS_AVG_MIN} Durchstiegen je ${GS_GRAN_TXT[gran]} · 🚀 = erstmals ein neuer höchster Grad · folgt den globalen Filtern`)}
+        ${gsInfoText(`Ø deiner ${GS_AVG_TOP} schwersten Tops je ${GS_GRAN_TXT[gran]} (ein Punkt steht für das Zeitfenster ab dem genannten Datum) · Ø erst ab ${GS_AVG_MIN} Durchstiegen je ${GS_GRAN_TXT[gran]} · 🚀 = erstmals ein neuer höchster Grad · folgt den Filtern oben · Tippe auf einen Punkt, um die Routen dahinter zu sehen`)}
         <div id="gs-progress-body"></div>
       </section>`;
 }
@@ -704,7 +704,7 @@ export function gsDrawProgression(pd) {
 
 // Routen hinter einem Punkt des Verlaufs – Darstellung wie die zugeordneten Routen einer Session (sessionRouteRowHtml).
 // Die GS_AVG_TOP schwersten bilden die Ø-Linie, die übrigen werden abgeblendet.
-export const GS_PROG_HINT = '<p class="text-[11px] text-slate-500">Tippe auf einen Punkt, um die Routen dahinter zu sehen.</p>';
+export const GS_PROG_HINT = '';   // Erklärung steht im ⓘ der Karte
 export let gsProgPd = null;
 export function gsProgressClose() { const box = document.getElementById('gs-progress-detail'); if (box) box.innerHTML = GS_PROG_HINT; }
 export function gsProgressPick(i) {
@@ -734,7 +734,7 @@ export function gsProgressPick(i) {
             <p class="text-[11px] text-slate-400"><b class="text-slate-100">${escapeHtmlText(b.title)}</b><span class="block">${head.map(escapeHtmlText).join(' · ')}</span></p>${close}
           </div>
           ${counted && counted < items.length ? `<p class="text-[10px] text-slate-500">Die ${counted} schwersten bilden den Ø, die übrigen sind abgeblendet.</p>` : ''}
-          <div class="space-y-1.5">${rows}</div>
+          <div class="zeilen">${rows}</div>
         </div>`;
 }
 
@@ -806,7 +806,7 @@ export function gsSetCruxForce(on) { gStats.cruxForce = !!on; gsSave(); gsRerend
 export function gsCruxBasisHtml(list) {
   const cov = gsCruxCoverage(list);
   const share = `Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')}`;
-  if (cov.ok) return `<p class="text-[10px] text-slate-500">🔥 Grifftyp & Stil nach Crux · ${share}</p>`;
+  if (cov.ok) return '';   // Hinweis nur, solange Cruxe fehlen – die Regel steht im ⓘ
   const link = 'font-semibold underline underline-offset-2';
   const why = gsN('Grifftyp & Stil beruhen allein auf der Crux der Boulder. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.',
     'Grifftyp & Stil beruhen allein auf der Crux der Routen. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.');
@@ -1002,9 +1002,9 @@ export function gsPerfListHtml(pd) {
             <div class="h-1.5 rounded-full bg-slate-700/60 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:${clr}%"></div></div>
           </div>`;
   };
-  return `<details class="rounded-xl border border-slate-700/50 bg-slate-900/30" ${gsPerfListOpen ? 'open' : ''} data-on-toggle="setGsPerfListOpen(this.open)">
-          <summary class="cursor-pointer select-none px-3 py-2 text-[11px] font-semibold text-slate-300">Alle Kategorien im Detail (${total})</summary>
-          <div class="px-3 pb-3 space-y-3">
+  return `<details class="border-t konto-linie" ${gsPerfListOpen ? 'open' : ''} data-on-toggle="setGsPerfListOpen(this.open)">
+          <summary class="flex items-center justify-between list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none pt-3 text-xs text-slate-300"><span>Alle Kategorien im Detail (${total})</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
+          <div class="pt-3 space-y-3">
             <p class="text-[10px] text-slate-500">Je Kategorie: Abweichung von der Erwartung · Abschlussquote · durchstiegen/gezählt</p>
             ${pd.groups.map(g => `<div><p class="text-[10px] uppercase tracking-wide font-semibold text-slate-500 mb-0.5">${escapeHtmlText(g.title)}</p>${g.rows.map(row).join('')}</div>`).join('')}
           </div>
@@ -1226,7 +1226,7 @@ export function gsRenderHeatmap(list, sc) {
   const body = !list.length
     ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
     : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1">${grid}</div>
-          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum · Tippe auf ein Feld für Details</p>
+          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum</p>
           ${gsTrainingLines(list)}`;
   const sub = (mode === 'tops' ? 'Farbintensität nach Tops je Tag (aus deinen Sessions) · Tippe auf einen Tag für Tops und Dauer' : 'Farbintensität nach Session-Dauer je Tag · Tippe auf einen Tag für Tops und Dauer')
     + ` · Regeneration = Median der Ruhetage zwischen zwei Klettertagen (Pausen über ${GS_REST_MAX_GAP} Tage wie Urlaub zählen nicht)`;
@@ -1540,9 +1540,9 @@ export function gsRenderBasis() {
           <span class="${cell} text-emerald-400">${fmt(o.tops)}</span>
         </div>`;
 
-  box.innerHTML = `<div class="guide-list"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} data-on-toggle="setGsBasisOpen(this.open)">
-        <summary><span class="flex items-center gap-2 text-xs font-semibold text-slate-300">${DATABASE_ICON_SVG}<span>Datenbasis: ${fmt(total.routes)} ${word} in ${rows.length} ${rows.length === 1 ? 'Halle' : 'Hallen'}</span></span><span class="gc-chevron" aria-hidden="true">›</span></summary>
-        <div class="px-4 pb-4 space-y-3 text-xs">
+  box.innerHTML = `<div class="border-y konto-linie gs-basis"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} data-on-toggle="setGsBasisOpen(this.open)">
+        <summary><span class="flex items-center gap-2 text-sm text-slate-200">${DATABASE_ICON_SVG}<span>Datenbasis: ${fmt(total.routes)} ${word} in ${rows.length} ${rows.length === 1 ? 'Halle' : 'Hallen'}</span></span><span class="gc-chevron" aria-hidden="true">›</span></summary>
+        <div class="pb-4 space-y-3 text-xs">
           <p class="text-[11px] text-slate-500">Bezieht sich auf: ${escapeHtmlText(gsSummaryText())}<br>${escapeHtmlText(basisNote)}</p>
           ${rows.length ? `<div class="divide-y divide-slate-700/50">
             <div class="flex items-center gap-3 pb-1.5 text-[10px] uppercase tracking-wide font-semibold text-slate-500">
@@ -1597,16 +1597,16 @@ export async function renderCommunityStats(force = false) {
 // für diesen Besuch (Neuzeichnen nach Filterwechsel o. Ä. klappt sie nicht wieder zu).
 export const communityStatsOpen = new Set();
 export function communityStatsFold(key, title, sub, body) {
-  return `<details class="group bg-slate-800/40 border border-slate-700/50 rounded-2xl" data-key="${escapeHtmlText(key)}" ${communityStatsOpen.has(key) ? 'open' : ''}
+  return `<details class="group border-t konto-linie" data-key="${escapeHtmlText(key)}" ${communityStatsOpen.has(key) ? 'open' : ''}
           data-on-toggle="setCommunityStatsOpen(this.dataset.key, this.open)">
-        <summary class="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
           <div class="min-w-0">
             <h4 class="text-sm font-bold text-slate-100">${title}</h4>
             ${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}
           </div>
           <span class="flex-shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden="true">›</span>
         </summary>
-        <div class="px-4 pb-4 space-y-3">${body}</div>
+        <div class="pb-4 space-y-3">${body}</div>
       </details>`;
 }
 
@@ -1626,7 +1626,7 @@ export function communityStatsHtml(c) {
   const counted = Number(c.members) - Number(c.hidden_members || 0);
 
   const title = `<span class="inline-flex items-center gap-1.5">${communityIconHtml()} Gemeinsam stark: ${escapeHtmlText(c.name)}</span>`;
-  const sub = `${(c.gyms || []).map(escapeHtmlText).join(', ') || 'Noch keine Halle'} · ${counted} ${counted === 1 ? 'Mitglied' : 'Mitglieder'} zusammengerechnet · unabhängig von den Filtern oben`;
+  const sub = `${counted} ${counted === 1 ? 'Mitglied' : 'Mitglieder zusammen'}`;
   if (!Number(c.tops) && !Number(c.projects)) {
     return communityStatsFold(key, title, sub, '<p class="text-xs text-slate-400 leading-relaxed">Noch keine gemeinsamen Durchstiege – der erste Top zählt für euch alle! 💪</p>');
   }
@@ -1744,7 +1744,7 @@ export function projectRowHtml(x) {
           </div>`;
   }
   return `<div class="flex items-stretch gap-1.5">
-          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 hover:bg-slate-700/30 py-2.5 text-left transition">
             ${dot}
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeLabel(x.r))}</span>
@@ -1757,7 +1757,7 @@ export function projectRowHtml(x) {
               </span>
             </span>
           </button>
-          <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-9 rounded-xl bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
+          <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-10 h-10 self-center rounded-lg hover:bg-slate-700/50 border border-slate-700 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
         </div>`;
 }
 export function editProjectName(id) {

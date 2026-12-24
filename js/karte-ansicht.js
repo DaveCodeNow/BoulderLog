@@ -1073,8 +1073,8 @@ export function renderMapDisplaySettings() {
   if (!list) return;
   if (!list.childElementCount) {
     list.innerHTML = Object.entries(PIN_STATUS_MARKS).map(([st, m]) => `
-      <label class="flex items-center justify-between gap-3 py-2 cursor-pointer">
-        <span class="inline-flex items-center gap-2.5 text-xs text-slate-300">${pinStatusMarkHtml(st, 'is-legend')}<span>${escapeHtmlText(m.label)}</span></span>
+      <label class="zeile cursor-pointer">
+        <span class="inline-flex flex-shrink-0 w-5 justify-center">${pinStatusMarkHtml(st, 'is-legend')}</span><span class="flex-1 min-w-0 text-sm text-slate-200">${escapeHtmlText(m.label)}</span>
         <span class="relative inline-flex items-center flex-shrink-0">
           <input type="checkbox" class="sr-only peer" data-status-mark="${st}" data-on-change="setMapStatusMark('${st}', this.checked)">
           <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>

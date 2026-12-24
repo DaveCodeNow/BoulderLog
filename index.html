@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LDb9n68OuxgbjVa0lricqrtwLCo0S3YnCLTfnDXog5M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DsYfzqCDRFd+ZqXC8Z2jlgepKJ9xgkLPHPb4nUMFreY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=b6d89b3557","./js/sync.js":"./js/sync.js?v=ac6dd4bd29","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=78c82c368e","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=6e2712a81b","./js/routen.js":"./js/routen.js?v=4b79f107a7","./js/konto.js":"./js/konto.js?v=c543031ed9","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=9d8111e900","./js/community.js":"./js/community.js?v=f8ba1474de","./js/startseite.js":"./js/startseite.js?v=d343579540","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=db7e7f8a64","./js/lose.js":"./js/lose.js?v=2110320293","./js/schnell.js":"./js/schnell.js?v=db161cd941","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=a6f0d4ea5c","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=ce42c31715","./js/challenges.js":"./js/challenges.js?v=7d91dad804","./js/ziele.js":"./js/ziele.js?v=2eacb8da11","./js/trophaeen.js":"./js/trophaeen.js?v=68c4b29be3","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=ae023ef7b5","./js/listen.js":"./js/listen.js?v=b44ba2fc36","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=bbabe12815","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=8fe87ddc1d","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=d4ac31230c"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=58aa6c4eb0","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=379f91aac2","./js/sync.js":"./js/sync.js?v=ac6dd4bd29","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=73c078d055","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=6e2712a81b","./js/routen.js":"./js/routen.js?v=cd5cfbce7f","./js/konto.js":"./js/konto.js?v=fb92820675","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=84ceb5f963","./js/community.js":"./js/community.js?v=4609fc2234","./js/startseite.js":"./js/startseite.js?v=654572c80e","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=1895ca62bb","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=db161cd941","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=d2415e1677","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=ffacd4d63b","./js/challenges.js":"./js/challenges.js?v=ea63c9ccd4","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=252bcc0d01","./js/listen.js":"./js/listen.js?v=e0f2dca753","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=bbabe12815","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=3c67b1862a","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/installieren.js":"./js/installieren.js?v=4b0b35f317","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=a2c5dcbb9e"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=b1fbe85fb9">
+  <link rel="stylesheet" href="css/app.css?v=3ae9292cee">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -244,12 +244,18 @@
         <span class="text-sm font-semibold">Logbuch</span>
       </button>
 
-      <!-- SPRACH-TOGGLE (DE/EN): oben links, auf Höhe des Logbuch-FABs -->
-      <div class="flex justify-start items-center h-9 -mb-4" data-i18n-skip>
-        <div class="text-[11px] text-slate-500 flex items-center gap-1 select-none" role="group" aria-label="Language">
-          <button type="button" data-lang-btn="de" data-on-click="setLang('de')" class="hover:text-slate-200 transition px-1.5 py-1">DE</button>
+      <!-- KOPF: Schriftzug (Klick öffnet das Missionsstatement), davor klein das Zeichen, rechts schwebt der Logbuch-Knopf.
+           Website und Hallenkarte kopieren das Logo von hier (.gl-logo, vollständig; hier zeigt die viewBox nur das Zeichen). Sprache: Einstellungen › Design -->
+      <div class="flex items-center h-11 pr-32" style="margin-top: -.25rem">
+        <button type="button" id="home-logo-btn" data-on-click="openMissionModal()" class="wortmarke" title="Unsere Mission" aria-label="Boulderlytics – unsere Mission lesen" data-i18n-skip><svg xmlns="http://www.w3.org/2000/svg" class="gl-logo" aria-hidden="true" viewBox="108 36 376 376"><g id="Ebene_2" data-name="Ebene 2"><path d="M90.12 460.21H77.21V415.05H89.34Q95.08 415.05 97.76 417.37Q100.44 419.7 100.44 425.11V428.79Q100.44 433.76 96.89 436.28Q101.08 438.6 101.08 444.21V450.02Q101.08 455.56 98.54 457.89Q95.99 460.21 90.12 460.21ZM90.12 419.89H82.83V434.15H90.12Q92.12 434.15 93.47 432.86Q94.83 431.57 94.83 429.44V424.53Q94.83 422.08 93.7 420.99Q92.57 419.89 90.12 419.89ZM90.76 438.98H82.83V455.37H90.7Q93.15 455.37 94.31 454.24Q95.47 453.11 95.47 450.66V443.63Q95.47 441.5 94.18 440.24Q92.89 438.98 90.76 438.98Z"/><path d="M125.02 460.21H122.89Q117.28 460.21 114.6 457.76Q111.92 455.31 111.92 449.89V438.28Q111.92 432.86 114.6 430.4Q117.28 427.95 122.89 427.95H125.02Q130.63 427.95 133.31 430.4Q135.99 432.86 135.99 438.28V449.89Q135.99 455.31 133.31 457.76Q130.63 460.21 125.02 460.21ZM125.66 432.79H122.24Q119.86 432.79 118.63 433.89Q117.41 434.98 117.41 436.98V451.18Q117.41 453.18 118.63 454.27Q119.86 455.37 122.24 455.37H125.66Q128.05 455.37 129.28 454.27Q130.5 453.18 130.5 451.18V436.98Q130.5 434.98 129.28 433.89Q128.05 432.79 125.66 432.79Z"/><path d="M159.92 460.21H157.73Q152.5 460.21 149.95 457.76Q147.4 455.31 147.4 449.89V427.95H152.89V451.18Q152.89 453.11 154.02 454.24Q155.15 455.37 157.08 455.37H160.57Q162.63 455.37 163.63 454.34Q164.63 453.31 164.76 452.02V427.95H170.24V460.21H165.08V458.73Q162.95 460.21 159.92 460.21Z"/><path d="M190.24 453.76V419.89H180.76V415.05H195.73V453.44Q195.73 454.47 196.24 454.92Q196.76 455.37 197.98 455.37H206.56V460.21H195.73Q193.53 460.21 191.89 458.66Q190.24 457.11 190.24 453.76Z"/><path d="M230.11 460.21H227.47Q221.79 460.21 219.14 457.79Q216.5 455.37 216.5 449.89V438.28Q216.5 432.86 219.18 430.4Q221.85 427.95 227.47 427.95H234.95V415.05H240.43V460.21H235.27V458.73Q233.14 460.21 230.11 460.21ZM234.95 451.82V432.79H226.82Q224.43 432.79 223.21 433.89Q221.98 434.98 221.98 436.98V451.18Q221.98 453.18 223.21 454.27Q224.43 455.37 226.82 455.37H230.76Q232.89 455.37 233.92 454.24Q234.95 453.11 234.95 451.82Z"/><path d="M251.98 449.89V438.28Q251.98 432.73 254.37 430.34Q256.76 427.95 262.3 427.95H265.34Q269.92 427.95 272.27 430.5Q274.63 433.05 274.63 437.95V446.34H257.47V451.18Q257.47 453.18 258.69 454.27Q259.92 455.37 262.3 455.37H272.56V460.21H262.95Q257.27 460.21 254.63 457.79Q251.98 455.37 251.98 449.89ZM269.27 436.66Q269.27 434.98 268.18 433.89Q267.08 432.79 265.4 432.79H261.66Q259.34 432.79 258.4 433.86Q257.47 434.92 257.47 436.98V441.5H269.27Z"/><path d="M291.92 455.37V432.79H287.21V427.95H297.08V429.69Q299.21 427.95 302.24 427.95H308.88V433.11H301.59Q299.53 433.11 298.5 434.44Q297.46 435.76 297.4 437.11V455.37H304.43V460.21H287.21V455.37Z"/><path class="gl-grey" d="M329.59 453.76V419.89H320.11V415.05H335.08V453.44Q335.08 454.47 335.59 454.92Q336.11 455.37 337.33 455.37H345.92V460.21H335.08Q332.88 460.21 331.24 458.66Q329.59 457.11 329.59 453.76Z"/><path class="gl-grey" d="M365.53 463.76 366.43 460.21H365.14L354.5 427.95H360.43L368.5 454.98L375.53 427.95H381.14L371.14 463.69Q370.3 466.98 369.08 468.6Q367.85 470.21 366.33 470.69Q364.82 471.18 362.43 471.18H359.33V466.34H362.04Q363.59 466.34 364.37 465.76Q365.14 465.18 365.53 463.76Z"/><path class="gl-grey" d="M398.3 452.47V432.79H392.17V427.95H398.3V420.21H403.78V427.95H413.2V432.79H403.78V452.79Q403.78 454.21 404.49 454.79Q405.2 455.37 406.69 455.37H413.2V460.21H405.07Q401.78 460.21 400.04 458.08Q398.3 455.95 398.3 452.47Z"/><path class="gl-grey" d="M440.56 415.05V420.86H434.43V415.05ZM425.27 432.79V427.95H440.23V455.37H449.78V460.21H434.75V432.79Z"/><path class="gl-grey" d="M462.69 449.89V438.28Q462.69 432.86 465.36 430.4Q468.04 427.95 473.65 427.95H481.98V432.79H473.01Q470.62 432.79 469.4 433.89Q468.17 434.98 468.17 436.98V451.18Q468.17 453.18 469.4 454.27Q470.62 455.37 473.01 455.37H481.98V460.21H473.65Q467.98 460.21 465.33 457.79Q462.69 455.37 462.69 449.89Z"/><path class="gl-grey" d="M507.33 460.21H497.72V455.37H507.97Q509.72 455.37 510.62 454.63Q511.52 453.89 511.52 452.47V449.05Q511.52 446.15 508.75 446.15H506.36Q501.85 446.15 499.62 444.18Q497.39 442.21 497.39 437.95V436.08Q497.39 431.76 499.85 429.86Q502.3 427.95 507.07 427.95H515.72V432.79H506.43Q504.81 432.79 503.85 433.53Q502.88 434.28 502.88 435.69V438.02Q502.88 439.5 503.75 440.21Q504.62 440.92 505.97 440.92H508.17Q512.49 440.92 514.75 443.02Q517.01 445.11 517.01 449.24V452.15Q517.01 456.21 514.52 458.21Q512.04 460.21 507.33 460.21Z"/><rect class="gl-accent" x="350.86" y="145.52" width="141.24" height="4.65" transform="matrix(0.66, -0.75, 0.75, 0.66, 32.47, 367.33)"/><path class="gl-accent" d="M158.22,364.41a2.32,2.32,0,0,1-1.73-3.87l113.45-127,53.8,21.58,49.42-55.78a2.33,2.33,0,0,1,3.49,3.09l-51.6,58.23-53.81-21.59L160,363.64A2.34,2.34,0,0,1,158.22,364.41Z"/><circle class="gl-accent" cx="214.72" cy="298.86" r="12.95"/><circle class="gl-accent" cx="269.85" cy="238.59" r="12.95"/><circle class="gl-accent" cx="324.1" cy="257.39" r="12.95"/><circle class="gl-accent" cx="374.9" cy="200.94" r="12.95"/><polygon class="gl-accent" points="446.56 119.27 421.48 103.02 476.88 85.31 466.16 143.09 446.56 119.27"/><polygon points="164.54 335.96 117.34 272.3 179.73 135.73 307.82 73.41 392.87 118.02 411.37 141.38 404.07 147.16 386.8 125.35 307.67 83.84 186.81 142.64 128.08 271.17 172.02 330.42 164.54 335.96"/><polygon points="374.85 375.3 193.71 375.3 178.77 355.14 186.24 349.6 198.4 365.99 371.17 365.99 463.98 279.02 439.43 191.8 420.54 167.95 427.84 162.17 447.89 187.49 474.47 281.94 374.85 375.3"/><polygon points="130.4 275.31 124.44 268.16 240.99 171.03 303.86 76.06 311.62 81.19 248 177.31 130.4 275.31"/><polygon points="244.05 179.28 180.96 143.22 185.58 135.14 244.94 169.06 388.25 117.31 391.41 126.06 244.05 179.28"/><rect x="248.36" y="172.45" width="9.31" height="44.03" transform="translate(-55.54 113.07) rotate(-22.77)"/><polygon points="315.79 332.04 235.84 309.07 238.41 300.13 299.69 317.74 275.96 261.19 284.55 257.58 315.79 332.04"/><rect x="153.57" y="244.99" width="9.31" height="73.9" transform="translate(-156.44 356.16) rotate(-73.97)"/><polygon points="197.81 374.95 194.29 366.33 305.59 320.74 399.11 261.05 439.58 187.4 447.74 191.88 406.12 267.62 309.51 329.2 197.81 374.95"/><polygon points="374.78 374.8 305.18 328.77 310.31 321.01 369.5 360.15 399.95 259.7 470.27 275.95 468.18 285.01 406.33 270.73 374.78 374.8"/></g></svg><span>Boulder<i>lytics</i></span></button>
+      </div>
+
+      <!-- SPRACH-SCHALTER direkt unter dem Schriftzug (auch unter Einstellungen › Design) -->
+      <div class="relative z-10 flex" style="margin: 0 0 -1rem 2.4rem" data-i18n-skip>
+        <div class="text-xs text-slate-500 flex items-center select-none" role="group" aria-label="Language">
+          <button type="button" data-lang-btn="de" data-on-click="setLang('de')" class="hover:text-slate-200 transition px-2 py-1.5">DE</button>
           <span class="text-slate-600">|</span>
-          <button type="button" data-lang-btn="en" data-on-click="setLang('en')" class="hover:text-slate-200 transition px-1.5 py-1">EN</button>
+          <button type="button" data-lang-btn="en" data-on-click="setLang('en')" class="hover:text-slate-200 transition px-2 py-1.5">EN</button>
         </div>
       </div>
 
@@ -324,78 +330,69 @@
         <button type="button" class="rounded-lg border border-slate-600 px-3 py-2 text-xs text-slate-300">QR-Code drucken</button>
       </section>
 
-      <!-- APP-LOGO (Nutzer*innen-Ansicht: Klick öffnet das Missionsstatement) -->
-      <div class="relative flex justify-center pt-2">
-        <!-- Robo steht auf der Oberkante der Profilkarte (js/robo.js) -->
-        <button type="button" id="robo-btn" data-on-click="roboOpen()" class="hidden" aria-label="Robo ansprechen"></button>
-        <button type="button" id="home-logo-btn" data-on-click="openMissionModal()" class="mission-logo-btn" title="Unsere Mission" aria-label="Boulderlytics – unsere Mission lesen">
-        <svg xmlns="http://www.w3.org/2000/svg" class="gl-logo" role="img" aria-label="Boulderlytics" viewBox="0 0 594.22 544.59"><g id="Ebene_2" data-name="Ebene 2"><path d="M90.12 460.21H77.21V415.05H89.34Q95.08 415.05 97.76 417.37Q100.44 419.7 100.44 425.11V428.79Q100.44 433.76 96.89 436.28Q101.08 438.6 101.08 444.21V450.02Q101.08 455.56 98.54 457.89Q95.99 460.21 90.12 460.21ZM90.12 419.89H82.83V434.15H90.12Q92.12 434.15 93.47 432.86Q94.83 431.57 94.83 429.44V424.53Q94.83 422.08 93.7 420.99Q92.57 419.89 90.12 419.89ZM90.76 438.98H82.83V455.37H90.7Q93.15 455.37 94.31 454.24Q95.47 453.11 95.47 450.66V443.63Q95.47 441.5 94.18 440.24Q92.89 438.98 90.76 438.98Z"/><path d="M125.02 460.21H122.89Q117.28 460.21 114.6 457.76Q111.92 455.31 111.92 449.89V438.28Q111.92 432.86 114.6 430.4Q117.28 427.95 122.89 427.95H125.02Q130.63 427.95 133.31 430.4Q135.99 432.86 135.99 438.28V449.89Q135.99 455.31 133.31 457.76Q130.63 460.21 125.02 460.21ZM125.66 432.79H122.24Q119.86 432.79 118.63 433.89Q117.41 434.98 117.41 436.98V451.18Q117.41 453.18 118.63 454.27Q119.86 455.37 122.24 455.37H125.66Q128.05 455.37 129.28 454.27Q130.5 453.18 130.5 451.18V436.98Q130.5 434.98 129.28 433.89Q128.05 432.79 125.66 432.79Z"/><path d="M159.92 460.21H157.73Q152.5 460.21 149.95 457.76Q147.4 455.31 147.4 449.89V427.95H152.89V451.18Q152.89 453.11 154.02 454.24Q155.15 455.37 157.08 455.37H160.57Q162.63 455.37 163.63 454.34Q164.63 453.31 164.76 452.02V427.95H170.24V460.21H165.08V458.73Q162.95 460.21 159.92 460.21Z"/><path d="M190.24 453.76V419.89H180.76V415.05H195.73V453.44Q195.73 454.47 196.24 454.92Q196.76 455.37 197.98 455.37H206.56V460.21H195.73Q193.53 460.21 191.89 458.66Q190.24 457.11 190.24 453.76Z"/><path d="M230.11 460.21H227.47Q221.79 460.21 219.14 457.79Q216.5 455.37 216.5 449.89V438.28Q216.5 432.86 219.18 430.4Q221.85 427.95 227.47 427.95H234.95V415.05H240.43V460.21H235.27V458.73Q233.14 460.21 230.11 460.21ZM234.95 451.82V432.79H226.82Q224.43 432.79 223.21 433.89Q221.98 434.98 221.98 436.98V451.18Q221.98 453.18 223.21 454.27Q224.43 455.37 226.82 455.37H230.76Q232.89 455.37 233.92 454.24Q234.95 453.11 234.95 451.82Z"/><path d="M251.98 449.89V438.28Q251.98 432.73 254.37 430.34Q256.76 427.95 262.3 427.95H265.34Q269.92 427.95 272.27 430.5Q274.63 433.05 274.63 437.95V446.34H257.47V451.18Q257.47 453.18 258.69 454.27Q259.92 455.37 262.3 455.37H272.56V460.21H262.95Q257.27 460.21 254.63 457.79Q251.98 455.37 251.98 449.89ZM269.27 436.66Q269.27 434.98 268.18 433.89Q267.08 432.79 265.4 432.79H261.66Q259.34 432.79 258.4 433.86Q257.47 434.92 257.47 436.98V441.5H269.27Z"/><path d="M291.92 455.37V432.79H287.21V427.95H297.08V429.69Q299.21 427.95 302.24 427.95H308.88V433.11H301.59Q299.53 433.11 298.5 434.44Q297.46 435.76 297.4 437.11V455.37H304.43V460.21H287.21V455.37Z"/><path class="gl-grey" d="M329.59 453.76V419.89H320.11V415.05H335.08V453.44Q335.08 454.47 335.59 454.92Q336.11 455.37 337.33 455.37H345.92V460.21H335.08Q332.88 460.21 331.24 458.66Q329.59 457.11 329.59 453.76Z"/><path class="gl-grey" d="M365.53 463.76 366.43 460.21H365.14L354.5 427.95H360.43L368.5 454.98L375.53 427.95H381.14L371.14 463.69Q370.3 466.98 369.08 468.6Q367.85 470.21 366.33 470.69Q364.82 471.18 362.43 471.18H359.33V466.34H362.04Q363.59 466.34 364.37 465.76Q365.14 465.18 365.53 463.76Z"/><path class="gl-grey" d="M398.3 452.47V432.79H392.17V427.95H398.3V420.21H403.78V427.95H413.2V432.79H403.78V452.79Q403.78 454.21 404.49 454.79Q405.2 455.37 406.69 455.37H413.2V460.21H405.07Q401.78 460.21 400.04 458.08Q398.3 455.95 398.3 452.47Z"/><path class="gl-grey" d="M440.56 415.05V420.86H434.43V415.05ZM425.27 432.79V427.95H440.23V455.37H449.78V460.21H434.75V432.79Z"/><path class="gl-grey" d="M462.69 449.89V438.28Q462.69 432.86 465.36 430.4Q468.04 427.95 473.65 427.95H481.98V432.79H473.01Q470.62 432.79 469.4 433.89Q468.17 434.98 468.17 436.98V451.18Q468.17 453.18 469.4 454.27Q470.62 455.37 473.01 455.37H481.98V460.21H473.65Q467.98 460.21 465.33 457.79Q462.69 455.37 462.69 449.89Z"/><path class="gl-grey" d="M507.33 460.21H497.72V455.37H507.97Q509.72 455.37 510.62 454.63Q511.52 453.89 511.52 452.47V449.05Q511.52 446.15 508.75 446.15H506.36Q501.85 446.15 499.62 444.18Q497.39 442.21 497.39 437.95V436.08Q497.39 431.76 499.85 429.86Q502.3 427.95 507.07 427.95H515.72V432.79H506.43Q504.81 432.79 503.85 433.53Q502.88 434.28 502.88 435.69V438.02Q502.88 439.5 503.75 440.21Q504.62 440.92 505.97 440.92H508.17Q512.49 440.92 514.75 443.02Q517.01 445.11 517.01 449.24V452.15Q517.01 456.21 514.52 458.21Q512.04 460.21 507.33 460.21Z"/><rect class="gl-accent" x="350.86" y="145.52" width="141.24" height="4.65" transform="matrix(0.66, -0.75, 0.75, 0.66, 32.47, 367.33)"/><path class="gl-accent" d="M158.22,364.41a2.32,2.32,0,0,1-1.73-3.87l113.45-127,53.8,21.58,49.42-55.78a2.33,2.33,0,0,1,3.49,3.09l-51.6,58.23-53.81-21.59L160,363.64A2.34,2.34,0,0,1,158.22,364.41Z"/><circle class="gl-accent" cx="214.72" cy="298.86" r="12.95"/><circle class="gl-accent" cx="269.85" cy="238.59" r="12.95"/><circle class="gl-accent" cx="324.1" cy="257.39" r="12.95"/><circle class="gl-accent" cx="374.9" cy="200.94" r="12.95"/><polygon class="gl-accent" points="446.56 119.27 421.48 103.02 476.88 85.31 466.16 143.09 446.56 119.27"/><polygon points="164.54 335.96 117.34 272.3 179.73 135.73 307.82 73.41 392.87 118.02 411.37 141.38 404.07 147.16 386.8 125.35 307.67 83.84 186.81 142.64 128.08 271.17 172.02 330.42 164.54 335.96"/><polygon points="374.85 375.3 193.71 375.3 178.77 355.14 186.24 349.6 198.4 365.99 371.17 365.99 463.98 279.02 439.43 191.8 420.54 167.95 427.84 162.17 447.89 187.49 474.47 281.94 374.85 375.3"/><polygon points="130.4 275.31 124.44 268.16 240.99 171.03 303.86 76.06 311.62 81.19 248 177.31 130.4 275.31"/><polygon points="244.05 179.28 180.96 143.22 185.58 135.14 244.94 169.06 388.25 117.31 391.41 126.06 244.05 179.28"/><rect x="248.36" y="172.45" width="9.31" height="44.03" transform="translate(-55.54 113.07) rotate(-22.77)"/><polygon points="315.79 332.04 235.84 309.07 238.41 300.13 299.69 317.74 275.96 261.19 284.55 257.58 315.79 332.04"/><rect x="153.57" y="244.99" width="9.31" height="73.9" transform="translate(-156.44 356.16) rotate(-73.97)"/><polygon points="197.81 374.95 194.29 366.33 305.59 320.74 399.11 261.05 439.58 187.4 447.74 191.88 406.12 267.62 309.51 329.2 197.81 374.95"/><polygon points="374.78 374.8 305.18 328.77 310.31 321.01 369.5 360.15 399.95 259.7 470.27 275.95 468.18 285.01 406.33 270.73 374.78 374.8"/></g></svg>
-        </button>
-      </div>
-
-      <!-- PROFILKARTE: Begrüßung + bis zu vier feste Spalten (24.12.2026). Abmelden steht unter Einstellungen › Privatsphäre ›
-           Mein Konto; Freund*innen suchen, einladen und Postfach im Freunde-Fenster (#friends-list-modal) -->
-      <section data-user-home-only class="bg-slate-800/60 border border-slate-700/60 rounded-2xl overflow-hidden">
-        <div class="p-4 space-y-2.5">
-          <div class="flex items-center gap-3">
-            <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
-              <div id="home-avatar" class="w-12 h-12 rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
-            </button>
-            <div class="flex-1 min-w-0">
-              <p id="home-daytime" class="hidden text-xs text-slate-400 leading-snug"></p>
-              <h2 id="home-greeting" class="text-xl font-bold text-slate-100 leading-tight">Willkommen bei Boulderlytics!</h2>
+      <!-- BEGRÜSSUNG ohne Kasten (24.12.2026). Abmelden und Konto stehen unter Einstellungen › Privatsphäre › Mein Konto;
+           Kopf-Karte = einziger Kasten der Startseite (Wunsch Nutzer*in 24.12.2026): Name, Session, Zahlen.
+           Freunde-Fenster (#friends-list-modal): Zeile im Communities-Fenster und im Social Tab (freundeZeileHtml) -->
+      <section data-user-home-only class="home-karte" style="margin-top: 1rem">
+        <div class="flex items-center gap-3 min-h-[5.75rem]">
+          <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
+            <div id="home-avatar" class="w-12 h-12 rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
+          </button>
+          <div class="flex-1 min-w-0">
+            <p id="home-daytime" class="hidden text-xs text-slate-400 leading-snug"></p>
+            <div class="flex items-center gap-1">
+              <h2 id="home-greeting" class="min-w-0 text-xl font-bold text-slate-100 leading-tight">Willkommen bei Boulderlytics!</h2>
+              <!-- Konto-Einstellungen (nur angemeldet): Abmelden, Benutzername, E-Mail, Passwort – Wunsch Nutzer*in: immer von hier erreichbar -->
+              <button id="home-account-btn" type="button" data-on-click="openAccountSettings()" class="hidden flex-shrink-0 w-11 h-11 -my-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-700/60 items-center justify-center transition" title="Konto-Einstellungen" aria-label="Konto-Einstellungen">⚙️</button>
             </div>
-            <!-- Konto-Einstellungen (nur angemeldet): Benutzername, E-Mail, Passwort, Abmelden -->
-            <button id="home-account-btn" type="button" data-on-click="openAccountSettings()" class="hidden flex-shrink-0 w-11 h-11 -mr-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-700/60 items-center justify-center transition" title="Konto-Einstellungen" aria-label="Konto-Einstellungen">⚙️</button>
-            <!-- nur für Gäste -->
-            <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
-              Anmelden
-            </button>
           </div>
-          <p id="home-subline" class="text-xs text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
-        </div>
-        <div id="home-stats" class="hidden border-t border-slate-700/50">
-          <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
-          <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
-          <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
-          <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
-          <button type="button" data-on-click="openFriendsListModal()" class="home-stat" title="Alle Freunde anzeigen">
-            <span class="hs-n"><span>👤</span><b id="friends-count-display">0</b><span id="requests-badge" class="hs-badge hidden" title="Offene Anfragen">0</span></span><span class="hs-l">Freunde</span>
-          </button>
-          <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
-            <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b></span><span class="hs-l">Communities</span>
+          <button type="button" id="robo-btn" data-on-click="roboOpen()" class="hidden" aria-label="Robo ansprechen"></button>
+          <!-- nur für Gäste -->
+          <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
+            Anmelden
           </button>
         </div>
-      </section>
+        <p id="home-subline" class="mt-1 text-sm text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
 
-      <!-- SESSION STARTEN / LAUFENDE SESSION: zwischen Profilkarte und Feed (renderActiveSession) -->
-      <!-- margin-top inline: space-y-8 des Containers würde eine mt-Klasse überstimmen -->
-      <section data-user-home-only style="margin-top: 0.5rem">
-        <div id="home-active-session" class="flex"></div>
+        <!-- SESSION STARTEN / LAUFENDE SESSION (renderActiveSession) -->
+        <div id="home-active-session" class="flex mt-4"></div>
+        <!-- ZAHLEN: bis zu vier feste Spalten -->
+        <div id="home-stats" class="hidden">
+        <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
+        <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
+        <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
+        <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
+        <button type="button" data-on-click="switchSubView('settings')" class="home-stat" title="Hallen anzeigen">
+          <span class="hs-n"><span>🏢</span><b id="gyms-count-display">0</b></span><span id="gyms-count-label" class="hs-l">Hallen</span>
+        </button>
+        <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
+          <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b><span data-inbox-badge class="hs-badge hidden" title="Offene Anfragen">0</span></span><span id="communities-count-label" class="hs-l">Communities</span>
+        </button>
+        </div>
       </section>
 
       <!-- Eingetragene Routen ohne Session: als Session anlegen oder zuweisen? (renderHomeLoose) -->
       <section id="home-loose" class="hidden"></section>
 
       <!-- DEINE LETZTEN SCHRITTE: was du in den letzten 2 Wochen geschafft hast (renderHomeHighlights) -->
-      <section id="home-highlights" class="hidden space-y-3"></section>
+      <section id="home-highlights" class="hidden space-y-1"></section>
 
       <!-- DEIN FOKUS: die 3 Ziele/Challenges, die am nächsten dran sind (renderHomeFocus) -->
-      <section id="home-focus" class="hidden space-y-3"></section>
+      <section id="home-focus" class="hidden space-y-1"></section>
 
       <!-- HALLEN- & ROUTENBAU: neue Routen seit dem letzten Besuch, Projekte bald weg, Wandstatus (renderHomeToday) -->
-      <section id="home-today" class="hidden space-y-3"></section>
+      <section id="home-today" class="hidden space-y-1"></section>
 
       <!-- ERSTE SCHRITTE: „Los geht's“ (noch keine Halle) bzw. Einrichtungs-Checkliste der eigenen Halle -->
       <section id="home-onboarding" class="hidden"></section>   <!-- nur Nutzer*innen-Ansicht: prüft renderHomeOnboarding selbst -->
 
       <!-- AKTIVE PROJEKTE (aus der Hallenkarte) -->
-      <section data-user-home-only class="space-y-3">
-        <div class="flex items-baseline justify-between gap-3">
-          <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2"><span class="ico-cur hp-proj-ico">🎯</span>Projekte</h3>
-          <button type="button" data-on-click="openLogbook('projects')" class="text-xs text-emerald-400 hover:text-emerald-300">Alle ›</button>
+      <section data-user-home-only class="space-y-1">
+        <div class="home-kopf">
+          <h3 class="home-titel">Projekte</h3>
+          <button type="button" id="home-projects-all" data-on-click="openLogbook('projects')" class="home-alle hidden"></button>
         </div>
-        <div id="home-active-projects" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="home-active-projects" class="zeilen"></div>
       </section>
 
       <!-- Feed der Freund*innen steht im Social Tab (Startseite ohne Feed seit 23.12.2026) -->
@@ -730,7 +727,7 @@
         <button id="gs-head" type="button" data-on-click="gsToggleCollapse()" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left" aria-controls="gs-body">
           <svg class="flex-shrink-0" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span class="flex-1 min-w-0">
-            <span class="block text-[11px] font-bold uppercase tracking-wide text-emerald-400">Globale Filter · gelten für alle Sektionen</span>
+            <span class="block text-[11px] font-bold uppercase tracking-wide text-emerald-400">Filter</span>
             <span id="gs-summary" class="block text-[11px] text-slate-400 truncate"></span>
           </span>
           <span id="gs-chevron" class="text-slate-400 text-xs transition-transform" aria-hidden="true">▾</span>
@@ -808,23 +805,15 @@
     <!-- VIEW 8a: EINSTELLUNGEN > HALLENPROFIL -->
     <div id="view-settings" class="hidden space-y-6">
       <div class="flex justify-between items-center">
-        <div>
-          <h2 class="text-2xl font-bold text-slate-100">Hallenprofil</h2>
-          <p class="text-xs text-slate-400">Verwalte deine Hallen, Skalen, Wandbereiche und Hallenpläne.</p>
-        </div>
+        <h2 class="text-2xl font-bold text-slate-100">Hallenprofil</h2>
         <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-lg transition">
-          + Neue Halle anlegen
+          + Halle
         </button>
       </div>
 
-      <section id="partner-settings-user" class="border-y border-slate-700/60 py-4 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div><h3 class="text-sm font-bold text-slate-100">Partnerhallen</h3><p class="text-xs text-slate-400">Vor Ort freischalten · freigeschaltete Hallen findest du unten unter „Partnerhallen“</p></div>
-          <span class="partner-icon text-xl" aria-hidden="true"></span>
-        </div>
-        <button type="button" data-on-click="openPartnerGymModal()" class="rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200">Partnerhallen finden</button>
-        <p class="text-[11px] text-slate-500">Einmal freigeschaltet, bleibt die Halle in deiner App.</p>
-      </section>
+      <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="zeile">
+        <span class="partner-icon text-xl" aria-hidden="true"></span><span class="flex-1 text-sm text-slate-200">Partnerhalle freischalten</span><span class="text-slate-500" aria-hidden="true">›</span>
+      </button>
 
       <section id="partner-settings-admin" class="hidden space-y-4 border-y border-slate-700/60 py-4">
         <div class="flex items-start justify-between gap-3">
@@ -865,41 +854,27 @@
 
     <!-- VIEW 8b: EINSTELLUNGEN > PRIVATSPHÄRE -->
     <div id="view-privacy" class="hidden space-y-6">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-100">Privatsphäre</h2>
-        <p class="text-xs text-slate-400">Lege fest, was Freund*innen, deine Community und deine Kleingruppen von dir sehen.</p>
-      </div>
+      <h2 class="text-2xl font-bold text-slate-100">Privatsphäre</h2>
 
-      <!-- ABSCHNITT PRIVATSPHÄRE-EINSTELLUNGEN -->
-      <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 space-y-4">
-        <div class="border-b border-slate-700 pb-3">
-          <h3 class="text-lg font-bold text-slate-200">Privatsphäre & Sichtbarkeit</h3>
-          <p class="text-xs text-slate-400">Alle Privatsphäre-Schalter an einer Stelle. Profil, Roboter und Anonymität stellst du im Social Tab der Hallenkarte ein (Community-Hallen), eigene Freigaben einzelner Kleingruppen in der Gruppe selbst.</p>
-        </div>
-
+      <!-- ABSCHNITT PRIVATSPHÄRE-EINSTELLUNGEN: ohne Kasten, Matrix in voller Breite (24.12.2026) -->
+      <section class="space-y-6">
         <!-- Matrix Freund*innen | Community | Kleingruppen: socPrivacyMatrixHtml() in js/social.js, gefüllt von renderPrivacySettingsUI -->
-        <div id="priv-matrix" class="text-xs"></div>
+        <div id="priv-matrix" class="text-xs space-y-4"></div>
         <!-- Trophäen an/aus, Gratulation, „Nur zum Spaß“ (renderTrophySettings, js/trophaeen.js) -->
         <div id="priv-trophies"></div>
       </section>
 
       <!-- ABSCHNITT MEINE AKTIVITÄTSDATEN: Einträge ansehen, bearbeiten, ausblenden -->
-      <section id="activity-data" class="bg-slate-800 p-6 rounded-xl border border-slate-700 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h3 class="text-lg font-bold text-slate-200">🗂️ Meine Aktivitätsdaten</h3>
-            <p class="text-xs text-slate-400">Alles, was in deine Statistik einfließt: Routen (auch nie geklettert), Tops, Projekte und Sessions. Ausblenden wirkt nur auf deine eigene Statistik und lässt sich jederzeit rückgängig machen.</p>
-          </div>
-          <!-- Bearbeitungsmodus: erst danach werden Einträge geladen und Ausblenden/Löschen freigeschaltet -->
-          <label class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" title="Bearbeitungsmodus">
-            <span class="relative inline-flex items-center">
-              <input type="checkbox" id="ad-edit-toggle" data-on-change="adSetEditMode(this.checked)" class="sr-only peer">
-              <span class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></span>
-            </span>
-            <span class="text-[10px] font-semibold text-slate-400">Bearbeiten</span>
-          </label>
-        </div>
-        <p id="ad-locked" class="text-[11px] text-slate-500 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">🔒 Schalte den Bearbeitungsmodus ein, um deine Einträge anzuzeigen, auszublenden oder zu löschen.</p>
+      <section id="activity-data" class="abschnitt space-y-4">
+        <!-- Bearbeitungsmodus: erst danach werden Einträge geladen und Ausblenden/Löschen freigeschaltet -->
+        <label class="flex items-center justify-between gap-3 cursor-pointer" title="Bearbeitungsmodus">
+          <span class="min-w-0"><span class="abschnitt-titel block">Meine Aktivitätsdaten</span>
+            <span class="block text-xs text-slate-400">Einträge ausblenden oder löschen</span></span>
+          <span class="relative inline-flex items-center flex-shrink-0">
+            <input type="checkbox" id="ad-edit-toggle" class="sr-only peer" data-on-change="adSetEditMode(this.checked)">
+            <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
+          </span>
+        </label>
         <div id="ad-body" class="hidden space-y-4 border-t border-slate-700 pt-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <label class="space-y-1">
@@ -934,89 +909,72 @@
         <div id="ad-danger" class="space-y-3 text-xs"></div>
       </section>
 
-      <!-- MEIN KONTO: Datenexport (DSGVO Art. 20) und Konto löschen (Art. 17) -->
-      <section id="account-section" class="bg-slate-800 p-6 rounded-xl border border-slate-700 space-y-4">
-        <div class="border-b border-slate-700 pb-3">
-          <h3 class="text-lg font-bold text-slate-200">👤 Mein Konto</h3>
-          <p class="text-xs text-slate-400">Ändere Benutzername, E-Mail-Adresse oder Passwort, lade deine Daten herunter oder lösche dein Konto.</p>
+      <!-- MEIN KONTO: Datenexport (DSGVO Art. 20) und Konto löschen (Art. 17) – eine Liste mit Knöpfen -->
+      <section id="account-section" class="abschnitt">
+        <!-- Abmelden bewusst ganz oben, weit weg von „Konto löschen“ (Wunsch Nutzer*in 24.12.2026) -->
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="abschnitt-titel">Mein Konto</h3>
+          <div id="account-logout" class="hidden"></div>
         </div>
         <!-- Benutzername, E-Mail-Adresse, Passwort (renderAccountSettings, nur angemeldet) -->
-        <div id="account-profile" class="hidden space-y-2 text-xs"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="flex flex-col gap-2 bg-slate-900 p-3 rounded-lg border border-slate-700">
-            <span class="font-bold text-slate-200">📦 Daten exportieren</span>
-            <span class="flex-1 text-[11px] text-slate-400">Alle deine Daten als JSON-Datei: Sessions, Projekte, Logbuch, Routenstatus, Bewertungen, Hallenprofile und Einstellungen.</span>
-            <button type="button" id="account-export-btn" data-on-click="exportMyData()" class="self-start rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-1.5 font-semibold text-slate-100 transition">Herunterladen</button>
-          </div>
-          <div id="account-delete-box" class="hidden flex-col gap-2 bg-red-950/20 p-3 rounded-lg border border-red-500/40">
-            <span class="font-bold text-red-300">🗑️ Konto löschen</span>
-            <span class="flex-1 text-[11px] text-slate-400">Löscht dein Konto und deine persönlichen Daten endgültig.</span>
-            <button type="button" data-on-click="openDeleteAccountModal()" class="self-start rounded-lg border border-red-500/60 px-3 py-1.5 font-semibold text-red-300 hover:bg-red-500/10 transition">Konto löschen …</button>
-          </div>
+        <div id="account-profile" class="hidden text-xs"></div>
+        <div class="flex items-center gap-3 py-3 border-b konto-linie">
+          <span class="flex-1 min-w-0"><span class="block text-sm text-slate-100">Daten exportieren</span>
+            <span class="block text-[11px] text-slate-400">Alles als JSON-Datei</span></span>
+          <button type="button" id="account-export-btn" data-on-click="exportMyData()" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">Herunterladen</button>
+        </div>
+        <div id="account-delete-box" class="hidden items-center gap-3 py-3">
+          <span class="flex-1 min-w-0"><span class="block text-sm text-red-300">Konto löschen</span>
+            <span class="block text-[11px] text-slate-400">Löscht dein Konto und deine persönlichen Daten endgültig.</span></span>
+          <button type="button" data-on-click="openDeleteAccountModal()" class="flex-shrink-0 rounded-lg border border-red-500/60 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/10 transition">Löschen …</button>
         </div>
       </section>
     </div>
 
-    <!-- VIEW 8c: EINSTELLUNGEN > DESIGN (Platzhalter) -->
+    <!-- VIEW 8c: EINSTELLUNGEN > DESIGN -->
     <div id="view-design" class="hidden space-y-6">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-100">Design</h2>
-        <p class="text-xs text-slate-400">Anpassungen für das Erscheinungsbild der App.</p>
-      </div>
+      <h2 class="text-2xl font-bold text-slate-100">Design</h2>
       <div id="theme-settings" class="space-y-6"></div>
-      <section id="map-display-settings" class="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-100">Hallenkarte</h3>
-          <p class="text-[11px] text-slate-400">Gilt nur für deine Ansicht.</p>
-        </div>
-        <div class="bg-slate-900 px-3 pt-3 pb-1 rounded-lg border border-slate-700">
-          <span class="text-xs text-slate-200 font-medium block">Eigenen Status an Routenpunkten zeigen</span>
-          <span class="text-slate-500 text-[10px] block">Sichtbar, sobald du in die Karte hineinzoomst. Wähle, welche Status ein Zeichen bekommen – weniger Zeichen machen eine volle Karte ruhiger.</span>
-          <div id="map-status-marks-list" class="mt-1 divide-y divide-slate-800"></div>
-        </div>
-        <label class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700 cursor-pointer">
-          <span class="flex items-center gap-2.5 min-w-0">
-            <span id="map-beta-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
-            <span class="min-w-0">
-              <span class="text-xs text-slate-200 font-medium block">Kamera bei Routen mit Beta-Video</span>
-              <span class="text-slate-500 text-[10px] block">Kleines pinkes Kamera-Abzeichen unten rechts am Routenpunkt.</span>
-            </span>
-          </span>
+      <section class="abschnitt flex items-center justify-between gap-3">
+        <h3 class="abschnitt-titel">Sprache</h3>
+        <span class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-xs font-semibold text-slate-400" data-i18n-skip>
+          <button type="button" data-lang-btn="de" data-on-click="setLang('de')" class="hover:text-slate-200 transition px-4 py-2">Deutsch</button>
+          <button type="button" data-lang-btn="en" data-on-click="setLang('en')" class="hover:text-slate-200 transition px-4 py-2 border-l border-slate-700">English</button>
+        </span>
+      </section>
+      <section id="map-display-settings" class="abschnitt">
+        <h3 class="abschnitt-titel">Zeichen auf der Hallenkarte</h3>
+        <div class="zeilen">
+          <div id="map-status-marks-list" class="zeilen"></div>
+          <label class="zeile cursor-pointer">
+            <span id="map-beta-mark-legend" class="inline-flex flex-shrink-0 w-5 justify-center"></span>
+            <span class="flex-1 min-w-0 text-sm text-slate-200">Route mit Beta-Video</span>
           <span class="relative inline-flex items-center flex-shrink-0">
             <input type="checkbox" id="map-beta-marks" class="sr-only peer" data-on-change="setMapBetaMarks(this.checked)">
             <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
           </span>
-        </label>
-        <label class="flex items-center justify-between gap-3 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700 cursor-pointer">
-          <span class="flex items-center gap-2.5 min-w-0">
-            <span id="map-challenge-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
-            <span class="min-w-0">
-              <span class="text-xs text-slate-200 font-medium block">Fähnchen bei Routen laufender Challenges</span>
-              <span class="text-slate-500 text-[10px] block">Kleines Abzeichen oben links an Routen laufender Challenges: orange, solange sie dir noch fehlen, grau, wenn du sie geschafft hast.</span>
-            </span>
-          </span>
+          </label>
+          <label class="zeile cursor-pointer">
+            <span id="map-challenge-mark-legend" class="inline-flex flex-shrink-0 w-5 justify-center"></span>
+            <span class="flex-1 min-w-0 text-sm text-slate-200">Route einer laufenden Challenge</span>
           <span class="relative inline-flex items-center flex-shrink-0">
             <input type="checkbox" id="map-challenge-marks" class="sr-only peer" data-on-change="setMapChallengeMarks(this.checked)">
             <span class="block w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></span>
           </span>
-        </label>
-        <!-- Routenliste auf der Karte (js/listen.js): kein Schalter – ein- und ausblenden in der Liste selbst -->
-        <div class="flex items-center gap-2.5 bg-slate-900 px-3 py-3 rounded-lg border border-slate-700">
-          <span id="map-list-mark-legend" class="inline-flex flex-shrink-0 w-4 justify-center"></span>
-          <span class="min-w-0">
-            <span class="text-xs text-slate-200 font-medium block">Routen einer Routenliste</span>
-            <span class="text-slate-500 text-[10px] block">Grünes Abzeichen unten links an Routen der Liste, die du unter „Routenlisten“ auf der Karte markierst (eine je Halle).</span>
-          </span>
+          </label>
+          <!-- Routenliste auf der Karte (js/listen.js): kein Schalter – ein- und ausblenden in der Liste selbst -->
+          <div class="zeile">
+            <span id="map-list-mark-legend" class="inline-flex flex-shrink-0 w-5 justify-center"></span>
+            <span class="flex-1 min-w-0 text-sm text-slate-200">Route aus einer Routenliste</span>
+            <span class="text-[11px] text-slate-500">in der Liste an/aus</span>
+          </div>
         </div>
       </section>
     </div>
 
     <!-- VIEW 8d: EINSTELLUNGEN > ANLEITUNG (kompakt: je Anleitung ein Ausklapp-Eintrag) -->
     <div id="view-guide" class="hidden space-y-4">
-      <div>
-        <h2 class="text-2xl font-bold text-slate-100">Anleitung</h2>
-        <p class="text-xs text-slate-400">Die wichtigsten Funktionen in wenigen Schritten – zum Aufklappen antippen.</p>
-      </div>
+      <h2 class="text-2xl font-bold text-slate-100">Anleitung</h2>
       <!-- Einführung (Willkommen + Tutorial) jederzeit erneut starten – unabhängig von Alter und Aktivität des Kontos -->
       <div class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
         <div class="min-w-0">
@@ -1060,7 +1018,7 @@
         <details class="guide-item">
           <summary><span>🏢 Hallenprofil anlegen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
           <ol data-guide-lang="de" data-i18n-skip>
-            <li>Öffne <b>Einstellungen › Hallenprofil</b> und tippe auf <b>„+ Neue Halle anlegen“</b>.</li>
+            <li>Öffne <b>Einstellungen › Hallenprofil</b> und tippe auf <b>„+ Halle“</b>.</li>
             <li>Gib den <b>Namen der Halle</b> ein.</li>
             <li>Trage die <b>Sektoren</b> kommagetrennt ein (z. B. „A, B, C“).</li>
             <li>Lege unter <b>Schwierigkeitsgrade</b> mit <b>„+ Level“</b> die Level deiner Halle an – die Fb-/V-Umrechnung kann automatisch ergänzt werden.</li>
@@ -1139,7 +1097,7 @@
           <summary><span>🤝 Partnerhalle hinzufügen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
           <ol data-guide-lang="de" data-i18n-skip>
             <li>Hol dir vor Ort in deiner Halle den aktuellen <b>Zugangscode</b>.</li>
-            <li>Öffne <b>Einstellungen › Hallenprofil</b> und tippe unter „Partnerhallen“ auf <b>„Partnerhallen finden“</b>.</li>
+            <li>Öffne <b>Einstellungen › Hallenprofil</b> und tippe auf <b>„Partnerhalle freischalten“</b>.</li>
             <li>Gib den <b>Wochen-Code</b> ein und tippe auf <b>„Code prüfen“</b>.</li>
             <li>Die Halle erscheint jetzt unter <b>Partnerhallen</b> und in der Hallenauswahl der Karte – mit aktuellen Routen, Sektorstatus, offiziellen Challenges und Infos der Halle. Fertig!</li>
           </ol>
@@ -1366,7 +1324,6 @@
     <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3 border-b border-slate-700">
       <div class="min-w-0">
         <h3 class="font-bold text-slate-100 text-base flex items-center gap-2"><span>📝</span> Logbuch</h3>
-        <p class="text-[11px] text-slate-400">Sessions, Projekte und Ziele</p>
       </div>
       <button data-on-click="closeLogbook()" class="text-slate-400 hover:text-slate-100 font-bold text-sm px-2 py-1" aria-label="Schließen">✕</button>
     </div>
@@ -1386,7 +1343,7 @@
         <button type="button" data-on-click="openSessionModal()" class="-mt-1 w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition">Vergangene Session nachtragen</button>
         <!-- Eingetragene Routen ohne Session (js/lose.js) -->
         <button type="button" id="lb-loose-btn" data-on-click="openLooseModal()" class="hidden w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition"></button>
-        <div id="entries-list" class="space-y-3"></div>
+        <div id="entries-list"></div>
       </div>
 
       <!-- Projekte -->
@@ -2160,19 +2117,19 @@
           <label class="block text-xs text-slate-400 mb-1">Projektnotiz / Lösung / Beschreibung</label>
           <textarea id="p-entry-note" rows="2" placeholder="z. B. Schlüsselzug ist der Heelhook links..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs"></textarea>
         </div>
-        <div id="p-pinning-section" class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex items-center justify-between">
+        <div id="p-pinning-section" class="form-teil flex items-center justify-between">
           <div>
             <span class="block text-xs font-semibold text-slate-300">Verortung auf Hallenplan</span>
             <span id="p-pin-status" class="block text-[11px] text-slate-400">Noch nicht verortet</span>
           </div>
           <button type="button" data-on-click="openPinningModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded text-xs transition">📍 Projekt verorten</button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Wandneigung</label>
-            <input type="hidden" id="p-incline" value="">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Wandneigung</label>
+          <input type="hidden" id="p-incline" value="">
           <div data-incline-picker="p-incline"></div>
-          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Grifftyp</label>
             <select id="p-holdtype" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs">
@@ -2200,7 +2157,7 @@
             </select>
           </div>
         </div>
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
+        <div class="form-teil space-y-2">
           <label class="block text-xs font-semibold text-slate-300">Routenbild hochladen</label>
           <input type="file" id="p-image-input" accept="image/*" data-on-change="handleImageUpload(event)" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-300 cursor-pointer">
           <div id="p-image-preview-container" class="hidden mt-2 p-2 bg-slate-800 rounded border border-slate-700 flex items-center justify-between">
@@ -2224,7 +2181,7 @@
             <input type="number" id="p-attempts" value="1" min="1" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
           </div>
         </div>
-        <div id="p-start-date-section" class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
+        <div id="p-start-date-section" class="form-teil space-y-2">
           <div id="p-new-start-toggle" class="space-y-2">
             <label class="block text-xs font-semibold text-slate-300">Heute gestartet?</label>
             <div class="flex gap-4 text-xs">
@@ -2237,7 +2194,7 @@
             <input type="date" id="p-custom-start-date" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-100 text-xs">
           </div>
         </div>
-        <div id="p-end-date-section" class="hidden bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-1">
+        <div id="p-end-date-section" class="hidden form-teil space-y-1">
           <label class="block text-xs font-semibold text-slate-300">Durchstiegsdatum:</label>
           <input type="date" id="p-custom-end-date" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-100 text-xs">
         </div>
@@ -2487,7 +2444,8 @@
         <input type="hidden" id="g-edit-id" value="">
         <input type="hidden" id="g-type" value="next_level">
         <div id="g-type-grid" class="grid grid-cols-2 gap-2"></div>
-        <p id="g-type-desc" class="text-[11px] text-slate-400 leading-snug"></p>
+        <div><p id="g-type-desc" class="text-[11px] text-slate-400 leading-snug"></p>
+        <details class="mehr"><summary>Wie genau zählt das?</summary><p id="g-type-regeln"></p></details></div>
         <div id="g-gym-wrap" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Halle</label>
@@ -3151,6 +3109,7 @@
         <div class="flex items-center gap-2 min-w-0">
           <button id="ch-back-btn" type="button" data-on-click="chSwitchTab('list')" class="hidden text-slate-400 hover:text-slate-100 text-sm px-1" aria-label="Zurück zur Liste">←</button>
           <h3 id="ch-modal-title" class="text-base font-bold text-slate-100 truncate">🏅 Challenges</h3>
+          <span id="ch-panel-gym" class="text-xs text-slate-400 truncate min-w-0" data-i18n-skip></span>
         </div>
         <button data-on-click="closeModal('challenges-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
@@ -3374,13 +3333,13 @@
         <button data-on-click="closeModal('friends-list-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
       <!-- Postfach: Freundschaftsanfragen, Challenge- und Community-Einladungen (Zähler: renderSocial) -->
-      <div class="px-3 pt-3">
-        <button type="button" data-on-click="closeModal('friends-list-modal'); openModal('friend-requests-modal')" class="w-full min-h-[44px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/60 hover:bg-slate-700/60 px-3 text-sm text-slate-200 transition" title="Offene Anfragen">
-          <span>📧</span><span class="flex-1 text-left">Postfach</span><span id="friends-inbox-badge" class="hidden bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">0</span><span class="text-slate-500">›</span>
+      <div class="px-5">
+        <button type="button" data-on-click="closeModal('friends-list-modal'); openModal('friend-requests-modal')" class="zeile text-sm text-slate-200" title="Offene Anfragen">
+          <span>📧</span><span class="flex-1 text-left">Postfach</span><span data-inbox-badge class="hidden bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">0</span><span class="text-slate-500">›</span>
         </button>
       </div>
-      <div id="friends-list-body" class="overflow-y-auto p-3 space-y-1.5"></div>
-      <div class="p-3 border-t border-slate-700/70 space-y-2.5">
+      <div id="friends-list-body" class="overflow-y-auto px-5 zeilen"></div>
+      <div class="px-5 py-4 border-t border-slate-700/70 space-y-2.5">
         <p class="text-xs font-semibold text-slate-300">Freund*in hinzufügen</p>
         <div id="add-friend-row" class="flex items-center gap-2">
           <input type="text" id="add-friend-input" placeholder="Benutzername suchen..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">

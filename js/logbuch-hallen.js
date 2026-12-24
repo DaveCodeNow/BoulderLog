@@ -309,7 +309,7 @@ export function openGymShareModal(gymName) {
               ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]', f.id)}
               <span class="truncate text-slate-200">${escapeHtmlText(f.username)}</span>
             </label>`).join('')
-    : '<p class="text-[11px] text-slate-500">Du hast noch keine Freund*innen. Füge zuerst jemanden über „＋ Freund*in“ hinzu.</p>';
+    : '<p class="text-[11px] text-slate-500">Du hast noch keine Freund*innen. Füge zuerst jemanden unter „Freunde“ hinzu.</p>';
   document.getElementById('gs-share-send').disabled = !friends.length;
   gymShareMsg('');
   openModal('gym-share-modal');
@@ -452,6 +452,11 @@ export async function declineGymShare(shareId) {
 // --- HALLEN & EINSTELLUNGEN ---
 // Auf-/Zu-Zustand der Ausklappbereiche überlebt das Neuzeichnen (Gruppen standardmäßig offen, Karten zu)
 export const gymGroupOpen = {};
+// Offene ⋯-Menüs (.punkt-menue) schließen: nach einer Auswahl und beim Tippen daneben
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.punkt-menue[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('button')) d.open = false; });
+});
+
 export const openGymCards = new Set();
 export function onGymCardToggle(el) {
   if (el.open) openGymCards.add(el.dataset.gym); else openGymCards.delete(el.dataset.gym);
@@ -467,7 +472,7 @@ export function renderGymScalesView() {
   if (gymKeys.length === 0) {
     container.innerHTML = adminView
       ? `<p class="text-xs text-slate-500 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Starte oben mit „+ Neue Partnerhalle“.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
-      : `<p class="text-xs text-slate-500 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Neue Halle anlegen“ deine erste Halle an.</p>`;
+      : `<p class="text-xs text-slate-500 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Halle“ deine erste Halle an.</p>`;
     renderPartnerRoleUi();
     return;
   }
@@ -498,7 +503,7 @@ export function renderGymScalesView() {
               ${pause ? `<span class="flex-shrink-0" title="Statistik pausiert">${PAUSE_ICON_SVG}</span>` : ''}
               <span class="gc-chevron" aria-hidden="true">›</span>
             </summary>
-            <div class="px-4 pb-4 sm:px-5 sm:pb-5 space-y-4">
+            <div class="pb-4 space-y-4">
             ${pause ? `<p class="flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/50 border border-slate-700/60 rounded-lg px-2.5 py-1.5">${PAUSE_ICON_SVG}<span>Statistik pausiert seit ${new Date(pause.from).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })} – neu geschraubte Routen zählen nicht. Endet automatisch mit deiner nächsten Session oder Route hier.</span></p>` : ''}
             <p class="text-[11px] text-slate-400">${isHome ? '<span class="text-emerald-400 font-semibold">⭐ Stammhalle</span> · ' : ''}${scale.isCommunity ? `Community „${escapeHtmlText(scale.communityName || '')}“ · ${isReadOnly ? (scale.communityRole === 'routes' ? 'deine Rechte: Routen' : 'du bist Mitglied (nur ansehen)') : `deine Rechte: Halle & Routen · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
 

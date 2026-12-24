@@ -100,7 +100,7 @@ html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 
 .pt-tol input { width: 3.5rem; padding: .3rem .4rem; border-radius: .45rem; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900)); color: rgb(var(--s-100)); font-weight: 700; text-align: right; }
 .pt-add { width: 100%; text-align: left; font-size: 11px; color: rgb(var(--s-500)); border: 1px dashed rgb(var(--s-700) / .8); border-radius: .6rem; padding: .4rem .75rem; transition: color .15s, border-color .15s; }
 .pt-add:hover { color: rgb(var(--s-300)); border-color: rgb(var(--s-600)); }
-/* Profilkarte der Startseite: bis zu vier gleich breite Spalten (Flamme, Trophäen, Freunde, Communities) – feste Plätze,
+/* Zahlen der Startseite: bis zu vier gleich breite Spalten (Flamme, Trophäen, Hallen, Communities) – feste Plätze,
    damit nichts umbricht; ausgeblendete Trophäen → drei Spalten */
 #home-stats:not(.hidden) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .home-stat { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 0; padding: .7rem .1rem .65rem; color: rgb(var(--s-100)); transition: background .15s; }
@@ -645,14 +645,11 @@ html[data-theme="light"] .auth-notice.is-error { color: rgb(185 28 28); }
 .pw-strength.strong .pw-label { color: #4ade80; }
 
 /* Hallenprofil-Karten */
-.gym-card { position: relative; overflow: hidden; border-radius: 1rem; border: 1px solid rgb(var(--s-700));
-  background: linear-gradient(160deg, color-mix(in srgb, rgb(var(--s-800)) 93%, white) 0%, rgb(var(--s-800)) 55%, color-mix(in srgb, rgb(var(--s-800)) 94%, black) 100%); box-shadow: 0 6px 18px rgba(0,0,0,.28); }
-.gym-card.is-home { border-color: color-mix(in srgb, var(--accent) 55%, rgb(var(--s-700)));
-  box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 0 22px color-mix(in srgb, var(--accent) 14%, transparent); }
-.gym-card.is-home::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+/* seit 24.12.2026 ohne Kästen: jede Halle eine Zeile mit Trennlinie, aufgeklappt alles auf derselben Fläche */
+.gym-card { position: relative; border-bottom: 1px solid rgb(var(--s-700) / .55); }
 .gym-card .gc-tile { width: 2.75rem; height: 2.75rem; border-radius: .8rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   font-size: 1.25rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, rgb(var(--s-900))); border: 1px solid color-mix(in srgb, var(--accent) 35%, rgb(var(--s-700))); }
-.gym-card .gc-stat { background: rgb(var(--s-950) / .55); border: 1px solid rgb(var(--s-700) / .7); border-radius: .75rem; padding: .5rem .7rem; min-width: 0; }
+.gym-card .gc-stat { min-width: 0; }
 .gym-card .gc-stat small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: rgb(var(--s-500)); }
 .gym-card .gc-stat b { display: block; font-size: .875rem; font-weight: 700; color: rgb(var(--s-100)); margin-top: 1px; }
 .gym-card .gc-stat b i { font-style: normal; font-size: 11px; font-weight: 400; color: rgb(var(--s-400)); }
@@ -668,14 +665,13 @@ html[data-theme="light"] .auth-notice.is-error { color: rgb(185 28 28); }
 .gym-card .gc-btn.danger:hover { color: #f87171; }
 .gym-card .gc-btn.home-on { color: var(--accent); }
 /* Ausklappbare Hallengruppen und kompakte Hallenzeilen (Tippen öffnet die volle Karte) */
-.gym-group { border-radius: 1rem; border: 1px solid rgb(var(--s-700) / .6); background: rgb(var(--s-800) / .35); padding: .35rem .75rem .75rem; }
-.gym-group:not([open]) { padding-bottom: .35rem; }
+.gym-group-summary { border-bottom: 1px solid rgb(var(--s-700)); }
 .gym-group-summary, .gym-card .gc-summary { display: flex; align-items: center; gap: .75rem; cursor: pointer; list-style: none; }
 .gym-group-summary::-webkit-details-marker, .gym-card .gc-summary::-webkit-details-marker { display: none; }
 .gym-group-summary { justify-content: space-between; padding: .5rem 0; }
-.gym-card .gc-summary { padding: .6rem .85rem; }
+.gym-card .gc-summary { padding: .65rem 0; }
 .gym-card .gc-summary .gc-tile { width: 2.25rem; height: 2.25rem; font-size: 1rem; border-radius: .65rem; }
-.gym-card[open] .gc-summary { padding: 1rem 1rem .75rem; }
+.gym-card[open] .gc-summary { padding: 1rem 0 .75rem; }
 .gym-card[open] .gc-summary .gc-tile { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; border-radius: .8rem; }
 .gc-chevron { display: inline-block; color: rgb(var(--s-400)); font-size: 1.1rem; transition: transform .15s; }
 details[open] > summary .gc-chevron { transform: rotate(90deg); }
@@ -685,7 +681,7 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .gym-card .gc-gallery { display: flex; gap: .5rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .25rem; margin: 0 -.25rem; padding-inline: .25rem; }
 .gym-card .gc-gallery button { flex: 0 0 auto; height: 7.5rem; border-radius: .75rem; overflow: hidden; border: 1px solid rgb(var(--s-700)); scroll-snap-align: start; }
 .gym-card .gc-gallery img { height: 100%; width: auto; max-width: 15rem; object-fit: cover; display: block; }
-.gym-card .gc-info { background: rgb(var(--s-950) / .55); border: 1px solid rgb(var(--s-700) / .7); border-radius: .75rem; padding: .55rem .75rem; }
+.gym-card .gc-info { border-top: 1px solid rgb(var(--s-700) / .55); padding: .55rem 0; }
 .gym-card .gc-info.is-official { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 
 /* Logo (Startseite): passt sich dem Theme an (hell im Dark Mode, dunkel im Light Mode) */
@@ -728,9 +724,8 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .soc-chip.on { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .15); }
 /* Person in der Liste: gedrückt halten wählt aus – kein Textmarkieren/Kontextmenü dabei */
 .soc-person { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-/* Challenge-Karten (Social Tab + Fenster „Challenges“): dunkler Grund, Rand leicht leuchtend + Symbole/Texte in Neon-Orange (--chal) */
-.chal-card { background: rgb(var(--s-900) / .6); border: 1px solid color-mix(in srgb, var(--chal) 70%, transparent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--chal) 22%, transparent); }
+/* Challenges (Social Tab + Fenster „Challenges“): ruhige Zeilen mit Trennlinie, Orange (--chal) nur an Ring, Symbol und Zeit */
+.chal-card { border-bottom: 1px solid rgb(var(--s-700) / .55); }
 .chal-card .chal-meta svg, .chal-card [data-ch-deadline] { color: var(--chal); }
 .chal-time { color: color-mix(in srgb, var(--chal) 75%, rgb(var(--s-300))); }
 .chal-badge { color: var(--chal); background: color-mix(in srgb, var(--chal) 15%, transparent); border: 1px solid color-mix(in srgb, var(--chal) 45%, transparent); }
@@ -812,15 +807,15 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 #mri-social-box.offen .mri-soc-list { display: block; }
 .mri-soc-chev { transition: transform .15s; }
 #mri-social-box.offen .mri-soc-chev { transform: rotate(180deg); }
-/* Robo (js/robo.js): Figur auf der Profilkarte + Textfenster. Bewegung nur dreimal nach dem Öffnen der Startseite (Akku), im
+/* Robo (js/robo.js): Figur neben der Begrüßung + Textfenster. Bewegung nur dreimal nach dem Öffnen der Startseite (Akku), im
    Fenster durchgehend. */
-#robo-btn { position: absolute; right: .9rem; bottom: calc(-2rem - 3px); line-height: 0; -webkit-tap-highlight-color: transparent; }
+#robo-btn { position: relative; flex-shrink: 0; align-self: flex-end; line-height: 0; -webkit-tap-highlight-color: transparent; }
 #robo-btn svg, #robo-timer svg, #robo-figur svg, #robo-schlaf svg { display: block; overflow: visible; }
 #robo-timer { line-height: 0; margin-bottom: -2px; }
 #robo-timer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 #robo-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
 #robo-btn .robo-punkt { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 9999px; background: var(--accent); border: 2px solid rgb(var(--s-900)); }
-#robo-btn.ist-handstand { right: .2rem; }
+#robo-btn.ist-handstand { margin-right: -.6rem; }
 #robo-btn.ist-handstand .robo-punkt { right: 50px; }
 .rb-wipp { animation: rb-wipp 3.6s ease-in-out 3; }
 .rb-arm { animation: rb-arm 3.6s ease-in-out 3; }
@@ -908,7 +903,7 @@ input:focus-visible + .qk-schalter { outline: 2px solid var(--accent); outline-o
 .qk-bew .mri-feel-btn { border: 0; padding: .6rem .45rem; font-size: 12.5px; font-weight: 400; }
 .qk-bew .mri-feel-btn.is-on { background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 /* Routen ohne Session (js/lose.js): Routenzeilen ohne Kasten */
-.lose-routen > div, .lose-routen label > span > div { background: none; border: 0; padding: .3rem 0; }
+.lose-routen > div, .lose-routen label > span > div { padding: .3rem 0; }
 /* Wann durchstiegen? (Routenkarte, 23.12.2026): vier Segmente in der Statusfarbe der Karte (--mrc von #mri-card) */
 .topped-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 2px; border-radius: .6rem;
   background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-700)); }
@@ -935,13 +930,6 @@ html[data-theme="light"] .neon-text svg, html[data-theme="light"] .neon-ico svg 
 .neon-ico.neon-big svg { filter: drop-shadow(0 0 10px rgb(34 211 238 / .55)) drop-shadow(0 0 4px rgb(232 121 249 / .4)); }
 
 /* ---------- Startseite: „Dein Fokus“, „Heute in deiner Halle“, Projekte als Wischleiste (js/startseite.js, Entwurf 23.12.2026) ---------- */
-.hf-goal { position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: .75rem; padding: .7rem .8rem .7rem .9rem;
-  background: rgb(var(--s-800) / .6); border: 1px solid rgb(var(--s-700) / .6); border-radius: 1rem; transition: background .15s; }
-.hf-goal:hover { background: rgb(var(--s-800)); }
-.hf-goal::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--gc); }
-.hf-goal.hf-neon::before { background: var(--neon-grad); }
-.hf-goal.hf-hot { border-color: color-mix(in srgb, var(--gc) 35%, rgb(var(--s-700))); }
-.hf-goal.hf-neon.hf-hot { border-color: rgb(34 211 238 / .35); }
 .hf-need { font-weight: 600; color: var(--gc); }
 .hf-need.neon-text { color: transparent; }
 .hf-pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 600; color: var(--gc); background: color-mix(in srgb, var(--gc) 16%, transparent); }
@@ -951,14 +939,9 @@ html[data-theme="light"] .neon-text svg, html[data-theme="light"] .neon-ico svg 
 .hf-ring-bg { stroke: rgb(var(--s-700) / .8); }
 .hf-ring-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: rgb(var(--s-100)); }
 
-.ht-card { background: rgb(var(--s-800) / .6); border: 1px solid rgb(var(--s-700) / .6); border-radius: 1rem; overflow: hidden; }
-.ht-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem 1rem; border-bottom: 1px solid rgb(var(--s-700) / .5); }
-.ht-row { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-bottom: 1px solid rgb(var(--s-700) / .4); }
-.ht-row:last-child { border-bottom: 0; }
-button.ht-row:hover { background: rgb(var(--s-700) / .3); }
-.ht-ico { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; font-size: 16px; background: rgb(var(--s-700) / .6); color: rgb(var(--s-400)); }
-.ht-ico-ac { background: rgb(var(--ac-500) / .15); color: var(--accent); }
-.ht-ico-chal { background: color-mix(in srgb, var(--chal) 15%, transparent); color: var(--chal); }
+.ht-ico { width: 1.4rem; flex-shrink: 0; display: grid; place-items: center; font-size: 1.1rem; color: rgb(var(--s-400)); }
+.ht-ico-ac { color: var(--accent); }
+.ht-ico-chal { color: var(--chal); }
 .ht-big { font-size: 1.3rem; font-weight: 700; color: var(--accent); margin-right: 2px; }
 .ht-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .ht-dots i { width: 12px; height: 12px; border-radius: 50%; display: block; border: 1px solid rgb(0 0 0 / .25); }
@@ -968,25 +951,7 @@ button.ht-row:hover { background: rgb(var(--s-700) / .3); }
 .ht-sec-outdated { background: rgb(148 163 184 / .16); color: #94a3b8; }
 .ht-tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-400)); }
 
-.hp-row { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
-.hp-row::-webkit-scrollbar { display: none; }
-.hp-row > div { flex: 1 0 100%; }
-.hp-card { flex: 0 0 8.5rem; min-width: 0; text-align: left; padding: .7rem; border-radius: 1rem; scroll-snap-align: start;
-  background: rgb(var(--s-800) / .6); border: 1px solid rgb(var(--s-700) / .6); transition: background .15s; }
-.hp-card:hover { background: rgb(var(--s-800)); }
-.hp-warn { color: var(--chal); }
-/* Deine letzten Schritte: ruhige Liste, nur das Symbol trägt die Farbe des Erfolgs */
-.hl-list { background: rgb(var(--s-800) / .4); border: 1px solid rgb(var(--s-700) / .5); border-radius: 1rem; overflow: hidden; }
-.hl-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .7rem 1rem; font-size: .75rem; color: rgb(var(--s-400)); border-bottom: 1px solid rgb(var(--s-700) / .4); }
-.hl-sum b { font-size: 1rem; }
-.hl-row { width: 100%; display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 1rem; text-align: left; border-bottom: 1px solid rgb(var(--s-700) / .4); }
-button.hl-row:hover { background: rgb(var(--s-700) / .25); }
-.hl-list > .hl-row:last-child { border-bottom: 0; }
-.hl-ico { font-size: 1.05rem; line-height: 1; margin-top: .15rem; width: 1.25rem; flex-shrink: 0; text-align: center; }
-/* Deine Projekte in der Projektfarbe (Status-Chip „Projekt“) */
-.hp-proj { --pc: #a78bfa; position: relative; overflow: hidden; }
-.hp-proj::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--pc); }
-.hp-proj-ico { color: #a78bfa; }
+.hl-ico { font-size: 1.1rem; line-height: 1; width: 1.4rem; flex-shrink: 0; text-align: center; }
 
 /* ---------- Trophäenkammer (js/trophaeen.js, Entwurf intern/docs/entwuerfe/trophaeenkammer.html) ---------- */
 /* Trophäen-Gold ist wärmer als das Flash-Gelb (--gold), damit Gold-Trophäen nicht wie Flashes aussehen (Wunsch 23.12.) */
@@ -1079,8 +1044,7 @@ html[data-theme="light"] .tro-new-main { color: #fff; }
 .tro-walls { display: flex; flex-wrap: wrap; gap: 5px; padding: .65rem .75rem .75rem; }
 .tro-wall { font-size: 10.5px; padding: 3px 8px; border-radius: 7px; border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-400)); }
 .tro-wall.got { border-color: color-mix(in srgb, var(--tro-gold) 55%, transparent); color: var(--tro-gold); background: color-mix(in srgb, var(--tro-gold) 10%, transparent); }
-.tro-set { border: 1px solid rgb(var(--s-700) / .6); border-radius: .9rem; overflow: hidden; background: rgb(var(--s-900) / .5); }
-.tro-set-r { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem .8rem; border-bottom: 1px solid rgb(var(--s-700) / .4); }
+.tro-set-r { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 0; border-bottom: 1px solid rgb(var(--s-700) / .4); }
 .tro-set-r:last-child { border-bottom: 0; }
 .tro-set-r.sub { padding-left: 1.6rem; }
 .tro-set-r.off { opacity: .45; }
@@ -1088,3 +1052,57 @@ html[data-theme="light"] .tro-new-main { color: #fff; }
 .tro-tgl::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
 .tro-tgl.on { background: rgb(var(--ac-500)); }
 .tro-tgl.on::after { left: 19px; }
+
+/* ---------- Flächen statt Kästen (Design-Pass 24.12.2026) ----------
+   Eine Fläche je Thema, darin Zeilen mit Trennlinie. Nur Knöpfe behalten Rahmen oder Füllung. */
+.zeile { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 50px; padding: .55rem 0; text-align: left; border-bottom: 1px solid rgb(var(--s-700) / .55); }
+button.zeile { transition: background-color .15s; }
+button.zeile:hover { background: rgb(var(--s-700) / .25); }
+button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.zeilen > * { border-bottom: 1px solid rgb(var(--s-700) / .55); }
+.zeilen > *:last-child { border-bottom: 0; }
+.konto-linie { border-color: rgb(var(--s-700) / .55); }
+.konto-linie:last-child:not(.border-y) { border-bottom: 0; }
+.abschnitt { border-top: 1px solid rgb(var(--s-700)); padding-top: 1.25rem; }
+.abschnitt-titel { font-size: 1rem; font-weight: 700; color: rgb(var(--s-100)); }
+.mehr > summary { display: inline-block; cursor: pointer; list-style: none; padding: .35rem 0; font-size: 11px; font-weight: 600; color: var(--accent); }
+.mehr > summary::-webkit-details-marker { display: none; }
+.mehr > summary::after { content: ' ›'; }
+.mehr[open] > summary::after { content: ' ⌄'; }
+.mehr > p { font-size: 11px; line-height: 1.45; color: rgb(var(--s-400)); }
+.gc-chevron.auf { transform: rotate(90deg); }
+.gs-basis .guide-item summary { padding: .8rem 0; }
+.gs-basis .guide-item summary:hover { background: none; }
+/* Startseite: Kopf-Karte als einziger Kasten, die Zahlen als unterste Zeile bis an den Rand */
+.home-karte { padding: .75rem 1rem 0; border-radius: 1.25rem; overflow: hidden; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-800) / .7); }
+.home-karte > :last-child { margin-bottom: 1rem; }
+.home-karte > #home-stats { margin: 1rem -1rem 0; border-top: 1px solid rgb(var(--s-700)); }
+.wortmarke { display: flex; align-items: center; gap: .55rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 2.75rem; color: rgb(var(--s-100)); }
+.wortmarke i { font-style: normal; font-weight: 500; color: rgb(var(--s-400)); }
+.wortmarke .gl-logo { width: 2.25rem; height: 2.25rem; flex-shrink: 0; }
+.wortmarke:disabled { cursor: default; }
+.wortmarke:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .4rem; }
+.home-titel { font-size: 1.125rem; font-weight: 700; color: rgb(var(--s-100)); min-width: 0; }
+.home-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.home-alle { flex-shrink: 0; font-size: .75rem; color: var(--accent); padding: .5rem 0 .5rem .75rem; margin: -.5rem 0; }
+.home-zeit { flex-shrink: 0; font-size: 11px; white-space: nowrap; color: rgb(var(--s-500)); }
+.home-punkt { width: 1.5rem; height: 1.5rem; border-radius: 9999px; border: 2px solid; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex-shrink: 0; }
+.home-punkt.gross { width: 2.125rem; height: 2.125rem; font-size: 13px; }
+/* Logbuch: Session als Abschnitt, Bearbeiten/Löschen im ⋯-Menü */
+.lb-session { padding: 1rem 0; border-top: 1px solid rgb(var(--s-600) / .8); }
+.lb-karte { border: 1px solid rgb(var(--s-600)); border-radius: .5rem; padding: .35rem .7rem; font-size: .75rem; font-weight: 600; color: rgb(var(--s-200)); }
+.lb-karte:hover { background: rgb(var(--s-700) / .5); }
+.punkt-menue { position: relative; }
+.punkt-menue > summary { list-style: none; cursor: pointer; width: 2.5rem; height: 2.5rem; margin: -.4rem -.6rem 0 0; display: grid; place-items: center; font-size: 1.25rem; font-weight: 700; color: rgb(var(--s-400)); border-radius: .5rem; }
+.punkt-menue > summary::-webkit-details-marker { display: none; }
+.punkt-menue > summary:hover, .punkt-menue[open] > summary { background: rgb(var(--s-700) / .6); color: rgb(var(--s-100)); }
+.punkt-menue > div { position: absolute; right: -.5rem; top: 2.3rem; z-index: 5; min-width: 9.5rem; padding: .3rem; border-radius: .75rem; border: 1px solid rgb(var(--s-600)); background: rgb(var(--s-900)); box-shadow: 0 12px 30px -8px rgb(0 0 0 / .6); }
+.punkt-menue > div button { display: block; width: 100%; text-align: left; padding: .6rem .75rem; border-radius: .5rem; font-size: .8125rem; }
+.punkt-menue > div button:hover { background: rgb(var(--s-700) / .6); }
+/* Projekt anlegen / Route bearbeiten: Abschnitte mit Linie statt Kästen */
+#map-route-form > div:not(.hidden) ~ div:not(.hidden), #map-route-form > details, #project-form > div ~ div:not(.hidden):not(:last-child) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .75rem; }
+#map-route-form .inc-grid.bg-slate-900, #map-route-form .grid.grid-cols-3.bg-slate-900 { background: none; border: 0; padding: 0; }
+#project-form .form-teil { background: none; border-radius: 0; border-width: 0; border-top: 1px solid rgb(var(--s-700) / .55); padding: .75rem 0 0; }
+#map-route-form > details.adv-details { background: none; border-width: 1px 0 0; border-radius: 0; }
+#map-route-form > details.adv-details > summary, #map-route-form > details.adv-details > div { padding-left: 0; padding-right: 0; }
+#map-route-form > details.adv-details > div > div:not(.hidden) ~ div:not(.hidden) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .75rem; }

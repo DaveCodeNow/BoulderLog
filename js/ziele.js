@@ -66,7 +66,7 @@ export function renderLogbookProjects() {
     return (da === null ? 9999 : da) - (db === null ? 9999 : db);
   });
   const done = records.filter(x => x.kind === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
-  const section = (title, list) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4>${list.map(projectRowHtml).join('')}</div>` : '';
+  const section = (title, list) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4><div class="zeilen">${list.map(projectRowHtml).join('')}</div></div>` : '';
   const tip = Object.keys(privateRouteNames).length ? '' : '<p class="text-[11px] text-slate-500">Tipp: Über den Stift rechts gibst du einem Projekt einen eigenen Namen – nur für dich sichtbar.</p>';
   // Je Halle mit aktiven Projekten ein Knopf: Hallenkarte mit Filter „Projekt“ öffnen
   const projGyms = [...new Set(active.map(x => x.r.gymName).filter(g => g && scales[g]))];
@@ -438,8 +438,8 @@ export function goalCardHtml(g) {
     if (g.type === 'next_level' && ev.first) facts.push(`Erster Top: ${ownRouteLabel(ev.first)}`);
     if (g.type !== 'next_level' && g.achievedAt) facts.push(`Zum ersten Mal erfüllt am ${goalDate(Date.parse(g.achievedAt))}`);
     if (g.endedAt) facts.push(`Beendet am ${goalDate(Date.parse(g.endedAt))}`);
-    detail = `<div class="border-t border-slate-700/60 px-3 py-2.5 space-y-2.5">
-            <p class="text-[11px] text-slate-500 leading-snug">${escapeHtmlText(GOAL_TYPES[g.type]?.desc || '')}</p>
+    detail = `<div class="px-1 pb-3 space-y-2.5">
+            <p class="text-[11px] text-slate-500 leading-snug">${escapeHtmlText([GOAL_TYPES[g.type]?.desc, GOAL_TYPES[g.type]?.regeln].filter(Boolean).join(' '))}</p>
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
             ${g.type !== 'next_level' && g.type !== 'streak' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
@@ -454,12 +454,12 @@ export function goalCardHtml(g) {
   // Kartensymbol: Hallenkarte der Ziel-Halle mit gesetztem Zielfilter (nur Ziele, die der Kartenfilter anbietet)
   const onMap = g.gym && scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id));
   const mapBtn = onMap ? `<button type="button" data-gym="${escapeHtmlText(g.gym)}" data-on-click="openMapFiltered(this.dataset.gym, 'goal', '${id}')" title="In der Hallenkarte zeigen" aria-label="In der Hallenkarte zeigen"
-      class="flex-shrink-0 w-10 flex items-center justify-center bg-slate-900/50 hover:bg-slate-700/50 border border-slate-700/50 rounded-xl text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
+      class="flex-shrink-0 w-10 h-10 self-center flex items-center justify-center hover:bg-slate-700/50 border border-slate-700 rounded-lg text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
   // Griff zum Umsortieren (nur aktive Ziele): gedrückt halten und ziehen – mit Finger und Maus
   const grip = goalIsDone(g) ? '' : `<span data-on-pointerdown="goalDragStart(event, '${id}')" title="Ziehen zum Umsortieren" aria-label="Ziehen zum Umsortieren"
       class="goal-grip flex-shrink-0 w-6 flex items-center justify-center text-slate-500 hover:text-slate-300 cursor-grab"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
-  return `<div class="goal-row flex items-stretch gap-1.5" data-goal-id="${id}">${grip}<div class="flex-1 min-w-0 bg-slate-900/50 border border-slate-700/50 rounded-xl ${goalIsDone(g) ? 'opacity-80' : ''}">
-          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-3 py-2.5 space-y-2 hover:bg-slate-700/30 rounded-xl transition">
+  return `<div class="goal-row flex items-stretch gap-1.5" data-goal-id="${id}">${grip}<div class="flex-1 min-w-0 ${goalIsDone(g) ? 'opacity-80' : ''}">
+          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-1 py-2.5 space-y-2 hover:bg-slate-700/30 transition">
             <span class="flex items-start gap-2.5">
               ${goalIconHtml(g)}
               <span class="flex-1 min-w-0">
@@ -470,7 +470,7 @@ export function goalCardHtml(g) {
             </span>
             ${(goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}${goalNeedHtml(g, ev)}</span>`}
           </button>
-          ${goalTodoHtml(g, 'px-3 pb-2.5')}
+          ${goalTodoHtml(g, 'px-1 pb-2.5')}
           ${detail}
         </div>${mapBtn}</div>`;
 }
@@ -656,7 +656,7 @@ export function renderLogbookGoals() {
   const ts = v => (v ? Date.parse(v) : 0) || 0;
   const active = goalsActiveSorted();
   const done = goals.filter(goalIsDone).sort((a, b) => ts(b.endedAt || b.achievedAt) - ts(a.endedAt || a.achievedAt));
-  const section = (title, list, sortable) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4><div class="space-y-2"${sortable ? ' id="goal-sort-list"' : ''}>${list.map(goalCardHtml).join('')}</div></div>` : '';
+  const section = (title, list, sortable) => list.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400">${title} · ${list.length}</h4><div class="zeilen"${sortable ? ' id="goal-sort-list"' : ''}>${list.map(goalCardHtml).join('')}</div></div>` : '';
   box.innerHTML = hint + section('Aktive Ziele', active, true) + section('Erreicht & beendet', done);
 }
 // Statistik: aktive Ziele als aufklappbare Karte in Sektion 1 (unter den globalen Filtern, die für Ziele nicht gelten);
@@ -789,6 +789,7 @@ export function goalFormFill(type) {
           <span class="text-base leading-none">${t.icon}</span><span>${t.name}</span></button>`;
   }).join('');
   document.getElementById('g-type-desc').innerText = GOAL_TYPES[type].desc;
+  document.getElementById('g-type-regeln').innerText = GOAL_TYPES[type].regeln;
   document.getElementById('g-gym-wrap').classList.toggle('hidden', type === 'regular');
   // Doppelt hält besser: Levelspanne statt einzelnem Grad
   document.getElementById('g-grade-col').classList.toggle('hidden', type === 'repeat');

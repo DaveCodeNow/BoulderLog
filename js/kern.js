@@ -485,12 +485,12 @@ export let onbCongratsPending = null;      // Glückwunsch wartet, bis das offen
 export let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade die Info „Gemeinsam bouldern“
 // Ziele: Typen, Zustand und kleine Helfer hier oben (vor dem ersten Rendern); die Logik steht bei „ZIELE (Logbuch › Ziele)“
 export const GOAL_TYPES = {
-  next_level: { icon: '🚀', name: 'Next Level', desc: 'Lege den nächsten Grad fest, den du in einer Halle schaffen willst – und wie viele Routen in diesem Grad (oder höher) du toppen willst: 1, 5 oder 10. Ist eine Stufe geschafft, gibt es eine Gratulation und das Ziel springt auf die nächste (1 → 5 → 10).' },
-  any_percent: { icon: '📊', name: 'Any Percent', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du getoppt haben? Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
-  flash: { icon: '⚡', name: 'Flash', desc: 'Wie viel Prozent der aktuell hängenden Boulder eines Grades willst du geflasht haben? Abgeschraubte Boulder fallen mitsamt ihren Flashes heraus.' },
-  regular: { icon: '📅', name: 'Regular', desc: 'Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
-  streak: { icon: '🔗', name: 'Serie', desc: 'Schaffe jede neu geschraubte Route eines Grads – als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Wann du welche Route probierst, ist egal.' },
-  repeat: { icon: '🔁', name: 'Doppelt hält besser', desc: 'Wie viel Prozent deiner Tops willst du wiederholt haben? Für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.' }
+  next_level: { icon: '🚀', name: 'Next Level', desc: 'Schaffe einen neuen Grad: 1, 5 oder 10 Routen davon.', regeln: 'Es zählen Routen in diesem Grad oder höher in der gewählten Halle. Ist eine Stufe geschafft, gibt es eine Gratulation und das Ziel springt auf die nächste.' },
+  any_percent: { icon: '📊', name: 'Any Percent', desc: 'Toppe einen Anteil der Boulder eines Grads, die gerade hängen.', regeln: 'Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },
+  flash: { icon: '⚡', name: 'Flash', desc: 'Flashe einen Anteil der Boulder eines Grads, die gerade hängen.', regeln: 'Abgeschraubte Boulder fallen mitsamt ihren Flashes heraus.' },
+  regular: { icon: '📅', name: 'Regular', desc: 'Geh so oft pro Woche bouldern, wie du dir vornimmst.', regeln: 'Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.' },
+  streak: { icon: '🔗', name: 'Serie', desc: 'Schaffe jede neu geschraubte Route eines Grads.', regeln: 'Als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Wann du welche Route probierst, ist egal.' },
+  repeat: { icon: '🔁', name: 'Doppelt hält besser', desc: 'Wiederhole einen Anteil deiner Tops.', regeln: 'Gerechnet wird für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.' }
 };
 export const GOAL_REGULAR_STREAK = 4;     // Regular: Extra-Gratulation je 4 erfüllte Wochen in Folge; Ø über so viele Wochen
 export const GOAL_PERIODS = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '12m': ['12 Monate', 365], all: ['Seit Start', null] };
@@ -573,7 +573,7 @@ export let gymSharesIn = [];             // Postfach: an mich gesendete Hallenpr
 export const CH = { inviteEligible: null, list: [], official: [], officialMissing: false, createType: 'generic', timeMode: 'fixed', picked: new Map(), activeId: null, lbRows: [], lbRoutes: [], routesOpen: false, inviteId: null, tick: null, lastCreatedId: null, lastCreatedTitle: '', backendMissing: false,
   pickSort: 'zone', pickDesc: false, mapPick: null, streakMode: 'flash', countMode: 'top', countRange: null, countDrag: null,
   live: [], ascentsMissing: false, tickUndo: new Map(),   // laufende Challenges für Routenkarte + Kartenmarkierung (chLoadLive)
-  audienceMode: 'all', audiencePick: new Set(), hidden: new Set(), showHidden: false, addId: null,
+  audienceMode: 'all', audiencePick: new Set(), hidden: new Set(), showHidden: false, openCards: new Set(), addId: null,
   removal: null };   // removal: seit Beginn abgeschraubt/gelöscht (challenge_removal_info) für die offene Bestenliste   // Community-Challenges: Zielgruppe, ausgeblendete (user_metadata.hidden_challenges)   // Routenauswahl (spezifische Challenge): Gruppierung + Auswahl auf der Karte
 export let statsDisplayMode = 'text';
 export let currentEntryFilter = 'ALL';
@@ -1083,13 +1083,6 @@ export function renderRouteHangHtml(route) {
       : `<div class="mt-2 border border-slate-600 bg-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">🎯 Countdown abgelaufen – Route ist wohl bald weg</div>`;
   }
   return html;
-}
-export function renderProjectCountdownChip(route) {
-  if (!route || !route.setDate || route.interaction?.status !== 'project') return '';
-  const days = getDaysUntilReset(route.setDate, route.gymName);
-  if (days === null || days > PROJECT_COUNTDOWN_DAYS) return '';
-  const cls = days <= 3 ? 'text-red-400' : 'text-blue-400';
-  return `<span class="block text-[11px] font-bold ${cls}">⏳ ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
 }
 // Halle des Setz-Dialogs (beim Bearbeiten die der Route, sonst die gezeigte)
 export function mrGymName() {

@@ -76,11 +76,8 @@ import { refreshStatTheme } from './statistik-basis.js';
             <span class="text-xs font-bold text-slate-100">${label}</span>
           </button>`;
     host.innerHTML = `
-      <section class="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-100">Farbkonzept</h3>
-          <p class="text-[11px] text-slate-400">Dunkelgrau oder Schwarz als dunkler Modus, gebrochenes Weiß als heller Modus.</p>
-        </div>
+      <section class="space-y-3">
+        <h3 class="abschnitt-titel">Farbkonzept</h3>
         <div class="grid grid-cols-3 gap-2">
           ${modeCard('dark', s.dark === 'black' ? 'Dunkel' : 'Dunkelgrau', 'Neon-Akzente', darkP)}
           ${modeCard('light', 'Hell', 'Pastell-Akzente', PREVIEW.light)}
@@ -94,11 +91,8 @@ import { refreshStatTheme } from './statistik-basis.js';
           </div>
         </div>` : ''}
       </section>
-      <section class="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
-        <div>
-          <h3 class="text-sm font-bold text-slate-100">Akzentfarbe</h3>
-          <p class="text-[11px] text-slate-400">${eff === 'dark' ? 'Neon-Varianten im dunklen Modus.' : 'Abgedunkelte Pastell-Varianten im hellen Modus.'} Blau und Orange erscheinen zusätzlich als Zweitfarben (Bauen, Flash-Begehungen, Warnungen).</p>
-        </div>
+      <section class="abschnitt space-y-3">
+        <h3 class="abschnitt-titel">Akzentfarbe</h3>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${['emerald', 'purple', 'blue', 'orange'].map(a => `<button type="button" class="th-opt flex items-center gap-2.5" aria-pressed="${s.accent === a}" data-on-click="setThemeAccent('${a}')">
             <span class="th-swatch flex-shrink-0" style="background:${SW[eff][a]}"></span>

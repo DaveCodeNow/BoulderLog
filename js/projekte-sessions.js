@@ -1137,7 +1137,7 @@ export function sessionRouteRowHtml(r, resultHtml, clickable) {
   const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
   const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
   const tag = canOpen ? 'button' : 'div';
-  return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 bg-slate-900/50 ${canOpen ? 'hover:bg-slate-700/50' : ''} border border-slate-700/50 rounded-xl px-3 py-2 text-left transition">
+  return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : ''} class="w-full flex items-center gap-3 py-2 text-left transition ${canOpen ? 'hover:bg-slate-700/30' : ''}">
           <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}${grade.length > 3 ? ';font-size:8px' : ''}">${escapeHtmlText(grade)}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-xs font-semibold text-slate-200 leading-snug truncate">${escapeHtmlText(own || routeLabel(r))}</span>
@@ -1216,7 +1216,7 @@ export function renderSessionRouteList(resetSelection = false) {
             </label>`;
     }).join('');
   }).join('');
-  box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine freien Routen aus der Hallenkarte für diese Halle in den Tagen um die Session. Was du während einer laufenden Session in der Hallenkarte einträgst, erscheint hier.' : 'Wähle zuerst eine Halle.'}</p>`;
+  box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine Routen ohne Session an diesen Tagen.' : 'Wähle zuerst eine Halle.'}</p>`;
   if (html) {
     // Alle (ab)wählen + „Nicht gewählte als nachgetragen“ (23.12.2026): sonst erscheinen sie bei jeder Session wieder
     const all = picked === total;
@@ -1363,7 +1363,7 @@ export function sessionCardHtml(s) {
   const dur = parseInt(s.durationMinutes, 10) || 0;
   const meta = [dur ? fmtSessionDur(dur) : '', groups.length ? `${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
   return `
-        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+        <div class="lb-session">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <span class="text-xs text-slate-400 block">${escapeHtmlText(dateTxt)}${s.time ? ` · ${escapeHtmlText(String(s.time).slice(0, 5))} Uhr` : ''}</span>
@@ -1372,16 +1372,21 @@ export function sessionCardHtml(s) {
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               ${gravityBadgeHtml(s.rating)}
-              <button data-on-click="openSessionModal('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-xs" title="Bearbeiten" aria-label="Bearbeiten">✏️</button>
-              <button data-on-click="deleteSession('${id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-2 py-1 rounded text-xs" title="Löschen" aria-label="Löschen">🗑️</button>
+              <details class="punkt-menue">
+                <summary title="Mehr" aria-label="Bearbeiten oder löschen">⋯</summary>
+                <div><button type="button" data-on-click="openSessionModal('${id}')">Bearbeiten</button>
+                  <button type="button" data-on-click="deleteSession('${id}')" class="text-red-400">Löschen</button></div>
+              </details>
             </div>
           </div>
-          ${groups.length ? `<div class="space-y-1.5">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
-            ${groups.length > shown.length ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">+ ${groups.length - shown.length} weitere Routen</button>`
-          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="w-full text-[11px] text-slate-400 hover:text-emerald-400 py-1">Weniger anzeigen</button>` : ''}
-          </div>` : '<p class="text-[11px] text-slate-500">Keine Routen aus der Hallenkarte zugeordnet.</p>'}
-          ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="w-full flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/50 hover:bg-slate-700/50 py-2 text-xs font-semibold text-slate-200 transition">🗺️ In der Hallenkarte anschauen</button>` : ''}
-          ${s.comment ? `<p class="text-xs text-slate-300 italic bg-slate-900/60 p-2 rounded border border-slate-700/50">"${escapeHtmlText(s.comment)}"</p>` : ''}
+          ${groups.length ? `<div class="zeilen mt-1">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            ${groups.length > shown.length ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="text-xs text-slate-400 hover:text-emerald-400 py-2">+ ${groups.length - shown.length} weitere</button>`
+          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="text-xs text-slate-400 hover:text-emerald-400 py-2">Weniger anzeigen</button>` : '<span></span>'}
+            ${scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="lb-karte">🗺️ Auf der Karte</button>` : ''}
+          </div>` : '<p class="text-[11px] text-slate-500 mt-1">Keine Routen zugeordnet.</p>'}
+          ${s.comment ? `<p class="text-xs text-slate-300 italic mt-2">„${escapeHtmlText(s.comment)}“</p>` : ''}
         </div>
       `;
 }

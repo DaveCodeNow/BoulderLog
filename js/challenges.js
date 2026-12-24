@@ -15,7 +15,7 @@ import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LA
   routeGroupsSorted, setMriStatus, styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
-import { recordRouteProgress, renderHome } from './startseite.js';
+import { homeRingHtml, recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels } from './hallenstatistik.js';
@@ -227,15 +227,13 @@ export async function chLoadList(refresh = true) {
 }
 export function chCardHtml(x) {
   const c = x.challenge, st = chState(c, x), isAdmin = x.role === 'admin', official = !!c.is_official, lbl = chSharedLabel(chActiveGym());
-  const pct = x.target ? Math.min(100, Math.round((x.progress / x.target) * 100)) : 0;
   let actions = '';
   const meId = currentAuthUser?.id;
   const isOwner = isAdmin || c.created_by === meId;
   const canAddPeople = official && isOwner && Array.isArray(c.audience);   // Community-Challenge für ausgewählte Mitglieder
   const hidden = CH.hidden.has(String(c.id));
   if (x.status === 'available') {
-    actions = `<button data-on-click="chJoinOfficial('${c.id}')" class="chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">✋ Teilnehmen</button>
-                   <button data-on-click="chSetHidden('${c.id}', ${hidden ? 'false' : 'true'})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">${hidden ? 'Einblenden' : 'Ausblenden'}</button>`;
+    actions = `<button data-on-click="chSetHidden('${c.id}', ${hidden ? 'false' : 'true'})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">${hidden ? 'Einblenden' : 'Ausblenden'}</button>`;
   } else if (x.status === 'invited') {
     actions = `<button data-on-click="chRespond('${c.id}', true)" class="chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">Annehmen</button>
                    <button data-on-click="chRespond('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-3 py-1.5 rounded-lg text-xs transition">Ablehnen</button>`;
@@ -245,21 +243,33 @@ export function chCardHtml(x) {
     if (canAddPeople && !['done', 'ended'].includes(st.key)) actions += `<button data-on-click="chOpenInvite('${c.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">＋ Personen</button>`;
     actions += `<button data-on-click="chDelete('${c.id}', ${isOwner})" title="${isOwner ? 'Challenge für alle löschen' : 'Challenge aus meiner Liste entfernen'}" class="ml-auto bg-slate-800 hover:bg-red-900/60 border border-slate-700 hover:border-red-700 text-slate-400 hover:text-red-300 font-bold px-2.5 py-1.5 rounded-lg text-xs transition">🗑 ${isOwner ? 'Löschen' : official ? 'Verlassen' : 'Entfernen'}</button>`;
   }
-  return `<div class="chal-card rounded-xl p-3 space-y-2">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0"><p class="text-sm font-bold text-slate-100 truncate">${escapeHtmlText(c.title)}</p>
-            <p class="chal-meta ico-cur text-[11px] text-slate-400">${chTypeLabel(c)} · ${escapeHtmlText(chRuleText(c))}</p></div>
-          <div class="flex gap-1 flex-shrink-0">
-            ${official ? `<span class="chal-badge ico-cur text-[10px] rounded px-1.5 py-0.5 font-semibold">${lbl.icon} ${lbl.badge}</span>` : ''}
-            ${isOwner ? '<span class="text-[10px] bg-slate-700/60 text-slate-200 border border-slate-600 rounded px-1.5 py-0.5 font-semibold">von dir</span>' : ''}
-          </div>
+  // Ruhige Zeile mit Ring wie im Fokus (24.12.2026): Regeln, Beschreibung, Bestenliste, Personen, Verlassen erst nach Antippen
+  const open = CH.openCards.has(String(c.id)), done = st.key === 'done', joined = x.status === 'accepted';
+  const frac = done ? 1 : joined && x.target ? (x.progress || 0) / x.target : null;
+  const ring = done ? '✓' : joined ? (x.target && !chIsStreak(c) ? `${x.progress || 0}/${x.target}` : String(x.progress || 0)) : '<span class="ico-cur" style="color:var(--chal)">🏅</span>';
+  const sub = !joined ? chTimeText(c)
+    : [done || st.key === 'ended' || st.key === 'ready' || st.key === 'upcoming' ? escapeHtmlText(st.label) : '', x.target && !chIsStreak(c) && !chIsCount(c) ? '' : chProgressText(x, c), st.key === 'running' && st.deadline ? chCountdown(st.deadline) : ''].filter(Boolean).join(' · ');
+  const main = x.status === 'available' ? `<button type="button" data-on-click="chJoinOfficial('${c.id}')" class="flex-shrink-0 chal-btn ico-cur font-bold px-3 py-1.5 rounded-lg text-xs transition">Teilnehmen</button>` : '';
+  return `<div class="chal-card" data-ch-id="${escapeHtmlText(String(c.id))}">
+        <div class="flex items-center gap-3 py-2.5">
+          <button type="button" data-on-click="chToggleCard('${c.id}')" aria-expanded="${open}" class="flex-1 min-w-0 flex items-center gap-3 text-left">
+            ${homeRingHtml(frac, 'var(--chal)', ring, false, 'ch')}
+            <span class="flex-1 min-w-0"><span class="block text-sm text-slate-100 leading-snug ${open ? '[overflow-wrap:anywhere]' : 'truncate'}">${escapeHtmlText(c.title)}</span>
+              <span class="chal-time ico-cur block text-[11px] truncate">${sub}</span></span>
+          </button>${main}<button type="button" data-on-click="chToggleCard('${c.id}')" tabindex="-1" aria-hidden="true" class="flex-shrink-0 self-stretch px-1 text-slate-500"><span class="gc-chevron${open ? ' auf' : ''}">›</span></button>
         </div>
-        ${c.description ? `<p class="text-[11px] text-slate-400 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
-        <p class="chal-time ico-cur text-[11px]">${chTimeText(c)}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>
-        ${x.status === 'accepted' ? `<div class="space-y-1"><div class="flex justify-between text-[11px]"><span class="chal-meta ico-cur text-slate-300"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="chal-count font-bold">${chProgressText(x, c)}</span></div>
-          ${!chOpenGoal(c) || x.target ? `<div class="chal-track h-1.5 rounded-full overflow-hidden"><div class="chal-bar h-full" style="width:${pct}%"></div></div>` : ''}
-          ${chIsStreak(c) ? `<p class="text-[10px] text-slate-400">${chStreakNow(x)}</p>` : ''}</div>` : ''}
-        <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>`;
+        ${x.status === 'invited' && !open ? `<div class="flex flex-wrap gap-2 pb-3">${actions}</div>` : ''}
+        ${open ? `<div class="pb-3 space-y-2">
+          <p class="chal-meta ico-cur text-[11px] text-slate-400">${chTypeLabel(c)} · ${escapeHtmlText(chRuleText(c))}</p>
+          ${c.description ? `<p class="text-xs text-slate-300 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
+          <p class="text-[11px] text-slate-400 ico-cur">${[joined ? chTimeText(c) : '', official ? `${lbl.icon} ${lbl.badge}` : '', isOwner ? 'von dir' : '', Array.isArray(c.audience) ? `👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''].filter(Boolean).join(' · ')}</p>
+          ${joined && chIsStreak(c) ? `<p class="text-[11px] text-slate-400">${chStreakNow(x)}</p>` : ''}
+          <div class="flex flex-wrap gap-2 pt-1">${actions}</div></div>` : ''}</div>`;
+}
+export function chToggleCard(id) {
+  const k = String(id);
+  if (CH.openCards.has(k)) CH.openCards.delete(k); else CH.openCards.add(k);
+  chRenderList();
 }
 export function chRenderList() {
   const el = document.getElementById('ch-panel-list'); if (!el) return;
@@ -267,7 +277,7 @@ export function chRenderList() {
   if (CH.backendMissing) { el.innerHTML = `<p class="text-xs text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-3">Das Challenges-Backend ist noch nicht eingerichtet. Bitte zuerst das Supabase-Skript <b>challenges.sql</b> im SQL-Editor ausführen.</p>`; return; }
   const gym = chActiveGym();
   if (gym.id == null) { el.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">Wähle in der Hallenkarte ein gespeichertes Hallenprofil – Challenges werden immer für das aktive Hallenprofil angezeigt.</p>`; return; }
-  const sec = (title, items) => items.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">${title}</h4>${items.map(chCardHtml).join('')}</div>` : '';
+  const sec = (title, items) => items.length ? `<div class="space-y-2"><h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide">${title}</h4><div>${items.map(chCardHtml).join('')}</div></div>` : '';
   const isFinished = x => ['done', 'ended'].includes(chState(x.challenge, x).key);
   const here = CH.list.filter(x => chSameGym(x.challenge, gym));
   // Offizielle Challenges: eigene Teilnahme (falls vorhanden) mit der Challenge zusammenführen
@@ -287,7 +297,7 @@ export function chRenderList() {
   const active = mine.filter(x => !isFinished(x));
   const finished = [...officialDone, ...mine.filter(isFinished)];
 
-  const head = `<p class="text-[11px] text-slate-500">Hallenprofil: <b class="text-slate-300">${escapeHtmlText(gym.name)}</b>${gym.isPartner ? ' 🤝' : gym.isCommunity ? ' 👥' : ''} · zum Wechseln die Halle in der Hallenkarte wählen</p>`;
+  const title = document.getElementById('ch-panel-gym'); if (title) title.innerText = gym.name || '';
   let officialHtml = '';
   if (gym.isShared) {
     const lbl = chSharedLabel(gym);
@@ -306,8 +316,8 @@ export function chRenderList() {
   // Erstellen: in Community-Hallen über den Social Tab, sonst hier oben
   const create = gym.isCommunity ? '' : `<button type="button" data-on-click="chSwitchTab('create', true)" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-emerald-500/60 text-slate-200 py-2.5 text-sm font-semibold transition">＋ Challenge erstellen</button>
     <button type="button" data-on-click="chOpenRouteLists()" class="w-full flex items-center justify-between rounded-xl border border-slate-700 hover:border-slate-500 bg-slate-900/60 px-3 py-2.5 text-sm text-slate-200 transition"><span class="flex items-center gap-2"><span class="rl-ico ico-cur">☑</span> Routenlisten</span><span class="text-slate-500 text-xs">▶</span></button>`;
-  el.innerHTML = create + head + officialHtml + (personalHtml
-    || `<p class="text-xs text-slate-500 text-center py-6">Noch keine ${gym.isShared ? 'eigenen ' : ''}Challenges in „${escapeHtmlText(gym.name)}“${gym.isCommunity ? ' – erstelle die erste im Social Tab unter „Challenges“.' : '.'}</p>`);
+  el.innerHTML = create + officialHtml + (personalHtml || (officialHtml && here.length
+    ? '' : `<p class="text-xs text-slate-500 text-center py-6">Noch keine ${gym.isShared ? 'eigenen ' : ''}Challenges in „${escapeHtmlText(gym.name)}“${gym.isCommunity ? ' – erstelle die erste im Social Tab unter „Challenges“.' : '.'}</p>`));
   chStartTick();
 }
 // Ausblenden (21.12.2026): nicht angenommene Community-/offizielle Challenges verschwinden aus der Liste, unten wieder
