@@ -507,7 +507,7 @@ export function renderInboxCommunityInvites() {
             ${meldenKnopfHtml('community', c.id, c.name, c.invited_by || '', c.id, 'bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition')}
           </div>
         </div>`).join('')
-    : '<p class="text-xs text-slate-500 py-2 text-center">Keine offenen Einladungen.</p>';
+    : '';
 }
 
 export async function respondCommunityInvite(cid, accept) {

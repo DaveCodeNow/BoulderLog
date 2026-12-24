@@ -8,14 +8,14 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P92+qS0buVv8mqv/Fja0DYIS+guw+oiesN8OL+xLFDg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/XeX9hJMlPMvo6pGfO0nA52VI2B9RvoOlh1yRM+fFNA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=379f91aac2","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=73c078d055","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=6e2712a81b","./js/routen.js":"./js/routen.js?v=d77fe5c2ce","./js/konto.js":"./js/konto.js?v=ead4f09482","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=b745f0802e","./js/community.js":"./js/community.js?v=fd631d5462","./js/startseite.js":"./js/startseite.js?v=654572c80e","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=1895ca62bb","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=db161cd941","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=d2415e1677","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=ffacd4d63b","./js/challenges.js":"./js/challenges.js?v=7bf39984d6","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=6c5268375e","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=bbabe12815","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=239d1ea3c1","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=454519ef76"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=379f91aac2","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=73c078d055","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=6e2712a81b","./js/routen.js":"./js/routen.js?v=d77fe5c2ce","./js/konto.js":"./js/konto.js?v=ead4f09482","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=570fe1cf01","./js/startseite.js":"./js/startseite.js?v=654572c80e","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=1895ca62bb","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=db161cd941","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=cc6b604543","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=ffacd4d63b","./js/challenges.js":"./js/challenges.js?v=2e8f1fd461","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=912dc8be06","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=bbabe12815","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=2b4c06eff5","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=7026ba5511"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
@@ -804,16 +804,15 @@
 
     <!-- VIEW 8a: EINSTELLUNGEN > HALLENPROFIL -->
     <div id="view-settings" class="hidden space-y-6">
-      <div class="flex justify-between items-center">
-        <h2 class="text-2xl font-bold text-slate-100">Hallenprofil</h2>
-        <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-lg transition">
+      <h2 class="sr-only">Hallenprofil</h2>
+      <div class="flex items-center gap-3">
+        <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="zeile flex-1 min-w-0">
+          <span class="partner-icon text-xl" aria-hidden="true"></span><span class="flex-1 text-sm text-slate-200">Partnerhalle freischalten</span><span class="text-slate-500" aria-hidden="true">›</span>
+        </button>
+        <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-lg transition">
           + Halle
         </button>
       </div>
-
-      <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="zeile">
-        <span class="partner-icon text-xl" aria-hidden="true"></span><span class="flex-1 text-sm text-slate-200">Partnerhalle freischalten</span><span class="text-slate-500" aria-hidden="true">›</span>
-      </button>
 
       <section id="partner-settings-admin" class="hidden space-y-4 border-y border-slate-700/60 py-4">
         <div class="flex items-start justify-between gap-3">
@@ -854,7 +853,7 @@
 
     <!-- VIEW 8b: EINSTELLUNGEN > PRIVATSPHÄRE -->
     <div id="view-privacy" class="hidden space-y-6">
-      <h2 class="text-2xl font-bold text-slate-100">Privatsphäre</h2>
+      <h2 class="sr-only">Privatsphäre</h2>
 
       <!-- ABSCHNITT PRIVATSPHÄRE-EINSTELLUNGEN: ohne Kasten, Matrix in voller Breite (24.12.2026) -->
       <section class="space-y-6">
@@ -933,7 +932,7 @@
 
     <!-- VIEW 8c: EINSTELLUNGEN > DESIGN -->
     <div id="view-design" class="hidden space-y-6">
-      <h2 class="text-2xl font-bold text-slate-100">Design</h2>
+      <h2 class="sr-only">Design</h2>
       <div id="theme-settings" class="space-y-6"></div>
       <section class="abschnitt flex items-center justify-between gap-3">
         <h3 class="abschnitt-titel">Sprache</h3>
@@ -974,7 +973,7 @@
 
     <!-- VIEW 8d: EINSTELLUNGEN > ANLEITUNG (kompakt: je Anleitung ein Ausklapp-Eintrag) -->
     <div id="view-guide" class="hidden space-y-4">
-      <h2 class="text-2xl font-bold text-slate-100">Anleitung</h2>
+      <h2 class="sr-only">Anleitung</h2>
       <!-- Einführung (Willkommen + Tutorial) jederzeit erneut starten – unabhängig von Alter und Aktivität des Kontos -->
       <div class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
         <div class="min-w-0">
@@ -1263,7 +1262,7 @@
       <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
       <details id="flt-challenge-fold" class="group/flt">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
+          <span class="chal-sym font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
         </summary>
         <div id="flt-challenge-list" class="mt-1.5 flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
@@ -3006,7 +3005,16 @@
         <button data-on-click="closeModal('friend-requests-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
       </div>
 
-      <div class="space-y-3 max-h-[60vh] overflow-y-auto"><h4 class="text-[11px] uppercase font-bold text-slate-400">Freundschaftsanfragen</h4><div id="friend-requests-list" class="space-y-3"></div><h4 class="text-[11px] uppercase font-bold text-slate-400 pt-2">Challenge-Einladungen</h4><div id="inbox-challenge-list" class="space-y-3"></div><h4 class="text-[11px] uppercase font-bold text-slate-400 pt-2">Community-Einladungen</h4><div id="inbox-community-list" class="space-y-3"></div><div id="inbox-merge-wrap" class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400 pt-2">Fortschritt zusammenführen</h4><div id="inbox-merge-list" class="space-y-3"></div></div><div id="inbox-copy-wrap" class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400 pt-2">Hallenkopien</h4><div id="inbox-copy-list" class="space-y-3"></div></div><h4 class="text-[11px] uppercase font-bold text-slate-400 pt-2">Hallenprofile</h4><div id="inbox-gym-share-list" class="space-y-3"></div></div>
+      <div class="space-y-5 max-h-[60vh] overflow-y-auto">
+        <!-- Nur Bereiche mit Inhalt sind sichtbar (inboxTeile in js/freunde.js) -->
+        <section data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Freundschaftsanfragen</h4><div id="friend-requests-list" class="space-y-3"></div></section>
+        <section data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Challenge-Einladungen</h4><div id="inbox-challenge-list" class="space-y-3"></div></section>
+        <section data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Community-Einladungen</h4><div id="inbox-community-list" class="space-y-3"></div></section>
+        <section id="inbox-merge-wrap" data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Fortschritt zusammenführen</h4><div id="inbox-merge-list" class="space-y-3"></div></section>
+        <section id="inbox-copy-wrap" data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Hallenkopien</h4><div id="inbox-copy-list" class="space-y-3"></div></section>
+        <section data-inbox-teil class="hidden space-y-3"><h4 class="text-[11px] uppercase font-bold text-slate-400">Hallenprofile</h4><div id="inbox-gym-share-list" class="space-y-3"></div></section>
+        <p id="inbox-leer" class="text-sm text-slate-400 py-6 text-center">Alles erledigt – keine offenen Anfragen oder Einladungen.</p>
+      </div>
     </div>
   </div>
 

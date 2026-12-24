@@ -17,7 +17,7 @@ import { RT_STAR_POLY, SHARED_RATING_MIN, escapeHtmlText, inRouteBuildMode, jsAt
   openMapInteractionModal, renderMriRatingAvg, safeImageUrl, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
-import { acceptFriendRequest, avatarCircle, declineFriendRequest, freundeZeileHtml,
+import { acceptFriendRequest, avatarCircle, declineFriendRequest, freundeZeileHtml, inboxCount,
   renderSocial } from './freunde.js';
 import { refreshCommunities } from './community.js';
 import { formatRelativeTime, homeRingHtml } from './startseite.js';
@@ -398,12 +398,13 @@ export function socDrawerHtml() {
       ${socToggle(on, 'socToggleActive()')}</div>`;
   if (!on) return head + master + `<div class="px-4">${freundeZeileHtml()}</div><div class="p-5 space-y-3 text-center"><p class="font-bold text-slate-200 pt-6">Social Tab ist aus</p>
       <p class="text-[12px] text-slate-400 leading-snug">Du siehst keine Community, Aktivitäten und Challenges und teilst nichts – auch nicht, was unter „Privatsphäre“ eingeschaltet ist, und auch nicht anonym. In deinen Kleingruppen erscheinst du ausgegraut.</p></div>`;
-  if (sub) return head + `<div class="flex-1 overflow-y-auto p-4 space-y-5" id="soc-body">${socPrivacyHtml()}</div>`;
+  if (sub) return head + master + `<div class="flex-1 overflow-y-auto p-4 space-y-5" id="soc-body">${socPrivacyHtml()}</div>`;
   const err = SOC.error ? `<p class="text-[11px] text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-2">${escapeHtmlText(SOC.error)}</p>` : '';
   const unseenAct = SOC.tab !== 'activity' && socHasUnseen();
   const tab = (id, l) => `<button type="button" data-on-click="socTab(${jsAttrArg(id)})" class="relative flex-1 py-2 text-xs font-bold border-b-2 ${SOC.tab === id ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400 hover:text-slate-200'}">${l}${id === 'activity' && unseenAct ? '<span class="soc-new-dot absolute top-1.5 right-2"></span>' : ''}</button>`;
   const body = SOC.tab === 'activity' ? socActivityHtml() : SOC.tab === 'challenges' ? socChallengesHtml() : socCommunityHtml();
-  return head + master + `<div class="px-4 pt-3 pb-1">${socMyCardHtml()}<div class="mt-1">${freundeZeileHtml()}</div></div>
+  // Freunde stehen in der Liste „Freund*innen“, der Hauptschalter unter „Profil & Privatsphäre“ (24.12.2026)
+  return head + `<div class="px-4 pt-3 pb-2">${socMyCardHtml()}${SOC.overview?.active ? '' : `<div class="mt-1">${freundeZeileHtml()}</div>`}</div>
     <div class="flex border-b border-slate-700 px-2">${tab('community', 'Community')}${tab('activity', 'Aktivität')}${tab('challenges', 'Challenges')}</div>
     <div class="flex-1 overflow-y-auto p-4 space-y-4" id="soc-body">${err}${body}</div>`;
 }
@@ -746,12 +747,12 @@ export function socPersonRowHtml(m, g = null) {
       ${socIsHidden(uid) ? '<span class="text-[10px]" title="Du verbirgst alles Geteilte vor dieser Person">🙈</span>' : ''}
       ${socSeesActs(uid) ? '<span class="text-[10px]" title="Teilt Aktivität mit dir">👀</span>' : ''}</div>`;
 }
-export function socCardHtml(key, title, sub, avatars, body) {
+export function socCardHtml(key, title, sub, avatars, body, badge = '') {
   const open = !!SOC.open[key];
   return `<div class="border-b konto-linie">
       <button type="button" data-on-click="socToggleOpen(${jsAttrArg(key)})" class="w-full flex items-center gap-3 py-2.5 text-left">
         <span class="flex-1 min-w-0"><span class="text-[13px] font-bold text-slate-100 block truncate">${escapeHtmlText(title)}</span><span class="text-[10px] text-slate-500 block truncate">${escapeHtmlText(sub)}</span></span>
-        <span class="flex">${avatars}</span><span class="text-slate-500 text-xs w-3">${open ? '▼' : '▶'}</span></button>
+        ${badge}<span class="flex">${avatars}</span><span class="text-slate-500 text-xs w-3">${open ? '▼' : '▶'}</span></button>
       ${open ? `<div class="pb-2 space-y-0.5">${body}</div>` : ''}</div>`;
 }
 export function socToggleOpen(key) { SOC.open[key] = !SOC.open[key]; renderSocialDrawer(); }
@@ -788,19 +789,21 @@ export function socCommunityListHtml() {
     return socCardHtml(g.id, g.name, `${nIn} ${nIn === 1 ? 'Mitglied' : 'Mitglieder'}${nInv ? ` · ${nInv} eingeladen` : ''} · von ${by}`,
       socRoboStack(socGroupMemberIds(g).filter(id => !socIsMe(id))), body);
   }).join('');
-  const all = socCardHtml('all', 'Alle Mitglieder', `${socCommunityName(SOC.cid)} · ${members.length}`, '',
+  const all = socCardHtml('all', 'Community', `${socCommunityName(SOC.cid)} · ${members.length}`, '',
     members.map(m => socPersonRowHtml(m)).join('') || '<p class="text-[11px] text-slate-500 px-2 py-1">Noch keine weiteren Mitglieder.</p>');
   return hereHtml + `<div class="space-y-2">
       <div class="flex items-center justify-between"><p class="text-[10px] uppercase font-semibold text-slate-400">Deine Kleingruppen</p>
         <button type="button" data-on-click="socNewGroup()" class="text-[11px] text-emerald-400 font-semibold">+ Neue Kleingruppe</button></div>
       ${groups || '<p class="text-[11px] text-slate-500">Noch keine. Halte eine Person gedrückt, um sie auszuwählen und eine Kleingruppe zu gründen.</p>'}</div>
-    <div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Community</p>${all}</div>
-    <div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Freund*innen</p>${socFriendsCardHtml()}</div>
+    <div class="border-t konto-linie">${all}${socFriendsCardHtml()}</div>
     <p class="text-[10px] text-slate-500">${SOC.select ? 'Tippen = auswählen' : 'Antippen = Profil · gedrückt halten = auswählen (Kleingruppe oder Freundschaftsanfrage)'}</p>`;
 }
 // Ausklappliste „Freund*innen“ (Phase B): Mitglieder dieser Community wie in der Community-Liste (Profilkarte, auswählbar),
 // alle anderen Freund*innen öffnen ihr Freundesprofil. Sichtbarkeit für Freund*innen: Spalte „Freund*innen“ der Matrix.
+export const SOC_ZAHL = 'bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full';
+export function socPostfach() { openModal('friend-requests-modal'); }
 export function socFriendsCardHtml() {
+  const zahl = inboxCount();   // offene Anfragen und Einladungen
   const friends = (localFriendsList || []).slice().sort((a, b) => String(a.username || '').localeCompare(String(b.username || ''), 'de'));
   const inCm = friends.filter(f => socMember(f.id)), outside = friends.filter(f => !socMember(f.id));
   const rows = inCm.map(f => socPersonRowHtml(socMember(f.id))).join('')
@@ -809,9 +812,11 @@ export function socFriendsCardHtml() {
         <span class="flex-1 min-w-0"><span class="text-[13px] font-semibold text-slate-100 block truncate">${escapeHtmlText(f.username || '?')}</span>
           <span class="text-[10px] text-slate-500 block">nicht in dieser Community</span></span><span class="text-slate-500 text-xs">▶</span></button>`).join('');
   const body = (rows || '<p class="text-[11px] text-slate-500 px-2 py-1">Noch keine Freund*innen. Halte eine Person gedrückt und schicke ihr eine Anfrage.</p>')
-    + `<div class="mt-1 pt-1 border-t border-slate-700/70">${socActionRow('🔒', 'Was sehen Freund*innen?', 'socGoPrivacySettings()')}</div>`;
-  return socCardHtml('friends', 'Alle Freund*innen', `${friends.length}${inCm.length ? ` · ${inCm.length} in dieser Community` : ''}`,
-    socRoboStack(inCm.map(f => String(f.id))), body);
+    + `<div class="mt-1 pt-1 border-t border-slate-700/70">${socActionRow('👤', 'Freund*in hinzufügen', 'freundeOeffnen()')}
+      ${socActionRow('📧', `Postfach${zahl ? ` <span data-inbox-badge class="${SOC_ZAHL}">${zahl}</span>` : ''}`, 'socPostfach()')}
+      ${socActionRow('🔒', 'Was sehen Freund*innen?', 'socGoPrivacySettings()')}</div>`;
+  return socCardHtml('friends', 'Freund*innen', `${friends.length}${inCm.length ? ` · ${inCm.length} in dieser Community` : ''}`,
+    socRoboStack(inCm.map(f => String(f.id))), body, zahl ? `<span data-inbox-badge title="Offene Anfragen" class="${SOC_ZAHL}">${zahl}</span>` : '');
 }
 export function socCommunityHtml() {
   if (!SOC.overview?.active) return '';
@@ -1057,13 +1062,13 @@ export function socRefreshProfile() {
 export function socActivityItemHtml(x) {
   const dot = Date.parse(x.at) > socSeenAt() ? '<span class="soc-new-dot mt-2 flex-shrink-0"></span>' : '<span class="w-[10px] flex-shrink-0"></span>';
   const name = `<b class="text-slate-100">${escapeHtmlText(x.kind === 'routes' ? (x.username || socName(x.user_id)) : socName(x.user_id))}</b>`;
-  let av = socRoboHtml(String(x.user_id), 32), text = '', extra = '';
+  let av = socRoboHtml(String(x.user_id), 32), text = '', extra = '', karte = false;   // karte: ganzer Eintrag springt zur Aktivität der Person auf der Hallenkarte
   if (x.kind === 'ascent') {
     const st = SOC_ST[x.status] || SOC_ST.topped;
+    karte = true;
     text = `${name} <span style="color:${st.color}">${st.ico} ${st.verb}</span> ${escapeHtmlText(socRouteLabel(x.route_id))}`;
     const bits = [socStars(x.rating, 10), socFeelChip(x.feel), x.attempts > 1 ? `<span class="text-[10px] text-slate-500">${socTriesText(x.attempts)}</span>` : ''].filter(Boolean).join(' ');
-    extra = (bits ? `<span class="flex items-center gap-1.5 mt-1">${bits}</span>` : '')
-      + `<button type="button" data-on-click="socViewPerson(${jsAttrArg(String(x.user_id))})" class="text-[11px] text-emerald-400 font-semibold mt-1">Auf der Karte ansehen</button>`;
+    extra = bits ? `<span class="flex items-center gap-1.5 mt-1">${bits}</span>` : '';
   } else if (x.kind === 'project') {
     text = `${name} hat ein neues <span style="color:#a78bfa">🎯 Projekt</span>: ${escapeHtmlText(socRouteLabel(x.route_id))}`;
   } else if (x.kind === 'goal') {
@@ -1077,7 +1082,10 @@ export function socActivityItemHtml(x) {
     const t = String(x.text || '').split('\n')[0].replace(/:$/, '');
     text = escapeHtmlText(t || 'Neue Routen gesetzt');
   }
-  return `<div class="flex gap-2 items-start">${dot}<div class="flex-1 flex gap-2.5 items-start pb-3 min-w-0">${av}<div class="flex-1 min-w-0"><p class="text-[12.5px] text-slate-300 leading-snug">${text}</p><p class="text-[10px] text-slate-500 mt-0.5">${escapeHtmlText(socAgo(x.at))}</p>${extra}</div></div></div>`;
+  const inhalt = `${dot}<span class="flex-1 flex gap-2.5 items-start min-w-0">${av}<span class="flex-1 min-w-0"><span class="block text-[12.5px] text-slate-300 leading-snug">${text}</span><span class="block text-[10px] text-slate-500 mt-0.5">${escapeHtmlText(socAgo(x.at))}</span>${extra}</span></span>`;
+  return karte
+    ? `<button type="button" data-on-click="socViewPerson(${jsAttrArg(String(x.user_id))})" title="Auf der Karte ansehen" class="w-full text-left flex gap-2 items-start py-2.5 hover:bg-slate-700/30 transition">${inhalt}<span class="self-center text-slate-500 text-xs">▶</span></button>`
+    : `<div class="flex gap-2 items-start py-2.5">${inhalt}</div>`;
 }
 export function socActivityHtml() {
   if (!SOC.overview?.active) return '';
@@ -1098,7 +1106,7 @@ export function socActivityHtml() {
       <p class="text-[10px] text-slate-500">Neue Routen und Einladungen siehst du immer. Andere erscheinen nur mit dem, was sie teilen.</p></div>
     ${socFriendRequestsHtml()}
     ${invites ? `<div class="space-y-2">${invites}</div>` : ''}
-    <div class="space-y-2">${items.map(socActivityItemHtml).join('') || '<p class="text-[11px] text-slate-500 py-2">In den letzten 14 Tagen noch nichts.</p>'}</div>`;
+    <div class="divide-y divide-slate-700/50">${items.map(socActivityItemHtml).join('') || '<p class="text-[11px] text-slate-500 py-2">In den letzten 14 Tagen noch nichts.</p>'}</div>`;
 }
 export function socSetNotifScope(v) {
   socSaveSettings({ notif_scope: v === 'groups' ? 'groups' : 'community' });
@@ -1147,7 +1155,7 @@ export function socChallengesHtml() {
   return `${socSeg([['community', 'Ganze Community'], ['groups', 'Kleingruppen']], SOC.chScope, 'socSetChScope')}
     <div>${items.map(card).join('') || `<p class="text-[11px] text-slate-500">${groups ? 'Keine laufenden Challenges für ausgewählte Mitglieder.' : 'Keine laufenden Community-Challenges.'}</p>`}</div>
     <button type="button" data-on-click="socCreateChallenge()" class="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-300 py-2.5 text-sm">+ Challenge erstellen</button>
-    <button type="button" data-on-click="socOpenChallenges()" class="w-full flex items-center justify-between rounded-lg px-1 py-1 text-[12px] text-slate-300"><span>🏁 Alle Challenges &amp; Bestenlisten</span><span class="text-slate-500">▶</span></button>
+    <button type="button" data-on-click="socOpenChallenges()" class="w-full flex items-center justify-between rounded-lg px-1 py-1 text-[12px] text-slate-300"><span class="chal-sym">🏁 Alle Challenges &amp; Bestenlisten</span><span class="text-slate-500">▶</span></button>
     <div class="pt-3 mt-1 border-t border-slate-700 space-y-2">
       <h4 class="text-[11px] uppercase font-bold text-slate-400 tracking-wide flex items-center gap-1.5"><span class="rl-ico ico-cur">☑</span> Routenlisten</h4>
       ${rlSocialHtml()}
@@ -1171,7 +1179,7 @@ export function socChDetailsHtml(x, invited) {
           <span class="flex-1 truncate ${socIsMe(r.user_id) ? 'text-emerald-400 font-bold' : 'text-slate-200'}">${escapeHtmlText(r.username || '?')}</span>
           <span class="text-slate-400 whitespace-nowrap">${escapeHtmlText(chRowMetric(r, c).split(' · ')[0])}</span></div>`).join('')}
         ${ranked.length > 5 ? `<p class="text-[10px] text-slate-500 px-2">${ranked.length} Teilnehmende</p>` : ''}</div>`;
-  return `<div class="pb-3 space-y-2.5">
+  return `<div class="chal-sym pb-3 space-y-2.5">
       ${c.description ? `<p class="text-[12px] text-slate-300 whitespace-pre-line">${escapeHtmlText(c.description)}</p>` : ''}
       <p class="text-[11px] text-slate-400 ico-cur">${chTypeLabel(c)} · ${escapeHtmlText(chRuleText(c))}</p>
       <p class="text-[11px] text-slate-400">${escapeHtmlText(st.label)}${st.key === 'running' && st.deadline ? ' · ' + chCountdown(st.deadline) : ''}${Array.isArray(c.audience) ? ` · 👥 nur ausgewählte Mitglieder (${c.audience.length + 1})` : ''}</p>

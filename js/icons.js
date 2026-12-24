@@ -41,7 +41,6 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
     compass:'<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
-    flag:'<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.2-.9.5.5 0 0 1 .8.4V14a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
     lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     lockopen:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
     palette:'<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/>',
@@ -114,12 +113,14 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
   const RE = new RegExp('(' + keys.join('|') + ')\\uFE0F*', 'g');
   const REopt = new RegExp('(' + keys.join('|') + ')\\uFE0F*\\s?', 'g');
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|TITLE|INPUT|SVG)$/i;
+  // Challenge-Symbole in der Challenge-Farbe: Medaille immer, Fahne/Pokal/Flamme nur im Challenge-Zusammenhang
+  const istChal = (ch, host) => ch === '🏅' || (/^(🏁|🏆\uFE0E|🔥)$/u.test(ch) && !!host?.closest('#challenges-modal,#challenge-leaderboard-modal,.chal-sym'));
   function svg(ch, host) {
     const n = M[ch]; const dot = n === 'dot';
     const name = dot ? 'circle' : n.replace(/0$/, '');
     const fill = dot ? DOT[ch] : (FILLED[name] && n !== 'star0' && n !== 'circle0') ? 'currentColor' : 'none';
     const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"],.ico-cur');
-    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : 'var(--accent)';
+    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : istChal(ch, host) ? 'var(--chal)' : 'var(--accent)';
     // Jedes Symbol (je Farbe) nur einmal bauen und danach kopieren – innerHTML je Emoji kostete beim Start und bei jedem
     // Neuaufbau eines Reiters spürbar Zeit (am Handy ~25 ms). Die Kopie ist dasselbe Element.
     const key = ch + '|' + col;

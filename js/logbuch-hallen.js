@@ -365,7 +365,7 @@ export async function sendGymShare() {
 export function renderInboxGymShares() {
   const el = document.getElementById('inbox-gym-share-list');
   if (!el) return;
-  if (!gymSharesIn.length) { el.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">Keine geschickten Hallenprofile.</p>'; return; }
+  if (!gymSharesIn.length) { el.innerHTML = ''; return; }
   el.innerHTML = gymSharesIn.map(s => `
         <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
           <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
@@ -534,7 +534,9 @@ export function renderGymScalesView() {
           </details>
         `;
   };
-  const groupHtml = (fold, title, keys) => keys.length ? `
+  let gruppen = true;
+  // Gruppen nur, wenn es mehrere Arten von Hallen gibt – sonst stünde eine Überschrift über der einzigen Liste
+  const groupHtml = (fold, title, keys) => !gruppen ? keys.map(cardHtml).join('') : keys.length ? `
         <details class="gym-group" data-fold="${fold}" data-on-toggle="setGymGroupOpen('${fold}', this.open)" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
           <summary class="gym-group-summary">
             <span class="text-sm font-bold text-slate-100">${title}</span>
@@ -545,6 +547,7 @@ export function renderGymScalesView() {
   const partnerKeys = gymKeys.filter(g => scales[g].isPartner);
   const communityKeys = gymKeys.filter(g => scales[g].isCommunity);
   const ownKeys = gymKeys.filter(g => !scales[g].isPartner && !scales[g].isCommunity);
+  gruppen = [partnerKeys, communityKeys, ownKeys].filter(k => k.length).length > 1;
   container.innerHTML = groupHtml('partner', `${partnerIconHtml('text-base')} ${adminView ? 'Meine Partnerhallen' : 'Partnerhallen'}`, partnerKeys)
     + groupHtml('community', `<span class="inline-flex items-center gap-1.5">${communityIconHtml('text-base')} Community-Hallen</span>`, communityKeys)
     + groupHtml('own', '🏢 Meine Hallenprofile', ownKeys);

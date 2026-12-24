@@ -14,7 +14,7 @@ import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LA
   inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, repeatGet, repeatSet,
   routeGroupsSorted, setMriStatus, styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
-import { renderSocial } from './freunde.js';
+import { inboxTeile, renderSocial } from './freunde.js';
 import { homeRingHtml, recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
@@ -385,7 +385,7 @@ export async function chDelete(cid, asOwner) {
   }
   if (err) return alert('Das hat nicht geklappt: ' + err.message + '\n\nBitte einmalig das Supabase-Skript challenges_delete.sql ausführen.');
   if (String(CH.activeId) === String(cid)) closeModal('challenge-leaderboard-modal');
-  await chLoadInbox(); renderInboxChallengeInvites();
+  await chLoadInbox(); renderInboxChallengeInvites(); inboxTeile();
   await chLoadList(false);
   loadPartnerProfiles().then(renderGymScalesView);   // gelöschte offizielle Challenge aus der Hallenkarte entfernen
 }
@@ -440,7 +440,7 @@ export async function chPickedHide(cid) {
 export function renderInboxChallengeInvites() {
   chUpdateFabBadge();
   const el = document.getElementById('inbox-challenge-list'); if (!el) return;
-  if (!chInboxInvites.length) { el.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">Keine Challenge-Einladungen.</p>'; return; }
+  if (!chInboxInvites.length) { el.innerHTML = ''; inboxTeile(); return; }
   el.innerHTML = chInboxInvites.map(m => {
     const p = m.payload || {};
     return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">

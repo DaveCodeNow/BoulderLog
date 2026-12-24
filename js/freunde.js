@@ -521,7 +521,18 @@ export function renderSocial() {
   renderInboxCommunityMerges();
   renderInboxCommunityCopies();
   renderInboxGymShares();
+  inboxTeile();
   renderSocialFeed();
+}
+// Postfach: nur Bereiche mit Inhalt zeigen, sonst ein einziger Satz
+export function inboxTeile() {
+  let n = 0;
+  document.querySelectorAll('[data-inbox-teil]').forEach(el => {
+    const da = !!el.querySelector('div')?.childElementCount;
+    el.classList.toggle('hidden', !da);
+    if (da) n++;
+  });
+  document.getElementById('inbox-leer')?.classList.toggle('hidden', n > 0);
 }
 
 export function renderFriendRequestsList() {
@@ -529,7 +540,8 @@ export function renderFriendRequestsList() {
   if (!container) return;
 
   if (pendingRequests.length === 0) {
-    container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Keine offene Anfragen vorhanden.</p>`;
+    container.innerHTML = '';
+    inboxTeile();
     return;
   }
 
