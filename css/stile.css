@@ -459,6 +459,9 @@ body.auth-pending #ws-site { display: none; }
    twa-manifest.json), egal welches Design gewählt ist – sonst springt oder blitzt es beim Laden */
 html[data-app-play] #lp-splash { background: #121214 !important; --logo-fg: #ededf0; --logo-grey: #8f8f98; --accent: #10b981; }
 html[data-app-play] .lp-logo .gl-logo { height: 11rem; }
+html[data-app-play] .lp-logo::before { content: none; }
+html[data-app-play] #lp-splash .gl-accent { filter: none; }
+html[data-app-mitte] .lp-logo { position: fixed; left: 50%; top: var(--app-mitte); transform: translate(-50%, -50%); }
 html[lang="en"] .only-de, html:not([lang="en"]) .only-en { display: none; }
 .demo-pill { display: none; }
 html[data-demo] .demo-pill { display: block; position: fixed; z-index: 45; left: .75rem;

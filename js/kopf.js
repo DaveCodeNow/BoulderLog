@@ -36,6 +36,9 @@
   d.setAttribute('data-dark', shade);
   // Play-Store-App (/?app=1, vgl. APP_MODUS in js/anmeldung.js): Ladebildschirm vom ersten Bild an wie das Startbild der Hülle
   try { if (/[?&]app=1(&|$)/.test(location.search) || sessionStorage.getItem('boulder_app') === '1') d.setAttribute('data-app-play', '1'); } catch (e) {}
+  // Mitte des Startbilds in Seitenkoordinaten, von der Hülle gemessen (intern/tools/android/startbild-mitte.java.txt)
+  var mitte = /[?&]mitte=(\d{2,4}(?:\.\d+)?)(&|$)/.exec(location.search);
+  if (mitte) { d.setAttribute('data-app-mitte', '1'); d.style.setProperty('--app-mitte', mitte[1] + 'px'); }
 })();
 
 /* Browser-Zoom komplett unterbinden (iOS Safari ignoriert user-scalable=no) */
