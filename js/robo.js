@@ -14,7 +14,7 @@ import { quickOn, setQuickMode } from './schnell.js';
 import { chSwitchTab, openChallengesModal } from './challenges.js';
 import { goalLists, goalListsLoad, goalsActiveSorted } from './ziele.js';
 import { openTrophies, troPrefs } from './trophaeen.js';
-import { ROBO_POSEN, roboFigurSvg } from './roboter.js';
+import { ROBO_POSEN, rbHandstandSpielen, roboFigurSvg } from './roboter.js';
 import { socCurrentCid, socOpenDrawer, socOpenPrivacy } from './social.js';
 import { RL, openGoalListPicker, openRouteListsModal, rlGym, rlLoad, rlNew } from './listen.js';
 import { heatStatGym, openHeatmapOnMap } from './heatmap.js';
@@ -30,7 +30,10 @@ export function roboNeuePose() {
   const l = Object.keys(ROBO_POSEN).filter(k => k !== roboUi.pose);
   roboUi.pose = roboState().s.includes('hallo') ? l[Math.floor(Math.random() * l.length)] : 'winken';   // zum Kennenlernen winkt er
   const btn = document.getElementById('robo-btn');
-  if (btn) btn.innerHTML = roboFigurSvg(roboUi.pose, .33) + '<span class="robo-punkt hidden"></span>';
+  if (!btn) return;
+  btn.innerHTML = roboFigurSvg(roboUi.pose, roboUi.pose === 'handstand' ? .3 : .33) + '<span class="robo-punkt hidden"></span>';
+  btn.classList.toggle('ist-handstand', roboUi.pose === 'handstand');   // breiteres Bild, er steht links darin
+  if (roboUi.pose === 'handstand') rbHandstandSpielen(btn.firstElementChild);
 }
 export function roboState() {
   const s = currentAuthUser ? seenAccount?.robo : loadStorage(ROBO_KEY, null);
@@ -166,7 +169,7 @@ export function roboOpen(ausKarte = false) {
   roboUi.menu = t ? '' : 'themen'; roboUi.tip = t; roboUi.neu = !!t;
   roboUi.pages = (hallo ? ['Hey, ich bin Robo.', 'Ich zeige dir, was in der App noch steckt. Leuchtet mein Punkt, habe ich etwas Neues für dich.'] : [])
     .concat(t ? t.neuText || t.text : ROBO_FRAGEN[roboUi.idle++ % ROBO_FRAGEN.length]);
-  document.getElementById('robo-figur').innerHTML = roboFigurSvg(roboUi.pose, .58);
+  document.getElementById('robo-figur').innerHTML = roboFigurSvg(roboUi.pose === 'handstand' ? 'winken' : roboUi.pose, .58);
   document.getElementById('robo-fenster').classList.remove('hidden');
   document.getElementById('robo-btn').style.visibility = 'hidden';   // steht jetzt groß im Fenster
   roboSay(0);

@@ -76,6 +76,82 @@ export const rbBoard = () => {
   return `<path d="${p}" stroke="${RB_K}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="${p}" stroke="#6d7079" stroke-width="8" fill="none" stroke-linecap="round"/>`
     + `<rect x="32" y="-8" width="138" height="34" rx="8" fill="#c99a5b" ${RB_O}/><path d="M38 20h126" stroke="#a0763f" stroke-width="5" stroke-linecap="round"/>${holz(42, 26)}${holz(88, 26)}${holz(134, 26)}`;
 };
+// ---------- Handstand als kurze Einlage: aus dem Stand hinein, Beine zum V, zurück, kurz winken, wieder ruhig stehen ----------
+// (Nutzer*in 24.12.2026: im Handstand stehen bleiben wirkt unglaubwürdig.) Schlüsselbilder in Bildkoordinaten: Becken (x, y), Drehung w,
+// Füße a/b, Hände r/l, r/l = Richtung der Ellenbogen, arm = Armlänge. RB_HS_FOLGE: [Sekunde, Bild].
+export const RB_HS_X = 230, RB_HS_BILDER = {
+  stand: { x: 101, y: 186, w: 0,   ax: 85,  ay: 276, bx: 118, by: 276, rx: 143, ry: 192, lx: 59,  ly: 192, r: -1, l: 1, arm: 76 },
+  wink:  { x: 101, y: 186, w: 0,   ax: 85,  ay: 276, bx: 118, by: 276, rx: 143, ry: 192, lx: 36,  ly: 99, r: -1, l: -1, arm: 76 },
+  hoch:  { x: 101, y: 188, w: -6,  ax: 84,  ay: 276, bx: 118, by: 276, rx: 150, ry: 42,  lx: 48,  ly: 48,  r: 1, l: -1, arm: 90 },
+  aus:   { x: 125, y: 196, w: 25,  ax: 84,  ay: 276, bx: 165, by: 276, rx: 233, ry: 220, lx: 168, ly: 60,  r: 1, l: -1, arm: 92 },
+  hand1: { x: 142, y: 184, w: 75,  ax: 46,  ay: 186, bx: 165, by: 276, rx: RB_HS_X - 37, ry: 270, lx: 266, ly: 180, r: 1, l: -1, arm: 94 },
+  hand2: { x: 180, y: 144, w: 120, ax: 136, ay: 42,  bx: 102, by: 204, rx: RB_HS_X - 37, ry: 270, lx: RB_HS_X + 37, ly: 240, r: 1, l: -1, arm: 94 },
+  fast:  { x: 217, y: 123, w: 163, ax: 234, ay: 22,  bx: 140, by: 70,  rx: RB_HS_X - 37, ry: 270, lx: RB_HS_X + 37, ly: 270, r: 1, l: -1, arm: 94 },
+  zu:    { x: 230, y: 116, w: 180, ax: 247, ay: 18,  bx: 213, by: 18,  rx: RB_HS_X - 37, ry: 270, lx: RB_HS_X + 37, ly: 270, r: 1, l: -1, arm: 94 },
+  v:     { x: 230, y: 119, w: 180, ax: 316, ay: 58,  bx: 144, by: 58,  rx: RB_HS_X - 37, ry: 270, lx: RB_HS_X + 37, ly: 270, r: 1, l: -1, arm: 94 }
+};
+export const RB_HS_FOLGE = [[0, 'stand'], [.3, 'stand'], [.8, 'hoch'], [1.25, 'aus'], [1.6, 'hand1'], [1.9, 'hand2'], [2.2, 'fast'], [2.6, 'zu'], [2.95, 'zu'], [3.6, 'v'], [4.1, 'v'], [4.75, 'zu'], [5, 'zu'],
+  [5.35, 'fast'], [5.65, 'hand2'], [5.95, 'hand1'], [6.35, 'aus'], [6.85, 'hoch'], [7.4, 'stand'], [7.8, 'wink'], [8.8, 'wink'], [9.25, 'stand']];
+export const RB_HS_DAUER = 9.25, RB_HS_T = RB_HS_FOLGE.map(f => f[0]);
+// Weiche Kurve ohne Überschwingen (monoton kubisch): aufgesetzte RB_HS_Xände und Füße bleiben fest stehen
+export function rbHsKurve(v) {
+  const n = RB_HS_T.length, h = [], d = [], m = Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) { h[i] = RB_HS_T[i + 1] - RB_HS_T[i]; d[i] = (v[i + 1] - v[i]) / h[i]; }
+  for (let i = 1; i < n - 1; i++) if (d[i - 1] * d[i] > 0) { const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1]; m[i] = (a + b) / (a / d[i - 1] + b / d[i]); }
+  return t => { let i = 0; while (i < n - 2 && t > RB_HS_T[i + 1]) i++; const s = Math.min(1, Math.max(0, (t - RB_HS_T[i]) / h[i])), q = s * s, c = q * s;
+    return (2 * c - 3 * q + 1) * v[i] + (c - 2 * q + s) * h[i] * m[i] + (3 * q - 2 * c) * v[i + 1] + (c - q) * h[i] * m[i + 1]; };
+}
+export const RB_HS_BAHN = Object.fromEntries(Object.keys(RB_HS_BILDER.stand).map(k => [k, rbHsKurve(RB_HS_FOLGE.map(f => RB_HS_BILDER[f[1]][k]))]));
+export const rbZ = n => +n.toFixed(1);
+// Glied mit fester Länge: Ansatz, Ziel → Mittelgelenk und Ende
+export function rbHsGlied([x, y], [tx, ty], len, seite) {
+  let dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1; const max = len * .995;
+  if (d > max) { dx *= max / d; dy *= max / d; d = max; }
+  const k = Math.sqrt(Math.max(0, len * len / 4 - d * d / 4)) * seite;
+  return [[rbZ(x + dx / 2 - dy / d * k), rbZ(y + dy / 2 + dx / d * k)], [rbZ(x + dx), rbZ(y + dy)]];
+}
+export const rbHsBoden = (y, a, b) => Math.min(1, Math.max(0, (y - a) / (b - a)));
+export const rbHsDreh = (von, nach, f) => { let d = ((nach - von + 540) % 360) - 180; return rbZ(von + d * f); };
+// Drei Teile je Augenblick: hinter dem Rumpf, Verschiebung des Rumpfs, davor – der Rumpf wird nur einmal gezeichnet
+export function rbHandstand(t) {
+  const p = {};
+  for (const k in RB_HS_BAHN) p[k] = RB_HS_BAHN[k](t);
+  p.lx += Math.sin(t * 13) * 7 * Math.max(0, 1 - Math.abs(t - 8.3) / .6);   // Winken am Ende
+  const c = Math.cos(p.w * Math.PI / 180), s = Math.sin(p.w * Math.PI / 180), an = (a, b) => [rbZ(p.x + a * c - b * s), rbZ(p.y + a * s + b * c)];
+  const winkel = (k, e) => Math.atan2(e[1] - k[1], e[0] - k[0]) * 180 / Math.PI;
+  const bein = (h, f, seite) => { const [k, e] = rbHsGlied(h, f, 87, seite); return rbBein(h, k, e, rbHsDreh(winkel(k, e) - 90, 0, rbHsBoden(e[1], 255, 275)), 1); };
+  const arm = (h, f, seite, hinten) => { const [k, e] = rbHsGlied(h, f, p.arm, seite); return rbArm(h, k, e, rbHsDreh(winkel(k, e) + 90, 180, rbHsBoden(e[1], 250, 268)), hinten); };
+  const u = rbHsBoden(p.w, 20, 150);
+  return { hinten: rbSchatten(rbZ(101 + (RB_HS_X - 101) * u), rbZ(52 + 14 * Math.sin(u * Math.PI))) + bein(an(-14, 4), [p.ax, p.ay], 1) + bein(an(14, 4), [p.bx, p.by], -1) + arm(an(34, -64), [p.rx, p.ry], p.r, true),
+    rumpf: `translate(${rbZ(p.x - 101)} ${rbZ(p.y - 186)}) rotate(${rbZ(p.w)} 101 186)`, vorn: arm(an(-34, -64), [p.lx, p.ly], p.l, false) };
+}
+export function rbHandstandBild() {
+  const b = rbHandstand(0);
+  return `${rbBeutel(22, 250)}<g class="rb-hs-hinten">${b.hinten}</g><g class="rb-hs-rumpf">${rbKoerper(0, 0, 0)}</g><g class="rb-hs-vorn">${b.vorn}</g>`;
+}
+// Spielt einmal, sobald die Figur zu sehen ist; wird sie verdeckt oder ausgetauscht, bleibt sie im Stand
+export function rbHandstandSpielen(svg) {
+  if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const teil = k => svg.querySelector('.rb-hs-' + k), hinten = teil('hinten'), rumpf = teil('rumpf').firstElementChild, vorn = teil('vorn');
+  const zeig = t => { const b = rbHandstand(t); hinten.innerHTML = b.hinten; rumpf.setAttribute('transform', b.rumpf); vorn.innerHTML = b.vorn; };
+  const sichtbar = () => svg.isConnected && svg.getClientRects().length > 0 && getComputedStyle(svg).visibility !== 'hidden' && !document.hidden;
+  const io = new IntersectionObserver(e => {
+    if (!e.some(x => x.isIntersecting)) return;
+    io.disconnect();
+    setTimeout(() => {
+      let start = 0;
+      const lauf = n => {
+        start = start || n;
+        const t = (n - start) / 1000;
+        if (t >= RB_HS_DAUER || !sichtbar()) { zeig(0); return; }
+        zeig(t);
+        requestAnimationFrame(lauf);
+      };
+      requestAnimationFrame(lauf);
+    }, 700);
+  }, { threshold: .8 });
+  io.observe(svg);
+}
 // box: [x, y, Breite, Höhe] des Ausschnitts (unten immer 300)
 export const ROBO_POSEN = {
   winken: { box: [6, 0, 188, 300], bild: () => rbSchatten(100, 52) + rbBein([87, 190], [85, 236], [85, 276], 0) + rbBein([115, 190], [118, 236], [118, 276], 0)
@@ -89,8 +165,7 @@ export const ROBO_POSEN = {
   seitstuetz: { box: [-8, 62, 272, 238], bild: () => rbSchatten(118, 118) + rbBein([113, 246], [68, 262], [26, 273], 62) + rbArm([182, 230], [190, 252], [189, 272], 180, true)
     + rbBein([100, 222], [60, 245], [22, 262], 62) + rbKoerper(9, 44, 62)
     + '<g class="rb-arm" style="transform-origin:150px 170px">' + rbArm([150, 170], [146, 132], [148, 96], 0) + '</g>' },
-  handstand: { box: [10, -14, 182, 314], bild: () => rbSchatten(101, 56) + '<g class="rb-schwing" style="transform-origin:101px 284px">' + rbBein([115, 112], [132, 70], [122, 28], 184) + rbBein([87, 112], [62, 76], [82, 42], 200)
-    + rbArm([135, 180], [152, 226], [138, 270], 180) + rbKoerper(0, -70, 180) + rbArm([67, 180], [50, 226], [64, 270], 180, true) + '</g>' }
+  handstand: { box: [0, -12, 342, 312], bild: rbHandstandBild }   // steht ruhig, Bewegung: rbHandstandSpielen
 };
 // Bild in fester Größe je Einheit, damit Robo in jeder Pose gleich groß wirkt
 export function roboFigurSvg(pose, mass) {
