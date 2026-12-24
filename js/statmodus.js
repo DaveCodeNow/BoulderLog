@@ -4,9 +4,9 @@ import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { activeMapLevel, assignMapEditMode, assignMapHighlightRouteId, assignMapStatMode, currentAuthUser, goalIsTop,
   holdColorBg, holdColorIsLight, mapActiveLevels, mapEditMode, mapHeatView, mapRoutes, mapSelectedRoutes,
-  mapSessionView, mapStatMode, routeExtras, routeLevel, saveRouteExtras, saveStorage, scales, sessions,
+  mapSessionView, mapStatMode, routeExtras, routeLevel, saveRouteExtras, saveStorage, scales,
   todayLocalIso } from './kern.js';
-import { closeMapPopovers, currentTab, updateMapEditModeUI } from './navigation.js';
+import { closeMapPopovers, currentTab, routeOutsideLevelLock, updateMapEditModeUI } from './navigation.js';
 import { getMapGymName, renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins } from './karte-bau.js';
 import { CRUX_MAX, cruxLabel, escapeHtmlText, focusMapRoute, mriQueueSave, mriSaveQueue, mriSavedStatus, routeCrux,
@@ -31,16 +31,18 @@ import { roboClose, roboMenueZeigen, roboSave, roboStat, roboState, roboUi } fro
 // 1. Vergessene Routen: offene Routen in einem Grad, wenn im Grad darüber schon über die Hälfte geschafft ist (Regel der Nutzer*in).
 //    Einmal tippen = Top, zweimal = Flash, dreimal = zurück. Zählen als „Früher“ (origin backfill); Nichtangetipptes gilt als offen.
 // 2. Wiederholungen: alle geschafften Routen, antippen. Nie nach einem Datum fragen – sie zählen ab dem Tag des Eintragens (Heatmap).
-//    Neu gefragt wird nach jeder neuen Session, ohne Sessions alle 3 Tage.
+//    Nur ein Angebot im Menü, Robo fragt nicht von selbst danach (Wunsch 24.12.).
+// Ist im Filter ein Gradbereich festgesetzt, gilt er auch hier.
 // 3. Crux: nur mit Bearbeitungsrecht. Route antippen, unten wählen; gespeichert wird beim Wechsel zur nächsten Route und beim Beenden.
 // Zustand der Karte: mapStatMode (kern.js) = { gym, art: 'vergessen' | 'wdh' | 'crux', ids, dran: Map id → Status, id, wahl, fertig, neu }
 
-export const SM_PAUSE_TAGE = 3, SM_KURZ = 8;
+export const SM_KURZ = 8;
 export const smKurz = id => String(id).slice(0, SM_KURZ);
 export const smStatus = r => mriSavedStatus(r);
 export const smRoute = id => mapRoutes.find(r => String(r.id) === String(id)) || null;
 export const smOrt = r => Number.isFinite(Number(r.posX)) && Number.isFinite(Number(r.posY));
 // Boulder der Halle, die hängen, in der eigenen Statistik zählen und auf der Karte zu sehen sind
+export const smImBereich = gym => r => !routeOutsideLevelLock(r, gym);   // festgesetzter Gradbereich
 export const smBoulder = gym => goalRoutes(gym).filter(r => smOrt(r) && !routeHiddenBySectorStatus(r, gym));
 
 // ---------- Was fehlt? ----------
@@ -49,18 +51,10 @@ export function smVergessen(gym) {
   alle.forEach(r => { const g = routeGradeValue(gym, r); if (!g) return; const o = je.get(g) || { n: 0, t: 0 }; o.n++; if (goalIsTop(smStatus(r))) o.t++; je.set(g, o); });
   return alle.filter(r => {
     const d = je.get((routeGradeValue(gym, r) || 0) + 1);
-    return smStatus(r) === 'open' && !!d && d.n >= 3 && d.t / d.n > .5 && !gefragt.has(smKurz(r.id)) && !routeInOutdatedSector(r, gym);
+    return smStatus(r) === 'open' && smImBereich(gym)(r) && !!d && d.n >= 3 && d.t / d.n > .5 && !gefragt.has(smKurz(r.id)) && !routeInOutdatedSector(r, gym);
   });
 }
-export const smGeschafft = gym => smBoulder(gym).filter(r => goalIsTop(smStatus(r)));
-export function smWdhFaellig(gym) {
-  if (smGeschafft(gym).length < 3) return false;
-  const w = roboState().w;
-  if (!w) return true;
-  const tage = Math.round((Date.parse(todayLocalIso()) - Date.parse(w)) / 864e5);
-  const letzte = (sessions || []).map(s => String(s.date || '').slice(0, 10)).sort().pop() || '';
-  return letzte > w || (tage >= SM_PAUSE_TAGE && (!letzte || (Date.parse(w) - Date.parse(letzte)) / 864e5 > 14));
-}
+export const smGeschafft = gym => smBoulder(gym).filter(r => goalIsTop(smStatus(r)) && smImBereich(gym)(r));
 // Gezählt wie in „Stärken & Schwächen“ (gsExpBase): Tops, Versuchtes, Projekte, Offenes erst ab dem Ø-Top-Grad
 export function smCruxStand(gym) {
   const alle = smBoulder(gym), wert = r => routeGradeValue(gym, r) || 0, tops = alle.filter(r => goalIsTop(smStatus(r)));
@@ -68,16 +62,17 @@ export function smCruxStand(gym) {
   const ab = Math.floor(gsMean(tops.map(wert))), zaehlt = alle.filter(r => smStatus(r) !== 'open' || wert(r) >= ab);
   const n = zaehlt.filter(r => routeCrux(r).length).length, gefragt = new Set(roboState().k);
   return { n, ges: zaehlt.length, fehlt: zaehlt.length < GS_CRUX_MIN_ROUTES ? 0 : Math.max(0, Math.max(GS_CRUX_MIN_ROUTES, Math.ceil(zaehlt.length * GS_CRUX_MIN_SHARE)) - n),
-    routen: zaehlt.filter(r => !routeCrux(r).length && smMerkmale(r).length && !gefragt.has(smKurz(r.id))) };
+    routen: zaehlt.filter(r => smImBereich(gym)(r) && !routeCrux(r).length && smMerkmale(r).length && !gefragt.has(smKurz(r.id))) };
 }
 export const smMerkmale = r => [...new Set([...tagArr(r.holdTypes).map(x => 'hold:' + x), ...tagArr(r.styles).map(x => 'style:' + x)])];
 export const smRouten = n => n === 1 ? '1 Route' : `${n} Routen`;
-export function smAngebote(gym = getMapGymName()) {
+// nurFehlendes: ohne Wiederholungen – die sind ein Angebot, keine Lücke (für Punkt und „Weitermachen“)
+export function smAngebote(gym = getMapGymName(), nurFehlendes = false) {
   if (!gym || !scales[gym]) return [];
   const a = [], v = smVergessen(gym), c = smCruxStand(gym);
   if (v.length) a.push(['vergessen', 'Vergessene Routen?', `${smRouten(v.length)} in ${smGrade(gym, v)} noch offen`]);
-  if (smWdhFaellig(gym)) a.push(['wdh', 'Wiederholungen', 'Hast du Routen noch mal geklettert?']);
   if (c.fehlt && c.routen.length) a.push(['crux', 'Crux eintragen', `Noch ${c.fehlt}, dann siehst du Griffe und Stile`]);
+  if (!nurFehlendes && smGeschafft(gym).length) a.push(['wdh', 'Wiederholungen nachtragen?', 'Nur die, die dir einfallen']);
   return a;
 }
 export function smGrade(gym, routen) {
@@ -85,7 +80,7 @@ export function smGrade(gym, routen) {
   return l.length > 2 ? `${l[0]} bis ${l[l.length - 1]}` : l.join(' und ');
 }
 // Punkt an Robo im ⏱-Menü: einmal am Tag, bis er angesprochen wurde
-export const smNeues = () => roboState().m !== todayLocalIso() && smAngebote().length > 0;
+export const smNeues = () => roboState().m !== todayLocalIso() && smAngebote(undefined, true).length > 0;
 // Beantwortete Routen merken: gekürzte IDs, nur solange die Route hängt, höchstens 60 (der Kontostand bleibt klein)
 export function smMerken(feld, ids) {
   const da = new Set(mapRoutes.map(r => smKurz(r.id)));
@@ -191,7 +186,7 @@ export function smLeisten() {
   if (!m) { box.innerHTML = ''; return; }
   if (!robo.firstElementChild) robo.innerHTML = roboKopfSvg(44);
   document.getElementById('sm-titel').textContent = SM_FRAGE[m.art];
-  let stand = `${m.ids.length} geschaffte Routen`;
+  let stand = 'Nur die, die dir einfallen';
   if (m.art === 'vergessen') stand = `${smRouten(m.ids.length)} in ${smGrade(m.gym, m.ids.map(smRoute).filter(Boolean))}`;
   if (m.art === 'crux') { const c = smCruxStand(m.gym); stand = c.fehlt ? `Noch ${c.fehlt}, dann siehst du Griffe und Stile` : 'Genug für Griffe und Stile'; }
   document.getElementById('sm-stand').textContent = stand;
@@ -276,13 +271,12 @@ export function smKeine() {
   const m = mapStatMode;
   if (!m) return;
   if (m.art === 'vergessen') { smMerken('o', m.ids); smMelden('Alles klar, die sind noch offen. Ich frage nicht noch einmal.', 'zu'); return; }
-  roboSave({ w: todayLocalIso() }); smMelden('Alles klar. Probier es ruhig mal: Beim zweiten Mal kletterst du oft sauberer.', 'zu');
+  smMelden('Alles klar. Probier es ruhig mal: Beim zweiten Mal kletterst du oft sauberer.', 'zu');
 }
 export async function smWdhSpeichern() {
   const m = mapStatMode;
   if (!m || !m.dran.size) return;
   const routen = [...m.dran.keys()].map(smRoute).filter(Boolean), n = routen.length;
-  roboSave({ w: todayLocalIso() });
   // läuft eine Session, gehören sie dazu; sonst 'import_done': zählt ab heute, fragt aber nicht nach einer Session für heute
   routen.forEach(r => smSpeichern(r, { repeats: quickState(r).repeats + 1 }, activeSessionCovers(r) ? {} : { herkunft: 'import_done' }));
   smMelden(n === 1 ? '1 Wiederholung gespeichert. Die Heatmap zählt sie ab heute mit.' : `${n} Wiederholungen gespeichert. Die Heatmap zählt sie ab heute mit.`, 'spots');
@@ -307,4 +301,4 @@ export async function smStatistik() {
   await mriSaveQueue;   // erst speichern, dann zeigen
   roboStat(z === 'spots' ? '#gs-part-spots' : '#gs-part-perf')();
 }
-export function smRobo() { roboMenueZeigen('stat', 'Deiner Statistik fehlt noch etwas. Womit fangen wir an?'); }
+export function smRobo() { roboMenueZeigen('stat', smAngebote(undefined, true).length ? 'Deiner Statistik fehlt noch etwas. Womit fangen wir an?' : 'Möchtest du etwas nachtragen?'); }

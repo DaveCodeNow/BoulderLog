@@ -14,7 +14,7 @@ import { quickOn, setQuickMode } from './schnell.js';
 import { chSwitchTab, openChallengesModal } from './challenges.js';
 import { goalLists, goalListsLoad, goalsActiveSorted } from './ziele.js';
 import { openTrophies, troPrefs } from './trophaeen.js';
-import { ROBO_POSEN, rbHandstandSpielen, roboFigurSvg } from './roboter.js';
+import { ROBO_POSEN, rbHandstandSpielen, roboFigurSvg, roboSchlaeftSvg } from './roboter.js';
 import { socCurrentCid, socOpenDrawer, socOpenPrivacy } from './social.js';
 import { RL, openGoalListPicker, openRouteListsModal, rlGym, rlLoad, rlNew } from './listen.js';
 import { heatStatGym, openHeatmapOnMap } from './heatmap.js';
@@ -40,7 +40,7 @@ export function roboState() {
   const s = currentAuthUser ? seenAccount?.robo : loadStorage(ROBO_KEY, null);
   return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', off: !!s?.off,
     // Statistik-Modus (statmodus.js): o = als offen bestätigt, k = Crux unbekannt, w = zuletzt nach Wiederholungen gefragt, m = zuletzt angesprochen
-    o: Array.isArray(s?.o) ? s.o : [], k: Array.isArray(s?.k) ? s.k : [], w: s?.w || '', m: s?.m || '' };
+    o: Array.isArray(s?.o) ? s.o : [], k: Array.isArray(s?.k) ? s.k : [], m: s?.m || '' };
 }
 export function roboSave(patch) {
   const st = { ...roboState(), ...patch };
@@ -156,6 +156,8 @@ export function renderRobo() {
   btn.classList.toggle('hidden', !show);
   const box = document.getElementById('robo-toggle');
   if (box) box.checked = !roboState().off;
+  const schlaf = document.getElementById('robo-schlaf');
+  if (schlaf && !schlaf.firstElementChild) schlaf.innerHTML = roboSchlaeftSvg(.3);
   if (!show) return;
   if (!btn.firstElementChild) roboNeuePose();
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
@@ -220,7 +222,7 @@ export function roboSaid() {
   document.getElementById('robo-aus').classList.toggle('hidden', roboUi.menu !== 'themen');
   if (roboUi.menu === 'stat') akt.innerHTML = smAngebote().map(([k, l, u]) => `<button type="button" class="mit-text" data-on-click="event.stopPropagation(); smStart('${k}')"><span>${escapeHtmlText(l)}</span><small>${escapeHtmlText(u)}</small></button>`).join('')
     + `<span class="robo-reihe">${wahl('Später', 'roboClose()')}${wahl('Andere Themen', 'roboThemen()')}</span>`;
-  else if (stat) akt.innerHTML = (roboUi.stat === 'zu' ? '' : wahl('Statistik ansehen', 'smStatistik()')) + (smAngebote().length ? wahl('Weitermachen', 'smRobo()') : '') + wahl('Fertig', 'roboClose()');
+  else if (stat) akt.innerHTML = (roboUi.stat === 'zu' ? '' : wahl('Statistik ansehen', 'smStatistik()')) + (smAngebote(undefined, true).length ? wahl('Weitermachen', 'smRobo()') : '') + wahl('Fertig', 'roboClose()');
   else if (roboUi.menu === 'themen') akt.innerHTML = ROBO_THEMEN.filter(([k]) => ROBO_TIPPS.some(x => x.thema === k && roboGeht(x))).map(([k, l]) => wahl(l, `roboThema('${k}')`)).join('');
   else if (roboUi.menu) akt.innerHTML = ROBO_TIPPS.filter(x => x.thema === roboUi.menu && roboGeht(x)).map(x => wahl(x.name, `roboErklaer('${x.id}')`)).join('') + wahl('Zurück', 'roboThemen()');
   else if (t) akt.innerHTML = wahl(typeof t.btn === 'function' ? t.btn() : t.btn, 'roboRun()') + (roboUi.neu ? wahl('Später', 'roboClose()') + wahl('Mehr Themen', 'roboThemen()') : wahl('Zurück', `roboThema('${t.thema}')`));

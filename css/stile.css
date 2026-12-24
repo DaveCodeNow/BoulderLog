@@ -815,7 +815,7 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 /* Robo (js/robo.js): Figur auf der Profilkarte + Textfenster. Bewegung nur dreimal nach dem Öffnen der Startseite (Akku), im
    Fenster durchgehend. */
 #robo-btn { position: absolute; right: .9rem; bottom: calc(-2rem - 3px); line-height: 0; -webkit-tap-highlight-color: transparent; }
-#robo-btn svg, #robo-timer svg, #robo-figur svg { display: block; overflow: visible; }
+#robo-btn svg, #robo-timer svg, #robo-figur svg, #robo-schlaf svg { display: block; overflow: visible; }
 #robo-timer { line-height: 0; margin-bottom: -2px; }
 #robo-timer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 #robo-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
@@ -828,6 +828,10 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .rb-led { animation: rb-led 3.6s 3; }
 #robo-figur .rb-wipp, #robo-figur .rb-arm, #robo-figur .rb-schwing, #robo-figur .rb-led { animation-iteration-count: infinite; }
 #robo-figur.redet .rb-mund { animation: rb-rede .2s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+.rb-atem { animation: rb-atem 4.4s ease-in-out infinite; transform-origin: 90px 260px; }
+.rb-z { opacity: 0; animation: rb-z 4.4s ease-out infinite; }
+@keyframes rb-atem { 50% { transform: scaleY(1.025); } }
+@keyframes rb-z { 0% { opacity: 0; transform: translate(-8px, 12px); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -10px); } }
 @keyframes rb-wipp { 50% { transform: translateY(-1.5px); } }
 @keyframes rb-schwing { 25% { transform: rotate(1.8deg); } 75% { transform: rotate(-1.8deg); } }
 @keyframes rb-arm { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
@@ -864,7 +868,7 @@ body.stat-modus #map-fab-group, body.stat-modus #map-onboarding, body.stat-modus
 .robo-box button:focus-visible { outline: 2px solid #0b7d57; outline-offset: 1px; }
 #robo-pfeil { position: absolute; right: 18px; bottom: 12px; font-size: 13px; animation: robo-hupf .7s steps(2) infinite; }
 @keyframes robo-hupf { 50% { transform: translateY(4px); } }
-@media (prefers-reduced-motion: reduce) { .rb-wipp, .rb-arm, .rb-schwing, .rb-led, #robo-figur .rb-mund, #robo-pfeil { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rb-wipp, .rb-arm, .rb-schwing, .rb-led, #robo-figur .rb-mund, #robo-pfeil, .rb-atem, .rb-z { animation: none !important; } .rb-z { opacity: 1; } }
 /* Quick Mode (js/schnell.js): vier Karten an der Route. In Ruhe wie die Statuskarten im Filter (kein Leuchten, Wunsch 24.12.); beim Antippen läuft der Rand in der
    Statusfarbe einmal herum (SVG-Linie, pathLength 1), die übrigen Karten treten zurück, dann verschwindet alles. */
 #quick-pop { position: fixed; inset: 0; z-index: 42; pointer-events: none; }

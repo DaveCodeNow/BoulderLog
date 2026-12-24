@@ -212,7 +212,7 @@ export async function fetchAllUserDataFromSupabase() {
             feel: userInteraction.feel || null,
             comment: userInteraction.comment || '',
             updatedAt: userInteraction.updated_at || userInteraction.created_at || null,
-            attempts: userInteraction.attempts ?? null,
+            attempts: (userInteraction.status || 'open') === 'open' ? null : userInteraction.attempts ?? null,   // offen = keine Versuche (Altbestand)
             projectAt: userInteraction.project_started_at ?? null,
             toppedAt: userInteraction.topped_at ?? null,
             repeatedAt: userInteraction.repeated_at ?? null,

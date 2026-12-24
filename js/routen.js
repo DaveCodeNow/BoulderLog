@@ -750,7 +750,7 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
     && (!isTop(status) || !toppedDate || toppedDate === isoLocalDate(i.toppedAt));
   if (unchanged) return;
 
-  const progress = recordRouteProgress(route.id, prev, status, attempts, toppedDate);
+  const progress = recordRouteProgress(route.id, prev, status, attempts || 0, toppedDate);
   rememberRouteRepeat(route.id, repeatedAt);
   if (currentAuthUser) {
     const base = { route_id: route.id, user_id: currentAuthUser.id, status, rating: i.rating > 0 ? i.rating : null, comment: i.comment || null };
@@ -1539,7 +1539,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   if (!route) return false;
   const actBefore = { ...(route.interaction || {}) };
   const prevStatus = route?.interaction?.status || 'open';
-  const progress = recordRouteProgress(routeId, prevStatus, status, attempts, toppedDate);
+  const progress = recordRouteProgress(routeId, prevStatus, status, attempts || 0, toppedDate);
   // Nachgetragen: Nachtragen-Modus der Halle bzw. Top ohne Datum („Früher“)
   const backfill = statusPending ? false : !!f.backfill || mapBackfillOn(route.gymName);
   const toppedUnknown = goalIsTop(status) && !progress.toppedAt && (toppedDate === 'unknown' || routeToppedUnknown(route));

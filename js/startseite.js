@@ -72,9 +72,11 @@ export function recordRouteProgress(routeId, prevStatus, status, attempts, toppe
     x.toppedAt = null;
   }
 
-  if (status === 'flashed') x.attempts = 1;
-  else if (attempts && attempts > 0) x.attempts = attempts;
-  else if (status === 'open') x.attempts = null;
+  // „Offen“ heißt immer: keine Versuche. 0 = ausdrücklich keine Angabe, null = unverändert lassen
+  if (status === 'open') x.attempts = null;
+  else if (status === 'flashed') x.attempts = 1;
+  else if (attempts > 0) x.attempts = attempts;
+  else if (attempts === 0) x.attempts = null;
 
   routeExtras[id] = x;
   saveRouteExtras();

@@ -698,6 +698,7 @@ export async function chLogRoute(sid, status) {
     const row = { route_id: rid, user_id: me, status };
     if (chIsTop(status)) { if (!chIsTop(prev)) row.topped_at = new Date().toISOString(); } else { row.topped_at = null; row.repeated_at = null; }
     if (status === 'flashed') row.attempts = 1;
+    if (status === 'open') row.attempts = null;
     const { error } = await supabaseClient.from('map_route_interactions').upsert(row, { onConflict: 'route_id, user_id' });
     if (error) return alert('Fehler beim Speichern: ' + error.message);
     if (local && status !== 'open') endGymPauseOnActivity(local.gymName);

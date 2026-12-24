@@ -541,6 +541,7 @@ export function applyRouteExtras() {
     if (x.status && (!r.interaction.status || r.interaction.status === 'open')) r.interaction.status = x.status;
     if (x.hiddenInStats) r.interaction.hiddenInStats = true;   // lokal ausgeblendet (Gastmodus bzw. Spalte hidden_in_stats fehlt)
     ['attempts', 'projectAt', 'toppedAt'].forEach(k => {
+      if (k === 'attempts' && (r.interaction.status || 'open') === 'open') return;   // offen = keine Versuche
       if (x[k] != null && r.interaction[k] == null) r.interaction[k] = x[k];
     });
     // Wiederholung lokal (Gastmodus bzw. Spalte repeated_at fehlt); false = nicht wiederholt

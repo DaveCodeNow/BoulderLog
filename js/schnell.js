@@ -2,7 +2,7 @@
 import './lose.js'; // Ladereihenfolge: dieses Modul läuft direkt nach lose.js
 import { tagArr } from './helfer.js';
 import { CH, assignMapGestureMoved, builderActive, goalIsTop, loadStorage, mapEditMode, mapHeatView, mapRoutes,
-  mapSessionView, mapStatMode, routeActivities, routeExtras, saveStorage } from './kern.js';
+  mapSessionView, mapStatMode, routeActivities, saveStorage } from './kern.js';
 import { refreshInBackground } from './sync.js';
 import { getMapGymName, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { renderMapPins } from './karte-bau.js';
@@ -47,7 +47,7 @@ export function quickToggleHtml() {
 // ---------- Stand der Route: noch laufendes Speichern zählt mit, damit schnelle Tipps nacheinander richtig zählen ----------
 export function quickState(route) {
   const p = mriPendingForms.get(String(route.id)), i = route.interaction || {};
-  return p ? { status: p.status, attempts: p.attempts || 0, repeats: p.repeats || 0, rating: p.rating || 0, feel: p.feel || null, comment: p.comment || '' }
+  return p ? { status: p.status, attempts: p.status === 'open' ? 0 : p.attempts || 0, repeats: p.repeats || 0, rating: p.rating || 0, feel: p.feel || null, comment: p.comment || '' }
     : { status: i.status || 'open', attempts: parseInt(i.attempts) || 0, repeats: routeRepeatCount(route), rating: i.rating || 0, feel: i.feel || null, comment: i.comment || '' };
 }
 export function quickForm(route, patch) {
@@ -55,13 +55,9 @@ export function quickForm(route, patch) {
   return { routeId: route.id, status: s.status, styles: tagArr(route.styles), holds: tagArr(route.holdTypes), climb: {}, rating: s.rating, feel: s.feel,
     comment: s.comment, attempts: s.attempts || null, toppedDate: s.toppedDate || null, incline: route.incline || null, repeats: s.repeats };
 }
-export function quickSave(route, patch, undo = false) {
-  const form = quickForm(route, patch), id = String(route.id);
-  const done = mriQueueSave(form, async () => {
-    // Zurücknehmen auf „keine Versuche“: recordRouteProgress behielte sonst die alte Zahl
-    if (undo && routeExtras[id]) routeExtras[id].attempts = form.attempts;
-    await saveMapRouteInteraction(null, { auto: true, final: true, background: true, quick: true, form });
-  });
+export function quickSave(route, patch) {
+  const form = quickForm(route, patch);
+  const done = mriQueueSave(form, () => saveMapRouteInteraction(null, { auto: true, final: true, background: true, quick: true, form }));
   const gym = getMapGymName();
   if (gym) renderMapPins(gym);   // Punkt zeigt den neuen Status sofort (mriSavedStatus)
   return done;
@@ -166,7 +162,7 @@ export function quickToastHide() {
 export function quickUndo() {
   const u = quickUi.undo, route = u && mapRoutes.find(r => String(r.id) === u.id);
   quickToastHide();
-  if (route) quickSave(route, u.back, true);
+  if (route) quickSave(route, u.back);
 }
 
 // ---------- Gesten: Halten öffnet die Routenkarte, Tippen daneben schließt die Karten ----------

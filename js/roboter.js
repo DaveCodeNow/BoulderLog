@@ -30,7 +30,9 @@ export const RB_AUGE=[l=>'<rect x="61" y="80" width="54" height="14" rx="7" fill
 l=>[75,101].map(x=>'<circle cx="'+x+'" cy="87" r="10" fill="#3a3b41" '+RB_O2+'/><circle cx="'+x+'" cy="87" r="6" fill="#131316"/><circle class="rb-led" cx="'+x+'" cy="87" r="2.300" fill="'+l+'"/>').join(''),
 l=>'<path d="M62 84q0-6 7-6h38q8 0 8 7 0 11-11 11H72q-10 0-10-12z" fill="#7cc4e8" '+RB_O2+'/><path d="M73 81l-5 11M81 81l-6 13" stroke="#e8f7ff" stroke-width="3" stroke-linecap="round"/>',
 l=>'<rect x="60" y="78" width="56" height="18" rx="4" fill="#131316" '+RB_O2+'/><g class="rb-led" fill="'+l+'"><rect x="71" y="83.500" width="8" height="7" rx="1"/><rect x="97" y="83.500" width="8" height="7" rx="1"/></g>',
-l=>'<rect x="60" y="80" width="56" height="13" rx="3" fill="#131316" '+RB_O2+'/><g class="rb-led" fill="'+l+'">'+[69,78.500,88,97.500,107].map((x,i)=>'<circle cx="'+x+'" cy="86.500" r="2.300" opacity="'+[.35,.7,1,.7,.35][i]+'"/>').join('')+'</g>'];
+l=>'<rect x="60" y="80" width="56" height="13" rx="3" fill="#131316" '+RB_O2+'/><g class="rb-led" fill="'+l+'">'+[69,78.500,88,97.500,107].map((x,i)=>'<circle cx="'+x+'" cy="86.500" r="2.300" opacity="'+[.35,.7,1,.7,.35][i]+'"/>').join('')+'</g>',
+// 5: schläft
+l=>'<rect x="60" y="78" width="56" height="18" rx="7" fill="#131316" '+RB_O2+'/><path d="M68 85q7 7 14 0M94 85q7 7 14 0" stroke="'+l+'" stroke-width="3.4" stroke-linecap="round" fill="none" opacity=".85"/>'];
 export const rbBand=(L,R,y,h,f)=>{const m=(L+R)/2;return '<path d="M'+(L-4)+' '+(y-h)+'Q'+m+' '+(y-h+9)+' '+(R+4)+' '+(y-h)+'V'+y+'Q'+m+' '+(y+9)+' '+(L-4)+' '+y+'z" fill="'+f+'" '+RB_O+'/>'};
 export const RB_STOFF=[['#c2553d','#96402d'],['#34506e','#243a52'],['#d8b25a','#aa8739'],['#4c5a45','#364131'],['#77323f','#58232e']];
 // flache Klettermütze: eng anliegend, breiter gerippter Umschlag, Stoffetikett, kein Bommel
@@ -62,12 +64,12 @@ export const rbSchuh = (x, y, w, sp = 1) => `<g transform="translate(${x} ${y}) 
 export const rbBein = (h, k, f, w, sp) => rbGlied('M' + h + 'L' + k + 'L' + f, 10) + rbGelenk(k[0], k[1], 8, RB_ANTHRAZIT[1]) + rbSchuh(f[0], f[1], w, sp);
 export const rbArm = (s, e, h, w, hinten) => rbGlied('M' + s + 'L' + e + 'L' + h, 9) + rbGelenk(e[0], e[1], 7, RB_ANTHRAZIT[1]) + rbHand(h[0], h[1], w, RB_ANTHRAZIT[0]) + rbGelenk(s[0], s[1], 10, RB_ANTHRAZIT[hinten ? 1 : 0]);
 export const rbSchatten = (x, b) => `<ellipse cx="${x}" cy="291" rx="${b}" ry="6" fill="#000" opacity=".32"/>`;
-export function rbKoerper(dx, dy, w, bag = '') {
+export function rbKoerper(dx, dy, w, bag = '', gesicht = [0, 4]) {   // gesicht: [Augen, Mund]
   const c = RB_ANTHRAZIT, q = RB_RUMPF;
   return `<g transform="translate(${dx} ${dy}) rotate(${w} 101 186)"><path d="M93 82h16v24H93z" fill="#6d7079" ${RB_O}/><path d="M92 91h18" stroke="${RB_K}" stroke-width="3"/>`
     + `<path d="M74 168h55v18q0 13-13 13H87q-13 0-13-13z" fill="${c[1]}" ${RB_O}/><path d="${q.f}" fill="${c[0]}" ${RB_O}/><path d="${q.s}" fill="${c[1]}"/><path d="${q.f}" fill="none" ${RB_O}/><path d="${q.g}" stroke="${c[2]}" stroke-width="4" fill="none" stroke-linecap="round"/>`
     + `<rect x="79" y="122" width="34" height="25" rx="8" fill="#131316" ${RB_O2}/><path class="rb-led" d="M85 139l6-6 6 4 10-9" stroke="#5ff0bd" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<path d="M74 176q28 8 55 0" stroke="${RB_K}" stroke-width="10" fill="none"/><path d="M74.500 176q27 8 54 0" stroke="#c99a5b" stroke-width="4.500" fill="none"/>${bag}<g transform="translate(32 0) scale(.72)">${rbKopf([c, 2, 0, 4, 1, 0])}</g></g>`;
+    + `<path d="M74 176q28 8 55 0" stroke="${RB_K}" stroke-width="10" fill="none"/><path d="M74.500 176q27 8 54 0" stroke="#c99a5b" stroke-width="4.500" fill="none"/>${bag}<g transform="translate(32 0) scale(.72)">${rbKopf([c, 2, ...gesicht, 1, 0])}</g></g>`;
 }
 export const rbBeutel = (x, y) => `<g transform="translate(${x} ${y})">${rbBag(...RB_GRUEN)}</g>`;
 // Freistehendes Gestell mit Holz-Hangboard
@@ -173,6 +175,16 @@ export function roboFigurSvg(pose, mass) {
   return `<svg viewBox="${b.join(' ')}" width="${Math.round(b[2] * mass)}" height="${Math.round(b[3] * mass)}" aria-hidden="true">${p.bild()}</svg>`;
 }
 
+// Robo schläft auf dem Crashpad (Einstellungen › Anleitung, Wunsch 24.12.): auf der Seite liegend, die Zs steigen neben dem Kopf auf
+export const rbZeichenZ = (x, y, g, i) => `<g class="rb-z" style="animation-delay:${i * 1.1}s"><path d="M${x} ${y}h${g}l${-g} ${g}h${g}" fill="none" stroke="currentColor" stroke-width="${rbZ(g / 4.2)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+export function roboSchlaeftSvg(mass) {
+  const pad = `<path d="M-66 266q0-7 7-7h292q7 0 7 7v19q0 7-7 7H-59q-7 0-7-7z" fill="${RB_GRUEN[1]}" ${RB_O}/><path d="M-66 266q0-7 7-7h292q7 0 7 7v3H-66z" fill="${RB_GRUEN[0]}"/>`
+    + `<path d="M-66 272h306" stroke="${RB_K}" stroke-width="3"/><path d="M87 272v20" stroke="${RB_K}" stroke-width="4"/><path d="M-20 273v18M194 273v18" stroke="#c99a5b" stroke-width="7"/><path d="M-66 266q0-7 7-7h292q7 0 7 7v19q0 7-7 7H-59q-7 0-7-7z" fill="none" ${RB_O}/>`;
+  return `<svg viewBox="-72 128 318 168" width="${Math.round(318 * mass)}" height="${Math.round(168 * mass)}" aria-hidden="true">${pad}`
+    + rbBein([112, 242], [164, 238], [206, 244], 84) + '<g class="rb-atem">' + rbBein([112, 214], [158, 194], [196, 230], 70)
+    + rbKoerper(0, 38, -90, '', [5, 2]) + rbArm([42, 204], [78, 184], [100, 214], 150) + '</g>'
+    + rbZeichenZ(14, 172, 13, 0) + rbZeichenZ(34, 152, 17, 1) + rbZeichenZ(62, 134, 22, 2) + '</svg>';
+}
 // Nur der Kopf, für die Leiste des Statistik-Modus
 export const roboKopfSvg = px => `<svg viewBox="64 24 80 80" width="${px}" height="${px}" aria-hidden="true">${rbKoerper(0, 0, 0)}</svg>`;
 export const RB_STOFF_H = [12, 213, 42, 100, 349];   // Farbtöne der Stoffe – Mütze/Stirnband nie in der Farbe des Roboters

@@ -911,6 +911,8 @@ export function routeActivityDiff(before, after) {
     if (a1 > a0) add.push({ kind: 'attempt', attempts: a1 - a0, total: a1, at: nowIso });
     else if (a1 < a0) reduce = a0 - a1;
   }
+  // Zurück auf „Offen“: alle Versuchs-Einträge fallen weg, auch ältere, die nicht mehr zur Zahl passen
+  if (a.status === 'open' && b.status && b.status !== 'open') { remove.add('attempt'); reduce = 0; }
   return { add, remove, reduce, retime };
 }
 
