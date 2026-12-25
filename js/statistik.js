@@ -629,7 +629,7 @@ export function gsDrawProgression(pd) {
 
   gsProgPd = pd;
   const rocketNote = rockets.length ? `<p class="text-[10px] text-slate-500 mt-1">🚀 = erstmals ein neuer höchster Grad</p>` : '';
-  body.innerHTML = statChartBox('gs-chart-progress', 270) + rocketNote + note + `<div id="gs-progress-detail" class="mt-3">${GS_PROG_HINT}</div>`;
+  body.innerHTML = statChartBox('gs-chart-progress', 270) + rocketNote + note + `<div id="gs-progress-detail" class="mt-3 empty:hidden">${GS_PROG_HINT}</div>`;
 
   const dataVals = bins.filter(b => b.items.length);
   // Y-Achse: nur Level, die es im Hallenprofil gibt – eine Stufe Luft nach unten/oben, aber nie darüber hinaus
@@ -866,7 +866,7 @@ export function gsDrawPyramid(rows, sc, pct) {
     afterDatasetsDraw(chart) {
       const { ctx, scales: { x, y } } = chart;
       ctx.save();
-      ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '700 11px ' + Chart.defaults.font.family;
       ctx.textBaseline = 'middle';
       rows.forEach((r, i) => {
         if (!r.exist) return;   // Level ohne Boulder: kein Prozentwert
@@ -882,7 +882,7 @@ export function gsDrawPyramid(rows, sc, pct) {
       ctx.shadowBlur = 0;
       // geschafft/gesamt je Grad als rechtsbündige Spalte am rechten Rand
       ctx.textAlign = 'right';
-      ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '700 11px ' + Chart.defaults.font.family;
       rows.forEach((r, i) => {
         ctx.fillStyle = r.exist ? statTok('--s-100') : statTok('--s-500');
         ctx.fillText(`${r.tops}/${r.exist}`, chart.width - 4, y.getPixelForValue(i));

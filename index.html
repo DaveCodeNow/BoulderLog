@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-t5ZS+qrZf/2quaWcXa6P+zgZD4HK9JCESLs76Oj41OU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LQ7dRHExZABEYe2oEe3atTKuKP+cVXkt0A+/nmz3LAk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f44bb63dec","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=035b333bbf","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=20484f5dfd","./js/community.js":"./js/community.js?v=a2c3a16c96","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=016e6d0b05","./js/lose.js":"./js/lose.js?v=2e6174a5fa","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=44cb624677","./js/statistik.js":"./js/statistik.js?v=dd5022853b","./js/challenges.js":"./js/challenges.js?v=184edab4b7","./js/ziele.js":"./js/ziele.js?v=3d5910ca9d","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=51ced0cdbe","./js/social.js":"./js/social.js?v=0faf9433ca","./js/listen.js":"./js/listen.js?v=4078fa1dcc","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=c8384e92ce","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=e3ded6a273","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=f7d003842a","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=f9bf8c9aac"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f44bb63dec","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=e3c8c9059b","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=147bcd5515","./js/community.js":"./js/community.js?v=a2c3a16c96","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=608f3ab27f","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9d186c1544","./js/statistik.js":"./js/statistik.js?v=a72e13ae03","./js/challenges.js":"./js/challenges.js?v=184edab4b7","./js/ziele.js":"./js/ziele.js?v=3d5910ca9d","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=51ced0cdbe","./js/social.js":"./js/social.js?v=dbd1a3744e","./js/listen.js":"./js/listen.js?v=ab843e5f7e","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=c8384e92ce","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=dde4347d84","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=f9bf8c9aac"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=4c3250f59b">
+  <link rel="stylesheet" href="css/app.css?v=205597f56b">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -422,12 +422,12 @@
       </div>
       <div id="map-fab-top" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 z-40 flex-col gap-2">
         <button id="map-fab-gym-btn" data-on-click="toggleMapPopover('map-gym-popover')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Hallenprofil wählen">
-          <span class="text-base">🏢</span>
+          <span class="flex text-base">🏢</span>
           <span id="map-fab-gym-partner" class="partner-icon hidden absolute -top-1 -right-1 w-[18px] h-[18px] p-0.5 rounded-full bg-slate-900 border border-slate-600" aria-label="Partnerhalle"></span>
           <span id="map-fab-gym-community" class="community-icon hidden absolute -top-1 -right-1 w-[18px] h-[18px] p-0.5 rounded-full bg-slate-900 border border-slate-600" aria-label="Community-Halle"></span>
         </button>
         <button id="map-fab-routes-btn" data-on-click="toggleMapPopover('map-route-list-panel')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Aktive Routen">
-          <span class="text-base">📋</span>
+          <span class="flex text-base">📋</span>
           <span id="map-fab-routes-count" class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
         </button>
         <!-- Ebene der Halle wechseln (nur bei mehreren Ebenen im Hallenprofil; im Baumodus als einziger Knopf der Spalte) -->
@@ -437,7 +437,7 @@
           <span id="map-level-fab-name" class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 max-w-[4.5rem] truncate px-1.5 h-4 leading-4 rounded-full bg-slate-900 border border-slate-600 text-slate-300 text-[9px] font-semibold whitespace-nowrap"></span>
         </button>
         <button id="map-fab-timer-btn" data-on-click="toggleMapPopover('map-timer-popover')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Ruhetimer" aria-label="Ruhetimer">
-          <span class="text-base">⏱</span>
+          <span class="flex text-base">⏱</span>
           <span id="map-fab-session-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900" style="background:var(--accent)" title="Session läuft"></span>
           <span id="map-fab-quick-dot" class="hidden absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full bg-slate-900 border border-slate-600 text-[10px] flex items-center justify-center" title="Quick Mode an">⚡</span>
           <span id="map-fab-timer-badge" data-i18n-skip class="hidden absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-bold items-center justify-center whitespace-nowrap">02:00</span>
@@ -1081,19 +1081,19 @@
 
   <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-50 bg-slate-800 border-t border-slate-700" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
     <div class="max-w-4xl mx-auto grid grid-cols-4">
-      <button data-on-click="switchView('home')" id="nav-home" class="flex flex-col items-center justify-center gap-0.5 py-2.5 text-slate-400 transition">
+      <button data-on-click="switchView('home')" id="nav-home" class="flex flex-col items-center justify-center gap-0.5 pt-[11.5px] pb-[8.5px] text-slate-400 transition">
         <span class="text-xl leading-none">🏠</span>
         <span class="text-[10px] font-semibold">Startseite</span>
       </button>
-      <button data-on-click="switchView('map')" id="nav-map" class="flex flex-col items-center justify-center gap-0.5 py-2.5 text-slate-400 transition">
+      <button data-on-click="switchView('map')" id="nav-map" class="flex flex-col items-center justify-center gap-0.5 pt-[11.5px] pb-[8.5px] text-slate-400 transition">
         <span class="text-xl leading-none">🗺️</span>
         <span class="text-[10px] font-semibold">Hallenkarte</span>
       </button>
-      <button data-on-click="switchView('stats')" id="nav-stats" class="flex flex-col items-center justify-center gap-0.5 py-2.5 text-slate-400 transition">
+      <button data-on-click="switchView('stats')" id="nav-stats" class="flex flex-col items-center justify-center gap-0.5 pt-[11.5px] pb-[8.5px] text-slate-400 transition">
         <span class="text-xl leading-none">📊</span>
         <span class="text-[10px] font-semibold">Statistik</span>
       </button>
-      <button data-on-click="switchView('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-0.5 py-2.5 text-slate-400 transition">
+      <button data-on-click="switchView('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-0.5 pt-[11.5px] pb-[8.5px] text-slate-400 transition">
         <span class="text-xl leading-none">⚙️</span>
         <span class="text-[10px] font-semibold">Einstellungen</span>
       </button>
@@ -1113,7 +1113,7 @@
         <span class="text-xl">🎛️️</span>
         <h3 class="font-bold text-slate-100 text-base">Hallenkarten-Filter</h3>
       </div>
-      <button data-on-click="toggleMapFilterDrawer()" class="text-slate-400 hover:text-slate-100 font-bold text-lg">✕</button>
+      <button data-on-click="toggleMapFilterDrawer()" class="fenster-zu">✕</button>
     </div>
 
     <!-- Filter Formular -->
@@ -1316,7 +1316,7 @@
       <div class="min-w-0">
         <h3 class="font-bold text-slate-100 text-base flex items-center gap-2"><span>📝</span> Logbuch</h3>
       </div>
-      <button data-on-click="closeLogbook()" class="text-slate-400 hover:text-slate-100 font-bold text-sm px-2 py-1" aria-label="Schließen">✕</button>
+      <button data-on-click="closeLogbook()" class="fenster-zu" aria-label="Schließen">✕</button>
     </div>
 
     <div class="px-4 pt-3">
@@ -1361,7 +1361,7 @@
           <h3 class="text-lg font-bold text-slate-100">Zielvorgaben &amp; Toleranzen</h3>
           <p id="pt-gym-name" class="text-xs text-slate-400"></p>
         </div>
-        <button type="button" data-on-click="closeModal('partner-targets-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('partner-targets-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug">Alle Felder sind optional. Leere Felder bedeuten „kein Ziel“ – die Statistik zeigt dann nur Live-Werte und den historischen Durchschnitt.</p>
       <p class="text-[11px] text-slate-400 leading-snug">Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.</p>
@@ -1453,7 +1453,7 @@
           <h3 class="text-lg font-bold text-slate-100">Hallenprofil für Nutzer*innen</h3>
           <p id="pp-gym-name" class="text-xs text-slate-400"></p>
         </div>
-        <button type="button" data-on-click="closeModal('partner-profile-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('partner-profile-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug">Alles ist optional. Nutzer*innen sehen in der Hallenkarte nur, was du hier hinterlegst – ohne Inhalte bleibt die Karte wie bisher.</p>
 
@@ -1511,7 +1511,7 @@
           <h3 class="text-lg font-bold text-slate-100">Sektorstatus</h3>
           <p id="sector-status-gym" class="text-xs text-slate-400"></p>
         </div>
-        <button type="button" data-on-click="closeModal('sector-status-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('sector-status-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg> <b class="text-amber-300">Wird umgeschraubt</b>: Nutzer*innen sehen an dieser Wand keine Routen, bis der Status entfernt wird. ✨ <b class="text-emerald-300">Diese Woche neu</b>: Markierung verschwindet nach 7 Tagen automatisch. <b class="text-slate-200">Veraltet</b>: Wand ist umgeschraubt, die neuen Routen sind aber noch nicht eingetragen – alle sehen die alten Routen blass, bis der Status entfernt wird.</p>
       <div id="sector-status-list" class="divide-y divide-slate-700/60"></div>
@@ -1524,7 +1524,7 @@
     <form class="w-full max-w-md space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 shadow-2xl max-h-[85vh] overflow-y-auto" data-on-submit="savePartnerPlanEntry(event)">
       <div class="flex items-start justify-between gap-3">
         <h3 id="partner-plan-modal-title" class="text-lg font-bold text-slate-100">Wand einplanen</h3>
-        <button type="button" data-on-click="closeModal('partner-plan-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('partner-plan-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="partner-plan-template-row" class="hidden flex items-center gap-1.5">
         <select id="partner-plan-template-select" data-on-change="applyPartnerPlanTemplate(this.value)" aria-label="Vorlage übernehmen" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"></select>
@@ -1605,7 +1605,7 @@
     <div class="w-full max-w-sm space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div><h3 class="text-lg font-bold text-slate-100">Partnerhalle freischalten</h3><p class="text-xs text-slate-400">Scanne den aktuellen Wochen-Code vor Ort.</p></div>
-        <button type="button" data-on-click="closeModal('partner-gym-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('partner-gym-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div class="rounded-xl border px-3 py-2.5 space-y-1 text-[11px] leading-relaxed text-slate-300" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .07);">
         <p>Partnerhallen sind verifizierte Profile, die von der Halle selbst gepflegt werden.</p>
@@ -1629,7 +1629,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-5 max-w-sm w-full space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
         <h3 class="text-base font-bold text-slate-100">Eigene Grifffarbe</h3>
-        <button type="button" data-on-click="closeModal('hold-color-modal')" class="text-slate-400 hover:text-slate-100 font-bold">✕</button>
+        <button type="button" data-on-click="closeModal('hold-color-modal')" class="fenster-zu">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug">Die Farbe steht danach nur im Hallenprofil <b id="hcd-gym" class="text-slate-200 font-semibold"></b> zur Auswahl – beim Routen setzen und im Filter.</p>
       <div class="flex items-center gap-4">
@@ -1667,7 +1667,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-slate-700 pb-2">
         <h3 id="mr-modal-title" class="text-lg font-bold text-slate-100">📍 Route auf Karte anlegen</h3>
-        <button data-on-click="closeModal('map-route-modal')" class="text-slate-400 hover:text-slate-100 font-bold">✕</button>
+        <button data-on-click="closeModal('map-route-modal')" class="fenster-zu">✕</button>
       </div>
       <form id="map-route-form" data-on-submit="saveMapRoute(event)" class="space-y-3 text-sm">
         <input type="hidden" id="mr-edit-id" value="">
@@ -1871,7 +1871,7 @@
         <div class="min-w-0">
           <h3 class="text-xl font-bold text-slate-100 flex items-center flex-wrap gap-x-2.5 gap-y-1" id="mri-title">Route</h3>
         </div>
-        <button type="button" data-on-click="closeMriModal()" class="flex-shrink-0 w-10 h-10 -mt-2 -mr-2.5 text-slate-400 hover:text-slate-100 font-bold" title="Schließen" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeMriModal()" class="fenster-zu" title="Schließen" aria-label="Schließen">✕</button>
       </div>
       <!-- Wand · FB/V · Hängezeit -->
       <p class="-mt-1.5 text-xs text-slate-400 leading-snug" id="mri-subtitle"></p>
@@ -1881,7 +1881,7 @@
 
       <form id="mri-form" data-on-submit="event.preventDefault(); mriAutoSave(true)" data-on-input="mriAutoSave()" data-on-change="mriAutoSave()" class="text-sm">
         <input type="hidden" id="mri-route-id">
-        <div class="pt-3 pb-1.5">
+        <div class="pt-3 pb-[14px]">
           <!-- Einfachauswahl (Radio); der Wert liegt im versteckten #mri-status -->
           <input type="hidden" id="mri-status" value="open">
           <div class="inc-grid" role="radiogroup" aria-label="Mein Status für diese Route">
@@ -1895,7 +1895,7 @@
         </div>
 
         <!-- PROJEKT-ANSICHT: erscheint, sobald die Route als Projekt markiert ist -->
-        <div id="mri-project-panel" class="hidden mri-z py-3 space-y-2.5">
+        <div id="mri-project-panel" class="hidden mri-z pt-[15px] pb-5 space-y-2.5">
           <p class="text-sm"><b style="color:#a78bfa">Dein Projekt</b> <span id="mri-project-info" class="text-xs text-slate-400"></span></p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" data-on-click="mriProjectAction('top')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2.5 rounded-lg text-xs transition active:scale-95">🏆 Projekt durchstiegen</button>
@@ -1943,7 +1943,7 @@
           </div>
         </div>
 
-        <div id="mri-climb-fields" class="hidden mri-z py-3"></div>
+        <div id="mri-climb-fields" class="hidden mri-z py-4"></div>
 
         <!-- Eigene Bewertung: Sterne + Soft/Fair/Hard in einer Zeile; erneutes Tippen nimmt die Auswahl zurück -->
         <div class="mri-z mri-row">
@@ -1964,7 +1964,7 @@
         </div>
 
         <div id="mri-beta-box" class="hidden mri-z"></div>
-        <div id="mri-challenge-box" class="hidden mri-z py-3 space-y-2"></div>
+        <div id="mri-challenge-box" class="hidden mri-z py-5 space-y-2"></div>
         <!-- Routenlisten, in denen die Route steckt (js/listen.js, rlRenderRouteBox) -->
         <div id="mri-list-box" class="hidden"></div>
         <!-- Community-/Partnerhallen: anonyme Bewertung aller (ab 3 Stimmen), renderMriRatingAvg -->
@@ -2012,7 +2012,7 @@
           </div>
         </details>
 
-        <div class="flex justify-between items-center gap-2 min-h-[1.25rem]">
+        <div class="mri-fuss flex justify-between items-center gap-2">
           <button type="button" id="mri-delete-btn" data-on-click="deleteMapRoute()" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded text-xs font-semibold">Löschen</button>
           <button type="button" id="mri-report-btn" data-on-click="mriMelden()" class="hidden bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded text-xs font-semibold">Melden</button>
           <span id="mri-save-state" class="ml-auto text-xs text-slate-500"></span>
@@ -2027,7 +2027,7 @@
     <div class="bg-slate-800 border border-red-500/40 rounded-xl p-5 max-w-md w-full space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <h3 class="text-base font-bold text-red-300">🗑️ Konto endgültig löschen</h3>
-        <button type="button" data-on-click="closeModal('delete-account-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('delete-account-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p id="dam-partner" class="hidden text-xs text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-2">Du bist Admin einer Partnerhalle. Damit die Halle nicht für alle Nutzer*innen verloren geht, kannst du dein Konto erst löschen, wenn die Partnerhalle übergeben oder aufgelöst ist. Melde dich dafür bitte bei uns.</p>
       <div id="dam-body" class="space-y-3 text-xs text-slate-300">
@@ -2206,7 +2206,7 @@
           <h3 class="text-sm font-bold text-slate-100">Projekt verorten</h3>
           <p class="text-[11px] text-slate-400">Klicke auf den Plan, um die Position festzulegen.</p>
         </div>
-        <button data-on-click="closeModal('pinning-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('pinning-modal')" class="fenster-zu">✕</button>
       </div>
       <div class="relative bg-slate-900 rounded-lg p-1 overflow-hidden max-h-[65vh] flex justify-center items-center cursor-crosshair" id="pin-canvas-container" data-on-click="handlePlanClick(event)">
         <img id="pin-plan-img" alt="Hallenplan" class="max-h-[60vh] w-auto object-contain select-none">
@@ -2339,10 +2339,10 @@
 
   <!-- MODAL: ROUTEN OHNE SESSION (js/lose.js) -->
   <div id="loose-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" data-on-click.self="closeModal('loose-modal')">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl px-5 pt-4 pb-3 max-w-md w-full max-h-[85vh] overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-5 max-w-md w-full max-h-[85vh] overflow-y-auto">
       <div class="flex justify-between items-start gap-3">
         <h3 class="text-lg font-bold text-slate-100">Routen ohne Session</h3>
-        <button type="button" data-on-click="closeModal('loose-modal')" class="flex-shrink-0 w-10 h-10 -mt-2 -mr-2.5 text-slate-400 hover:text-slate-100 font-bold" title="Schließen" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('loose-modal')" class="fenster-zu" title="Schließen" aria-label="Schließen">✕</button>
       </div>
       <div id="loose-list"></div>
     </div>
@@ -2356,7 +2356,7 @@
           <h3 class="text-lg font-bold text-slate-100">📖 So funktioniert die Hallenkarte</h3>
           <p class="text-xs text-slate-400">Die Karte hat drei Modi.</p>
         </div>
-        <button type="button" data-on-click="closeModal('map-help-modal')" class="text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('map-help-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <!-- Platz für die erklärenden Bilder der Modi (folgen) -->
       <ul class="space-y-2 text-xs text-slate-300">
@@ -2377,7 +2377,7 @@
     <div class="hp-karte bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full">
       <div class="flex items-center justify-between gap-3">
         <h3 class="text-lg font-bold text-slate-100">Session starten</h3>
-        <button type="button" data-on-click="closeModal('session-start-modal')" class="w-10 h-10 flex-shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('session-start-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <section class="hp-g"><div class="hp-z">
         <label for="ss-gym" class="hp-titel">🏢 Halle</label>
@@ -2393,7 +2393,7 @@
           <button type="button" data-min="60" data-on-click="ssTimeBack(60)">−1 h</button>
         </div>
       </div></section>
-      <button type="button" data-on-click="startActiveSession()" class="w-full mt-1 mb-4 bg-emerald-600 hover:bg-emerald-500 font-bold py-3.5 rounded-2xl text-base text-white transition active:scale-[.98]">⏵ Starten</button>
+      <button type="button" data-on-click="startActiveSession()" class="w-full mb-4 bg-emerald-600 hover:bg-emerald-500 font-bold py-3.5 rounded-2xl text-base text-white transition active:scale-[.98]">⏵ Starten</button>
     </div>
   </div>
 
@@ -2501,7 +2501,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-base font-bold text-slate-100">🎬 Beta-Videos</h3>
-        <button type="button" data-on-click="closeModal('beta-pick-modal')" class="text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('beta-pick-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="beta-pick-list" class="space-y-2"></div>
     </div>
@@ -2522,13 +2522,13 @@
 
   <!-- MODAL: MEIN KONTO (Name auf der Startseite antippen): Benutzername, E-Mail, Passwort; Inhalt aus renderAccountSettings (js/konto.js) -->
   <div id="account-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'account-modal')">
-    <div class="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-800 px-5 pt-4 pb-3 shadow-2xl">
+    <div class="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-800 px-5 pt-4 pb-1 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 id="account-modal-title" class="text-lg font-bold text-slate-100">Mein Konto</h3>
-        <button type="button" data-on-click="closeModal('account-modal')" class="w-11 h-11 -mr-3 flex items-center justify-center text-slate-400 hover:text-slate-200" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('account-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="account-modal-profile" class="text-xs"></div>
-      <div class="flex items-center justify-between gap-3 pt-2 text-xs font-semibold">
+      <div class="flex items-center justify-between gap-3 -mt-2 text-xs font-semibold">
         <button type="button" data-on-click="openAccountSettings()" class="min-h-[44px] text-emerald-400 hover:text-emerald-300 transition">In den Einstellungen öffnen ›</button>
         <button type="button" id="account-modal-logout" data-on-click="logoutUser()" class="min-h-[44px] text-slate-400 hover:text-slate-200 transition">Abmelden</button>
       </div>
@@ -2540,7 +2540,7 @@
     <div class="tro-panel bg-slate-950 border border-slate-800 w-full h-full sm:h-[92vh] sm:max-w-md sm:rounded-2xl flex flex-col overflow-hidden">
       <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <h3 class="text-xl font-bold text-slate-100 flex items-center gap-2"><span class="ico-cur" style="color:rgb(var(--gold))">🏆︎</span> Trophäen</h3>
-        <button type="button" data-on-click="closeModal('trophy-modal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('trophy-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="tro-body" class="flex-1 overflow-y-auto px-4 pb-6"></div>
     </div>
@@ -2784,7 +2784,7 @@
     <div class="hp-karte bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-3">
         <h3 class="text-lg font-bold text-slate-100" id="custom-scale-modal-title">Halle & Skala bearbeiten</h3>
-        <button type="button" data-on-click="closeModal('custom-scale-modal')" class="w-10 h-10 -mr-2 flex-shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('custom-scale-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p id="cs-partner-banner" class="hidden pt-1 pb-2 text-xs text-slate-400 leading-snug">
         Dieses Profil wird als <b>Partnerhalle</b> geführt. Nutzer*innen mit Zugangscode sehen es schreibgeschützt, deine Routesetter tragen die Routen ein.
@@ -2847,7 +2847,7 @@
           </div>
           <div class="hp-tab-kopf"><span class="w-2/5 hp-spalte">Level<button type="button" id="cs-leer-name" data-on-click="csSpalteLeeren('name')" class="hp-weg" aria-label="Alle Level leeren" title="Alle Level leeren">✕</button></span><span class="w-[30%] hp-spalte">FB<button type="button" id="cs-leer-fb" data-on-click="csSpalteLeeren('fb')" class="hp-weg" aria-label="Alle FB-Werte leeren" title="Alle FB-Werte leeren">✕</button></span><span class="w-[30%] hp-spalte">V<button type="button" id="cs-leer-v" data-on-click="csSpalteLeeren('v')" class="hp-weg" aria-label="Alle V-Werte leeren" title="Alle V-Werte leeren">✕</button></span><span class="w-8 flex-shrink-0"></span></div>
           <div id="cs-levels-container" data-on-input="csSpaltenKnoepfe()"></div>
-          <button type="button" data-on-click="addLevelRowToForm()" class="hp-knopf mt-3">+ Level</button>
+          <button type="button" data-on-click="addLevelRowToForm()" class="hp-knopf mt-[18px]">+ Level</button>
         </details>
 
         <details id="cs-climb-details" class="cs-fold hp-g">
@@ -2861,7 +2861,7 @@
           <p id="cs-climb-hall-info" class="hidden hp-hinweis">Nur nötig, wenn deine Halle eigene Level hat. Ordne jedem Level einen UIAA- oder französischen Bereich zu, zum Beispiel Level 7 = „7+ bis 8-“.</p>
           <div class="hp-tab-kopf"><span id="cs-climb-head-hall" class="hidden w-[24%]">Hallenlevel</span><span class="flex-1">UIAA</span><span class="flex-1">Französisch</span><span class="w-8 flex-shrink-0"></span></div>
           <div id="cs-climb-container" class="max-h-80 overflow-y-auto"></div>
-          <div class="flex flex-wrap gap-2 mt-3">
+          <div class="flex flex-wrap gap-2 mt-[18px]">
             <button type="button" data-on-click="addClimbRowToForm()" class="hp-knopf">+ Grad</button>
             <button type="button" data-on-click="loadStandardClimbTable()" class="hp-knopf">Standardtabelle laden</button>
           </div>
@@ -2886,7 +2886,7 @@
           <h3 class="text-sm font-bold text-slate-100" id="iv-title">Routenbild</h3>
           <p class="text-[11px] text-slate-400" id="iv-timestamp"></p>
         </div>
-        <button data-on-click="closeModal('image-viewer-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('image-viewer-modal')" class="fenster-zu">✕</button>
       </div>
       <div class="flex justify-center bg-slate-900 rounded-lg p-2 max-h-[70vh] overflow-hidden">
         <img id="iv-img" alt="Großansicht" class="max-h-[65vh] object-contain rounded">
@@ -2903,7 +2903,7 @@
           <button id="auth-tab-login-btn" data-on-click="switchAuthTab('login')" class="text-sm font-bold text-emerald-400 border-b-2 border-emerald-400 pb-1">Anmelden</button>
           <button id="auth-tab-register-btn" data-on-click="switchAuthTab('register')" class="text-sm font-bold text-slate-400 hover:text-slate-200 pb-1">Registrieren</button>
         </div>
-        <button id="auth-close-btn" data-on-click="closeModal('auth-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm" aria-label="Schließen">✕</button>
+        <button id="auth-close-btn" data-on-click="closeModal('auth-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <!-- Mit Einladungslink gekommen (Freundes- oder Community-Link), siehe showAuthInviteHint() -->
       <div id="auth-invite-hint" class="hidden rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100 leading-snug">
@@ -2988,7 +2988,7 @@
           <span class="text-lg">📧</span>
           <h3 class="text-sm font-bold text-slate-100">Postfach</h3>
         </div>
-        <button data-on-click="closeModal('friend-requests-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('friend-requests-modal')" class="fenster-zu">✕</button>
       </div>
 
       <div class="space-y-5 max-h-[60vh] overflow-y-auto">
@@ -3008,9 +3008,9 @@
   <!-- Melden und Blockieren (js/melden.js) -->
   <div id="melden-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[95]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'melden-modal')">
     <article class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-800 shadow-2xl max-h-[88vh] overflow-y-auto" aria-labelledby="meld-title">
-      <div class="flex items-start justify-between gap-3 px-5 pt-5">
+      <div class="flex items-start justify-between gap-3 px-5 pt-[.8rem]">
         <h3 id="meld-title" class="text-lg font-bold text-slate-100">Melden</h3>
-        <button type="button" data-on-click="closeModal('melden-modal')" class="text-slate-400 hover:text-slate-100" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('melden-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="meld-body" class="space-y-4 px-5 pb-5 pt-3"></div>
     </article>
@@ -3019,9 +3019,9 @@
   <!-- Feedback & Fehler melden (js/feedback.js) -->
   <div id="feedback-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'feedback-modal')">
     <article class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-800 shadow-2xl max-h-[88vh] overflow-y-auto" aria-labelledby="fb-title">
-      <div class="flex items-start justify-between gap-3 px-5 pt-5">
+      <div class="flex items-start justify-between gap-3 px-5 pt-[.8rem]">
         <h3 id="fb-title" class="text-lg font-bold text-slate-100">Feedback &amp; Fehler melden</h3>
-        <button type="button" data-on-click="closeModal('feedback-modal')" class="text-slate-400 hover:text-slate-100" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('feedback-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="fb-form" class="space-y-4 px-5 pb-5 pt-3">
         <div class="flex gap-2" role="radiogroup" aria-label="Art der Rückmeldung"><label class="flex-1"><input type="radio" name="fb-kind" value="bug" class="peer sr-only" checked><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Fehler</span></label><label class="flex-1"><input type="radio" name="fb-kind" value="idea" class="peer sr-only"><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Idee</span></label><label class="flex-1"><input type="radio" name="fb-kind" value="other" class="peer sr-only"><span class="block cursor-pointer rounded-lg border border-slate-600 px-2 py-2 text-center text-xs font-semibold text-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-slate-100 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">Sonstiges</span></label></div>
@@ -3052,12 +3052,12 @@
 
   <div id="mission-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'mission-modal')">
     <article class="mission-card w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-800 shadow-2xl max-h-[88vh] overflow-y-auto" aria-labelledby="mission-title">
-      <div class="flex items-start justify-between gap-3 px-6 pt-6">
+      <div class="flex items-center justify-between gap-3 px-6 pt-6">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-[.2em] text-emerald-400">Boulderlytics</p>
           <h3 id="mission-title" class="mt-1 text-xl font-bold text-slate-100">Unsere Mission</h3>
         </div>
-        <button type="button" data-on-click="closeModal('mission-modal')" class="text-slate-400 hover:text-slate-100" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('mission-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
 
       <div class="space-y-5 px-6 pb-6 pt-3 text-sm leading-relaxed text-slate-300">
@@ -3092,7 +3092,7 @@
           <h3 class="text-lg font-bold text-slate-100">Hallenprofil senden</h3>
           <p id="gs-share-gym-name" class="text-xs text-slate-400"></p>
         </div>
-        <button type="button" data-on-click="closeModal('gym-share-modal')" class="text-slate-400" aria-label="Schließen">✕</button>
+        <button type="button" data-on-click="closeModal('gym-share-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] leading-snug text-slate-400">Deine Freund*in bekommt eine <b class="text-slate-200">eigenständige Kopie</b> mit Skala, Sektoren, Hallenplan, gebauten Wänden und allen Routen samt Infos. Änderungen danach betreffen nur die jeweilige Kopie. Deine Durchstiege, Bewertungen und Kommentare werden nicht mitgeschickt.</p>
       <fieldset class="space-y-1.5">
@@ -3117,7 +3117,7 @@
           <h3 id="ch-modal-title" class="text-base font-bold text-slate-100 truncate">🏅 Challenges</h3>
           <span id="ch-panel-gym" class="text-xs text-slate-400 truncate min-w-0" data-i18n-skip></span>
         </div>
-        <button data-on-click="closeModal('challenges-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('challenges-modal')" class="fenster-zu">✕</button>
       </div>
 
       <div id="ch-panel-list" class="overflow-y-auto p-4 space-y-4"></div>
@@ -3302,7 +3302,7 @@
           <button id="rl-back-btn" type="button" data-on-click="rlBack()" class="hidden text-slate-400 hover:text-slate-100 text-sm px-1" aria-label="Zurück">←</button>
           <h3 id="rl-modal-title" class="text-base font-bold text-slate-100 truncate">Routenlisten</h3>
         </div>
-        <button data-on-click="rlClose()" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="rlClose()" class="fenster-zu">✕</button>
       </div>
       <div id="rl-body" class="overflow-y-auto p-4 space-y-4 text-xs"></div>
     </div>
@@ -3313,7 +3313,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
       <div class="flex justify-between items-start gap-3 px-5 pt-4 pb-3 border-b border-slate-700">
         <div class="min-w-0"><h3 id="ch-lb-title" class="text-base font-bold text-slate-100 truncate">Bestenliste</h3><p id="ch-lb-sub" class="text-[11px] text-slate-400"></p></div>
-        <button data-on-click="closeModal('challenge-leaderboard-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('challenge-leaderboard-modal')" class="fenster-zu">✕</button>
       </div>
       <div id="ch-lb-body" class="overflow-y-auto p-4 space-y-4"></div>
     </div>
@@ -3324,7 +3324,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full max-h-[80vh] flex flex-col shadow-2xl">
       <div class="flex justify-between items-center px-5 pt-4 pb-3 border-b border-slate-700">
         <h3 class="text-sm font-bold text-slate-100">＋ Personen hinzufügen</h3>
-        <button data-on-click="closeModal('challenge-invite-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('challenge-invite-modal')" class="fenster-zu">✕</button>
       </div>
       <div id="ch-invite-list" class="overflow-y-auto p-4 space-y-2 text-xs"></div>
       <div class="p-4 border-t border-slate-700"><button data-on-click="chSendInvites()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm transition">Hinzufügen</button></div>
@@ -3336,18 +3336,18 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl max-h-[80vh] flex flex-col">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700/70">
         <h3 class="text-sm font-bold text-slate-100">👤 Deine Freunde <span id="friends-list-count" class="text-slate-500 font-medium"></span></h3>
-        <button data-on-click="closeModal('friends-list-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('friends-list-modal')" class="fenster-zu">✕</button>
       </div>
       <!-- Postfach: Freundschaftsanfragen, Challenge- und Community-Einladungen (Zähler: renderSocial) -->
       <div class="px-5">
         <button type="button" data-on-click="closeModal('friends-list-modal'); openModal('friend-requests-modal')" class="zeile text-sm text-slate-200" title="Offene Anfragen">
-          <span>📧</span><span class="flex-1 text-left">Postfach</span><span data-inbox-badge class="hidden bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">0</span><span class="text-slate-500">›</span>
+          <span>📧</span><span class="flex-1 text-left">Postfach</span><span data-inbox-badge class="hidden zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">0</span><span class="text-slate-500">›</span>
         </button>
       </div>
       <div id="friends-list-body" class="overflow-y-auto px-5 zeilen"></div>
       <div class="px-5 py-4 border-t border-slate-700/70 space-y-2.5">
         <p class="text-xs font-semibold text-slate-300">Freund*in hinzufügen</p>
-        <div id="add-friend-row" class="flex items-center gap-2">
+        <div id="add-friend-row" class="flex items-stretch gap-2">
           <input type="text" id="add-friend-input" placeholder="Benutzername suchen..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">
           <button data-on-click="searchAndAddFriend()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Anfrage senden</button>
         </div>
@@ -3365,10 +3365,10 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-700/70">
         <h3 id="cm-title" class="flex items-center gap-1.5 text-sm font-bold text-slate-100"></h3>
-        <button data-on-click="closeModal('communities-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm" aria-label="Schließen">✕</button>
+        <button data-on-click="closeModal('communities-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p id="cm-msg" class="hidden mx-4 mt-3 rounded-lg border px-3 py-2 text-xs"></p>
-      <div id="cm-body" class="overflow-y-auto p-4 space-y-3 text-sm"></div>
+      <div id="cm-body" class="overflow-y-auto px-4 pt-0 pb-4 space-y-3 text-sm"></div>
     </div>
   </div>
 
@@ -3377,7 +3377,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-xs shadow-2xl p-5 space-y-4 text-center">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-bold text-slate-100">Profilbild &amp; Roboter</h3>
-        <button data-on-click="closeModal('avatar-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('avatar-modal')" class="fenster-zu">✕</button>
       </div>
       <div id="avatar-modal-preview" class="w-28 h-28 mx-auto rounded-full overflow-hidden bg-emerald-500/15 border-2 border-emerald-500/40 text-emerald-400 font-bold text-4xl flex items-center justify-center">?</div>
       <input type="file" id="avatar-file-input" accept="image/*" class="hidden" data-on-change="handleAvatarFile(event)">
@@ -3401,7 +3401,7 @@
           <h3 class="text-lg font-bold text-slate-100 truncate" id="friend-profile-name">Profil</h3>
           <p class="text-[11px] text-slate-500">Freund*in · nur Ansicht</p>
         </div>
-        <button data-on-click="closeModal('friend-profile-modal')" class="text-slate-400 hover:text-slate-100 font-bold text-sm">✕</button>
+        <button data-on-click="closeModal('friend-profile-modal')" class="fenster-zu">✕</button>
       </div>
 
       <div class="px-5 pt-4">

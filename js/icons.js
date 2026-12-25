@@ -150,7 +150,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     s.setAttribute('stroke', col); s.setAttribute('stroke-width', dot ? '1' : '2');
     s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
     s.setAttribute('width', '1.1em'); s.setAttribute('height', '1.1em'); s.setAttribute('aria-hidden', 'true');
-    s.style.cssText = 'display:inline-block;vertical-align:-0.18em;flex-shrink:0';
+    s.style.cssText = 'display:inline-block;vertical-align:-0.2em;flex-shrink:0';
     s.innerHTML = P[name] || P.circle;
     TPL.set(key, s.cloneNode(true));
     return s;

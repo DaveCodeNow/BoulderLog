@@ -813,11 +813,13 @@ export function renderActiveSession() {
   const home = document.getElementById('home-active-session'), lb = document.getElementById('lb-active-session');
   const paused = !!(a && a.pausedAt);
   const btn = 'flex items-center justify-center rounded-full transition';
+  // Hallenname klein in eigener Zeile: neben „Session läuft“ blieben am Handy nur drei Buchstaben übrig
+  const halle = cls => a.gym ? `<span class="block truncate text-[11px] text-slate-400 ${cls}" data-i18n-skip>${escapeHtmlText(a.gym)}</span>` : '';
   if (home) home.innerHTML = !a
     ? `<button type="button" data-on-click="openSessionStart()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-xl text-sm shadow-lg transition">⏵ Session starten</button>`
     : `<div class="w-full flex items-center gap-1.5 rounded-xl border ${paused ? 'border-slate-600 bg-slate-800' : 'border-emerald-500/40 bg-emerald-500/10'} pl-4 pr-1.5 py-1.5 text-sm" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
-            <span class="flex-1 min-w-0 truncate text-xs text-slate-300">${paused ? 'Pausiert' : 'Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
+            <span class="flex-1 min-w-0 ml-1 leading-tight"><span class="block truncate text-xs text-slate-200">${paused ? 'Pausiert' : 'Session läuft'}</span>${halle('mt-0.5')}</span>
             <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-1">${fmtElapsed(activeSessionMs(a))}</span>
             <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-slate-700 hover:text-emerald-300" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
             <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
@@ -825,8 +827,8 @@ export function renderActiveSession() {
   if (lb) lb.innerHTML = !a
     ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">⏵ Session starten</button>`
     : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
+            <div class="flex items-baseline justify-between gap-2 text-xs">
+              <span class="min-w-0"><span class="block text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}</span>${halle('mt-0.5')}</span>
               <span class="text-slate-500 flex-shrink-0">seit ${fmtClock(a.startedAt)} Uhr</span>
             </div>
             <div data-as-elapsed data-i18n-skip class="text-3xl font-mono font-bold text-center ${paused ? 'text-slate-400' : 'text-emerald-300'}">${fmtElapsed(activeSessionMs(a))}</div>

@@ -161,7 +161,7 @@ export function renderLooseList() {
   const box = document.getElementById('loose-list');
   if (!box) return;
   const all = looseActGroups(null);
-  if (!all.length) { box.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center">Alles zugeordnet.</p>'; return; }
+  if (!all.length) { box.innerHTML = '<p class="text-sm text-slate-400 pt-4 text-center">Alles zugeordnet.</p>'; return; }
   // Tag erledigt: gleich den nächsten aufklappen (bewusst zugeklappt = '' bleibt zu)
   if (looseUi.open && !all.some(g => g.key === looseUi.open)) looseUi.open = all[0].key;
   const thisYear = todayLocalIso().slice(0, 4);

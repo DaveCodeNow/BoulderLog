@@ -4,7 +4,9 @@
    Pfade in url() relativ zu css/ (z. B. ../fonts/…). Nach Änderungen bauen. */
 
 /* Schrift „Share Tech Mono“ lokal (SIL Open Font License, siehe fonts/OFL.txt) */
-@font-face { font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/share-tech-mono-latin.woff2') format('woff2'); }
+/* Schriftmaße (25.12.2026): Die Datei bringt 88,5 / 24,2 % mit, damit saßen Großbuchstaben und Ziffern 0,3–1,4 px zu hoch. So liegen sie genau mittig in ihrer Zeile.
+   Safari kennt ascent-override nicht und zeigt den alten, kleinen Versatz. */
+@font-face { font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400; font-display: swap; ascent-override: 91.5%; descent-override: 21.2%; line-gap-override: 0%; src: url('../fonts/share-tech-mono-latin.woff2') format('woff2'); }
 
 /* Zielvorgaben (Hallenadmin): Bereiche aufklappbar, mit „−“ entfernbar; entfernte als unauffälliger Platzhalter unten */
 #pt-sections { display: flex; flex-direction: column; gap: .5rem; }
@@ -659,7 +661,7 @@ html[data-theme="light"] .auth-notice.is-error { color: rgb(185 28 28); }
 .gym-card .gc-zone { padding: .15rem .5rem; border-radius: .45rem; font-size: 11px; color: rgb(var(--s-300)); background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-700)); }
 /* Aktionsleiste bricht um, statt Buttons abzuschneiden (schmale Smartphones, viele Aktionen): jeder Button mind. 7,5rem bzw.
    so breit wie seine Beschriftung, Reihen füllen sich gleichmäßig auf; Symbol und Text stehen nebeneinander */
-.gym-card .gc-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .85rem; border-top: 1px solid rgb(var(--s-700) / .7); }
+.gym-card .gc-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: 1rem; border-top: 1px solid rgb(var(--s-700) / .7); }
 .gym-card .gc-actions .gc-btn { flex: 1 1 7.5rem; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; white-space: nowrap; }
 .gym-card .gc-btn { flex: 1; text-align: center; padding: .5rem .6rem; border-radius: .6rem; font-size: 12px; font-weight: 600; background: rgb(var(--s-700)); color: rgb(var(--s-300)); transition: background-color .15s, color .15s, border-color .15s; border: 1px solid transparent; }
 .gym-card .gc-btn:hover { background: rgb(var(--s-600)); }
@@ -729,6 +731,7 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .soc-person { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Challenges (Social Tab + Fenster „Challenges“): ruhige Zeilen mit Trennlinie, Orange (--chal) nur an Ring, Symbol und Zeit */
 .chal-card { border-bottom: 1px solid rgb(var(--s-700) / .55); }
+.chal-card:last-child { border-bottom: 0; }
 .chal-card .chal-meta svg, .chal-card [data-ch-deadline] { color: var(--chal); }
 .chal-time { color: color-mix(in srgb, var(--chal) 75%, rgb(var(--s-300))); }
 .chal-badge { color: var(--chal); background: color-mix(in srgb, var(--chal) 15%, transparent); border: 1px solid color-mix(in srgb, var(--chal) 45%, transparent); }
@@ -769,7 +772,11 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
               linear-gradient(160deg, var(--mrc) 0%, var(--mrc) 12%, color-mix(in srgb, var(--mrc) 35%, rgb(var(--s-700))) 50%, rgb(var(--s-700)) 100%) border-box;
   box-shadow: -4px -6px 28px -8px color-mix(in srgb, var(--mrc) 60%, transparent), 0 25px 50px -12px rgb(0 0 0 / .25); }
 /* Routenkarte ohne Kästen (24.12.2026, Entwurf B): eine Fläche, Abschnitte (.mri-z) nur durch Linien getrennt */
-#mri-card { padding: 1rem 1.125rem .5rem; }
+#mri-card { padding: .75rem 1.125rem 0; }
+/* Fuß ohne Knöpfe nimmt keinen Platz weg; „Gespeichert“ steht dann im unteren Rand */
+.mri-fuss { position: relative; padding-bottom: 1.25rem; }
+.mri-fuss:not(:has(> button:not(.hidden))) { padding: 0; }
+.mri-fuss:not(:has(> button:not(.hidden))) > #mri-save-state { position: absolute; right: 0; bottom: .2rem; font-size: 10px; line-height: 1; }   /* Luft zu den Linien überall 20 px ab sichtbarer Kante (25.12.2026) */
 #mri-card .hidden { display: none; }
 #mri-subtitle > span, #mri-verlauf-txt > span { white-space: nowrap; }
 label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole im Filter und beim Setzen in ihrer Statusfarbe */
@@ -800,7 +807,7 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 #mri-card .mri-feel-btn.is-on { color: var(--fc); }
 #mri-tag-fields .grid { background: none; border: 0; padding: 0; }
 /* Kleingruppen: Streifen mit Köpfen, aufgeklappt die Liste */
-.mri-soc-strip { display: flex; gap: .35rem; margin-top: .6rem; }
+.mri-soc-strip { display: flex; gap: .35rem; margin-top: .9rem; }
 .mri-soc-p { width: 3.6rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
 .mri-soc-ring { position: relative; line-height: 0; border-radius: 9999px; box-shadow: 0 0 0 2px rgb(var(--s-800)), 0 0 0 3.5px var(--c); }
 .mri-soc-st { position: absolute; right: -5px; bottom: -4px; width: 17px; height: 17px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: var(--c); background: rgb(var(--s-900)); }
@@ -1121,7 +1128,7 @@ html[data-theme="light"] :is(.kasten, .kasten-flaeche, .home-karte, .guide-list)
 .home-punkt { width: 1.5rem; height: 1.5rem; border-radius: 9999px; border: 2px solid; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex-shrink: 0; }
 .home-punkt.gross { width: 2.125rem; height: 2.125rem; font-size: 13px; }
 /* Logbuch: Session als Abschnitt, Bearbeiten/Löschen im ⋯-Menü */
-.lb-session { padding: 1rem 0; border-top: 1px solid rgb(var(--s-600) / .8); }
+.lb-session { padding: .9rem 0 1rem; border-top: 1px solid rgb(var(--s-600) / .8); }
 .lb-karte { border: 1px solid rgb(var(--s-600)); border-radius: .5rem; padding: .35rem .7rem; font-size: .75rem; font-weight: 600; color: rgb(var(--s-200)); }
 .lb-karte:hover { background: rgb(var(--s-700) / .5); }
 .punkt-menue { position: relative; }
@@ -1132,14 +1139,15 @@ html[data-theme="light"] :is(.kasten, .kasten-flaeche, .home-karte, .guide-list)
 .punkt-menue > div button { display: block; width: 100%; text-align: left; padding: .6rem .75rem; border-radius: .5rem; font-size: .8125rem; }
 .punkt-menue > div button:hover { background: rgb(var(--s-700) / .6); }
 /* Projekt anlegen / Route bearbeiten: Abschnitte mit Linie statt Kästen */
-#map-route-form > div:not(.hidden) ~ div:not(.hidden), #map-route-form > details, #project-form > div ~ div:not(.hidden):not(:last-child) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .75rem; }
+#map-route-form > div:not(.hidden) ~ div:not(.hidden), #map-route-form > details, #project-form > div ~ div:not(.hidden):not(:last-child) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .55rem; }
 #map-route-form .inc-grid.bg-slate-900, #map-route-form .grid.grid-cols-3.bg-slate-900 { background: none; border: 0; padding: 0; }
-#project-form .form-teil { background: none; border-radius: 0; border-width: 0; border-top: 1px solid rgb(var(--s-700) / .55); padding: .75rem 0 0; }
+#project-form .form-teil { background: none; border-radius: 0; border-width: 0; border-top: 1px solid rgb(var(--s-700) / .55); padding: .55rem 0 0; }
 #map-route-form > details.adv-details { background: none; border-width: 1px 0 0; border-radius: 0; }
 #map-route-form > details.adv-details > summary, #map-route-form > details.adv-details > div { padding-left: 0; padding-right: 0; }
 #map-route-form > details.adv-details > div > div:not(.hidden) ~ div:not(.hidden) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .75rem; }
 /* Kartenfilter ohne Kästen (25.12.2026): Abschnitte nur mit Linie, Status und Neigung wie in der Routenkarte, Stile/Griffe als Pillen */
 .flt-form > *:not(.hidden) ~ *:not(.hidden) { border-top: 1px solid rgb(var(--s-700) / .8); margin-top: 1rem; padding-top: 1rem; }
+.flt-form > div:not(.hidden) ~ div:not(.hidden), .flt-form > details:not(.hidden) ~ div:not(.hidden) { padding-top: .8rem; }
 .flt-form > details + details:not(.hidden) { margin-top: 0 !important; }
 .flt-form > details:has(+ details) { padding-bottom: 1rem; }
 .flt-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -1158,26 +1166,30 @@ html[data-theme="light"] :is(.kasten, .kasten-flaeche, .home-karte, .guide-list)
 .flt-liste > :is(label, button[aria-pressed]) ~ :is(label, button[aria-pressed]) { border-top: 1px solid rgb(var(--s-700) / .55); }
 .flt-liste > label > input:checked + span > span:first-child, .flt-liste > button[aria-pressed="true"] > span:first-child { color: var(--accent); }
 .flt-liste > label > input:checked + span::after, .flt-liste > button[aria-pressed="true"]::after { content: '✓'; position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 1rem; }
-/* Hallenprofil anlegen/bearbeiten (25.12.2026): je Thema eine ruhige Fläche (.hp-g) ohne Rahmen, innen Zeilen mit Linie (.hp-z) */
-.hp-karte { padding: 1rem 1rem 0; }
-.hp-karte > div:first-child { padding: 0 .5rem .5rem 1rem; }
+/* Hallenprofil anlegen/bearbeiten (25.12.2026): je Thema eine ruhige Fläche (.hp-g) ohne Rahmen, innen Zeilen mit Linie (.hp-z).
+   Ein Maß für alle senkrechten Abstände (--hp, ab sichtbarer Kante): Rand, Überschrift, Inhalt, Linie. Prüfen: intern/tools/abstaende/folge.cjs */
+:root { --hp: 18px; }
+.hp-karte { padding: .5rem 1rem 0; }
+.hp-karte > div:first-child { padding: .4rem 1rem .8rem; }
 #cs-partner-banner { padding-left: 1rem; padding-right: 1rem; }
-.hp-g { display: block; margin-bottom: .75rem; padding: .25rem 1rem; border-radius: 1rem; background: rgb(var(--s-900) / .6); }
+.hp-g { display: block; margin-bottom: .75rem; padding: 0 1rem; border-radius: 1rem; background: rgb(var(--s-900) / .6); }
 .hp-g:not(:has(> :not([style*="display: none"]))) { display: none; }   /* Tutorial: Fläche ohne sichtbaren Inhalt */
-details.hp-g { padding-bottom: .25rem; }
-details.hp-g > summary { min-height: 3rem; }
-details.hp-g[open] { padding-bottom: 1rem; }
-.hp-z { padding: .75rem 0; }
+details.hp-g > summary { padding: var(--hp) 0; }
+details.hp-g[open] { padding-bottom: var(--hp); }
+.hp-z { padding: var(--hp) 0; }
 .hp-g > .hp-z ~ .hp-z { border-top: 1px solid rgb(var(--s-700) / .7); }
-.hp-label { display: block; font-size: 11px; color: rgb(var(--s-400)); }
-.hp-titel { font-weight: 600; color: rgb(var(--s-100)); }
-.hp-kopf { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; }
-.hp-z.hp-kopf { min-height: 0; }
+.hp-label { display: block; font-size: 11px; line-height: 8px; color: rgb(var(--s-400)); }
+.hp-titel { display: flex; align-items: center; gap: .5em; width: fit-content; height: .714em; line-height: .714em; white-space: nowrap; font-weight: 600; color: rgb(var(--s-100)); }   /* Höhe = Großbuchstabe */
+.hp-kopf { display: flex; align-items: center; gap: .5rem; }
+.hp-kopf > :is(.hp-info, .hp-leise, .cs-chevron) { margin-top: -1rem; margin-bottom: -1rem; }   /* Tippfläche ohne Einfluss auf die Höhe */
+.hp-z > .hp-kopf ~ :is(.hp-chips, .hp-bild, .ss-back, .hp-hinweis) { margin-top: var(--hp); }
+.hp-z > .hp-titel + select { margin-top: .4rem; }
 .hp-hinweis { font-size: 11px; line-height: 1.5; color: rgb(var(--s-400)); }
 .hp-feld { background: transparent; border: 0; border-bottom: 1px solid rgb(var(--s-600)); border-radius: 0; padding: .5rem 0; font-size: 16px; color: rgb(var(--s-100)); transition: border-color .15s; }
 .hp-feld:focus { outline: none; border-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .hp-feld:disabled { opacity: .4; }
 .hp-feld::placeholder { color: rgb(var(--s-500)); }
+.hp-z:has(.hp-name) { padding-bottom: 0; }   /* die Linie des Namensfelds ist die Trennlinie */
 .hp-z:has(.hp-name) + .hp-z { border-top: 0 !important; }
 .hp-name { font-size: 1.25rem; font-weight: 700; }
 .hp-zahl { width: 3rem; text-align: center; font-weight: 700; padding: .25rem 0; }
@@ -1189,26 +1201,26 @@ details.hp-g[open] { padding-bottom: 1rem; }
 /* Session starten: Halle, Startzeit groß, Knöpfe für „vor …“ */
 .ss-halle { display: block; width: 100%; font-weight: 700; font-size: 1.1rem; text-overflow: ellipsis; }
 .ss-halle option { background: rgb(var(--s-800)); font-size: 1rem; }
-.ss-zeit { width: auto; border: 0; padding: 0; font-size: 1.5rem; font-weight: 700; text-align: right; }
-.ss-back { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; padding: .6rem 0 .25rem; }
+.ss-zeit { width: auto; border: 0; padding: 0; font-size: 1.5rem; font-weight: 700; text-align: right; margin-top: -.66rem; margin-bottom: -.66rem; }
+.ss-back { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
 .ss-back > button { min-height: 2.5rem; border-radius: 9999px; border: 1px solid rgb(var(--s-600)); font-size: 12px; font-weight: 600; color: rgb(var(--s-300)); white-space: nowrap; }
 .ss-back > button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .12); }
 .hp-weg { width: 2rem; height: 2.25rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: rgb(var(--s-400)); }
 .hp-weg svg { stroke: rgb(var(--s-500)); }
 .hp-weg:hover svg { stroke: #f87171; }
 .hp-schalter { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; width: 100%; cursor: pointer; color: rgb(var(--s-200)); }
-.hp-schalter.hp-z { min-height: 3.5rem; padding: .5rem 0; font-weight: 600; color: rgb(var(--s-100)); }
+.hp-schalter.hp-z { padding: var(--hp) 0; min-height: 0; font-weight: 600; color: rgb(var(--s-100)); }
 .hp-schalter > input:disabled + .qk-schalter { opacity: .4; }
 .hp-plan:has(#cs-plan-preview-container:not(.hidden)) .hp-plan-neu, .hp-plan:has(#cs-plan-preview-container.hidden) .hp-plan-da { display: none; }
 .hp-leise { font-size: 12px; color: rgb(var(--s-400)); padding: .5rem 0; }
 .hp-leise:hover { color: #f87171; }
-.hp-bild { position: relative; display: flex; align-items: center; justify-content: center; min-height: 6rem; margin-top: .5rem; border-radius: .75rem; background: rgb(var(--s-800)); cursor: pointer; overflow: hidden; }
+.hp-bild { position: relative; display: flex; align-items: center; justify-content: center; min-height: 6rem; border-radius: .75rem; background: rgb(var(--s-800)); cursor: pointer; overflow: hidden; }
 .hp-bild:has(> #cs-plan-preview-container.hidden) { border: 1.5px dashed rgb(var(--s-600)); }
 .hp-bild:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hp-bild img { display: block; max-height: 13rem; max-width: 100%; object-fit: contain; }
 .hp-plan-neu { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; color: rgb(var(--s-200)); }
 .hp-bild-knopf { position: absolute; right: .5rem; bottom: .5rem; padding: .35rem .8rem; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #fff; background: rgb(0 0 0 / .65); }
-.hp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem 0; }
+.hp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .hp-chip { position: relative; display: inline-flex; align-items: center; min-height: 2.25rem; padding: .35rem .9rem; border: 1px solid rgb(var(--s-600)); border-radius: 9999px; font-size: 12px; font-weight: 600; color: rgb(var(--s-400)); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
 .hp-chip:has(> input:checked) { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .12); }
 .hp-chip:has(> input:disabled) { opacity: .4; cursor: default; }
@@ -1222,9 +1234,12 @@ details.hp-g[open] { padding-bottom: 1rem; }
 .hp-zyklus button { flex-basis: 2.4rem; background: rgb(var(--s-700) / .8); }
 .hp-z.hp-kopf .hp-titel { white-space: nowrap; }
 #cs-tut-finish { margin: .75rem 0 1rem; }
-.hp-ebene { padding: .75rem 0; }
+.hp-ebene { padding: var(--hp) 0; }
+.hp-ebene:first-child { padding-top: 10px; }
+.hp-ebene:last-child { padding-bottom: 0; }
+.hp-ebene > * + * { margin-top: var(--hp) !important; }
 .hp-ebene ~ .hp-ebene { border-top: 1px solid rgb(var(--s-700) / .55); }
-.hp-tab-kopf { display: flex; gap: .5rem; padding-top: .75rem; font-size: 11px; color: rgb(var(--s-500)); }
+.hp-tab-kopf { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; margin-top: calc(var(--hp) - 14px); font-size: 11px; color: rgb(var(--s-500)); }
 /* Spaltenkopf mit ✕ „alles leeren“ (danach ↺ zurückholen) */
 .hp-spalte { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding-left: .5rem; }
 .hp-spalte .hp-weg:disabled { visibility: hidden; }
@@ -1234,3 +1249,32 @@ details.hp-g[open] { padding-bottom: 1rem; }
 .cs-level-row .cs-lvl-name { font-weight: 600; }
 .hp-fuss { position: sticky; bottom: 0; z-index: 2; margin: 0 -1rem; padding: .75rem 1.5rem; border-top: 1px solid rgb(var(--s-700)); background: rgb(var(--s-800)); }
 #custom-scale-form:has(> .hp-fuss[style*="none"]) { padding-bottom: 1.5rem; }   /* Tutorial blendet die Fußzeile aus */
+
+/* Ausrichtung (Durchgang 25.12.2026, gemessen mit intern/tools/abstaende): Abstände zählen ab der sichtbaren Kante – bei Text also
+   ab Oberkante Großbuchstabe bis Grundlinie, nicht ab dem Zeilenkasten. */
+/* ✕ in jedem Fenster gleich: 44-px-Tippfläche, Symbol 18 px, sichtbare rechte Kante = Innenabstand (das Zeichen füllt nur die Mitte seines Symbols), Mitte = Mitte der Titelzeile */
+.fenster-zu { flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin: -.875rem -1rem -.875rem 0; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; color: rgb(var(--s-400)); }
+.fenster-zu:hover { color: rgb(var(--s-100)); }
+.items-start > .fenster-zu { margin-top: -.5rem; }
+.items-start:has(h3.text-base) > .fenster-zu { margin-top: -.625rem; }
+/* Fenster, die mit dem Titel beginnen: Luft über dem Titel = Innenabstand */
+[id$="-modal"] > .p-5 > :is(h3, .flex):first-child, [id$="-modal"] > .p-6 > :is(h3, .flex):first-child, #friend-invite-modal .fi-friend > h3 { margin-top: -.45rem; }
+#auth-card > .flex:first-child, [id$="-modal"] > .p-5 > .flex:first-child:has(h3.text-sm) { margin-top: -.25rem; }
+#ch-panel-list, #rl-body { padding-bottom: .6rem; }
+#home-highlights, #home-today { padding-bottom: .1rem; }
+#home-focus { padding-bottom: .5rem; }
+#priv-trophies { padding-top: .35rem; }
+#account-section { padding-bottom: .1rem; }
+.th-opt:not(.flex) { padding-bottom: .35rem; }
+.tro-tile { padding-bottom: .45rem; }
+.tro-sum { padding-bottom: .5rem; }
+#project-form #p-pinning-section { padding-top: .75rem; }
+#project-form textarea { display: block; }
+#mri-card .fenster-zu { margin-bottom: -.25rem; }   /* Luft zur zweiten Zeile (Wandbereich) */
+.zahl-punkt { display: inline-block; flex-shrink: 0; min-width: 1.125rem; height: 1.125rem; padding: 0 .3rem; border-radius: 9999px; line-height: 1.125rem; text-align: center; }
+.zahl-punkt.hidden { display: none; }
+/* Runde Knöpfe unten auf der Karte: feste Maße, vorher durch die Zeilenhöhe 50 × 58 px (oval) */
+:is(#map-fab-group, #map-select-fab) button.rounded-full:has(> span.text-lg) { width: 3.25rem; height: 3.25rem; padding: 0; justify-content: center; }
+:is(#map-fab-group, #map-select-fab) button.rounded-full:has(> span.text-lg):not(.hidden) { display: flex; align-items: center; }
+:is(#map-fab-group, #map-select-fab) button.rounded-full:has(> span.text-lg) > span.text-lg { display: flex; line-height: 1; }
+#cm-body > .zeilen + .gym-card { margin-top: 0; }   /* oben und unten gleich viel Luft zur Linie */

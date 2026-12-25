@@ -210,7 +210,7 @@ export function renderAccountSettings() {
             <button type="button" data-on-click="accSetOpen('${key}')" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${ACC.open === key ? 'Abbrechen' : 'Ändern'}</button>
           </div>
           ${ACC.open === key ? formHtml : ''}
-          <div id="acc-msg-${key}">${accMsgHtml(key)}</div>
+          <div id="acc-msg-${key}" class="empty:hidden">${accMsgHtml(key)}</div>
         </div>`;
 
   const nameForm = `
@@ -252,7 +252,7 @@ export function renderAccountSettings() {
   document.getElementById('account-modal-logout').textContent = DEMO_AKTIV ? 'Demo beenden' : 'Abmelden';
   const aus = document.getElementById('account-logout');
   aus.classList.remove('hidden');
-  aus.innerHTML = `<button type="button" data-on-click="logoutUser()" class="min-h-[44px] rounded-lg border border-slate-600 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;
+  aus.innerHTML = `<button type="button" data-on-click="logoutUser()" class="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;
 }
 
 export async function accSaveName(e) {

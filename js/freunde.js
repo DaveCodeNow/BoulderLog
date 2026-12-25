@@ -489,7 +489,7 @@ export const inboxCount = () => pendingRequests.length + chInboxInvites.length +
 export function freundeZeileHtml() {
   const n = inboxCount();
   return `<button type="button" data-on-click="freundeOeffnen()" class="zeile text-sm text-slate-200" title="Alle Freunde anzeigen">
-      <span>👤</span><span class="flex-1 text-left">Freunde <span data-friends-count class="text-slate-500">${friendsCount}</span></span><span data-inbox-badge title="Offene Anfragen" class="${n ? '' : 'hidden '}bg-emerald-500 text-slate-900 font-bold text-[10px] px-1.5 rounded-full">${n}</span><span class="text-slate-500">›</span>
+      <span>👤</span><span class="flex-1 text-left">Freunde <span data-friends-count class="text-slate-500">${friendsCount}</span></span><span data-inbox-badge title="Offene Anfragen" class="${n ? '' : 'hidden '}zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">${n}</span><span class="text-slate-500">›</span>
     </button>`;
 }
 export function freundeOeffnen() {

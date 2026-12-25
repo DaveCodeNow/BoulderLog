@@ -309,10 +309,10 @@ export const statCenterTextPlugin = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = statTok('--s-100');
-    ctx.font = '700 28px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '700 28px ' + Chart.defaults.font.family;
     ctx.fillText(opts.text, cx, cy - 6);
     ctx.fillStyle = statTok('--s-400');
-    ctx.font = '500 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '11px ' + Chart.defaults.font.family;
     ctx.fillText(opts.sub || '', cx, cy + 16);
     ctx.restore();
   }
