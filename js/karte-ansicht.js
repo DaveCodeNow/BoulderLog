@@ -976,8 +976,8 @@ export function renderMapViewBeimWechsel() {
 }
 
 // ---------- Eigener Status am Routenpunkt (persönliche Anzeige-Einstellung, seit 20.12.2026) ----------
-// Projekt, Versucht, Durchstiegen, Flash als kleines Abzeichen an den großen Routenpunkten (Detailansicht). Unter
-// Design › Hallenkarte je Status ein-/ausschaltbar (Nutzer*in: zu viele Zeichen machen eine volle Karte unruhig).
+// Projekt, Versucht, Durchstiegen, Flash als kleines Abzeichen an den großen Routenpunkten (Detailansicht),
+// im Kartenfilter (bis 25.12.2026: Design) je Status ein-/ausschaltbar (Nutzer*in: zu viele Zeichen machen eine volle Karte unruhig).
 // Angemeldet in user_metadata.map_prefs (gilt auf allen Geräten, nur für die Person selbst sichtbar), als Gast im Browser.
 export const MAP_PREFS_KEY = 'boulder_map_prefs';
 // Symbole wie in der Routenkarte (Lucide: target, chevron-up, chevrons-up, zap) und in deren Neonfarben (--stc der
@@ -1067,7 +1067,7 @@ export function pinStatusMarkEl(status) {
   t.innerHTML = pinStatusMarkHtml(status);   // feste Bausteine, keine Nutzerdaten
   return t.content.firstElementChild;
 }
-// Design › Hallenkarte: je Status eine Zeile mit Abzeichen und Schalter
+// Kartenfilter › „Zeichen auf der Karte“: je Status eine Zeile mit Abzeichen und Schalter
 export function renderMapDisplaySettings() {
   const list = document.getElementById('map-status-marks-list');
   if (!list) return;

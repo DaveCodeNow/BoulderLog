@@ -1038,9 +1038,9 @@ export function renderMapPins(gymName) {
       pin.innerText = cleanGrade;
       if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');   // Kletterrouten: eckigere Pins
       if (cleanGrade.length > 3) pin.style.fontSize = '8px';
-      const mark = pinStatusMarkEl(status);   // eigener Status als Abzeichen (abschaltbar: Design › Hallenkarte)
+      const mark = pinStatusMarkEl(status);   // eigener Status als Abzeichen (abschaltbar im Kartenfilter)
       if (mark) pin.appendChild(mark);
-      const cam = routeBetaList(route).length ? pinBetaMarkEl() : null;   // Beta-Video hinterlegt (abschaltbar: Design › Hallenkarte)
+      const cam = routeBetaList(route).length ? pinBetaMarkEl() : null;   // Beta-Video hinterlegt (abschaltbar im Kartenfilter)
       if (cam) pin.appendChild(cam);
       const chMark = currentAuthUser ? chRouteMarkState(route) : null;   // laufende Challenge: orange = fehlt noch, grau = geschafft (abschaltbar)
       const flag = chMark ? pinChallengeMarkEl(chMark === 'done') : null;

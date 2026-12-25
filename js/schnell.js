@@ -27,7 +27,7 @@ export const QUICK_ST = {
   project: { color: '#a78bfa', icon: '🎯', label: 'Projekt' },
   repeat: { color: '#34d399', icon: '🔁', label: 'Wiederholt' }
 };
-export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, finish: null, rate: [] };
+export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, finish: null, rate: [] };
 export function quickOn() { return !!mapPrefs.quick; }
 export async function setQuickMode(on) {
   quickClose();
@@ -40,7 +40,7 @@ export function quickSyncFab() { document.getElementById('map-fab-quick-dot')?.c
 export function quickToggleHtml() {
   quickSyncFab();
   return `<label class="flex items-center justify-between gap-3 cursor-pointer pt-3 border-t border-slate-700/70">
-      <span class="min-w-0"><span class="block text-xs font-semibold text-slate-200">Quick Mode</span><span class="block text-[11px] text-slate-400 leading-snug">Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte.</span></span>
+      <span class="min-w-0"><span class="block text-xs font-semibold text-slate-200">Quick Mode</span><span class="block text-[11px] text-slate-400 leading-snug">Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte. Ausgeschaltet ist es umgekehrt.</span></span>
       <input type="checkbox" class="sr-only" ${quickOn() ? 'checked' : ''} data-on-change="setQuickMode(this.checked)"><span class="qk-schalter" aria-hidden="true"></span></label>`;
 }
 
@@ -165,7 +165,8 @@ export function quickUndo() {
   if (route) quickSave(route, u.back);
 }
 
-// ---------- Gesten: Halten öffnet die Routenkarte, Tippen daneben schließt die Karten ----------
+// ---------- Gesten: Halten macht jeweils das andere als Tippen (Quick Mode an: Routenkarte, aus: die vier Karten,
+// Wunsch 25.12.2026); Tippen daneben schließt die Karten ----------
 export function quickHoldCancel() { if (quickUi.hold) { clearTimeout(quickUi.hold.t); quickUi.hold = null; } }
 export function quickInit() {
   const box = document.getElementById('map-container');
@@ -183,7 +184,7 @@ export function quickInit() {
   box.addEventListener('pointerdown', e => {
     quickHoldCancel();
     const pin = e.target.closest?.('[data-route-id]');
-    if (!pin || !e.isPrimary || !quickOn() || (quickUi.busy && !quickUi.finish) || mapEditMode || builderActive || CH.mapPick || mapStatMode || mapSessionView || mapHeatView || SOC.view) return;
+    if (!pin || !e.isPrimary || e.button > 0 || (quickUi.busy && !quickUi.finish) || mapEditMode || builderActive || CH.mapPick || mapStatMode || mapSessionView || mapHeatView || SOC.view) return;
     const id = pin.dataset.routeId;
     quickUi.hold = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
       quickUi.hold = null;
@@ -191,12 +192,18 @@ export function quickInit() {
       assignMapGestureMoved(true);   // der Klick beim Loslassen zählt nicht mehr als Tipp
       window.addEventListener('pointerup', () => setTimeout(() => assignMapGestureMoved(false), 350), { once: true });
       quickClose();
-      openMapInteractionModal(id);
+      if (quickOn()) { openMapInteractionModal(id); return; }
+      quickUi.closedId = null;
+      // Punkt frisch suchen (Karte evtl. neu gezeichnet), nur in der echten Ebene: karte-canvas.js hält versteckte Doppel bereit
+      const el = [...document.querySelectorAll('#map-pins-layer [data-route-id]')].find(n => n.dataset.routeId === id);
+      if (el) quickOpen(id, el);
+      quickUi.held = { x: e.clientX, y: e.clientY };   // weiterziehen verschiebt die Karte → Karten schließen
     }, QUICK_HOLD_MS) };
   }, true);
-  window.addEventListener('pointermove', e => { const h = quickUi.hold; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) quickHoldCancel(); }, { passive: true });
-  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, quickHoldCancel));
-  box.addEventListener('contextmenu', e => { if (quickOn()) e.preventDefault(); });
+  window.addEventListener('pointermove', e => { const h = quickUi.hold; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) quickHoldCancel();
+    const o = quickUi.held; if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 14) { quickUi.held = null; if (!quickUi.busy) quickClose(); } }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { quickHoldCancel(); quickUi.held = null; }));
+  box.addEventListener('contextmenu', e => { if (quickOn() || e.target.closest?.('[data-route-id]')) e.preventDefault(); });
 }
 quickInit();
 
