@@ -509,7 +509,7 @@ export function socPrivacyMatrixHtml() {
       <h3 class="abschnitt-titel">Was teilst du?</h3>${off}
       <div>${head}${master}${body}</div>
       ${comm ? '<p class="text-[11px] text-slate-400 leading-snug pt-1">Community und Kleingruppen sehen höchstens die letzten 14 Tage.</p>' : ''}
-      <details class="mehr"><summary>Wie genau funktioniert das?</summary><p>Ist ein Hauptschalter aus, ist alles in seiner Spalte aus – deine Auswahl bleibt gemerkt.
+      <details class="mehr"><summary>Wie genau funktioniert das?</summary><p>Ist ein Hauptschalter aus, ist alles in seiner Spalte aus – deine Auswahl bleibt gemerkt.${comm ? ' Schaltest du „Kleingruppen“ aus, enden auch eigene Freigaben einzelner Gruppen.' : ''}
         Freund*innen sehen deine Daten in deinem Freundesprofil, im Feed und – in gemeinsamen Community-Hallen – im Social Tab; „Vor Person verbergen“ gilt für sie nicht.${comm ? ' Community und Kleingruppen: Standard alles aus; was du mit der Community teilst, sehen deine Kleingruppen ohnehin. Routenlisten teilst du je Liste, einzelne Kleingruppen stellst du in der Gruppe selbst ein, einzelne Personen verbirgst du in ihrer Profilkarte. Profil, Roboter und Anonymität stellst du im Social Tab der Hallenkarte ein.' : ''}</p></details>
       ${req}</div>`;
 }
@@ -533,7 +533,8 @@ export function socToggleMaster(sc) {
   const sh = socNormShare(SOC.settings.share);
   sh[sc].on = !sh[sc].on;   // Auswahl der einzelnen Punkte bleibt erhalten
   if (sh[sc].on) socAnonShareHint();
-  socSaveSettings({ share: sh });
+  else if (sc === 'g') socGroups().forEach(g => { g.my_share = null; });   // eigene Gruppenfreigaben enden mit (Datenbank: SQL 17zj)
+  socSaveSettings({ share: sh }, true);   // sofort: Freigaben dürfen beim Schließen der App nicht verloren gehen
   socUpdateHere(loadActiveSession());
   socRenderPrivacy();
 }
@@ -542,7 +543,7 @@ export function socToggleFeature(sc, k) {
   if (!sh[sc] || !(k in sh[sc].f) || !sh[sc].on) return;
   sh[sc].f[k] = !sh[sc].f[k];
   if (sh[sc].f[k]) socAnonShareHint();
-  socSaveSettings({ share: sh });
+  socSaveSettings({ share: sh }, true);   // sofort: Freigaben dürfen beim Schließen der App nicht verloren gehen
   if (k === 'here') socUpdateHere(loadActiveSession());
   socRenderPrivacy();
 }

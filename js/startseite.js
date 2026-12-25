@@ -26,6 +26,7 @@ import { canEditPartnerGym, partnerGymKeyById, renderPartnerRoleUi } from './par
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
+import { quickOn } from './schnell.js';
 import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
@@ -474,6 +475,35 @@ export function welcomeSubmit(skip) {
   if (answer === 'build') startGymTutorial();
   else if (answer === 'crew') openCrewJoinModal();
   else if (answer === 'partner') { ptTipsForce = true; openPartnerGymModal(); }   // Weg 3: Code eingeben → Hallenkarte mit Hinweisen
+}
+
+// ---------- HINWEIS „WER SIEHT WAS?“ (nur neue Konten, 25.12.2026) ----------
+// Die Grundeinstellung neuer Konten steht an einer Stelle: Spaltenstandard von profiles.privacy_settings (SQL 17zk). Er gilt nur
+// beim Anlegen; bestehende Konten behalten ihre Werte und haben kein „hinweis“, sehen das Fenster also nie (Nutzer*in).
+// Kommt nicht beim Öffnen der App, sondern kurz nach dem ersten Eintrag (Route, Versuch, Projekt, Session).
+export let privEintraege = null;   // Zahl der Einträge beim ersten Laden dieser Sitzung
+export let privHinweisTimer = null;
+export function privHinweisPruefen() {
+  if (!currentAuthUser || privacySettings?.hinweis !== 'offen') { privEintraege = null; return; }
+  const n = sessions.length + projects.length
+    + mapRoutes.concat(archivedRoutes).filter(r => (r.interaction?.status || 'open') !== 'open').length;
+  if (privEintraege === null) { privEintraege = n; return; }
+  if (n > privEintraege && !privHinweisTimer) privHinweisTimer = setTimeout(privHinweisZeigen, 2000);   // erst Jubel und Bewertungsfrage
+}
+export function privHinweisZeigen() {
+  privHinweisTimer = null;
+  if (!currentAuthUser || privacySettings?.hinweis !== 'offen') return;
+  if (csTut || bTut || (quickOn() && currentTab === 'map') || document.querySelector('[id$="-modal"].flex')) {
+    privHinweisTimer = setTimeout(privHinweisZeigen, 3000);   // nicht dazwischenfunken, später nochmal
+    return;
+  }
+  openModal('priv-start-modal');
+}
+export function privHinweisFertig(aendern) {
+  closeModal('priv-start-modal');
+  assignPrivacySettings({ ...privacySettings, hinweis: 'gesehen' });
+  persistPrivacySettings();
+  if (aendern) switchView('privacy');
 }
 
 // ---------- Weg 3: Partnerhalle – Hinweise nach dem Freischalten ----------

@@ -1159,8 +1159,7 @@ export async function ensureProfileExists(user) {
     id: user.id,
     username: username,
     email: user.email,
-    is_adult: user.user_metadata?.is_adult ?? true,
-    privacy_settings: privacySettings
+    is_adult: user.user_metadata?.is_adult ?? true   // privacy_settings: Grundeinstellung aus der Datenbank (SQL 17zk)
   });
 
   if (error) {

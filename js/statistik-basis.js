@@ -159,11 +159,44 @@ export function routeInActiveTime(r, idx) {
 }
 
 // Pause-Einstellungen sichern (lokal + Profil in der Datenbank, wie das Startdatum des Aktivitätsresets)
-export async function persistPrivacySettings() {
+// Geschrieben wird nur, was sich hier geändert hat, auf den frischen Stand aus der Datenbank (25.12.2026). Vorher ging immer
+// das ganze Objekt hinaus: Ein zweites Gerät mit altem Stand schaltete so ausgeschaltete Freigaben wieder ein.
+// Ergebnis: true = gespeichert. Bei false gilt der letzte gespeicherte Stand weiter.
+export let privacyStand = {};      // zuletzt bekannter Stand der Datenbank
+export let privacyOffen = 0;       // laufende Speichervorgänge – solange überschreibt das Neuladen nichts (sync.js)
+export let privacyKette = Promise.resolve();
+export function privacyVomServer(daten) {
+  if (privacyOffen) return;
+  privacyStand = daten;
+  assignPrivacySettings({ ...daten });
   saveStorage('boulder_privacy', privacySettings);
-  if (!currentAuthUser) return;
-  const { error } = await supabaseClient.from('profiles').update({ privacy_settings: privacySettings }).eq('id', currentAuthUser.id);
-  if (error) console.error('Fehler beim Speichern der Pause:', error);
+}
+export function persistPrivacySettings() {
+  saveStorage('boulder_privacy', privacySettings);
+  if (!currentAuthUser) return Promise.resolve(true);
+  const uid = currentAuthUser.id, neu = {};
+  Object.keys(privacySettings).forEach(k => {
+    if (JSON.stringify(privacySettings[k]) !== JSON.stringify(privacyStand[k])) neu[k] = privacySettings[k];
+  });
+  privacyOffen++;
+  const lauf = privacyKette.then(() => privacySchreiben(uid, neu));
+  privacyKette = lauf;
+  return lauf;
+}
+export async function privacySchreiben(uid, neu) {
+  let ok = false;
+  try {
+    const { data, error: leseFehler } = await supabaseClient.from('profiles').select('privacy_settings').eq('id', uid).single();
+    if (leseFehler) throw leseFehler;
+    const stand = { ...(data?.privacy_settings || {}), ...neu };
+    const { error } = await supabaseClient.from('profiles').update({ privacy_settings: stand }).eq('id', uid);
+    if (error) throw error;
+    ok = true;
+    if (currentAuthUser?.id === uid) privacyStand = stand;
+  } catch (e) { console.error('Privatsphäre nicht gespeichert:', e?.message || e); }
+  privacyOffen--;
+  if (!privacyOffen && currentAuthUser?.id === uid) privacyVomServer(privacyStand);
+  return ok;
 }
 export function setGymPauses(gym, list) {
   assignPrivacySettings({ ...privacySettings, statsPauses: { ...(privacySettings.statsPauses || {}), [gym]: list } });

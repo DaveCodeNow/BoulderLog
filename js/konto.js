@@ -19,7 +19,7 @@ import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHomeGreeting, routeStatusTimes } from './startseite.js';
 import { SESSION_DISC_STORE, loadActiveSession, loadSessionExtras, openSessionModal, routeActsDeleteForRoutes,
   routeActsSaveLocal } from './projekte-sessions.js';
-import { routeBaseTs, routeCountsInStats, routeLabel, routeStatusOf,
+import { persistPrivacySettings, routeBaseTs, routeCountsInStats, routeLabel, routeStatusOf,
   sessionCountsInStats } from './statistik-basis.js';
 import { ownProjectName, ownRouteLabel } from './statistik.js';
 import { challengesOnRouteSaved } from './challenges.js';
@@ -388,21 +388,13 @@ export function privToggleRequests() {
 }
 
 export async function savePrivacySettings() {
-  saveStorage('boulder_privacy', privacySettings);
+  const lauf = persistPrivacySettings();
   socRenderPrivacy();
-
-  if (currentAuthUser) {
-    const { error } = await supabaseClient
-      .from('profiles')
-      .update({ privacy_settings: privacySettings })
-      .eq('id', currentAuthUser.id);
-
-    if (error) {
-      console.error("Fehler beim Speichern der Privatsphäre:", error);
-    } else {
-      await loadFriendsAndSocialFeed();
-    }
-  }
+  if (!currentAuthUser) return;
+  const ok = await lauf;
+  socRenderPrivacy();   // nach einem Fehler stehen die Schalter wieder so, wie sie wirklich gelten
+  if (ok) await loadFriendsAndSocialFeed();
+  else showAppToast('Nicht gespeichert – es gilt weiter die bisherige Einstellung. Bitte prüfe deine Verbindung.');
 }
 
 // --- MEINE AKTIVITÄTSDATEN (Einstellungen › Privatsphäre) ---
@@ -799,8 +791,7 @@ export async function adRunReset() {
   const now = new Date().toISOString();
   const statsSince = gym === 'ALL' ? { ALL: now } : { ...(privacySettings.statsSince || {}), [gym]: now };
   assignPrivacySettings({ ...privacySettings, statsSince });
-  saveStorage('boulder_privacy', privacySettings);
-  if (currentAuthUser) await adDb(supabaseClient.from('profiles').update({ privacy_settings: privacySettings }).eq('id', currentAuthUser.id));
+  if (!(await persistPrivacySettings())) throw new Error('Das Startdatum konnte nicht gespeichert werden.');
 }
 
 export async function adRefresh() {
