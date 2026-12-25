@@ -10,11 +10,12 @@ import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, DEFAULT_ZONES, archi
   convertVToFb, currentAuthUser, currentProjectPinX, currentProjectPinY, currentUploadedImage, currentUploadedPlan,
   ensureProfileExists, entries, getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels,
   gymSharesIn, homeGym, levelLayoutOf, localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState,
-  partnerIconHtml, pendingPartnerCreate, privacySettings, projects, rememberMapGym, routeLevel, saveGymExtras,
-  saveStorage, savedMapGym, scales, sessions, setHomeGym, tempPinX, tempPinY, uiLocale } from './kern.js';
+  partnerIconHtml, pendingPartnerCreate, privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel,
+  saveGymExtras, saveStorage, savedMapGym, scales, sessions, setHomeGym, tempPinX, tempPinY,
+  uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
-import { layoutHasShapes } from './karte-ansicht.js';
+import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { saveMapLayouts } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
@@ -27,7 +28,7 @@ import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { sessionCardHtml } from './projekte-sessions.js';
 import { PAUSE_ICON_SVG, PLAY_ICON_SVG, gymPauseOpen, persistPrivacySettings } from './statistik-basis.js';
 import { chStartTick } from './challenges.js';
-import { saveGoalsLocal } from './ziele.js';
+import { goalPersist, saveGoalsLocal } from './ziele.js';
 // ---------- Ende Importe ----------
 
 // --- LOGBUCH ---
@@ -589,6 +590,7 @@ export function openCustomScaleModal(gymName = null) {
     renderGymLevelRows();
 
     Object.entries(scale.mapping || {}).forEach(([lvl, fb]) => addLevelRowToForm(lvl, fb, (scale.mappingV || {})[lvl] || ''));
+    document.querySelectorAll('.cs-level-row').forEach(r => { r.dataset.alt = r.querySelector('.cs-lvl-name').value; });   // bisheriger Name: Umbenennen nimmt die Routen mit
   } else {
     document.getElementById('custom-scale-modal-title').innerText = 'Neue Halle anlegen';
     document.getElementById('cs-edit-old-name').value = '';
@@ -605,6 +607,8 @@ export function openCustomScaleModal(gymName = null) {
     DEFAULT_HALL_TO_FB.forEach(r => addLevelRowToForm(`Level ${r.hall_scale}`, r.fb, convertFbToV(r.fb) || ''));
   }
   fillClimbForm(gymName && scales[gymName] ? scales[gymName].climb : null);
+  onAutoConvertToggle();   // ältere Profile ohne V-Werte: bei aktiver Umrechnung gleich ergänzt zeigen
+  csSpaltenVorher = {};
   toggleFBMappingsInForm();
   openModal('custom-scale-modal');
 }
@@ -705,6 +709,7 @@ export function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
   const hasFB = document.getElementById('cs-has-fb').checked;
   row.querySelector('.cs-lvl-fb').disabled = !hasFB;
   row.querySelector('.cs-lvl-v').disabled = !hasFB;
+  csSpaltenKnoepfe();
 }
 
 // Eingabe in einem der beiden Felder -> das andere automatisch ergänzen (nur wenn Auto-Umrechnung aktiv ist)
@@ -733,6 +738,7 @@ export function onAutoConvertToggle() {
     if (fbEl.value.trim() && !vEl.value.trim()) { const v = convertFbToV(fbEl.value); if (v) vEl.value = v; }
     else if (vEl.value.trim() && !fbEl.value.trim()) { const fb = convertVToFb(vEl.value); if (fb) fbEl.value = fb; }
   });
+  csSpaltenKnoepfe();
 }
 
 export function toggleFBMappingsInForm() {
@@ -740,6 +746,34 @@ export function toggleFBMappingsInForm() {
   document.querySelectorAll('.cs-lvl-fb, .cs-lvl-v').forEach(inp => inp.disabled = !hasFB);
   const auto = document.getElementById('cs-auto-convert');
   if (auto) auto.disabled = !hasFB;
+  csSpaltenKnoepfe();
+}
+
+// Spalte leeren (Nutzer*in 25.12.2026): ✕ im Spaltenkopf, danach ↺ zum Zurückholen, solange nichts Neues in der Spalte steht.
+// Bei aktiver Umrechnung gehören FB und V zusammen und werden gemeinsam geleert (wie beim Leeren eines einzelnen Felds).
+export let csSpaltenVorher = {};   // Spalte → [[Feld, Wert], …]
+export const csSpaltenFelder = k => [...document.querySelectorAll('#cs-levels-container .cs-lvl-' + k)];
+export const csSpaltenPaar = k => k !== 'name' && document.getElementById('cs-auto-convert').checked ? ['fb', 'v'] : [k];
+export const csSpalteZurueck = k => !!csSpaltenVorher[k] && csSpaltenFelder(k).every(f => !f.value.trim()) && csSpaltenVorher[k].some(([f]) => f.isConnected);
+export function csSpaltenKnoepfe() {
+  const hasFB = document.getElementById('cs-has-fb').checked;
+  for (const k of ['name', 'fb', 'v']) {
+    const btn = document.getElementById('cs-leer-' + k), zurueck = csSpalteZurueck(k);
+    if (!zurueck && csSpaltenFelder(k).some(f => f.value.trim())) delete csSpaltenVorher[k];
+    btn.disabled = (k !== 'name' && !hasFB) || (!zurueck && !csSpaltenFelder(k).some(f => f.value.trim()));
+    const text = zurueck ? 'Werte zurückholen' : { name: 'Alle Level leeren', fb: 'Alle FB-Werte leeren', v: 'Alle V-Werte leeren' }[k];
+    if (btn.title !== text) { btn.title = text; btn.setAttribute('aria-label', text); btn.textContent = zurueck ? '↺' : '✕'; }
+  }
+}
+export function csSpalteLeeren(k) {
+  const spalten = csSpaltenPaar(k);
+  if (csSpalteZurueck(k)) {
+    spalten.filter(csSpalteZurueck).forEach(s => { csSpaltenVorher[s].forEach(([f, w]) => { f.value = w; }); });
+  } else {
+    spalten.forEach(s => { csSpaltenVorher[s] = csSpaltenFelder(s).map(f => [f, f.value]); csSpaltenFelder(s).forEach(f => { f.value = ''; }); });
+    if (matchMedia('(pointer: fine)').matches) csSpaltenFelder(k)[0]?.focus();   // am Handy nicht: die Tastatur würde aufspringen
+  }
+  csSpaltenKnoepfe();
 }
 
 // --- Kletter-Skalen im Hallenprofil-Formular ---
@@ -858,8 +892,56 @@ export async function migrateGymName(oldName, newName) {
   }
 }
 
+// Umbenannte Level (Nutzer*in 25.12.2026): Routen, eigene Ziele, Gradsperre und Zielvorgaben speichern den Level-Namen und ziehen mit um.
+// Reihenfolge der Schritte so, dass sich Namen nicht vermischen (1→2, 2→3 von hinten; Tausch über einen Zwischennamen).
+export function csLevelSchritte(paare) {
+  const offen = paare.map(p => [...p]), schritte = [];
+  while (offen.length) {
+    let i = offen.findIndex(([, neu], x) => !offen.some(([alt], y) => y !== x && alt === neu));
+    if (i < 0) { i = 0; const zw = offen[0][0] + ' (alt)'; schritte.push([offen[0][0], zw]); offen[0][0] = zw; continue; }
+    schritte.push(offen.splice(i, 1)[0]);
+  }
+  return schritte;
+}
+// true = erledigt; false = nicht möglich (Meldung kam schon), dann wird die Halle nicht gespeichert
+export async function csLevelUmbenennen(gym) {
+  const paare = [...document.querySelectorAll('.cs-level-row')].map(r => [r.dataset.alt || '', r.querySelector('.cs-lvl-name').value.trim()]).filter(([a, n]) => a && n && a !== n);
+  if (!gym || !paare.length) return true;
+  const neu = new Map(paare), scale = scales[gym], gymId = scale?.db_id;
+  const routen = mapRoutes.concat(archivedRoutes).filter(r => r.gymName === gym && !routeIsClimb(r) && neu.has(r.grade));
+  if (currentAuthUser && gymId) {
+    let n = 0;
+    for (const [alt, name] of csLevelSchritte(paare)) {
+      const { data, error } = await supabaseClient.from('gym_map_routes').update({ grade: name }).eq('gym_id', gymId).eq('grade', alt).is('climb_data', null).select('id');
+      if (error) { alert('Die Routen konnten nicht umgestellt werden: ' + error.message); return false; }
+      n += (data || []).length;
+    }
+    if (routen.length && !n) { alert('Zum Umbenennen von Leveln brauchst du in dieser Community auch das Recht für Routen, weil die Routen den neuen Namen übernehmen.'); return false; }
+  }
+  routen.forEach(r => { r.grade = neu.get(r.grade); });
+  // Zeilen merken den neuen Namen: schlägt das Speichern der Halle danach fehl, stimmt der nächste Versuch
+  document.querySelectorAll('.cs-level-row').forEach(r => { if (r.dataset.alt) r.dataset.alt = r.querySelector('.cs-lvl-name').value.trim(); });
+  for (const g of goals.filter(g => g.gym === gym && (neu.has(g.grade) || neu.has(g.gradeTo)))) {
+    g.grade = neu.get(g.grade) || g.grade; g.gradeTo = neu.get(g.gradeTo) || g.gradeTo;
+    await goalPersist(g, true);
+  }
+  const lock = gymId != null ? mapPrefs.levelLocks?.[String(gymId)] : null;
+  if (lock && (neu.has(lock.min) || neu.has(lock.max))) {
+    await saveMapPrefs({ ...mapPrefs, levelLocks: { ...mapPrefs.levelLocks, [String(gymId)]: { min: neu.get(lock.min) || lock.min, max: neu.get(lock.max) || lock.max } } });
+  }
+  const ziel = scale?.isPartner && scale.isOwner && scale.statTargets?.gradeDist;
+  if (ziel) {
+    const statTargets = { ...scale.statTargets, gradeDist: Object.fromEntries(Object.entries(ziel).map(([k, v]) => [neu.get(k) || k, v])) };
+    const { error } = await supabaseClient.from('partner_gyms').update({ stat_targets: statTargets }).eq('gym_id', gymId);
+    if (error) console.warn('Zielvorgaben nicht umgestellt:', error.message);
+  }
+  if (!currentAuthUser) { saveGoalsLocal(); saveStorage('boulder_map_routes', mapRoutes); saveStorage('boulder_archived_routes', archivedRoutes); }
+  return true;
+}
+
 export async function saveCustomScale(e) {
   e.preventDefault();
+  if (!await csLevelUmbenennen(document.getElementById('cs-edit-old-name').value)) return;
   const oldName = document.getElementById('cs-edit-old-name').value;
   const newName = document.getElementById('cs-gym-name').value.trim();
   const zonesRaw = document.getElementById('cs-gym-zones').value;

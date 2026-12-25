@@ -110,15 +110,6 @@ export function formatRelativeTime(ts) {
   return `vor ${Math.floor(days / 30)} Monaten`;
 }
 
-export const HOME_SUBLINES = [
-  'Bereit für den nächsten Boulder?',
-  'Heute ist ein guter Tag zum Topspielen.',
-  'Deine Projekte warten schon auf dich.',
-  'Griffe sammeln, Grenzen verschieben.',
-  'Noch ein Versuch geht immer.',
-  'Die Wand ruft – was ist dein Plan?'
-];
-
 export function renderHomeGreeting() {
   const greetingEl = document.getElementById('home-greeting');
   if (!greetingEl) return;
@@ -130,6 +121,8 @@ export function renderHomeGreeting() {
   kontoBtn.classList.toggle('flex', !!currentAuthUser);
   const daytimeEl = document.getElementById('home-daytime');
   daytimeEl.classList.toggle('hidden', !currentAuthUser);
+  // Spruch zur letzten Session sagt Robo (roboGruessen, js/robo.js); nur Gäste sehen den Hinweis zum Anmelden
+  sublineEl.classList.toggle('hidden', !!currentAuthUser);
   greetingEl.classList.toggle('truncate', !!currentAuthUser);   // Name in einer Zeile, Gast-Begrüßung darf umbrechen
 
   if (!currentAuthUser) {
@@ -145,8 +138,6 @@ export function renderHomeGreeting() {
   const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Schön, dich zu sehen' : 'Guten Abend');
   daytimeEl.innerText = `${daytime},`;
   greetingEl.innerText = greetingEl.title = name;
-  const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-  sublineEl.innerText = homeSessionLine() || HOME_SUBLINES[dayOfYear % HOME_SUBLINES.length];
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
   const hallen = Object.keys(scales).length;
   document.getElementById('gyms-count-display').innerText = hallen;
@@ -1256,7 +1247,7 @@ export function expTipRender() {
 }
 
 // ---------- Startseite: Begrüßung mit Inhalt, „Dein Fokus“, „Heute in deiner Halle“ (Entwurf 23.12.2026) ----------
-// Begrüßungszeile aus der letzten Session: heute/gestern mit Tops, sonst Tage seit der letzten Session; ohne Session null
+// Begrüßungszeile aus der letzten Session: mit Tops, sonst ein freundlicher Gruß; ohne Session null
 export function homeSessionLine() {
   const list = sessions.filter(s => s.date && !s.hiddenInStats);
   if (!list.length) return null;
@@ -1267,10 +1258,9 @@ export function homeSessionLine() {
   const fl = tops.filter(r => r.interaction.status === 'flashed').length;
   const topTxt = tops.length ? `${tops.length} ${tops.length === 1 ? 'Top' : 'Tops'}${fl ? `, davon ${fl} ${fl === 1 ? 'Flash' : 'Flashes'}` : ''}` : '';
   if (days <= 0) return tops.length ? `Starke Session heute: ${topTxt}.` : 'Heute schon an der Wand gewesen – schön!';
-  if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Gestern warst du klettern – heute Pause oder weiter?';
-  if (days < 7) return `${days} Tage seit deiner letzten Session.`;
-  if (days < 14) return 'Über eine Woche seit deiner letzten Session – die Wand vermisst dich.';
-  return `Deine letzte Session ist ${Math.floor(days / 7)} Wochen her – Zeit für ein Comeback?`;
+  if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Schön, dass du gestern klettern warst!';
+  // Nie die Zeit seit der letzten Session nennen: klingt nach Vorwurf (Nutzer*in 25.12.2026)
+  return tops.length && days < 14 ? `Deine letzte Session: ${topTxt}.` : 'Schön, dass du da bist!';
 }
 
 // ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------
@@ -1512,7 +1502,7 @@ export function renderHomeFocus() {
       </button>`;
   }).join('');
   box.innerHTML = `<div class="home-kopf">
-        <h3 class="home-titel">Fokus</h3>
+        <h3 class="home-titel">Fokus 🧭</h3>
         <button type="button" data-on-click="openLogbook('goals')" class="home-alle">Alle Ziele ›</button>
       </div>
       <div class="zeilen">${cards}</div>`;
@@ -1596,7 +1586,7 @@ export function renderHomeToday() {
   }
   box.classList.toggle('hidden', !rows.length);   // nichts Neues: kein leerer Abschnitt
   box.innerHTML = rows.length ? `<div class="home-kopf">
-        <h3 class="home-titel flex-shrink-0">Hallen- &amp; Routenbau</h3><span class="text-xs text-slate-500 truncate">${escapeHtmlText(gym)}</span>
+        <h3 class="home-titel flex-shrink-0">Hallen- &amp; Routenbau 🏗️</h3><span class="text-xs text-slate-500 truncate">${escapeHtmlText(gym)}</span>
       </div>
       <div class="zeilen">${rows.join('')}</div>` : '';
 }

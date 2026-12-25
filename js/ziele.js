@@ -377,12 +377,29 @@ export function goalStatusHtml(g, ev) {
   return `<span class="text-[11px] font-semibold flex-shrink-0 max-w-[6.5rem] text-right leading-tight ${cls}">${label}</span>`;
 }
 
-export function goalProgressHtml(g, ev) {
+export function goalBarHtml(g, fill, mark, met) {
   const col = goalColor(g);
-  const bar = (fill, mark, met) => `<div class="relative h-1.5 rounded-full bg-slate-700/70">
+  return `<div class="relative h-1.5 rounded-full bg-slate-700/70">
           <div class="absolute inset-y-0 left-0 rounded-full" style="width:${Math.max(0, Math.min(100, fill)).toFixed(1)}%;background:${met ? col : `color-mix(in srgb, ${col} 50%, transparent)`}"></div>
           ${mark != null ? `<div class="absolute -top-0.5 -bottom-0.5 w-0.5 rounded bg-slate-300" style="left:calc(${Math.min(100, mark).toFixed(1)}% - 1px)"></div>` : ''}
         </div>`;
+}
+// Zugeklappte Zielkarte (Nutzer*in 25.12.2026: zu viel Text): nur ein Balken, alle Zahlen erst nach dem Antippen
+export function goalMiniBarHtml(g, ev) {
+  if (goalNotStarted(g) || goalIsDone(g)) return '';
+  if (g.type === 'any_percent' || g.type === 'flash') return ev.total ? goalBarHtml(g, ev.pct, g.target, ev.met) : '';
+  if (g.type === 'next_level') return ev.need > 1 ? goalBarHtml(g, ev.n / ev.need * 100, null, ev.met) : '';
+  if (g.type === 'regular') return goalBarHtml(g, ev.n / g.target * 100, null, ev.met);
+  if (g.type === 'repeat') {
+    // je Grad der Anteil am Zielwert, gemittelt: voll erst, wenn jeder Grad erfüllt ist
+    const rows = (ev.rows || []).filter(x => x.total);
+    return rows.length ? goalBarHtml(g, rows.reduce((a, x) => a + Math.min(1, x.pct / g.target), 0) / rows.length * 100, null, ev.met) : '';
+  }
+  return '';
+}
+export function goalProgressHtml(g, ev) {
+  const col = goalColor(g);
+  const bar = (fill, mark, met) => goalBarHtml(g, fill, mark, met);
   const row = (sub, val, tgt, unit) => `<div class="flex items-baseline justify-between gap-2 text-[11px]">
           <span class="text-slate-400 truncate">${escapeHtmlText(sub)}</span>
           <span class="tabular-nums flex-shrink-0"><b class="text-slate-100">${val}</b> <span class="text-slate-500">/ ${tgt}</span>${unit ? ` <span class="text-slate-500">${unit}</span>` : ''}</span>
@@ -427,20 +444,37 @@ export function goalProgressHtml(g, ev) {
     + (pause ? `<p class="text-[11px] text-sky-300">${escapeHtmlText(`⏸ Flamme pausiert seit ${goalDate(Date.parse(pause.from + 'T00:00:00'))}`)}</p>` : '');
 }
 
+// Zugeklappt: Symbol, Titel, kurzer Stand rechts, Balken. Aufgeklappt: alles Weitere (Halle, Zahlen, To-do-Liste, Verlauf, Knöpfe)
 export function goalCardHtml(g) {
   const id = escapeHtmlText(String(g.id));
   const open = goalsOpenId === String(g.id);
   const ev = goalEval(g);
   const btn = 'bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition';
+  // Halle nur in der Zeile, wenn die Ziele zu verschiedenen Hallen gehören; sonst erst aufgeklappt
+  const gymInRow = new Set(goals.map(x => x.gym).filter(Boolean)).size > 1;
   let detail = '';
   if (open) {
-    const facts = [`Seit ${goalDate(goalStartMs(g) || Date.now())}`];
+    const facts = [];
     if (g.type === 'next_level' && ev.first) facts.push(`Erster Top: ${ownRouteLabel(ev.first)}`);
     if (g.type !== 'next_level' && g.achievedAt) facts.push(`Zum ersten Mal erfüllt am ${goalDate(Date.parse(g.achievedAt))}`);
     if (g.endedAt) facts.push(`Beendet am ${goalDate(Date.parse(g.endedAt))}`);
-    detail = `<div class="px-1 pb-3 space-y-2.5">
-            <div class="flex items-center text-[11px] text-slate-400"><span>${escapeHtmlText(facts.shift())}</span>${uiInfoBtnHtml(`goal-info-${id}`)}</div>
+    // Kartensymbol: Hallenkarte der Ziel-Halle mit gesetztem Zielfilter (nur Ziele, die der Kartenfilter anbietet)
+    const onMap = g.gym && scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id));
+    const mapBtn = onMap ? `<button type="button" data-gym="${escapeHtmlText(g.gym)}" data-on-click="openMapFiltered(this.dataset.gym, 'goal', '${id}')" title="In der Hallenkarte zeigen" aria-label="In der Hallenkarte zeigen"
+        class="flex-shrink-0 w-10 h-10 flex items-center justify-center hover:bg-slate-700/50 border border-slate-700 rounded-lg text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
+    const progress = (goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? ''
+      : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}${/nicht mehr erreichbar/.test(goalNeedText(g, ev)) ? goalNeedHtml(g, ev) : ''}</div>`;   // „Noch N“ steht schon oben in der Zeile
+    detail = `<div class="px-1 pb-3 space-y-3">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 min-w-0 text-[11px] text-slate-400">
+                <p class="truncate">${escapeHtmlText(g.gym || 'Alle Hallen')}</p>
+                <div class="flex items-center"><span>${escapeHtmlText(`Seit ${goalDate(goalStartMs(g) || Date.now())}`)}</span>${uiInfoBtnHtml(`goal-info-${id}`)}</div>
+              </div>
+              ${mapBtn}
+            </div>
             <p id="goal-info-${id}" class="hidden text-[11px] text-slate-400 leading-snug">${escapeHtmlText([GOAL_TYPES[g.type]?.desc, GOAL_TYPES[g.type]?.regeln].filter(Boolean).join(' '))}</p>
+            ${progress}
+            ${goalTodoHtml(g, '')}
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
             ${g.type !== 'next_level' && g.type !== 'streak' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">
@@ -452,28 +486,32 @@ export function goalCardHtml(g) {
             </div>
           </div>`;
   }
-  // Kartensymbol: Hallenkarte der Ziel-Halle mit gesetztem Zielfilter (nur Ziele, die der Kartenfilter anbietet)
-  const onMap = g.gym && scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id));
-  const mapBtn = onMap ? `<button type="button" data-gym="${escapeHtmlText(g.gym)}" data-on-click="openMapFiltered(this.dataset.gym, 'goal', '${id}')" title="In der Hallenkarte zeigen" aria-label="In der Hallenkarte zeigen"
-      class="flex-shrink-0 w-10 h-10 self-center flex items-center justify-center hover:bg-slate-700/50 border border-slate-700 rounded-lg text-slate-300 transition"><span class="ico-cur">🗺️</span></button>` : '';
   // Griff zum Umsortieren (nur aktive Ziele): gedrückt halten und ziehen – mit Finger und Maus
   const grip = goalIsDone(g) ? '' : `<span data-on-pointerdown="goalDragStart(event, '${id}')" title="Ziehen zum Umsortieren" aria-label="Ziehen zum Umsortieren"
-      class="goal-grip flex-shrink-0 w-6 flex items-center justify-center text-slate-500 hover:text-slate-300 cursor-grab"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
+      class="goal-grip flex-shrink-0 w-6 flex ${open ? 'items-start pt-4' : 'items-center'} justify-center text-slate-500 hover:text-slate-300 cursor-grab"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
+  const mini = open ? '' : goalMiniBarHtml(g, ev);
   return `<div class="goal-row flex items-stretch gap-1.5" data-goal-id="${id}">${grip}<div class="flex-1 min-w-0 ${goalIsDone(g) ? 'opacity-80' : ''}">
-          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-1 py-2.5 space-y-2 hover:bg-slate-700/30 transition">
-            <span class="flex items-start gap-2.5">
+          <button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="w-full text-left px-1 py-3 space-y-2 hover:bg-slate-700/30 transition">
+            <span class="flex items-center gap-2.5">
               ${goalIconHtml(g)}
               <span class="flex-1 min-w-0">
-                <span class="block text-xs font-semibold text-slate-200 leading-snug break-words">${escapeHtmlText(goalTitle(g))}</span>
-                <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(g.gym || 'Alle Hallen')}</span>
+                <span class="block text-sm font-semibold text-slate-100 leading-snug break-words">${escapeHtmlText(goalTitle(g))}</span>
+                ${gymInRow && !open ? `<span class="block text-[11px] text-slate-500 truncate">${escapeHtmlText(g.gym || 'Alle Hallen')}</span>` : ''}
               </span>
-              ${goalStatusHtml(g, ev)}
+              ${goalShortHtml(g, ev)}
+              <svg class="w-4 h-4 flex-shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </span>
-            ${(goalIsDone(g) && g.type !== 'next_level' && g.type !== 'streak') || goalNotStarted(g) ? '' : `<span class="block space-y-1.5">${goalProgressHtml(g, ev)}${goalNeedHtml(g, ev)}</span>`}
+            ${mini ? `<span class="block">${mini}</span>` : ''}
           </button>
-          ${goalTodoHtml(g, 'px-1 pb-2.5')}
           ${detail}
-        </div>${mapBtn}</div>`;
+        </div></div>`;
+}
+// Kurzer Stand rechts in der Zeile: „Noch 3 Tops“, sonst der Status („Erfüllt“, „Ab 03.01.“ …)
+export function goalShortHtml(g, ev) {
+  const t = goalNeedText(g, ev).replace(/ (diese Woche bis|bis zur Zielerfüllung|– mit den hängenden).*$/, '');
+  if (!t) return goalStatusHtml(g, ev);
+  const cls = 'text-[11px] font-semibold flex-shrink-0 text-right';
+  return goalNeon(g) ? `<span class="${cls} neon-text">${escapeHtmlText(t)}</span>` : `<span class="${cls}" style="color:${goalColor(g)}">${escapeHtmlText(t)}</span>`;
 }
 
 // ---------- Ziel-Rechner + To-do-Liste (Nutzer*in 23.12.2026) ----------

@@ -25,8 +25,8 @@ import { renderHomeGreeting } from './startseite.js';
   /* Robo (js/robo.js) */
   Object.assign(I18N_X, {"Robo ansprechen": "Talk to Robo", "Ausblenden": "Hide", "Später": "Later", "Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.": "Stands on your home screen and points out features you haven't used yet.",
     "Hey, ich bin Robo.": "Hey, I'm Robo.", "Ich zeige dir, was in der App noch steckt. Leuchtet mein Punkt, habe ich etwas Neues für dich.": "I'll show you what else the app can do. When my dot lights up, I have something new for you.",
-    "Du hast noch keine Session eingetragen. Halle und Datum reichen schon, den Rest kannst du weglassen.": "You haven't logged a session yet. Gym and date are enough, you can skip the rest.", "Session eintragen": "Log session",
-    "Du hast gerade kein Ziel. Wie wäre es mit dem nächsten Grad oder einem festen Rhythmus?": "You don't have a goal right now. How about the next grade or a steady rhythm?", "Ziel setzen": "Set goal",
+    "Trag gern deine erste Session ein. Halle und Datum reichen schon, den Rest kannst du weglassen.": "Feel free to log your first session. Gym and date are enough, you can skip the rest.", "Session eintragen": "Log session",
+    "Lust auf ein Ziel? Zum Beispiel den nächsten Grad oder einen festen Rhythmus.": "Fancy a goal? The next grade, for example, or a steady rhythm.", "Ziel setzen": "Set goal",
     "Kennst du schon Projekte? Setz eine Route auf „Projekt“, dann zähle ich Versuche und Tage mit.": "Have you tried projects yet? Mark a route as “Project” and I'll count attempts and days for you.", "Zur Karte": "To the map",
     "Mit dem Quick Mode hakst du Routen direkt auf der Karte ab: kurz tippen, Status wählen, fertig.": "With Quick Mode you log routes right on the map: tap, pick a status, done.", "Einschalten": "Turn on",
     "Quick Mode ist an. Ausschalten kannst du ihn im Timer-Menü der Karte.": "Quick Mode is on. You can turn it off in the timer menu on the map.",
@@ -252,8 +252,8 @@ import { renderHomeGreeting } from './startseite.js';
     "Projekt geknackt": "Project cracked", "Ziel erreicht": "Goal reached", "Ziel-Stufe geschafft": "Goal tier reached", "Challenge geschafft": "Challenge done",
     "Route gesetzt": "Route set", "Letzte Session": "Last session", "Weniger anzeigen": "Show less",
     "Heute schon an der Wand gewesen – schön!": "Already on the wall today – nice!",
-    "Gestern warst du klettern – heute Pause oder weiter?": "You climbed yesterday – rest day or keep going?",
-    "Über eine Woche seit deiner letzten Session – die Wand vermisst dich.": "Over a week since your last session – the wall misses you.",
+    "Schön, dass du gestern klettern warst!": "Great that you went climbing yesterday!",
+    "Schön, dass du da bist!": "Great to have you here!",
     "Challenges & Ziele": "Challenges & goals", "Alle Ziele ›": "All goals ›", "Woran du am nächsten dran bist": "Closest to completion",
     "diese Woche": "this week", "in Folge": "in a row", "fast!": "almost!",
     "Hallen- & Routenbau": "Gym & route setting", "Stammhalle": "Home gym", "neue Route": "new route", "neue Routen": "new routes",
@@ -270,7 +270,7 @@ import { renderHomeGreeting } from './startseite.js';
     "Lege den nächsten Grad fest, den du in einer Halle schaffen willst – und wie viele Routen in diesem Grad (oder höher) du toppen willst: 1, 5 oder 10. Ist eine Stufe geschafft, gibt es eine Gratulation und das Ziel springt auf die nächste (1 → 5 → 10).": "Set the next grade you want to send in a gym – and how many routes in this grade (or higher) you want to top: 1, 5 or 10. Each tier you reach gets a congratulation and the goal moves on to the next one (1 → 5 → 10).",
     "1, 5 oder 10 Boulder im nächsten Grad toppen – das Ziel stuft sich selbst hoch (1 → 5 → 10)": "top 1, 5 or 10 boulders in the next grade – the goal levels itself up (1 → 5 → 10)",
     /* Trophäen */
-    "Trophäen": "Trophies", "Trophäenkammer öffnen": "Open trophy room", "Zur Kammer": "Open trophy room", "Glückwunsch": "Congratulations",
+    "Trophäen": "Trophies", "Trophäenkammer öffnen": "Open trophy room", "Zur Trophäenkammer": "Open trophy room", "Alle Level leeren": "Clear all levels", "Alle FB-Werte leeren": "Clear all FB values", "Alle V-Werte leeren": "Clear all V values", "Werte zurückholen": "Restore values", "Zum Umbenennen von Leveln brauchst du in dieser Community auch das Recht für Routen, weil die Routen den neuen Namen übernehmen.": "To rename levels in this community you also need the right to edit routes, because the routes take on the new name.", "Glückwunsch": "Congratulations",
     "neue Trophäen!": "new trophies!", "Neue Trophäe": "New trophy", "zählt auch höhere Level": "higher levels count too",
     "Noch gesperrt": "Still locked", "Freigeschaltet": "Unlocked", "Alle Stufen geschafft ✓": "All tiers done ✓", "Alle Stufen geschafft": "All tiers done", "Boulderlytics – unsere Mission lesen": "Boulderlytics – read our mission", "Nächste:": "Next:",
     "Trophäen ausschalten: Einstellungen › Privatsphäre": "Turn off trophies: Settings › Privacy",
@@ -293,8 +293,7 @@ import { renderHomeGreeting } from './startseite.js';
     "Gratulation bei neuen Trophäen": "Congratulate me on new trophies", "Fenster mit Konfetti; aus = nur der Punkt auf der Startseite": "Window with confetti; off = only the dot on the home screen",
     "Kategorie „Nur zum Spaß“": "“Just for fun” category", "Frühaufsteher, Nachteule, Feiertage": "Early bird, night owl, holidays"});
   I18N_PAT.unshift(
-    ["^(\\d+) Tage seit deiner letzten Session\\.$", "$1 days since your last session.", false],
-    ["^Deine letzte Session ist (\\d+) Wochen her – Zeit für ein Comeback\\?$", "Your last session was $1 weeks ago – time for a comeback?", false],
+    ["^Deine letzte Session: (.+)\\.$", "Your last session: $1.", true],
     ["^Starke Session heute: (.+)\\.$", "Strong session today: $1.", true], ["^Gute Session gestern: (.+)\\.$", "Good session yesterday: $1.", true],
     ["^1 Top, davon 1 Flash$", "1 top, flashed", false], ["^(\\d+) Tops, davon 1 Flash$", "$1 tops, 1 of them flashed", false],
     ["^(\\d+) Tops, davon (\\d+) Flashes$", "$1 tops, $2 of them flashed", false], ["^1 Top$", "1 top", false], ["^(\\d+) Tops$", "$1 tops", false],
@@ -565,10 +564,12 @@ import { renderHomeGreeting } from './startseite.js';
   var keys=[], rx=null, pats=[], orig=new WeakMap(), attrOrig=new WeakMap(), busy=false, missing={};
   var B='[A-Za-zÄÖÜäöüß0-9]';
   var SKIP='[data-i18n-skip],[data-imp]';
+  var mehrzeilig={};   /* Schlüssel mit Zeilenumbruch unter der einzeiligen Form, mit der strict() sucht */
   function esc(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
   function rebuild(){
     keys=Object.keys(I18N_EN).sort(function(a,b){return b.length-a.length;});
     rx=keys.map(function(k){ return {re:new RegExp('(?<!'+B+')'+esc(k)+'(?!'+B+')','g'),to:I18N_EN[k]}; });
+    keys.forEach(function(k){ if(/\s\s|[\n\t]/.test(k)) mehrzeilig[k.replace(/\s+/g,' ').trim()]=I18N_EN[k]; });
     pats=I18N_PAT.map(function(p){return {re:new RegExp(p[0]),to:p[1],raw:p[2],dot:p[0].indexOf('·')>-1};});
   }
   /* Sonderfälle mit Mehrzahl / Bedingungen */
@@ -612,6 +613,7 @@ import { renderHomeGreeting } from './startseite.js';
     var t=String(str).replace(/\s+/g,' ').trim(); if(!t) return null;
     if(I18N_X[t]!==undefined) return I18N_X[t];
     if(I18N_EN[t]!==undefined) return I18N_EN[t];
+    if(mehrzeilig[t]!==undefined) return mehrzeilig[t];
     var i,m,r;
     /* Symbol-/Emoji-Präfix („🏔 “, „⏳ “) bzw. -Suffix („ 💪“) abtrennen und den Rest exakt übersetzen */
     m=/^([^A-Za-zÄÖÜäöüß0-9„“"'(\[+\-–·.,:;!?]+?)\s+([\s\S]+)$/.exec(t);

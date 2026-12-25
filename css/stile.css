@@ -821,12 +821,14 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 #robo-btn .robo-punkt { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 9999px; background: var(--accent); border: 2px solid rgb(var(--s-900)); }
 #robo-btn.ist-handstand { margin-right: -.6rem; }
 #robo-btn.ist-handstand .robo-punkt { right: 50px; }
+#robo-btn.ist-seitstuetz { margin-right: -.5rem; }
+#robo-btn.ist-seitstuetz .robo-punkt { right: 38px; }
 .rb-wipp { animation: rb-wipp 3.6s ease-in-out 3; }
 .rb-arm { animation: rb-arm 3.6s ease-in-out 3; }
 .rb-schwing { animation: rb-schwing 3.6s ease-in-out 3; transform-origin: 101px 20px; }
 .rb-led { animation: rb-led 3.6s 3; }
 #robo-figur .rb-wipp, #robo-figur .rb-arm, #robo-figur .rb-schwing, #robo-figur .rb-led { animation-iteration-count: infinite; }
-#robo-figur.redet .rb-mund { animation: rb-rede .2s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+#robo-btn.redet .rb-mund, #robo-figur.redet .rb-mund { animation: rb-rede .2s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
 .rb-atem { animation: rb-atem 4.4s ease-in-out infinite; transform-origin: 90px 260px; }
 .rb-z { opacity: 0; animation: rb-z 4.4s ease-out infinite; }
 @keyframes rb-atem { 50% { transform: scaleY(1.025); } }
@@ -836,6 +838,14 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 @keyframes rb-arm { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
 @keyframes rb-led { 0%, 94%, 100% { opacity: 1; } 97% { opacity: .15; } }
 @keyframes rb-rede { 50% { transform: scaleY(.7); } }
+/* Gruß als kleine Sprechblase im Stil des Textfensters, Zipfel auf Höhe von Robos Kopf; solange sie steht, ist die Begrüßung unsichtbar */
+#robo-gruss { position: absolute; right: 6px; top: 2px; width: max-content; max-width: min(100% - 6px, 17rem); transform: scale(.92); transform-origin: 100% 18px; opacity: 0; visibility: hidden;
+  padding: .45rem .6rem; text-align: left; font-size: 12.5px; line-height: 1.35; font-weight: 600; background: #f7f5ec; color: #222226; border: 3px solid #222226; border-radius: 10px;
+  box-shadow: 0 0 0 2px #f7f5ec; transition: opacity .2s, transform .2s, visibility .2s; }
+#robo-gruss::after { content: ''; position: absolute; right: -11px; top: 9px; border: 6px solid transparent; border-right: 0; border-left: 9px solid #f7f5ec; }
+#robo-gruss span:last-child { visibility: hidden; }
+.robo-spricht > :not(#robo-gruss) { visibility: hidden; }
+.robo-spricht > #robo-gruss { opacity: 1; visibility: visible; transform: none; }
 #robo-fenster { position: fixed; inset: 0; z-index: 48; background: rgb(0 0 0 / .45); }
 .robo-buehne { position: absolute; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); max-width: 30rem; margin: 0 auto; pointer-events: none; }
 #robo-figur { margin: 0 0 -4px .5rem; line-height: 0; }
@@ -1029,7 +1039,7 @@ html[data-theme="light"] .tro-st.got { color: #fff; }
 .tro-new-list { text-align: left; display: grid; gap: 6px; margin-top: 12px; max-height: 15rem; overflow-y: auto; }
 .tro-new-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgb(var(--s-950) / .6); border: 1px solid rgb(var(--s-800)); }
 .tro-new-row small { display: block; font-size: 10px; color: var(--tc); }
-.tro-new-btns { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; margin-top: 18px; }
+.tro-new-btns { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; margin-top: 18px; }
 .tro-new-btns button { font-size: 14px; font-weight: 700; padding: 11px 0; border-radius: .9rem; transition: transform .15s, filter .15s, border-color .15s; }
 .tro-new-btns button:active { transform: scale(.97); }
 .tro-new-ghost { border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-200)); }
@@ -1211,6 +1221,9 @@ details.hp-g[open] { padding-bottom: 1rem; }
 .hp-ebene { padding: .75rem 0; }
 .hp-ebene ~ .hp-ebene { border-top: 1px solid rgb(var(--s-700) / .55); }
 .hp-tab-kopf { display: flex; gap: .5rem; padding-top: .75rem; font-size: 11px; color: rgb(var(--s-500)); }
+/* Spaltenkopf mit ✕ „alles leeren“ (danach ↺ zurückholen) */
+.hp-spalte { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding-left: .5rem; }
+.hp-spalte .hp-weg:disabled { visibility: hidden; }
 .cs-level-row, .cs-climb-row { margin-top: .35rem; }
 .cs-level-row .hp-feld, .cs-climb-row .hp-feld { border: 0; border-radius: .5rem; background: rgb(var(--s-800)); padding: .45rem .5rem; font-size: 13px; }
 .cs-level-row .hp-feld:focus, .cs-climb-row .hp-feld:focus { box-shadow: 0 0 0 1.5px var(--accent); }

@@ -2,43 +2,51 @@
 import './heatmap.js'; // Ladereihenfolge: dieses Modul läuft direkt nach heatmap.js
 import { CH, currentAuthUser, friendsCount, loadStorage, localFriendsList, myCommunities, routeActivities,
   saveStorage, scales, sessions, todayLocalIso } from './kern.js';
-import { closeMapPopovers, mapGoalFilterItems, partnerUiRole, switchSubView, switchView, toggleMapFilterDrawer,
-  toggleMapPopover } from './navigation.js';
+import { closeMapPopovers, currentTab, mapGoalFilterItems, partnerUiRole, switchSubView, switchView,
+  toggleMapFilterDrawer, toggleMapPopover } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
 import { escapeHtmlText } from './routen.js';
 import { showAppToast } from './anmeldung.js';
-import { expAction, expGym, expSteps, saveSeenToAccount, seenAccount } from './startseite.js';
+import { expAction, expGym, expSteps, homeSessionLine, saveSeenToAccount, seenAccount } from './startseite.js';
 import { openFriendInviteModal } from './einladungen.js';
 import { loadActiveSession, openSessionModal } from './projekte-sessions.js';
 import { quickOn, setQuickMode } from './schnell.js';
 import { chSwitchTab, openChallengesModal } from './challenges.js';
 import { goalLists, goalListsLoad, goalsActiveSorted } from './ziele.js';
 import { openTrophies, troPrefs } from './trophaeen.js';
-import { ROBO_POSEN, rbHandstandSpielen, roboFigurSvg, roboSchlaeftSvg } from './roboter.js';
+import { RB_EINLAGEN, ROBO_POSEN, rbEinlageSpielen, roboFigurSvg, roboSchlaeftSvg } from './roboter.js';
 import { socCurrentCid, socOpenDrawer, socOpenPrivacy } from './social.js';
 import { RL, openGoalListPicker, openRouteListsModal, rlGym, rlLoad, rlNew } from './listen.js';
 import { heatStatGym, openHeatmapOnMap } from './heatmap.js';
 import { smAngebote, smNeues, smRobo } from './statmodus.js';
 // ---------- Ende Importe ----------
-// Boulderlytics – Robo (24.12.2026): Figur auf der Profilkarte der Startseite. Meldet sich nie von selbst, nur ein kleiner Punkt zeigt
+// Boulderlytics – Robo (24.12.2026): Figur auf der Profilkarte der Startseite. Meldet sich nie von selbst (Ausnahme: kurzer Gruß, einmal am Tag), nur ein kleiner Punkt zeigt
 // „etwas Neues“ (höchstens ein neuer Tipp je Tag). Antippen öffnet das Textfenster (#robo-fenster): Empfehlung oder Themen-Menü. Inhalte: ROBO_TIPPS.
-// Gemerkt im Konto unter user_metadata.seen.robo = { s: [gesehene Tipps], d: Tag des letzten Tipps, off }, als Gast in ROBO_KEY.
+// Gemerkt im Konto unter user_metadata.seen.robo = { s: [gesehene Tipps], d: Tag des letzten Tipps, g: Tag des letzten Grußes, off }, als Gast in ROBO_KEY.
 
 export const ROBO_KEY = 'boulder_robo';
 export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', menu: '', neu: false, uid: null, stat: '' };
 // Zufällige Pose, nie zweimal dieselbe hintereinander; wechselt bei jedem Öffnen der Startseite und nach jedem Gespräch
 export function roboNeuePose() {
   const l = Object.keys(ROBO_POSEN).filter(k => k !== roboUi.pose);
-  roboUi.pose = roboState().s.includes('hallo') ? l[Math.floor(Math.random() * l.length)] : 'winken';   // zum Kennenlernen winkt er
+  roboGrussEnde();
+  // zum Kennenlernen winkt er, ebenso beim ersten Öffnen am Tag (dann folgt der Gruß)
+  const ersteHeute = !roboUi.pose && roboState().g !== todayLocalIso();
+  roboUi.pose = roboState().s.includes('hallo') && !ersteHeute ? l[Math.floor(Math.random() * l.length)] : 'winken';
+  roboZeichnen();
+}
+export function roboZeichnen() {
   const btn = document.getElementById('robo-btn');
   if (!btn) return;
-  btn.innerHTML = roboFigurSvg(roboUi.pose, roboUi.pose === 'handstand' ? .3 : .33) + '<span class="robo-punkt hidden"></span>';
+  const einlage = RB_EINLAGEN[roboUi.pose];   // Handstand, Seitstütz: einmal spielen, danach ruhig stehen
+  btn.innerHTML = roboFigurSvg(roboUi.pose, einlage ? .3 : .33) + '<span class="robo-punkt hidden"></span>';
   btn.classList.toggle('ist-handstand', roboUi.pose === 'handstand');   // breiteres Bild, er steht links darin
-  if (roboUi.pose === 'handstand') rbHandstandSpielen(btn.firstElementChild);
+  btn.classList.toggle('ist-seitstuetz', roboUi.pose === 'seitstuetz');
+  if (einlage) rbEinlageSpielen(btn.firstElementChild, einlage);
 }
 export function roboState() {
   const s = currentAuthUser ? seenAccount?.robo : loadStorage(ROBO_KEY, null);
-  return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', off: !!s?.off,
+  return { s: Array.isArray(s?.s) ? s.s : [], d: s?.d || '', g: s?.g || '', off: !!s?.off,
     // Statistik-Modus (statmodus.js): o = als offen bestätigt, k = Crux unbekannt, w = zuletzt nach Wiederholungen gefragt, m = zuletzt angesprochen
     o: Array.isArray(s?.o) ? s.o : [], k: Array.isArray(s?.k) ? s.k : [], m: s?.m || '' };
 }
@@ -84,10 +92,10 @@ export async function roboAnonym() { switchView('map'); await socOpenDrawer(); s
 export const ROBO_THEMEN = [['stats', 'Statistik'], ['karte', 'Karte & Sessions'], ['ziele', 'Ziele & Listen'], ['leute', 'Challenges & Freunde'], ['privat', 'Privatsphäre']];
 export const ROBO_TIPPS = [
   { id: 'session', thema: 'karte', name: 'Session eintragen', btn: 'Session eintragen', run: () => openSessionModal(), neu: () => !sessions.length && !loadActiveSession(),
-    neuText: ['Du hast noch keine Session eingetragen. Halle und Datum reichen schon, den Rest kannst du weglassen.'],
+    neuText: ['Trag gern deine erste Session ein. Halle und Datum reichen schon, den Rest kannst du weglassen.'],
     text: ['Für eine Session reichen Halle und Datum. Routen, die du an dem Tag abgehakt hast, kommen automatisch mit.'] },
   { id: 'ziel', thema: 'ziele', name: 'Ziele', btn: 'Ziel setzen', run: () => expAction('goal'), neu: () => !goalsActiveSorted().length,
-    neuText: ['Du hast gerade kein Ziel. Wie wäre es mit dem nächsten Grad oder einem festen Rhythmus?'],
+    neuText: ['Lust auf ein Ziel? Zum Beispiel den nächsten Grad oder einen festen Rhythmus.'],
     text: ['Ziele gibt es für den nächsten Grad, für Flashes, für einen festen Rhythmus und mehr. Im Logbuch siehst du, wie nah du dran bist.'] },
   { id: 'projekt', thema: 'karte', name: 'Projekte', btn: 'Zur Karte', run: () => expSteps()[2].done || !expGym() ? roboKarte() : expAction('project'), neu: () => !!expGym() && !expSteps()[2].done,
     text: ['Kennst du schon Projekte? Setz eine Route auf „Projekt“, dann zähle ich Versuche und Tage mit.'] },
@@ -164,13 +172,49 @@ export function renderRobo() {
   if (!show) return;
   if (!btn.firstElementChild) roboNeuePose();
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
+  roboGrussPlanen();
   // Für zwei Empfehlungen (Listen) einmal je Anmeldung im Hintergrund laden, solange sie noch offen sind
   if (currentAuthUser && roboUi.uid !== currentAuthUser.id && routeActivities.length >= 10 && roboState().d !== todayLocalIso()) {
     roboUi.uid = currentAuthUser.id;
     Promise.allSettled([goalsActiveSorted().length ? goalListsLoad() : null, rlLoad()]).then(renderRobo);
   }
 }
-export function setRoboOn(on) { roboSave({ off: !on }); renderRobo(); }
+export function setRoboOn(on) { roboSave({ off: !on }); if (!on) roboGrussEnde(); renderRobo(); }
+
+// ---------- Gruß (Nutzer*in 25.12.2026): einmal am Tag sagt Robo kurz etwas zur letzten Session ----------
+// Sprechblase über „Guten Morgen, Name“ (#robo-gruss), tippt sich, steht 5 s und macht der Begrüßung wieder Platz. Ohne Session kein Gruß.
+export const roboGruss = { plan: null, tippen: null, ende: null, versuche: 0 };
+export const roboGrussFaellig = () => !!currentAuthUser && roboReady() && roboState().g !== todayLocalIso();
+export function roboGrussPlanen(ms = 1200) {   // jedes Neuzeichnen schiebt ihn auf: erst grüßen, wenn Sessions und Routen da sind
+  clearTimeout(roboGruss.plan);
+  if (roboGrussFaellig()) roboGruss.plan = setTimeout(roboGruessen, ms);
+}
+export function roboGruessen() {
+  if (!roboGrussFaellig() || currentTab !== 'home' || document.hidden) return;
+  const text = homeSessionLine(), box = document.getElementById('robo-gruss');
+  if (!text || !box) return;
+  // Fenster offen, Meldung oben im Bild oder nach unten gescrollt: später noch einmal versuchen
+  const offen = [...document.querySelectorAll('#app-dialog, #robo-fenster, [id$="-modal"]')].some(m => m.getClientRects().length) || !!document.querySelector('#app-toast.show');
+  if (offen || box.parentElement.getBoundingClientRect().top < 0) { if (roboGruss.versuche++ < 60) roboGrussPlanen(1500); return; }
+  roboSave({ g: todayLocalIso() });
+  if (roboUi.pose !== 'winken') { roboUi.pose = 'winken'; roboZeichnen(); }   // schmal, damit die Blase Platz hat
+  const btn = document.getElementById('robo-btn'), full = window.t(text), [da, rest] = box.querySelectorAll('span');
+  btn.lastElementChild.classList.toggle('hidden', !roboTipp());
+  box.setAttribute('aria-label', full);
+  box.parentElement.classList.add('robo-spricht');
+  const zeig = n => { da.textContent = full.slice(0, n); rest.textContent = full.slice(n); };   // Rest unsichtbar: Blase wächst nicht
+  const fertig = () => { clearInterval(roboGruss.tippen); btn.classList.remove('redet'); zeig(full.length); roboGruss.ende = setTimeout(roboGrussEnde, 5000); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fertig(); return; }
+  let n = 0;
+  zeig(0); btn.classList.add('redet');
+  roboGruss.tippen = setInterval(() => { zeig(++n); if (n >= full.length) fertig(); }, 28);
+}
+export function roboGrussEnde() {
+  clearTimeout(roboGruss.plan); clearInterval(roboGruss.tippen); clearTimeout(roboGruss.ende);
+  document.getElementById('robo-btn')?.classList.remove('redet');
+  document.getElementById('robo-gruss')?.parentElement.classList.remove('robo-spricht');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) roboGrussPlanen(); });   // App am nächsten Tag wieder nach vorn geholt
 
 // ---------- Textfenster ----------
 export function roboOpen(ausKarte = false) {
@@ -191,7 +235,8 @@ export function roboMenueZeigen(menu, text) {
   roboFenster();
 }
 export function roboFenster() {
-  document.getElementById('robo-figur').innerHTML = roboFigurSvg(roboUi.pose === 'handstand' ? 'winken' : roboUi.pose, .58);
+  roboGrussEnde();
+  document.getElementById('robo-figur').innerHTML = roboFigurSvg(RB_EINLAGEN[roboUi.pose] ? 'winken' : roboUi.pose, .58);
   document.getElementById('robo-fenster').classList.remove('hidden');
   document.getElementById('robo-btn').style.visibility = 'hidden';   // steht jetzt groß im Fenster
   roboSay(0);
