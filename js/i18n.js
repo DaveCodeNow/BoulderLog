@@ -135,7 +135,7 @@ import { renderHomeGreeting } from './startseite.js';
     "Bisher ohne Session.": "Not in a session yet.", "Bisher gehören sie zu keiner Session.": "They don't belong to a session yet.", "An dem Tag gibt es dort schon eine Session.": "You already have a session there that day.",
     "Dieser Session zuweisen": "Assign to this session", "Weitere Sessions": "More sessions", "Weiß nicht mehr – als „Früher“ speichern": "Don't remember – save as “Earlier”",
     "Alle als „Früher“ speichern": "Save all as “Earlier”", "Als „Früher“ gespeichert.": "Saved as “Earlier”.", "Routen ohne Session": "Routes without a session", "1 Route ohne Session": "1 route without a session", "Alles zugeordnet.": "Everything is assigned.", "Ansehen": "View",
-    "Stil, Griffe, Schraubdatum": "Style, holds, set date", 
+    "Setter:": "Setters:", 
     "Community-Bewertung": "Community rating", "Hallen-Bewertung": "Gym rating", "noch ca. 1 Woche": "about 1 more week", "wird diese Woche umgeschraubt": "being reset this week", "wird wohl schon umgeschraubt": "probably being reset already",
     "Als Session anlegen": "Log as session", "Session zuweisen": "Assign to session", "Zur Session hinzufügen": "Add to session", "Neue Session": "New session", "Nicht mehr fragen": "Don't ask again",
     "Route zur Session hinzugefügt.": "Route added to the session.", "Routen zur Session hinzugefügt.": "Routes added to the session."});

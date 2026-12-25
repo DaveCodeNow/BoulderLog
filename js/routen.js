@@ -15,8 +15,8 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin,
   mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml,
   renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel,
-  routeSetLabel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords,
-  tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
+  saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
+  tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
 import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -1191,14 +1191,14 @@ export function openMapInteractionModal(routeId) {
   tagFields.classList.toggle('is-readonly', !buildMode);
   tagFields.querySelectorAll('input, button').forEach(el => { el.disabled = !buildMode; });
   document.getElementById('mri-tag-details').open = buildMode;
-  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Stil, Griffe, Schraubdatum';
-  document.getElementById('mri-tag-empty').classList.toggle('hidden', buildMode || !!(route.incline || tagArr(route.styles).length || tagArr(route.holdTypes).length));
+  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Mehr';
+  document.getElementById('mri-tag-details').classList.toggle('hidden', !buildMode && !(route.incline || tagArr(route.styles).length || tagArr(route.holdTypes).length));
   document.getElementById('mri-route-id').value = route.id;
   // Überschrift: Grad + Grifffarbe als Balken (statt ausgeschrieben)
   const colorName = holdColorLabel(route.holdColor);
 
   const detailsBox = document.getElementById('mri-details-box');
-  // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit; Schraubdatum steht unten im Ausklappmenü
+  // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit; das Schraubdatum steht nur beim Routesetzen (25.12.2026)
   const gScale = scales[route.gymName];
   const otherScales = (!routeIsClimb(route) && gScale?.hasFB)
     ? [gScale.mapping?.[route.grade] ? `FB ${gScale.mapping[route.grade]}` : '', gScale.mappingV?.[route.grade] || ''].filter(Boolean)
@@ -1218,7 +1218,7 @@ export function openMapInteractionModal(routeId) {
   mriRenderOwnName(route);
   mriFillBetaBy(route);
   detailsBox.classList.toggle('hidden', !detailsBox.textContent.trim());   // nichts anzuzeigen: Karte ausblenden
-  document.getElementById('mri-opinion').innerHTML = `Einschätzung: <span class="text-slate-200 font-medium">${({ fair: 'passend', soft: 'eher leicht', hard: 'eher schwer' })[route.gradeOpinion || 'fair'] || escapeHtmlText(route.gradeOpinion)}</span>`;
+  document.getElementById('mri-opinion').innerHTML = `<span>Setter:</span> <b>${(SOC_FEEL[route.gradeOpinion] || SOC_FEEL.fair).label}</b>`;
 
   const interaction = route.interaction || { status: 'open', rating: 0, comment: '' };
   document.getElementById('mri-status').value = interaction.status || 'open';
@@ -1241,7 +1241,6 @@ export function openMapInteractionModal(routeId) {
   document.querySelectorAll('input.mri-style-check').forEach(el => { el.checked = _mriSt.includes(el.value); });
   document.querySelectorAll('input.mri-hold-check').forEach(el => { el.checked = _mriHo.includes(el.value); });
   syncCruxChips(document.getElementById('mri-tag-fields'), routeCrux(route));   // Crux in der Signalfarbe (nur Anzeige)
-  document.getElementById('mri-set-info').innerText = routeSetLabel(route);
   const pending = mriPendingForms.get(String(route.id));   // speichert gerade noch im Hintergrund
   if (pending) mriApplyPendingForm(pending);
   onMriStatusChange();

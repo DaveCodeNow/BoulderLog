@@ -805,6 +805,11 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 #mri-card #mri-feel-btns { gap: 0; margin-right: -.4rem; }
 #mri-card .mri-feel-btn { border: 0; padding: .7rem .4rem; font-size: 12.5px; font-weight: 400; }
 #mri-card .mri-feel-btn.is-on { color: var(--fc); }
+/* Einschätzung der Setter klein unter der eigenen (Nutzer*in 25.12.2026) */
+#mri-card .mri-bew { flex-wrap: wrap; row-gap: 0; column-gap: 0; padding: 4px 0 18px; }
+@media (max-width: 345px) { #mri-card .mri-bew .mri-feel-btn { padding-left: .2rem; padding-right: .2rem; } #mri-card .mri-bew #mri-feel-btns { margin-right: -.2rem; } }
+.mri-setter { flex-basis: 100%; margin-top: -8px; text-align: right; font-size: 11px; line-height: 1.2; color: rgb(var(--s-500)); }
+.mri-setter b { font-weight: 400; color: rgb(var(--s-300)); }
 #mri-tag-fields .grid { background: none; border: 0; padding: 0; }
 /* Kleingruppen: Streifen mit Köpfen, aufgeklappt die Liste */
 .mri-soc-strip { display: flex; gap: .35rem; margin-top: .9rem; }

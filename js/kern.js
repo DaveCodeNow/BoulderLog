@@ -1008,12 +1008,6 @@ export function weekRangeLabel(v) {
   return `${fmt(s, yStart)} – ${fmt(e, yEnd || yStart)}`;
 }
 export const weekAgoPhrase = n => n <= 0 ? 'diese Woche' : n === 1 ? 'letzte Woche' : `vor ${n} Wochen`;
-// Anzeige des Schraubdatums: Partnerhallen tagesgenau, sonst als Woche
-export function routeSetLabel(route) {
-  if (!route || !route.setDate) return 'Schraubdatum unbekannt';
-  if (scales[route.gymName]?.isPartner) return `Geschraubt am ${formatDateDe(route.setDate)}`;
-  return `Geschraubt: ${weekAgoPhrase(weeksAgoOf(route.setDate))} (${weekRangeLabel(route.setDate)})`;
-}
 
 // Tage bis zum Beginn der Woche, in der die Route voraussichtlich umgeschraubt wird (Schraubwoche + Zyklus)
 export function getDaysUntilReset(setDateStr, gymName) {
