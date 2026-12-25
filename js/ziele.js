@@ -823,7 +823,7 @@ export function goalFormFill(type) {
   const editing = !!document.getElementById('g-edit-id').value;
   document.getElementById('g-type-grid').innerHTML = Object.entries(GOAL_TYPES).map(([k, t]) => {
     const on = k === type;
-    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"><span class="wahl-ico">${t.icon}</span><span>${t.name}</span></button>`;
+    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"><span class="wahl-ico">${t.icon}</span><span>${escapeHtmlText(t.name)}</span></button>`;
   }).join('');
   document.getElementById('g-type-desc').innerText = GOAL_TYPES[type].desc;
   document.getElementById('g-type-regeln').innerText = GOAL_TYPES[type].regeln;
