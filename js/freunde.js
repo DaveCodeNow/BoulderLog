@@ -178,17 +178,27 @@ export function fpIsHidden(key) {
   return !!p.allOff || p[key] === false;
 }
 
+// Routen fürs Freundesprofil: alle aus den eigenen Hallen der Person + jede Route, an der sie selbst etwas eingetragen hat.
+// Letzteres holt auch gemeinsame Community- und Partnerhallen, die ihr nicht gehören – vorher fehlten die ganz und das Profil
+// zeigte 0 Durchstiege (25.12.2026). Was man davon lesen darf, entscheidet die Datenbank (friend_shares, eigene Mitgliedschaft).
 export async function fetchFriendRoutes(friendId) {
-  const { data: gyms, error: gErr } = await supabaseClient.from('gyms').select('id, name').eq('user_id', friendId);
-  if (gErr || !gyms || gyms.length === 0) return [];
-  const gymName = new Map(gyms.map(g => [String(g.id), g.name]));
-  const { data: rows, error } = await supabaseClient
-    .from('gym_map_routes')
-    .select('*, map_route_interactions(*)')
-    .in('gym_id', gyms.map(g => g.id));
-  if (error || !rows) return [];
-  return rows.map(r => {
-    const i = (r.map_route_interactions || []).find(x => String(x.user_id) === String(friendId)) || {};
+  const [{ data: gyms }, { data: acts }] = await Promise.all([
+    supabaseClient.from('gyms').select('id, name').eq('user_id', friendId),
+    supabaseClient.from('map_route_interactions').select('*, gym_map_routes(*, gyms(name))').eq('user_id', friendId)
+  ]);
+  const gymName = new Map((gyms || []).map(g => [String(g.id), g.name]));
+  const own = gymName.size
+    ? (await supabaseClient.from('gym_map_routes').select('*').in('gym_id', gyms.map(g => g.id))).data || [] : [];
+  const rows = new Map(own.map(r => [String(r.id), r])), mine = new Map();
+  (acts || []).forEach(a => {
+    const r = a.gym_map_routes;
+    if (!r) return;   // Route für uns nicht lesbar (Halle, in der wir nicht sind)
+    mine.set(String(r.id), a);
+    rows.set(String(r.id), r);
+    if (!gymName.has(String(r.gym_id)) && r.gyms?.name) gymName.set(String(r.gym_id), r.gyms.name);
+  });
+  return [...rows.values()].map(r => {
+    const i = mine.get(String(r.id)) || {};
     return {
       id: r.id,
       gymName: gymName.get(String(r.gym_id)) || 'Halle',
@@ -441,7 +451,7 @@ export function fpStatsSessionsHtml() {
 // (Level sind je Halle definiert und werden deshalb nicht über Hallen hinweg gemischt)
 export function fpStatsRoutesHtml() {
   const all = fpFilteredRoutes();
-  if (all.length === 0) return statEmpty('Noch keine Routen auf der Hallenkarte angelegt.');
+  if (all.length === 0) return statEmpty('Noch keine Routen eingetragen.');
   const tops = all.filter(r => isTopStatus(routeStatusOf(r)));
   const isFlash = r => routeStatusOf(r) === 'flashed';
   const flashes = tops.filter(isFlash).length;
