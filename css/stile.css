@@ -1093,7 +1093,7 @@ button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .gs-basis .guide-item summary { padding: .8rem 0; }
 .gs-basis .guide-item summary:hover { background: none; }
 /* Startseite: Kopf-Karte, die Zahlen als unterste Zeile bis an den Rand */
-.home-karte { padding: .75rem 1rem 0; overflow: hidden; }
+.home-karte { padding: calc(1rem - 1px) 1rem 0; overflow: hidden; }
 .home-karte > :last-child { margin-bottom: 1rem; }
 .home-karte > #home-stats { margin: 1rem -1rem 0; border-top: 1px solid rgb(var(--s-700)); }
 /* Hell: rote Schrift kräftig genug zum Lesen */
