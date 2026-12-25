@@ -6,6 +6,7 @@ import { archivedRoutes, currentAuthUser, freshAuthUser, goalIsTop, goals, homeG
   localFriendsList, mapRoutes, saveStorage, scales, sessions } from './kern.js';
 import { celebrateWithConfetti, cssColorHex, escapeHtmlText } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
+import { seenFlag, setSeenFlag } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { chFetchParticipations, chState } from './challenges.js';
@@ -18,7 +19,7 @@ import { goalEval, goalRegularBest, goalRoutes, goalTopTs } from './ziele.js';
 // Challenges …) – keine eigene Tabelle. Je Trophäe zählt die höchste je erreichte Stufe („best“, im Browser je Konto
 // gemerkt), damit z. B. „Halle durchgespielt“ nicht verloren geht, wenn Routen abgeschraubt werden.
 // Tops/Flashes je Grad zählen „Grad oder höher“: eine Trophäe in Level 6 gilt auch für alle Level darunter.
-// Beim allerersten Laden je Gerät wird still freigeschaltet (einmal ein Hinweis), gefeiert werden nur neue Trophäen.
+// Beim allerersten Laden je Gerät wird still freigeschaltet (Hinweis nur einmal je Konto: user_metadata.seen.troHint), gefeiert werden nur neue Trophäen.
 // Abschaltbar unter Einstellungen › Privatsphäre (user_metadata.trophy_prefs: on, celebrate, fun).
 
 // Tops: bis 100 wie gehabt, dann in 50ern bis 500 und in 100ern bis 1000 (Wunsch Nutzer*in 23.12.)
@@ -27,6 +28,7 @@ export const TRO_FLASH = [5, 10, 20, 30, 50, 75, 100];
 export const TRO_TIER_COLORS = ['var(--tro-bronze)', 'var(--tro-bronze)', 'var(--tro-silver)', 'var(--tro-silver)', 'var(--tro-gold)', 'var(--tro-gold)', 'var(--tro-diamond)', 'var(--tro-diamond)', 'var(--tro-diamond)'];
 export const TRO_TIER_NAMES = ['Bronze', 'Bronze', 'Silber', 'Silber', 'Gold', 'Gold', 'Diamant', 'Diamant', 'Diamant'];
 export const TRO_HOLIDAYS = ['12-24', '12-25', '12-26', '12-31', '01-01'];
+export const TRO_HINT = 'troHint', TRO_HINT_KEY = 'boulder_trophy_hint';
 export const TRO_PREFS_KEY = 'boulder_trophy_prefs';
 
 // Lucide-Symbole (ISC-Lizenz)
@@ -72,11 +74,12 @@ export function troPrefsNormalize(p) {
   return { on: !(p && p.on === false), celebrate: !(p && p.celebrate === false), fun: !(p && p.fun === false) };
 }
 export function troStoreKey() { return 'boulder_trophies_' + (currentAuthUser?.id || 'gast'); }
+export let troMem = {};   // Stand dieser Sitzung je Konto: gilt auch, wenn der Browser nicht speichert (Speicher voll oder gesperrt)
 export function troStoreLoad() {
-  const s = loadStorage(troStoreKey(), null);
+  const s = loadStorage(troStoreKey(), null) || troMem[troStoreKey()];
   return s && typeof s === 'object' ? { init: !!s.init, best: s.best || {}, fresh: Array.isArray(s.fresh) ? s.fresh : [], ranks: s.ranks || {} } : { init: false, best: {}, fresh: [], ranks: {} };
 }
-export function troStoreSave(s) { saveStorage(troStoreKey(), s); }
+export function troStoreSave(s) { troMem[troStoreKey()] = s; saveStorage(troStoreKey(), s); }
 
 // ---------- Daten ----------
 // Alle eigenen Routen (auch abgeschraubte) ohne Doppelte, nur was in der Statistik zählt
@@ -234,7 +237,7 @@ export async function troLoadChallenges() {
     const { data, error } = await chFetchParticipations();
     troCh = { uid, list: error ? [] : (data || []).filter(x => x.challenge) };
   } catch (e) { troCh = { uid, list: [] }; return; }
-  const st = troStoreLoad();
+  const st = troStoreLoad(), neu = {};
   const ended = troCh.list.filter(x => x.status === 'accepted' && chState(x.challenge, { ...x, completed_at: null }).key === 'ended' && st.ranks[x.challenge.id] == null);
   for (const x of ended.slice(0, 20)) {
     try {
@@ -243,10 +246,12 @@ export async function troLoadChallenges() {
       const rows = (data || []).filter(r => r.status === 'accepted');
       const i = rows.findIndex(r => r.user_id === uid);
       const mine = rows[i];
-      st.ranks[x.challenge.id] = i >= 0 && mine && (mine.progress > 0 || mine.completed_at) ? i + 1 : 0;
+      neu[x.challenge.id] = i >= 0 && mine && (mine.progress > 0 || mine.completed_at) ? i + 1 : 0;
     } catch (e) { /* nächstes Mal */ }
   }
-  troStoreSave(st);
+  const jetzt = troStoreLoad();   // während des Ladens kann schon geprüft worden sein: nur die Plätze ergänzen
+  Object.assign(jetzt.ranks, neu);
+  troStoreSave(jetzt);
 }
 // Nach dem Laden der Konto-Daten (sync.js)
 export async function trophyAfterSync() {
@@ -269,10 +274,12 @@ export function trophyCheck() {
     st.init = true;
     troStoreSave(st);
     const n = Object.values(st.best).reduce((a, b) => a + b, 0);
-    if (n && troPrefs.on) showAppToast(`Du hast schon ${n} Trophäen gesammelt – schau mal in deine Trophäenkammer 🏆\uFE0E`);
+    if (n && troPrefs.on && !seenFlag(TRO_HINT, TRO_HINT_KEY)) showAppToast(`Du hast schon ${n} Trophäen gesammelt – schau mal in deine Trophäenkammer 🏆\uFE0E`);
+    if (n) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // im Konto: der Hinweis kommt nur einmal, nicht je Gerät (25.12.2026)
     renderHomeTrophies();
     return;
   }
+  if (!seenFlag(TRO_HINT, TRO_HINT_KEY)) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // auch für Konten, die den Hinweis schon kennen
   if (fresh.length) {
     st.fresh = [...new Set([...st.fresh, ...fresh.map(f => f.key)])];
     troStoreSave(st);
