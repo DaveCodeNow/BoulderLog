@@ -1009,8 +1009,7 @@ export function chInitCreateForm() {
   if (!currentAuthUser) chShowCreateError('Bitte melde dich an, um Challenges zu erstellen.');
 }
 export function chSegment(ids, active) {
-  const on = ['bg-emerald-600', 'text-white'], off = ['text-slate-400', 'hover:text-slate-200'];
-  Object.entries(ids).forEach(([k, id]) => { const b = document.getElementById(id); b.classList.remove(...on, ...off); b.classList.add(...(k === active ? on : off)); });
+  Object.entries(ids).forEach(([k, id]) => document.getElementById(id).setAttribute('aria-pressed', String(k === active)));
 }
 export function chSetType(t) {
   CH.createType = t;
@@ -1021,8 +1020,12 @@ export function chSetType(t) {
   document.getElementById('ch-block-count').classList.toggle('hidden', t !== 'count');
   // Serie: nur fester Zeitraum (es zählen die im Zeitraum neu geschraubten Routen)
   document.getElementById('ch-time-relative').classList.toggle('hidden', t === 'streak');
+  if (t === 'generic' || t === 'count') {   // ein gemeinsamer Levelregler, Auswahl bleibt beim Typwechsel
+    document.getElementById(t === 'generic' ? 'ch-generic-satz' : 'ch-count-frage').after(document.getElementById('ch-lvl-zeile'));
+    chInitCountRange(true);
+  }
   if (t === 'streak') { chSetTimeMode('fixed'); chSetStreakMode(CH.streakMode); }
-  else if (t === 'count') { chSetCountMode(CH.countMode); chInitCountRange(); }
+  else if (t === 'count') { chSetCountMode(CH.countMode); }
   else if (t === 'generic') chUpdateGenericHint(); else chRenderRoutePicker();
 }
 export function chSetStreakMode(m) {
@@ -1069,7 +1072,7 @@ export function chRenderCountRange() {
   document.getElementById('ch-lvl-label').innerText = n === 0 ? 'Keine Level' : full ? 'Alle Levels' : lo === hi ? levels[lo] : `${levels[lo]} – ${levels[hi]}`;
   document.getElementById('ch-lvl-first').innerText = n ? levels[0] : '';
   document.getElementById('ch-lvl-last').innerText = n > 1 ? levels[n - 1] : '';
-  chUpdateCountHint();
+  if (CH.createType === 'generic') chUpdateGenericHint(); else chUpdateCountHint();
 }
 export function chLevelIdx(e) {
   const n = CH.countRange?.levels.length || 0, r = document.getElementById('ch-lvl-track').getBoundingClientRect();
@@ -1119,7 +1122,7 @@ export function chSetTimeMode(m) {
   document.getElementById('ch-block-fixed').classList.toggle('hidden', m !== 'fixed');
   document.getElementById('ch-block-relative').classList.toggle('hidden', m !== 'relative');
 }
-export function chOnGymChange() { CH.picked.clear(); chUpdateGenericHint(); chRenderRoutePicker(); if (CH.createType === 'count') chInitCountRange(true); }
+export function chOnGymChange() { CH.picked.clear(); chRenderRoutePicker(); chInitCountRange(true); }
 export const chCreateOfficial = () => { const g = chActiveGym(); return g.isCommunity || (g.isPartner && g.isAdmin && document.getElementById('ch-official').checked); };
 export function chUpdateOfficialUi() {
   const solo = document.getElementById('ch-solo-hint');
@@ -1144,10 +1147,7 @@ export function chRenderAudience() {
   if (some) {
     const members = chCommunityMembers(chActiveGym());
     list.innerHTML = members.length
-      ? members.map(m => { const id = String(m.user_id); return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 cursor-pointer">
-          <input type="checkbox" ${CH.audiencePick.has(id) ? 'checked' : ''} data-on-change="chToggleAudience(${jsAttrArg(id)}, this.checked)">
-          ${socRoboHtml(m.user_id, 24)}
-          <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span></label>`; }).join('')
+      ? members.map(m => { const id = String(m.user_id); return `<label>${socRoboHtml(m.user_id, 24)}<span class="flex-1 truncate">${escapeHtmlText(m.username || '?')}</span><input type="checkbox" ${CH.audiencePick.has(id) ? 'checked' : ''} data-on-change="chToggleAudience(${jsAttrArg(id)}, this.checked)"></label>`; }).join('')
       : '<p class="text-slate-500 text-center py-2">Noch keine weiteren Mitglieder in dieser Community.</p>';
   }
   chRenderAudienceHint();
@@ -1160,8 +1160,8 @@ export function chRenderAudienceHint() {
 }
 export const chChecked = cls => Array.from(document.querySelectorAll('.' + cls + ':checked')).map(el => el.value);
 export function chGenericFilters() {
-  const n = id => { const v = parseInt(document.getElementById(id).value); return v > 0 ? v : 0; };
-  return { min: n('ch-grade-min'), max: n('ch-grade-max'), inclines: chChecked('ch-incline-check'), styles: chChecked('ch-style-check'),
+  const range = chCountRangeValue();   // 0 = keine Grenze
+  return { min: range.grade_filter || 0, max: range.grade_max || 0, bad: !!range.bad, inclines: chChecked('ch-incline-check'), styles: chChecked('ch-style-check'),
     holds: chChecked('ch-hold-check'), color: document.getElementById('ch-color').value,
     percent: Math.min(100, Math.max(1, parseInt(document.getElementById('ch-percent').value) || 0)) };
 }
@@ -1200,7 +1200,7 @@ export function chUpdateGenericHint() {
   const f = chGenericFilters(), { total, target } = chGenericTotals();
   const plain = chIsPlainGrade(f);
   document.getElementById('ch-percent').disabled = !plain;
-  document.getElementById('ch-generic-hint').textContent = !total
+  document.getElementById('ch-generic-hint').textContent = f.bad ? 'Die Level dieser Halle haben keine Zahlen – wähle alle Level.' : !total
     ? 'In der Hallenkarte gibt es aktuell keine Routen mit diesen Merkmalen.'
     : plain ? `≈ ${target} von ${total} Routen müssen geschafft werden (aktueller Stand der Hallenkarte).`
     : `${total} passende Route${total === 1 ? '' : 'n'} – alle müssen geschafft werden (Momentaufnahme der Hallenkarte beim Erstellen; der Prozentwert gilt nur bei genau einem Level ohne weitere Merkmale).`;
@@ -1226,17 +1226,17 @@ export function routePickerHtml(routes, picked, sort, desc, toggle) {
       const rows = items.map(r => {
         const sel = picked.has(String(r.id)), isLight = holdColorIsLight(r.holdColor);
         const meta = [sort === 'zone' ? '' : r.sectorName, holdColorLabel(r.holdColor)].filter(Boolean).join(' · ');
-        return `<button type="button" data-on-click="${toggle}(${jsAttrArg(String(r.id))})" aria-pressed="${sel}" class="w-full flex items-center gap-3 ${sel ? 'bg-emerald-500/10 border-emerald-500/70' : 'bg-slate-900 hover:bg-slate-700/70 border-slate-700/70'} border rounded-lg px-3 py-2 text-left transition select-none">
+        return `<button type="button" data-on-click="${toggle}(${jsAttrArg(String(r.id))})" aria-pressed="${sel}" class="rp-zeile">
             <span class="w-7 h-7 flex-shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-[10px]" style="background:${holdColorBg(r.holdColor)};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(chCleanGrade(r.grade))}</span>
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(routeDisplayName(r))}</span>
               ${meta ? `<span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(meta)}</span>` : ''}
             </span>
-            <span class="w-5 h-5 flex-shrink-0 rounded-full border flex items-center justify-center text-[11px] font-bold ${sel ? 'bg-emerald-500 border-emerald-500 text-slate-900' : 'border-slate-600 text-transparent'}">✓</span>
+            <span class="w-5 h-5 flex-shrink-0 rounded-full border flex items-center justify-center text-[11px] font-bold rp-haken">✓</span>
           </button>`;
       }).join('');
-      return `<div class="space-y-1.5">
-          <div class="flex items-center justify-between px-1">
+      return `<div class="rp-gruppe">
+          <div class="flex items-center justify-between">
             <h4 class="text-[11px] font-bold uppercase tracking-wide text-emerald-400">${escapeHtmlText(headLabel)}</h4>
             <span class="text-[10px] text-slate-500">${nSel ? `${nSel} von ` : ''}${items.length}</span>
           </div>
@@ -1283,7 +1283,7 @@ export function chStartMapPick() {
   const gym = document.getElementById('ch-gym').value;
   if (!gym) return chShowCreateError('Bitte wähle in der Hallenkarte ein gespeichertes Hallenprofil.');
   closeModal('challenges-modal');
-  routeMapPickStart({ gym, picked: CH.picked, label: 'die Challenge', title: '🏅 Routen für die Challenge', done: () => {
+  routeMapPickStart({ gym, picked: CH.picked, label: 'die Challenge', title: '🏅 Routen für die Challenge', chal: true, done: () => {
     openModal('challenges-modal');
     chSwitchTab('create');
     if (CH.createType !== 'specific') chSetType('specific');
@@ -1313,6 +1313,7 @@ export function chUpdateMapPickBar() {
   if (!bar) return;
   const on = !!CH.mapPick;
   bar.classList.toggle('hidden', !on); bar.classList.toggle('flex', on);
+  bar.classList.toggle('chal-farbe', !!CH.mapPick?.chal);
   if (!on) return;
   const n = CH.mapPick.picked.size;
   document.getElementById('ch-map-pick-count').textContent = `${n} ${n === 1 ? 'Route' : 'Routen'} gewählt · Route antippen zum Auswählen`;
@@ -1366,8 +1367,8 @@ export async function chSubmitCreate() {
     row.target_count = tgt > 0 ? Math.min(5000, tgt) : null;
   } else if (CH.createType === 'generic') {
     const f = chGenericFilters(), matches = chGenericMatches();
+    if (f.bad) return chShowCreateError('Die Level dieser Halle haben keine Zahlen – wähle alle Level.');
     if (!matches.length) return chShowCreateError('Für diese Merkmale gibt es in der Hallenkarte keine Routen.');
-    if (f.min && f.max && f.min > f.max) return chShowCreateError('Das Mindest-Level darf nicht größer als das Maximal-Level sein.');
     if (chIsPlainGrade(f)) {
       row.grade_filter = f.min;
       row.target_percent = f.percent;
@@ -1405,7 +1406,7 @@ export async function chSubmitCreate() {
     if (rErr) { await supabaseClient.from('challenges').delete().eq('id', data.id); btn.disabled = false; return chShowCreateError('Routen konnten nicht gespeichert werden: ' + rErr.message); }
   }
   btn.disabled = false;
-  CH.lastCreatedId = data.id; CH.lastCreatedTitle = title; CH.picked.clear();
+  CH.lastCreatedId = data.id; CH.lastCreatedTitle = title; CH.picked.clear(); CH.countRange = null;
   ['ch-title', 'ch-desc', 'ch-streak-target', 'ch-count-target'].forEach(id => document.getElementById(id).value = '');
   CH.audienceMode = 'all'; CH.audiencePick.clear();
   document.querySelectorAll('.ch-incline-check, .ch-style-check, .ch-hold-check').forEach(el => el.checked = false);

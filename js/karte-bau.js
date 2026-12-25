@@ -1061,7 +1061,7 @@ export function renderMapPins(gymName) {
     }
 
     if ((CH.mapPick && CH.mapPick.picked.has(String(route.id))) || smGewaehlt(route)) {   // gewählt (Challenge, Statistik-Modus): grüner Ring, größer; als Flash gewählt: goldener
-      pin.style.boxShadow = `0 0 0 2px #fff, 0 0 0 5px ${smVorschau(route) === 'flashed' ? '#eab308' : '#10b981'}, 0 3px 10px rgba(0,0,0,0.55)`;
+      pin.style.boxShadow = `0 0 0 2px #fff, 0 0 0 5px ${CH.mapPick?.chal ? '#ff8a1f' : smVorschau(route) === 'flashed' ? '#eab308' : '#10b981'}, 0 3px 10px rgba(0,0,0,0.55)`;
       pin.style.transform = `scale(calc(var(--pin-s, 1) * var(--pin-f, 1) * ${isDetailed ? 1.25 : 2.4}))`;
       pin.style.zIndex = '4';
     } else if (mapStatMode && smZiel(route) && !isDetailed) {   // Statistik-Modus: gefragte Route in der Übersicht

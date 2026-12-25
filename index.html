@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LQ7dRHExZABEYe2oEe3atTKuKP+cVXkt0A+/nmz3LAk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gu1z4FCU5CF/jnqqIUblzf/Y9H7lPbTGp6lSRLjAeD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f44bb63dec","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=e3c8c9059b","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=147bcd5515","./js/community.js":"./js/community.js?v=a2c3a16c96","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=608f3ab27f","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9d186c1544","./js/statistik.js":"./js/statistik.js?v=a72e13ae03","./js/challenges.js":"./js/challenges.js?v=184edab4b7","./js/ziele.js":"./js/ziele.js?v=3d5910ca9d","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=51ced0cdbe","./js/social.js":"./js/social.js?v=dbd1a3744e","./js/listen.js":"./js/listen.js?v=ab843e5f7e","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=c8384e92ce","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=dde4347d84","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=f9bf8c9aac"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f44bb63dec","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=3e8b01ac21","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=e3c8c9059b","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=147bcd5515","./js/community.js":"./js/community.js?v=a2c3a16c96","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8e18912752","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9d186c1544","./js/statistik.js":"./js/statistik.js?v=a72e13ae03","./js/challenges.js":"./js/challenges.js?v=bc652dd027","./js/ziele.js":"./js/ziele.js?v=93a6f30441","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=51ced0cdbe","./js/social.js":"./js/social.js?v=dbd1a3744e","./js/listen.js":"./js/listen.js?v=ab843e5f7e","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=c8384e92ce","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=dde4347d84","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=edb023bada"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=205597f56b">
+  <link rel="stylesheet" href="css/app.css?v=37d7324a8c">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -340,7 +340,7 @@
           </button>
           <div class="flex-1 min-w-0 relative self-stretch flex flex-col justify-center">
             <!-- Robos Gruß, einmal am Tag für einige Sekunden über der Begrüßung (roboGruessen, js/robo.js) -->
-            <button type="button" id="robo-gruss" data-on-click="roboOpen()" data-i18n-skip><span></span><span></span></button>
+            <button type="button" id="robo-gruss" data-on-click="roboGrussEnde()" data-i18n-skip><span></span><span></span></button>
             <p id="home-daytime" class="hidden text-xs text-slate-400 leading-snug"></p>
             <!-- Angemeldet: Name antippen öffnet das Konto-Fenster (#account-modal, Nutzer*in 25.12.2026, statt Zahnrad) -->
             <h2 class="flex min-w-0"><button type="button" id="home-greeting" data-on-click="openAccountModal()" disabled class="min-w-0 -my-1.5 py-1.5 text-left text-xl font-bold text-slate-100 leading-tight enabled:hover:text-emerald-400 transition">Willkommen bei Boulderlytics!</button></h2>
@@ -2431,66 +2431,58 @@
 
   <!-- MODAL: ZIEL SETZEN / BEARBEITEN (Logbuch › Ziele) -->
   <div id="goal-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[60]" data-on-click.self="closeModal('goal-modal')">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto">
-      <h3 class="text-lg font-bold text-slate-100" id="goal-modal-title">Ziel setzen</h3>
-      <form id="goal-form" data-on-submit="saveGoal(event)" novalidate class="space-y-3 text-sm">
+    <div class="hp-karte bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-100" id="goal-modal-title">Ziel setzen</h3>
+        <button type="button" data-on-click="closeModal('goal-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
+      </div>
+      <form id="goal-form" data-on-submit="saveGoal(event)" novalidate class="text-sm">
         <input type="hidden" id="g-edit-id" value="">
         <input type="hidden" id="g-type" value="next_level">
-        <div id="g-type-grid" class="grid grid-cols-2 gap-2"></div>
-        <div><p id="g-type-desc" class="text-[11px] text-slate-400 leading-snug"></p>
-        <details class="mehr"><summary>Wie genau zählt das?</summary><p id="g-type-regeln"></p></details></div>
-        <div id="g-gym-wrap" class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Halle</label>
-            <select id="g-gym" data-on-change="goalFormGymChanged()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
+        <section class="hp-g">
+          <div class="hp-z"><div id="g-type-grid" class="wahl drei"></div></div>
+          <div class="hp-z">
+            <p id="g-type-desc" class="hp-hinweis"></p>
+            <details class="mehr"><summary>Wie genau zählt das?</summary><p id="g-type-regeln"></p></details>
           </div>
-          <div id="g-grade-col">
-            <label class="block text-xs text-slate-400 mb-1">Grad</label>
-            <select id="g-grade" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
+        </section>
+        <section class="hp-g">
+          <div id="g-gym-wrap" class="hp-z hp-kopf"><label for="g-gym" class="hp-titel">Halle</label><select id="g-gym" data-on-change="goalFormGymChanged()" class="hp-wert"></select></div>
+          <div id="g-grade-col" class="hp-z hp-kopf"><label for="g-grade" class="hp-titel">Grad</label><select id="g-grade" class="hp-wert"></select></div>
+          <!-- Doppelt hält besser: Levelspanne per Schieberegler mit zwei Griffen -->
+          <div id="g-range-wrap" class="hidden hp-z">
+            <div class="hp-kopf"><span class="hp-titel">Levelspanne</span><b id="g-range-label" class="hp-stand"></b></div>
+            <div class="dual-range">
+              <div class="dual-range-fill" id="g-range-fill"></div>
+              <input type="range" id="g-range-from" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('from')" aria-label="Von Level">
+              <input type="range" id="g-range-to" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('to')" aria-label="Bis Level">
+            </div>
           </div>
-        </div>
-        <!-- Doppelt hält besser: Levelspanne per Schieberegler mit zwei Griffen -->
-        <div id="g-range-wrap" class="hidden">
-          <label class="block text-xs text-slate-400 mb-1">Levelspanne: <b id="g-range-label" class="text-slate-100"></b></label>
-          <div class="dual-range">
-            <div class="dual-range-fill" id="g-range-fill"></div>
-            <input type="range" id="g-range-from" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('from')" aria-label="Von Level">
-            <input type="range" id="g-range-to" min="0" max="0" step="1" value="0" data-on-input="goalRangeInput('to')" aria-label="Bis Level">
+          <div id="g-nl-wrap" class="hidden hp-z">
+            <input type="hidden" id="g-nl" value="1">
+            <p class="hp-text">Wie viele Routen in diesem Grad (oder höher)?</p>
+            <div class="ss-back drei">
+              <button type="button" id="g-nl-1" data-on-click="goalSetNlCount(1)">1 Route</button>
+              <button type="button" id="g-nl-5" data-on-click="goalSetNlCount(5)">5 Routen</button>
+              <button type="button" id="g-nl-10" data-on-click="goalSetNlCount(10)">10 Routen</button>
+            </div>
           </div>
-        </div>
-        <!-- Serie: Flash oder Durchstieg -->
-        <div id="g-nl-wrap" class="hidden">
-          <input type="hidden" id="g-nl" value="1">
-          <label class="block text-xs text-slate-400 mb-1">Wie viele Routen in diesem Grad (oder höher)?</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" id="g-nl-1" data-on-click="goalSetNlCount(1)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">1 Route</button>
-            <button type="button" id="g-nl-5" data-on-click="goalSetNlCount(5)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">5 Routen</button>
-            <button type="button" id="g-nl-10" data-on-click="goalSetNlCount(10)" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">10 Routen</button>
+          <!-- Serie: Flash oder Durchstieg -->
+          <div id="g-mode-wrap" class="hidden hp-z">
+            <input type="hidden" id="g-mode" value="flash">
+            <p class="hp-text">Jede neue Route …</p>
+            <div class="ss-back zwei">
+              <button type="button" id="g-mode-flash" data-on-click="goalSetMode('flash')">⚡ flashen</button>
+              <button type="button" id="g-mode-top" data-on-click="goalSetMode('top')">✓ durchsteigen</button>
+            </div>
           </div>
-        </div>
-        <div id="g-mode-wrap" class="hidden">
-          <input type="hidden" id="g-mode" value="flash">
-          <label class="block text-xs text-slate-400 mb-1">Jede neue Route …</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="g-mode-flash" data-on-click="goalSetMode('flash')" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">⚡ flashen</button>
-            <button type="button" id="g-mode-top" data-on-click="goalSetMode('top')" class="px-3 py-2 rounded-xl border text-xs font-semibold transition">✓ durchsteigen</button>
-          </div>
-        </div>
-        <div id="g-target-wrap">
-          <label id="g-target-label" class="block text-xs text-slate-400 mb-1">Zielwert</label>
-          <div class="flex items-center gap-2">
-            <input type="number" id="g-target" inputmode="decimal" class="w-28 bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-            <span id="g-target-unit" class="text-xs text-slate-400">%</span>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Startdatum</label>
-          <input type="date" id="g-start" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-        </div>
-        <p id="g-error" class="hidden text-xs text-red-400"></p>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-on-click="closeModal('goal-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300">Abbrechen</button>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white">Speichern</button>
+          <div id="g-target-wrap" class="hp-z hp-kopf"><label id="g-target-label" for="g-target" class="hp-text">Zielwert</label><input type="number" id="g-target" inputmode="decimal" class="hp-feld hp-zahl"><span id="g-target-unit" class="hp-einheit">%</span></div>
+          <div class="hp-z hp-kopf"><label for="g-start" class="hp-titel">Startdatum</label><input type="date" id="g-start" class="hp-wert"></div>
+        </section>
+        <p id="g-error" class="hidden text-xs text-red-400 px-4 pb-3"></p>
+        <div class="hp-fuss flex justify-end gap-2">
+          <button type="button" data-on-click="closeModal('goal-modal')" class="px-4 py-2.5 rounded-lg text-slate-300 hover:text-slate-100">Abbrechen</button>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-6 py-2.5 rounded-lg text-white">Speichern</button>
         </div>
       </form>
     </div>
@@ -3108,7 +3100,7 @@
   </div>
 
   <!-- MODAL: CHALLENGES (Liste + Erstellen) -->
-  <div id="challenges-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+  <div id="challenges-modal" class="chal-farbe fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl">
       <div class="flex justify-between items-center px-5 pt-4 pb-3 border-b border-slate-700">
         <!-- Zwei Ansichten ohne Umschalter (21.12.2026): Liste bzw. „Neue Challenge“; Zurück-Pfeil nur, wenn man aus der Liste kam -->
@@ -3122,173 +3114,167 @@
 
       <div id="ch-panel-list" class="overflow-y-auto p-4 space-y-4"></div>
 
-      <div id="ch-panel-create" class="hidden overflow-y-auto p-4 space-y-4 text-xs">
+      <div id="ch-panel-create" class="hidden overflow-y-auto px-4 pb-4 text-sm">
         <div id="ch-create-success" class="hidden text-center space-y-3 py-6">
           <div class="text-4xl">🎉</div>
           <p id="ch-success-title" class="text-sm font-bold text-slate-100">Challenge erstellt!</p>
-          <p id="ch-success-text" class="text-slate-400"></p>
-          <button data-on-click="chSwitchTab('list')" class="w-full text-slate-400 hover:text-slate-200 py-2 transition">Zur Challenge-Liste</button>
+          <p id="ch-success-text" class="text-xs text-slate-400"></p>
+          <button data-on-click="chSwitchTab('list')" class="w-full text-xs text-slate-400 hover:text-slate-200 py-2 transition">Zur Challenge-Liste</button>
         </div>
 
-        <div id="ch-create-form" class="space-y-4">
-          <div class="space-y-2">
-            <input id="ch-title" maxlength="80" placeholder="Titel (z. B. Sommer-Sechser)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">
-            <textarea id="ch-desc" rows="2" placeholder="Beschreibung (optional)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
-            <select id="ch-gym" data-on-change="chOnGymChange()" disabled class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-80"></select>
-            <p class="text-[10px] text-slate-500">Challenges gelten immer für das aktive Hallenprofil der Hallenkarte.</p>
-          </div>
+        <!-- Ruhige Flächen je Thema wie im Hallenprofil, alles in Challenge-Orange (.chal-farbe, 25.12.2026) -->
+        <div id="ch-create-form">
+          <section class="hp-g">
+            <div class="hp-z"><input id="ch-title" maxlength="80" placeholder="Titel (z. B. Sommer-Sechser)" class="hp-feld hp-name w-full"></div>
+            <div class="hp-z"><textarea id="ch-desc" rows="2" placeholder="Beschreibung (optional)" class="hp-notiz"></textarea></div>
+            <div class="hp-z">
+              <div class="hp-kopf"><label for="ch-gym" class="hp-titel">Halle</label><select id="ch-gym" data-on-change="chOnGymChange()" disabled class="hp-wert"></select></div>
+              <p class="hp-hinweis">Challenges gelten immer für das aktive Hallenprofil der Hallenkarte.</p>
+            </div>
+          </section>
 
-          <div id="ch-official-block" class="hidden items-center justify-between bg-emerald-950/20 p-3 rounded-lg border border-emerald-700/50">
-            <div><span id="ch-official-title" class="font-bold text-emerald-400 block">🏛 Offizielle Challenge</span><span id="ch-official-hint" class="text-slate-400 text-[11px]">Für alle Nutzer*innen mit Zugang zu deiner Partnerhalle sichtbar – mit gemeinsamer Bestenliste</span></div>
-            <label class="relative inline-flex items-center cursor-pointer flex-shrink-0 ml-3">
-              <input type="checkbox" id="ch-official" checked data-on-change="chUpdateOfficialUi()" class="sr-only peer">
-              <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
+          <section class="hp-g">
+            <label id="ch-official-block" class="hidden hp-schalter hp-z">
+              <span class="min-w-0"><span id="ch-official-title" class="hp-titel">🏛 Offizielle Challenge</span><span id="ch-official-hint" class="hp-hinweis">Für alle Nutzer*innen mit Zugang zu deiner Partnerhalle sichtbar – mit gemeinsamer Bestenliste</span></span>
+              <input type="checkbox" id="ch-official" checked data-on-change="chUpdateOfficialUi()" class="sr-only"><span class="qk-schalter"></span>
             </label>
-          </div>
-
-          <!-- Community-Halle: für alle Mitglieder oder nur ausgewählte (21.12.2026) -->
-          <div id="ch-audience-block" class="hidden space-y-2 bg-emerald-950/20 p-3 rounded-lg border border-emerald-700/50">
-            <div><span class="font-bold text-emerald-400 block">👥 Community-Challenge</span><span class="text-slate-400 text-[11px]">Wer soll sie sehen?</span></div>
-            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
-              <button type="button" id="ch-aud-all" data-on-click="chSetAudience('all')" class="px-2 py-2 rounded-lg transition">Ganze Community</button>
-              <button type="button" id="ch-aud-some" data-on-click="chSetAudience('some')" class="px-2 py-2 rounded-lg transition">Ausgewählte</button>
+            <!-- Community-Halle: für alle Mitglieder oder nur ausgewählte (21.12.2026) -->
+            <div id="ch-audience-block" class="hidden hp-z">
+              <div class="hp-kopf"><span class="hp-titel">👥 Wer soll sie sehen?</span></div>
+              <div class="ss-back zwei">
+                <button type="button" id="ch-aud-all" data-on-click="chSetAudience('all')">Ganze Community</button>
+                <button type="button" id="ch-aud-some" data-on-click="chSetAudience('some')">Ausgewählte</button>
+              </div>
+              <div id="ch-aud-list" class="hidden max-h-56 overflow-y-auto wahl-liste"></div>
+              <p id="ch-aud-hint" class="hp-hinweis"></p>
             </div>
-            <div id="ch-aud-list" class="hidden max-h-48 overflow-y-auto space-y-1"></div>
-            <p id="ch-aud-hint" class="text-[11px] text-slate-400"></p>
-          </div>
-          <p id="ch-solo-hint" class="hidden text-[11px] text-slate-400 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2"></p>
+            <p id="ch-solo-hint" class="hidden hp-z hp-hinweis"></p>
+          </section>
 
-          <div>
-            <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Typ</label>
-            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
-              <button id="ch-type-generic" data-on-click="chSetType('generic')" class="px-2 py-2 rounded-lg transition">🎲 Generisch</button>
-              <button id="ch-type-specific" data-on-click="chSetType('specific')" class="px-2 py-2 rounded-lg transition">🎯 Spezifisch</button>
-              <button id="ch-type-streak" data-on-click="chSetType('streak')" class="px-2 py-2 rounded-lg transition">🔗 Serie</button>
-              <button id="ch-type-count" data-on-click="chSetType('count')" class="px-2 py-2 rounded-lg transition">🏆︎ Sammeln</button>
-            </div>
-          </div>
-
-          <div id="ch-block-generic" class="space-y-3 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-slate-300">Klettere</span>
-              <input id="ch-percent" type="number" min="1" max="100" value="50" data-on-input="chUpdateGenericHint()" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200 disabled:opacity-40">
-              <span class="text-slate-300">% aller Routen mit diesen Merkmalen:</span>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-300 mb-1">Level von – bis</label>
-              <div class="flex items-center gap-2">
-                <input id="ch-grade-min" type="number" min="1" max="12" value="7" placeholder="min" data-on-input="chUpdateGenericHint()" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
-                <span class="text-slate-500">bis</span>
-                <input id="ch-grade-max" type="number" min="1" max="12" value="7" placeholder="max" data-on-input="chUpdateGenericHint()" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
-                <span class="text-slate-500 text-[11px]">leer = keine Grenze</span>
+          <section class="hp-g">
+            <div class="hp-z">
+              <div class="wahl vier">
+                <button type="button" id="ch-type-generic" data-on-click="chSetType('generic')"><span class="wahl-ico">🎲</span><span>Generisch</span></button>
+                <button type="button" id="ch-type-specific" data-on-click="chSetType('specific')"><span class="wahl-ico">🎯</span><span>Spezifisch</span></button>
+                <button type="button" id="ch-type-streak" data-on-click="chSetType('streak')"><span class="wahl-ico">🔗</span><span>Serie</span></button>
+                <button type="button" id="ch-type-count" data-on-click="chSetType('count')"><span class="wahl-ico">🏆︎</span><span>Sammeln</span></button>
               </div>
             </div>
-            <div><label class="block font-semibold text-slate-300 mb-1">Neigung <span class="text-slate-500 font-normal">(optional)</span></label><div class="inc-grid bg-slate-900 p-2 rounded border border-slate-700"><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Slab" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Senkrecht" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Slight Overhang" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Overhang (~45°)" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Roof" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div></div>
-            <div><label class="block font-semibold text-slate-300 mb-1">Kletterstile <span class="text-slate-500 font-normal">(optional)</span></label><div class="grid grid-cols-2 gap-2 bg-slate-900 p-2.5 rounded border border-slate-700"><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Dyno" data-on-change="chUpdateGenericHint()"> Dynamisch</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Balance" data-on-change="chUpdateGenericHint()"> Balance</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Technik" data-on-change="chUpdateGenericHint()"> Technik</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Kraft" data-on-change="chUpdateGenericHint()"> Kraft</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Finger" data-on-change="chUpdateGenericHint()"> Finger</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Mantle" data-on-change="chUpdateGenericHint()"> Ausstützen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="chUpdateGenericHint()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="TopOut" data-on-change="chUpdateGenericHint()"> Top Out</label></div></div>
-            <div><label class="block font-semibold text-slate-300 mb-1">Grifftypen <span class="text-slate-500 font-normal">(optional)</span></label><div class="grid grid-cols-2 gap-2 bg-slate-900 p-2.5 rounded border border-slate-700"><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crimps" data-on-change="chUpdateGenericHint()"> Leisten</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Sloper" data-on-change="chUpdateGenericHint()"> Aufleger</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Jugs" data-on-change="chUpdateGenericHint()"> Henkel</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pinch" data-on-change="chUpdateGenericHint()"> Zangen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pockets" data-on-change="chUpdateGenericHint()"> Taschen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Volumes" data-on-change="chUpdateGenericHint()"> Volumen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="chUpdateGenericHint()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Edge" data-on-change="chUpdateGenericHint()"> Kante</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="ch-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Footchips" data-on-change="chUpdateGenericHint()"> Footchips</label></div></div>
-            <div>
-              <label class="block font-semibold text-slate-300 mb-1">Grifffarbe <span class="text-slate-500 font-normal">(optional)</span></label>
-              <input type="hidden" id="ch-color" value="" data-on-change="chUpdateGenericHint()">
-              <div data-color-picker="ch-color" data-empty-label="Alle Farben"></div>
-            </div>
-            <p class="text-[10px] text-slate-500">Innerhalb einer Gruppe reicht ein Treffer (z. B. Dynamisch <i>oder</i> Kraft), zwischen den Gruppen müssen alle passen – wie im Filterfenster.</p>
-            <p id="ch-generic-hint" class="text-[11px] text-slate-400"></p>
-          </div>
 
-          <!-- Serie (22.12.2026): jede neu geschraubte Route eines Grads flashen bzw. durchsteigen -->
-          <div id="ch-block-streak" class="hidden space-y-3 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-slate-300">Jede neue Route in Level</span>
-              <input id="ch-streak-grade" type="number" min="1" max="12" value="6" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
-            </div>
-            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
-              <button type="button" id="ch-streak-flash" data-on-click="chSetStreakMode('flash')" class="px-2 py-2 rounded-lg transition">⚡ flashen</button>
-              <button type="button" id="ch-streak-top" data-on-click="chSetStreakMode('top')" class="px-2 py-2 rounded-lg transition">✓ durchsteigen</button>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-slate-300">Ziel</span>
-              <input id="ch-streak-target" type="number" min="0" max="500" placeholder="–" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
-              <span class="text-slate-300">in Folge</span>
-              <span class="text-slate-500 text-[11px]">optional – leer oder 0 = längste Serie gewinnt</span>
-            </div>
-            <p id="ch-streak-hint" class="text-[11px] text-slate-400"></p>
-          </div>
-
-          <!-- Sammeln (23.12.2026): wer schafft im Zeitraum die meisten Boulder (Flash oder Top) -->
-          <div id="ch-block-count" class="hidden space-y-3 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
-            <p class="text-slate-300">Wer schafft im Zeitraum die meisten Boulder?</p>
-            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
-              <button type="button" id="ch-count-top" data-on-click="chSetCountMode('top')" class="px-2 py-2 rounded-lg transition">✓ durchsteigen</button>
-              <button type="button" id="ch-count-flash" data-on-click="chSetCountMode('flash')" class="px-2 py-2 rounded-lg transition">⚡ flashen</button>
-            </div>
-            <!-- Levelbereich wie im Kartenfilter: zwei Pole ziehen (Nutzer*in 23.12.2026) -->
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <span class="font-semibold text-slate-300">Level</span>
-                <span id="ch-lvl-label" class="font-bold text-emerald-400">Alle Levels</span>
+            <div id="ch-block-generic" class="hp-block">
+              <div id="ch-generic-satz" class="hp-z hp-satz"><span>Klettere</span><input id="ch-percent" type="number" min="1" max="100" value="50" data-on-input="chUpdateGenericHint()" class="hp-feld hp-zahl"><span>% aller Routen mit diesen Merkmalen:</span></div>
+              <div class="hp-z"><div class="hp-kopf"><span class="hp-titel">Neigung <span class="hp-opt">(optional)</span></span></div><div class="inc-grid"><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Slab" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Senkrecht" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Slight Overhang" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Overhang (~45°)" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="ch-incline-check" value="Roof" data-on-change="chUpdateGenericHint()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div></div>
+              <div class="hp-z"><div class="hp-kopf"><span class="hp-titel">Kletterstile <span class="hp-opt">(optional)</span></span></div><div class="flt-chips"><label><input type="checkbox" class="ch-style-check" value="Dyno" data-on-change="chUpdateGenericHint()"> Dynamisch</label><label><input type="checkbox" class="ch-style-check" value="Balance" data-on-change="chUpdateGenericHint()"> Balance</label><label><input type="checkbox" class="ch-style-check" value="Technik" data-on-change="chUpdateGenericHint()"> Technik</label><label><input type="checkbox" class="ch-style-check" value="Kraft" data-on-change="chUpdateGenericHint()"> Kraft</label><label><input type="checkbox" class="ch-style-check" value="Finger" data-on-change="chUpdateGenericHint()"> Finger</label><label><input type="checkbox" class="ch-style-check" value="Mantle" data-on-change="chUpdateGenericHint()"> Ausstützen</label><label><input type="checkbox" class="ch-style-check" value="Crack" data-on-change="chUpdateGenericHint()"> Riss</label><label><input type="checkbox" class="ch-style-check" value="TopOut" data-on-change="chUpdateGenericHint()"> Top Out</label></div></div>
+              <div class="hp-z"><div class="hp-kopf"><span class="hp-titel">Grifftypen <span class="hp-opt">(optional)</span></span></div><div class="flt-chips"><label><input type="checkbox" class="ch-hold-check" value="Crimps" data-on-change="chUpdateGenericHint()"> Leisten</label><label><input type="checkbox" class="ch-hold-check" value="Sloper" data-on-change="chUpdateGenericHint()"> Aufleger</label><label><input type="checkbox" class="ch-hold-check" value="Jugs" data-on-change="chUpdateGenericHint()"> Henkel</label><label><input type="checkbox" class="ch-hold-check" value="Pinch" data-on-change="chUpdateGenericHint()"> Zangen</label><label><input type="checkbox" class="ch-hold-check" value="Pockets" data-on-change="chUpdateGenericHint()"> Taschen</label><label><input type="checkbox" class="ch-hold-check" value="Volumes" data-on-change="chUpdateGenericHint()"> Volumen</label><label><input type="checkbox" class="ch-hold-check" value="Crack" data-on-change="chUpdateGenericHint()"> Riss</label><label><input type="checkbox" class="ch-hold-check" value="Edge" data-on-change="chUpdateGenericHint()"> Kante</label><label><input type="checkbox" class="ch-hold-check" value="Footchips" data-on-change="chUpdateGenericHint()"> Footchips</label></div></div>
+              <div class="hp-z">
+                <div class="hp-kopf"><span class="hp-titel">Grifffarbe <span class="hp-opt">(optional)</span></span></div>
+                <input type="hidden" id="ch-color" value="" data-on-change="chUpdateGenericHint()">
+                <div data-color-picker="ch-color" data-empty-label="Alle Farben"></div>
               </div>
-              <div id="ch-lvl-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="chLevelDown(event)" data-on-pointermove="chLevelMove(event)" data-on-pointerup="chLevelUp(event)" data-on-pointercancel="chLevelUp(event)">
+              <div class="hp-z">
+                <p id="ch-generic-hint" class="hp-hinweis hell"></p>
+                <p class="hp-hinweis">Innerhalb einer Gruppe reicht ein Treffer (z. B. Dynamisch <i>oder</i> Kraft), zwischen den Gruppen müssen alle passen – wie im Filterfenster.</p>
+              </div>
+            </div>
+
+            <!-- Serie (22.12.2026): jede neu geschraubte Route eines Grads flashen bzw. durchsteigen -->
+            <div id="ch-block-streak" class="hidden hp-block">
+              <div class="hp-z">
+                <div class="hp-satz"><span>Jede neue Route in Level</span><input id="ch-streak-grade" type="number" min="1" max="12" value="6" class="hp-feld hp-zahl"></div>
+                <div class="ss-back zwei">
+                  <button type="button" id="ch-streak-flash" data-on-click="chSetStreakMode('flash')">⚡ flashen</button>
+                  <button type="button" id="ch-streak-top" data-on-click="chSetStreakMode('top')">✓ durchsteigen</button>
+                </div>
+              </div>
+              <div class="hp-z">
+                <div class="hp-satz"><span>Ziel</span><input id="ch-streak-target" type="number" min="0" max="500" placeholder="–" class="hp-feld hp-zahl"><span>in Folge</span></div>
+                <p class="hp-hinweis">optional – leer oder 0 = längste Serie gewinnt</p>
+              </div>
+              <div class="hp-z"><p id="ch-streak-hint" class="hp-hinweis"></p></div>
+            </div>
+
+            <!-- Sammeln (23.12.2026): wer schafft im Zeitraum die meisten Boulder (Flash oder Top) -->
+            <div id="ch-block-count" class="hidden hp-block">
+              <div id="ch-count-frage" class="hp-z">
+                <p class="hp-text">Wer schafft im Zeitraum die meisten Boulder?</p>
+                <div class="ss-back zwei">
+                  <button type="button" id="ch-count-top" data-on-click="chSetCountMode('top')">✓ durchsteigen</button>
+                  <button type="button" id="ch-count-flash" data-on-click="chSetCountMode('flash')">⚡ flashen</button>
+                </div>
+              </div>
+              <!-- Levelbereich wie im Kartenfilter: zwei Pole ziehen (Nutzer*in 23.12.2026); wandert je nach Typ zu „Generisch“ (chSetType) -->
+              <div id="ch-lvl-zeile" class="hp-z">
+                <div class="hp-kopf mb-1"><span class="hp-titel">Level</span><b id="ch-lvl-label" class="hp-stand">Alle Levels</b></div>
+                <div id="ch-lvl-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="chLevelDown(event)" data-on-pointermove="chLevelMove(event)" data-on-pointerup="chLevelUp(event)" data-on-pointercancel="chLevelUp(event)">
                 <div class="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 rounded-full bg-slate-700"></div>
                 <div id="ch-lvl-range" class="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-emerald-500"></div>
                 <div id="ch-lvl-ticks" class="absolute inset-0 pointer-events-none"></div>
                 <div id="ch-thumb-lo" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
                 <div id="ch-thumb-hi" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
               </div>
-              <div class="flex justify-between text-[10px] text-slate-500 mx-1">
-                <span id="ch-lvl-first"></span><span id="ch-lvl-last"></span>
+                <div class="flex justify-between text-[10px] leading-none text-slate-500">
+                  <span id="ch-lvl-first"></span><span id="ch-lvl-last"></span>
+                </div>
               </div>
+              <div class="hp-z">
+                <div class="hp-satz"><span>Ziel</span><input id="ch-count-target" type="number" min="0" max="5000" placeholder="–" class="hp-feld hp-zahl"><span>Routen</span></div>
+                <p class="hp-hinweis">optional – leer oder 0 = wer die meisten hat, gewinnt</p>
+              </div>
+              <div class="hp-z"><p id="ch-count-hint" class="hp-hinweis"></p></div>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-slate-300">Ziel</span>
-              <input id="ch-count-target" type="number" min="0" max="5000" placeholder="–" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center text-slate-200">
-              <span class="text-slate-300">Routen</span>
-              <span class="text-slate-500 text-[11px]">optional – leer oder 0 = wer die meisten hat, gewinnt</span>
-            </div>
-            <p id="ch-count-hint" class="text-[11px] text-slate-400"></p>
-          </div>
 
-          <div id="ch-block-specific" class="hidden space-y-2 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-slate-300 font-semibold">Routen auswählen <span id="ch-route-count" class="text-emerald-400 font-bold ml-1">0 gewählt</span></span>
-              <div class="relative">
-                <button type="button" data-on-click="chTogglePickSortMenu(event)" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition" title="Gruppieren nach">
-                  <span>⇅</span><span id="ch-pick-sort-label">Bereich</span>
-                </button>
-                <div id="ch-pick-sort-menu" class="hidden absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-20 py-1 text-xs"></div>
+            <div id="ch-block-specific" class="hidden hp-block">
+              <div class="hp-z">
+                <div class="hp-kopf">
+                  <span class="hp-titel">Routen auswählen</span>
+                  <span id="ch-route-count" class="hp-stand">0 gewählt</span>
+                </div>
+                <button type="button" data-on-click="chStartMapPick()" class="hp-knopf">📍 Auf der Karte auswählen</button>
+                <div class="hp-kopf">
+                  <span class="hp-label">Gruppieren nach</span>
+                  <div class="relative ml-auto">
+                    <button type="button" data-on-click="chTogglePickSortMenu(event)" class="rp-sort" title="Gruppieren nach">
+                      <span>⇅</span><span id="ch-pick-sort-label">Bereich</span>
+                    </button>
+                    <div id="ch-pick-sort-menu" class="hidden absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-20 py-1 text-xs"></div>
+                  </div>
+                </div>
+                <div id="ch-route-picker" class="rp max-h-80 overflow-y-auto"></div>
               </div>
             </div>
-            <button type="button" data-on-click="chStartMapPick()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-lg transition">📍 Auf der Karte auswählen</button>
-            <div id="ch-route-picker" class="max-h-72 overflow-y-auto space-y-3 pr-0.5"></div>
-          </div>
+          </section>
 
-          <div>
-            <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Zeitbegrenzung</label>
-            <div class="grid grid-cols-2 gap-1 bg-slate-900 border border-slate-700 rounded-xl p-1 font-semibold">
-              <button id="ch-time-fixed" data-on-click="chSetTimeMode('fixed')" class="px-2 py-2 rounded-lg transition">📅 Fester Zeitraum</button>
-              <button id="ch-time-relative" data-on-click="chSetTimeMode('relative')" class="px-2 py-2 rounded-lg transition">⏱ Eigener Timer</button>
-            </div>
-            <div id="ch-block-fixed" class="grid grid-cols-2 gap-2 mt-2">
-              <label class="space-y-1"><span class="text-slate-400">Start</span><input id="ch-start" type="datetime-local" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></label>
-              <label class="space-y-1"><span class="text-slate-400">Ende</span><input id="ch-end" type="datetime-local" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"></label>
-              <div class="col-span-2 flex flex-wrap items-center gap-1.5">
-                <span class="text-slate-500 text-[11px]">Dauer ab Start:</span>
-                <button type="button" data-on-click="chSetPeriod('week')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Woche</button>
-                <button type="button" data-on-click="chSetPeriod('month')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Monat</button>
-                <button type="button" data-on-click="chSetPeriod('quarter')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Quartal</button>
-                <button type="button" data-on-click="chSetPeriod('year')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold px-2 py-1 rounded-lg transition">Jahr</button>
+          <section class="hp-g">
+            <div class="hp-z">
+              <div class="hp-kopf"><span class="hp-titel">Zeitbegrenzung</span></div>
+              <div class="ss-back zwei">
+                <button type="button" id="ch-time-fixed" data-on-click="chSetTimeMode('fixed')">📅 Fester Zeitraum</button>
+                <button type="button" id="ch-time-relative" data-on-click="chSetTimeMode('relative')">⏱ Eigener Timer</button>
               </div>
             </div>
-            <div id="ch-block-relative" class="hidden mt-2 space-y-1">
-              <div class="flex items-center gap-2">
-                <input id="ch-dur-h" type="number" min="0" max="72" value="4" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-2 text-center text-slate-200"><span class="text-slate-400">Std</span>
-                <input id="ch-dur-m" type="number" min="0" max="59" value="0" class="w-16 bg-slate-900 border border-slate-700 rounded-lg p-2 text-center text-slate-200"><span class="text-slate-400">Min</span>
+            <div id="ch-block-fixed" class="hp-block">
+              <div class="hp-z hp-kopf"><label for="ch-start" class="hp-titel">Start</label><input id="ch-start" type="datetime-local" class="hp-wert"></div>
+              <div class="hp-z hp-kopf"><label for="ch-end" class="hp-titel">Ende</label><input id="ch-end" type="datetime-local" class="hp-wert"></div>
+              <div class="hp-z">
+                <span class="hp-label">Dauer ab Start:</span>
+                <div class="ss-back">
+                  <button type="button" data-on-click="chSetPeriod('week')">Woche</button>
+                  <button type="button" data-on-click="chSetPeriod('month')">Monat</button>
+                  <button type="button" data-on-click="chSetPeriod('quarter')">Quartal</button>
+                  <button type="button" data-on-click="chSetPeriod('year')">Jahr</button>
+                </div>
               </div>
-              <p class="text-[11px] text-slate-500">Der Timer startet individuell, sobald jemand die Challenge aktiv beginnt.</p>
             </div>
-          </div>
+            <div id="ch-block-relative" class="hidden hp-block">
+              <div class="hp-z">
+                <div class="hp-satz"><input id="ch-dur-h" type="number" min="0" max="72" value="4" class="hp-feld hp-zahl"><span>Std</span><input id="ch-dur-m" type="number" min="0" max="59" value="0" class="hp-feld hp-zahl"><span>Min</span></div>
+                <p class="hp-hinweis">Der Timer startet individuell, sobald jemand die Challenge aktiv beginnt.</p>
+              </div>
+            </div>
+          </section>
 
-          <p id="ch-create-error" class="hidden text-red-400 bg-red-950/40 border border-red-900/60 rounded-lg p-2"></p>
-          <button id="ch-submit-btn" data-on-click="chSubmitCreate()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition">Challenge erstellen</button>
+          <p id="ch-create-error" class="hidden text-xs text-red-400 px-4 pb-3"></p>
+          <button type="button" id="ch-submit-btn" data-on-click="chSubmitCreate()" class="chal-btn w-full font-bold py-3.5 rounded-2xl text-base transition active:scale-[.98]">Challenge erstellen</button>
         </div>
       </div>
     </div>

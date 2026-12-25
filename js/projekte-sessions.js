@@ -16,8 +16,8 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, refreshInBackground, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
-import { animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapPinsDetailed,
-  renderMapView, resetMapZoom } from './karte-ansicht.js';
+import { PIN_STATUS_MARKS, animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl,
+  mapPinsDetailed, pinStatusMarkHtml, renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -25,7 +25,7 @@ import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeld
 import { postFeedEvent } from './community.js';
 import { onbGoToGym, renderHomeOnboarding, updateMapOnboarding } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
-import { DAY_MS } from './hallenstatistik.js';
+import { DAY_MS, routeGradeValue } from './hallenstatistik.js';
 import { quickRateOffer, quickToggleHtml } from './schnell.js';
 import { renderEntries, updateImagePreview, updateProjectPinStatusUI } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeCountsInStats, routeLabel } from './statistik-basis.js';
@@ -1358,13 +1358,48 @@ export async function markActsBackfill(acts) {
 
 // Session-Karte im Logbuch (Liste: renderEntries, gemischt mit den Einträgen):
 // schlicht – Datum, Halle, Dauer und die bearbeiteten Routen mit Ergebnis
-export const sessionCardOpen = new Set();
-export const SESSION_CARD_ROUTES = 5;
+// Seit 25.12.2026 (Nutzer*in) nur noch die Routenpunkte mit Statuszeichen nebeneinander; Tippen öffnet die Routenkarte
+// Reihenfolge (Nutzer*in 25.12.2026): Boulder vor Klettern, hohe Level zuerst, darin Flash, Top, Wiederholt, Versuch, Projekt; sonst nach Zeit
+export const SESSION_PUNKT_ORDNUNG = ['flashed', 'topped', 'repeat', 'attempted', 'project'];
+export function sessionPunktStatus(g) {
+  const has = k => g.acts.some(a => a.kind === k);
+  return has('flash') ? 'flashed' : has('top') ? 'topped' : has('project') ? 'project' : has('repeat') ? 'repeat' : 'attempted';
+}
+export function sessionPunktWert(r) {
+  if (!routeIsClimb(r)) return routeGradeValue(r.gymName, r) || 0;
+  const m = String(climbGradeIcon(r)).match(/(\d+)\s*([a-d]?)\s*([+-]?)/i);   // UIAA 7-, 7, 7+ und Französisch 6a, 6a+, 6b
+  return (m ? +m[1] * 100 + (m[2] ? (m[2].toLowerCase().charCodeAt(0) - 96) * 10 : 0) + (m[3] === '+' ? 1 : m[3] === '-' ? -1 : 0) : 0);
+}
+export function sessionPunkteSortiert(groups) {
+  return groups.map(g => ({ g, k: routeIsClimb(g.route) ? 1 : 0, w: sessionPunktWert(g.route), s: SESSION_PUNKT_ORDNUNG.indexOf(sessionPunktStatus(g)) }))
+    .sort((a, b) => a.k - b.k || b.w - a.w || a.s - b.s).map(x => x.g);
+}
+export function sessionPunktHtml(g) {
+  const r = g.route, light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff';
+  const st = sessionPunktStatus(g);
+  const mark = st === 'repeat' ? '<span class="pin-status-mark psm-repeat" style="--c:#34d399" aria-hidden="true">🔁</span>' : pinStatusMarkHtml(st);
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  const text = [ownProjectName(r) || routeLabel(r), window.t(st === 'repeat' ? 'Wiederholt' : PIN_STATUS_MARKS[st].label), r.archivedAt ? window.t('abgebaut') : ''].filter(Boolean).join(' · ');
+  const canOpen = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id)), tag = canOpen ? 'button' : 'span';
+  return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : 'role="img"'} class="lb-punkt${canOpen ? '' : ' weg'}" title="${escapeHtmlText(text)}" aria-label="${escapeHtmlText(text)}"><span class="home-punkt gross" style="background:${holdColorBg(r.holdColor)};border-color:${ink};color:${ink}${grade.length > 2 ? ';font-size:10px' : ''}">${escapeHtmlText(grade)}</span>${mark}</${tag}>`;
+}
+// Höchstens zwei Reihen (Nutzer*in 25.12.2026), der letzte Platz ist dann „+ n“; aufgeklappt alle mit „−“ am Ende
+export const sessionPunkteOffen = new Set();
+export function sessionPunkteHtml(groups, id) {
+  const alle = sessionPunkteSortiert(groups), platz = 2 * Math.floor((Math.min(352, window.innerWidth) - 32 + 10) / 44);   // Logbuch höchstens 22rem breit, Punkt 44 px
+  if (alle.length <= platz) return alle.map(sessionPunktHtml).join('');
+  const offen = sessionPunkteOffen.has(id), rest = alle.length - platz + 1;
+  const text = offen ? 'Weniger anzeigen' : 'Alle Routen anzeigen';
+  return (offen ? alle : alle.slice(0, platz - 1)).map(sessionPunktHtml).join('')
+    + `<button type="button" data-on-click="sessionPunkteUmschalten('${id}')" class="lb-punkt" title="${text}" aria-label="${text}" aria-expanded="${offen}"><span class="home-punkt gross mehr-punkt">${offen ? '−' : '+' + rest}</span></button>`;
+}
+export function sessionPunkteUmschalten(id) {
+  if (!sessionPunkteOffen.delete(id)) sessionPunkteOffen.add(id);
+  renderEntries();
+}
 export function sessionCardHtml(s) {
   const id = escapeHtmlText(String(s.id));
   const groups = routeActGroups(routeActivities.filter(a => a.sessionId === String(s.id)));
-  const open = sessionCardOpen.has(String(s.id));
-  const shown = open || groups.length <= SESSION_CARD_ROUTES + 1 ? groups : groups.slice(0, SESSION_CARD_ROUTES);
   const d = new Date(`${String(s.date).slice(0, 10)}T12:00:00`);
   const sameYear = d.getFullYear() === new Date().getFullYear();
   const dateTxt = Number.isFinite(d.getTime())
@@ -1378,7 +1413,6 @@ export function sessionCardHtml(s) {
             <div class="min-w-0">
               <span class="text-xs text-slate-400 block">${escapeHtmlText(dateTxt)}${s.time ? ` · ${escapeHtmlText(String(s.time).slice(0, 5))} Uhr` : ''}</span>
               <h4 class="font-bold text-slate-100 text-base truncate">${escapeHtmlText(s.gym || 'Session')}</h4>
-              <span class="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">${meta ? `⏱ ${escapeHtmlText(meta)}` : ''}${climb ? ' <span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>' : ''}</span>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               ${gravityBadgeHtml(s.rating)}
@@ -1389,23 +1423,15 @@ export function sessionCardHtml(s) {
               </details>
             </div>
           </div>
-          ${groups.length ? `<div class="zeilen mt-1">${shown.map(g => sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), true)).join('')}
+          <div class="lb-meta">
+            <span class="lb-dauer">${meta ? `⏱ ${escapeHtmlText(meta)}` : ''}${climb ? ' <span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>' : ''}</span>
+            ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="lb-karte">🗺️ Auf der Karte</button>` : ''}
           </div>
-          <div class="flex items-center justify-between gap-3">
-            ${groups.length > shown.length ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="text-xs text-slate-400 hover:text-emerald-400 py-2">+ ${groups.length - shown.length} weitere</button>`
-          : open && groups.length > SESSION_CARD_ROUTES + 1 ? `<button type="button" data-on-click="toggleSessionCardRoutes('${id}')" class="text-xs text-slate-400 hover:text-emerald-400 py-2">Weniger anzeigen</button>` : '<span></span>'}
-            ${scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="lb-karte">🗺️ Auf der Karte</button>` : ''}
-          </div>` : '<p class="text-[11px] text-slate-500 mt-1">Keine Routen zugeordnet.</p>'}
+          ${groups.length ? `<div class="lb-punkte">${sessionPunkteHtml(groups, id)}</div>` : '<p class="text-[11px] text-slate-500 mt-1">Keine Routen zugeordnet.</p>'}
           ${s.comment ? `<p class="text-xs text-slate-300 italic mt-2">„${escapeHtmlText(s.comment)}“</p>` : ''}
         </div>
       `;
 }
-export function toggleSessionCardRoutes(id) {
-  const k = String(id);
-  if (sessionCardOpen.has(k)) sessionCardOpen.delete(k); else sessionCardOpen.add(k);
-  renderEntries();
-}
-
 // ---- Vergangene Session auf der Hallenkarte ----
 // Session-Routen bekommen eine kleine Plakette (Flash, Top + Versuche, Projekt, Wiederholt, Versuche), alle übrigen
 // Routen bleiben als Orientierung sichtbar, aber ausgegraut. Abgebaute Routen (Statistik-Archiv) erscheinen leicht

@@ -823,16 +823,13 @@ export function goalFormFill(type) {
   const editing = !!document.getElementById('g-edit-id').value;
   document.getElementById('g-type-grid').innerHTML = Object.entries(GOAL_TYPES).map(([k, t]) => {
     const on = k === type;
-    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"
-          class="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'} ${editing && !on ? 'opacity-40 cursor-not-allowed' : ''}">
-          <span class="text-base leading-none">${t.icon}</span><span>${t.name}</span></button>`;
+    return `<button type="button" ${editing && !on ? 'disabled' : ''} data-on-click="goalFormFill('${k}')" aria-pressed="${on}"><span class="wahl-ico">${t.icon}</span><span>${t.name}</span></button>`;
   }).join('');
   document.getElementById('g-type-desc').innerText = GOAL_TYPES[type].desc;
   document.getElementById('g-type-regeln').innerText = GOAL_TYPES[type].regeln;
   document.getElementById('g-gym-wrap').classList.toggle('hidden', type === 'regular');
   // Doppelt hält besser: Levelspanne statt einzelnem Grad
-  document.getElementById('g-grade-col').classList.toggle('hidden', type === 'repeat');
-  document.getElementById('g-gym-wrap').classList.toggle('grid-cols-2', type !== 'repeat');   // Halle dann über die volle Breite
+  document.getElementById('g-grade-col').classList.toggle('hidden', type === 'repeat' || type === 'regular');
   document.getElementById('g-range-wrap').classList.toggle('hidden', type !== 'repeat');
   document.getElementById('g-target-wrap').classList.toggle('hidden', type === 'next_level' || type === 'streak');
   document.getElementById('g-mode-wrap').classList.toggle('hidden', type !== 'streak');
@@ -928,7 +925,7 @@ export function goalSetMode(m) {
   const editing = !!document.getElementById('g-edit-id').value;
   for (const k of ['flash', 'top']) {
     const b = document.getElementById('g-mode-' + k), on = k === mode;
-    b.className = `px-3 py-2 rounded-xl border text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'} ${editing && !on ? 'opacity-40 cursor-not-allowed' : ''}`;
+    b.setAttribute('aria-pressed', String(on));
     b.disabled = editing && !on;
   }
 }
@@ -938,7 +935,7 @@ export function goalSetNlCount(n) {
   document.getElementById('g-nl').value = String(v);
   for (const k of [1, 5, 10]) {
     const b = document.getElementById('g-nl-' + k), on = k === v;
-    if (b) b.className = `px-3 py-2 rounded-xl border text-xs font-semibold transition ${on ? 'border-emerald-500 bg-emerald-500/15 text-slate-100' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700'}`;
+    if (b) b.setAttribute('aria-pressed', String(on));
   }
 }
 export function goalFormError(msg) {
