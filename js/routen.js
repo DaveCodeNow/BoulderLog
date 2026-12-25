@@ -1228,6 +1228,7 @@ export function openMapInteractionModal(routeId) {
   syncMriFeel();
   renderMriRatingAvg(route);
   document.getElementById('mri-attempts').value = interaction.attempts || '';
+  mriVersucheVor = mriVersucheTop = null;
   document.getElementById('mri-topped-date').value = isoLocalDate(interaction.toppedAt);
   document.getElementById('mri-topped-unknown').value = routeToppedUnknown(route) ? '1' : '';
   repeatSet('mri', routeRepeatCount(route));
@@ -1282,6 +1283,7 @@ export async function mriProjectAction(action, keepOpen = false) {
     document.getElementById('mri-attempts').value = '';
   } else {
     if (!(await confirmProjectTop('topped'))) return;
+    mriVersucheBeiStatus('topped');
     sel.value = 'topped';
   }
   onMriStatusChange();
@@ -1375,8 +1377,30 @@ export function startProjectInsightEntry() {
   c.focus();
 }
 
+// Versuche beim Statuswechsel (Nutzer*in 25.12.2026): Der Top selbst ist der letzte Versuch – aus 4 gezählten werden 5, wie im
+// Quick Mode. Ohne gezählte Versuche bleibt das Feld leer. Zurück vor dem Schließen stellt die alte Zahl wieder her, außer
+// sie wurde inzwischen von Hand geändert.
+export let mriVersucheVor = null;   // { n: Zahl vor dem Top, gesetzt: von hier eingetragene Zahl }
+export let mriVersucheTop = null;   // Zahl eines schon gespeicherten Tops, solange „Flash“ (= 1) gewählt ist
+export function mriVersucheBeiStatus(neu) {
+  const el = document.getElementById('mri-attempts'), alt = document.getElementById('mri-status').value;
+  if (alt === neu) return;
+  const top = st => st === 'topped' || st === 'flashed', n = parseInt(el.value) || 0;
+  if (!top(alt) && top(neu)) mriVersucheVor = { n, gesetzt: 0 };
+  if (!mriVersucheVor) {   // Route war beim Öffnen schon geschafft: aus Versehen Flash und zurück darf die Zahl nicht verlieren
+    if (alt === 'topped' && neu === 'flashed') mriVersucheTop = n;
+    else if (alt === 'flashed' && mriVersucheTop !== null) { el.value = mriVersucheTop || ''; mriVersucheTop = null; }
+    return;
+  }
+  if (neu === 'flashed') { mriVersucheVor.gesetzt = 1; return; }   // die 1 trägt syncRouteStatusFields ein
+  if (alt === 'topped' && n !== mriVersucheVor.gesetzt) { mriVersucheVor = null; return; }
+  const zahl = neu === 'topped' ? (mriVersucheVor.n ? mriVersucheVor.n + 1 : 0) : mriVersucheVor.n;
+  el.value = zahl || '';
+  if (neu === 'topped') mriVersucheVor.gesetzt = zahl; else mriVersucheVor = null;
+}
 // Status-Karte in der Routenansicht gewählt
 export function setMriStatus(v) {
+  mriVersucheBeiStatus(v);
   // neuer Top ohne Versuchszahl: Verlauf gleich offen, damit man sie eintragen kann
   if (v === 'topped' && document.getElementById('mri-status').value !== v && !document.getElementById('mri-attempts').value) mriVerlaufOffen = true;
   document.getElementById('mri-status').value = v;
