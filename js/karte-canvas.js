@@ -151,10 +151,10 @@ export function kcPinF(layer = KC.layer) {
 // Punkt ein Einzelstück (Speicher!). Die Teile werden in dieser Reihenfolge übereinander gestempelt (wie im HTML gemalt).
 // Ganz bleibt ein Punkt, wenn er als Gruppe durchsichtig/gefiltert ist („Routen veraltet“) oder ein Abzeichen hinter
 // dem Punkt liegen soll (negativer z-index). Ausgegraute Punkte (.pin-locked) werden trotzdem zerlegt: Teile deckend in
-// Grau, durchsichtig macht sie kcZeichnen gemeinsam (sie liegen alle ganz unten). Als ganze Punkte war fast jeder ein
+// Grau, durchsichtig macht sie kcZeichnen beim Stempeln (KC_GRAU). Als ganze Punkte war fast jeder ein
 // Einzelstück und die Vorlagen sprengten die Speichergrenze (25.12.2026, Gradsperre).
 // teil: null = ganzer Punkt, 'form', 'inhalt', Zahl = nur dieses Kind-Element (Index in el.children)
-export function kcGrau(el) { return el.classList.contains('pin-locked') && !el.style.zIndex; }   // hervorgehobene (z-index) liegen oben: ganz lassen
+export function kcGrau(el) { return el.classList.contains('pin-locked'); }
 export function kcKlon(el, teil, abs) {
   const c = el.cloneNode(teil === null);
   kcSaeubern(c);
@@ -269,7 +269,7 @@ export function kcSammeln(layer) {
     for (const p of plan) if (!KC.vorlagen.has(p.key) && !fehlen.has(p.key)) fehlen.set(p.key, { el, R, teil: p.teil, abs: p.abs });
   }
   items.forEach((it, i) => { it.i = i; });
-  items.sort((a, b) => b.grau - a.grau || a.z - b.z || a.i - b.i);   // Ausgegraute zuerst (kcZeichnen)
+  items.sort((a, b) => a.z - b.z || a.i - b.i);
   return { items, fehlen, geht };
 }
 
@@ -621,17 +621,10 @@ export function kcZeichnen(f) {
     else morph = KC.morph.von + (1 - KC.morph.von) * kcBezier(t);
   }
   const eps = 0.5, vw = KC.vw, vh = KC.vh;
-  // Ausgegraute Punkte zuerst deckend malen, dann alles bisher Gemalte auf einmal durchsichtig machen (Wert wie .pin-locked)
-  let grau = false;
-  const abblenden = () => {
-    grau = false;
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = `rgba(0,0,0,${KC_GRAU})`;
-    ctx.fillRect(0, 0, vw + 1, vh + 1);
-    ctx.globalCompositeOperation = 'source-over';
-  };
   for (const it of KC.items) {
-    if (it.grau) grau = true; else if (grau) abblenden();
+    // Ausgegraute einzeln durchsichtig, damit Nachbarpunkte durchscheinen (Nutzer*in 25.12.2026: alle gemeinsam abzublenden
+    // wirkte seltsam – Wand sichtbar, Punkte dahinter nicht)
+    ctx.globalAlpha = it.grau ? KC_GRAU : 1;
     const px = x + k * Sw * it.l / 100, py = y + k * Sh * it.t / 100;   // im Kartenfenster (wie mapPinsClipUpdate)
     if (px < -eps || py < -eps || px > f.W + eps || py > f.H + eps) continue;
     const F = F0 * it.mult * (it.fest ? 1 : morph);
@@ -644,7 +637,7 @@ export function kcZeichnen(f) {
       ctx.drawImage(v.bmp, v.sx, v.sy, v.sw, v.sh, dx, dy, dw, dh);
     }
   }
-  if (grau) abblenden();
+  ctx.globalAlpha = 1;
 }
 
 // Außerhalb von applyMapTransform (neue Punkte, Übergang): Lage selbst lesen
