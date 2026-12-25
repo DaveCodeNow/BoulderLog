@@ -1061,14 +1061,16 @@ export function socRefreshProfile() {
 export function socActivityItemHtml(x) {
   const dot = Date.parse(x.at) > socSeenAt() ? '<span class="soc-new-dot mt-2 flex-shrink-0"></span>' : '<span class="w-[10px] flex-shrink-0"></span>';
   const name = `<b class="text-slate-100">${escapeHtmlText(x.kind === 'routes' ? (x.username || socName(x.user_id)) : socName(x.user_id))}</b>`;
-  let av = socRoboHtml(String(x.user_id), 32), text = '', extra = '', karte = false;   // karte: ganzer Eintrag springt zur Aktivität der Person auf der Hallenkarte
+  let av = socRoboHtml(String(x.user_id), 32), text = '', extra = '', karte = '';   // karte: Aufruf, mit dem der ganze Eintrag auf die Hallenkarte springt
   if (x.kind === 'ascent') {
     const st = SOC_ST[x.status] || SOC_ST.topped;
-    karte = true;
+    karte = `socViewPerson(${jsAttrArg(String(x.user_id))})`;
     text = `${name} <span style="color:${st.color}">${st.ico} ${st.verb}</span> ${escapeHtmlText(socRouteLabel(x.route_id))}`;
     const bits = [socStars(x.rating, 10), socFeelChip(x.feel), x.attempts > 1 ? `<span class="text-[10px] text-slate-500">${socTriesText(x.attempts)}</span>` : ''].filter(Boolean).join(' ');
     extra = bits ? `<span class="flex items-center gap-1.5 mt-1">${bits}</span>` : '';
   } else if (x.kind === 'project') {
+    // direkt zur Projektroute (Wunsch 25.12.2026); hängt sie nicht mehr, bleibt der Eintrag reiner Text
+    if (mapRoutes.some(r => String(r.id) === String(x.route_id) && r.gymName === getMapGymName())) karte = `socViewProject(${jsAttrArg(String(x.user_id))}, ${jsAttrArg(String(x.route_id))})`;
     text = `${name} hat ein neues <span style="color:#a78bfa">🎯 Projekt</span>: ${escapeHtmlText(socRouteLabel(x.route_id))}`;
   } else if (x.kind === 'goal') {
     let title = '';
@@ -1083,7 +1085,7 @@ export function socActivityItemHtml(x) {
   }
   const inhalt = `${dot}<span class="flex-1 flex gap-2.5 items-start min-w-0">${av}<span class="flex-1 min-w-0"><span class="block text-[12.5px] text-slate-300 leading-snug">${text}</span><span class="block text-[10px] text-slate-500 mt-0.5">${escapeHtmlText(socAgo(x.at))}</span>${extra}</span></span>`;
   return karte
-    ? `<button type="button" data-on-click="socViewPerson(${jsAttrArg(String(x.user_id))})" title="Auf der Karte ansehen" class="w-full text-left flex gap-2 items-start py-2.5 hover:bg-slate-700/30 transition">${inhalt}<span class="self-center text-slate-500 text-xs">▶</span></button>`
+    ? `<button type="button" data-on-click="${karte}" title="Auf der Karte ansehen" class="w-full text-left flex gap-2 items-start py-2.5 hover:bg-slate-700/30 transition">${inhalt}<span class="self-center text-slate-500 text-xs">▶</span></button>`
     : `<div class="flex gap-2 items-start py-2.5">${inhalt}</div>`;
 }
 export function socActivityHtml() {
@@ -1311,6 +1313,11 @@ export function socViewPerson(uid) {
   if (!m) return;
   socStartView([String(uid)], m.username || 'Aktivität');
 }
+// Projekt aus der Aktivität: dieselbe Ansicht mit eingeschaltetem Projekte-Filter, die Route ausgewählt und herangezoomt
+export function socViewProject(uid, routeId) {
+  const m = socMember(uid);
+  if (m) socStartView([String(uid)], m.username || 'Aktivität', String(routeId));
+}
 export function socViewGroup(gid) {
   const g = socGroupById(gid);
   if (!g) return;
@@ -1318,7 +1325,7 @@ export function socViewGroup(gid) {
   if (!ids.length) { socToast('In dieser Kleingruppe ist außer dir noch niemand.'); return; }
   socStartView(ids, g.name);
 }
-export async function socStartView(users, title) {
+export async function socStartView(users, title, routeId = null) {
   const gym = getMapGymName(), cid = SOC.cid;
   if (!gym || !cid) return;
   let acts = [];
@@ -1328,14 +1335,15 @@ export async function socStartView(users, title) {
   socCloseDrawer();
   if (mapSessionView) endMapSessionView(true);
   if (mapHeatView) endMapHeatView(true);
-  SOC.view = { cid, gym, users, title, filter: { top: true, flash: true, project: false, days: 7, stars: 0 }, acts: Array.isArray(acts) ? acts : [], sel: null };
+  SOC.view = { cid, gym, users, title, filter: { top: true, flash: true, project: !!routeId, days: 7, stars: 0 }, acts: Array.isArray(acts) ? acts : [], sel: null };
+  if (routeId && socViewGroups().some(g => String(g.route.id) === routeId)) SOC.view.sel = routeId;
   mapSelectedRoutes.clear();
   assignMapHighlightRouteId(null);
   assignMapEditMode(false);
   socViewShowLevel();
   closeMapPopovers();
   renderMapPins(gym);
-  setTimeout(socFitView, 320);
+  setTimeout(() => socFitView(SOC.view?.sel), 320);
   if (!socViewGroups().length) socToast('In diesem Zeitraum gibt es keine geteilte Aktivität.');
 }
 export function socEndView(skipRender) {
@@ -1366,9 +1374,9 @@ export function socViewGroups() {
 export function socViewShowLevel() {
   const v = SOC.view, groups = socViewGroups();
   if (!v || !groups.length) return;
-  const cur = activeMapLevel(v.gym);
-  if (!groups.some(g => routeLevel(g.route) === cur)) {
-    mapActiveLevels[v.gym] = routeLevel(groups[0].route);
+  const cur = activeMapLevel(v.gym), sel = groups.find(g => String(g.route.id) === v.sel);   // ausgewählte Route: ihre Ebene zeigen
+  if (sel ? routeLevel(sel.route) !== cur : !groups.some(g => routeLevel(g.route) === cur)) {
+    mapActiveLevels[v.gym] = routeLevel((sel || groups[0]).route);
     saveStorage('boulder_map_levels', mapActiveLevels);
   }
 }
@@ -1433,11 +1441,11 @@ export function renderSocialViewPins(gymName, layer) {
   updateMapPinTapMode();
   socRenderViewUi();
 }
-export function socFitView() {
+export function socFitView(nur = null) {   // nur: auf diese eine Route zoomen statt auf alle
   const v = SOC.view;
   if (!v || currentTab !== 'map') return;
   const cur = activeMapLevel(v.gym);
-  const pts = socViewGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]);
+  const pts = socViewGroups().filter(g => routeLevel(g.route) === cur && (!nur || String(g.route.id) === nur)).map(g => [Number(g.route.posX), Number(g.route.posY)]);
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!pts.length || !c || !c.offsetWidth || !Sw || !Sh) return;
