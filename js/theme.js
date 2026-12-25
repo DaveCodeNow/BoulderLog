@@ -76,7 +76,7 @@ import { refreshStatTheme } from './statistik-basis.js';
             <span class="text-xs font-bold text-slate-100">${label}</span>
           </button>`;
     host.innerHTML = `
-      <section class="space-y-3">
+      <section class="kasten space-y-3 !pb-4">
         <h3 class="abschnitt-titel">Farbkonzept</h3>
         <div class="grid grid-cols-3 gap-2">
           ${modeCard('dark', s.dark === 'black' ? 'Dunkel' : 'Dunkelgrau', 'Neon-Akzente', darkP)}
@@ -91,7 +91,7 @@ import { refreshStatTheme } from './statistik-basis.js';
           </div>
         </div>` : ''}
       </section>
-      <section class="abschnitt space-y-3">
+      <section class="kasten space-y-3 !pb-4">
         <h3 class="abschnitt-titel">Akzentfarbe</h3>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${['emerald', 'purple', 'blue', 'orange'].map(a => `<button type="button" class="th-opt flex items-center gap-2.5" aria-pressed="${s.accent === a}" data-on-click="setThemeAccent('${a}')">

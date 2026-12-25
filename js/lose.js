@@ -94,7 +94,7 @@ export function renderHomeLoose() {
   const bar = show && !g && sessions.length && all.some(x => x.day > barHide);
   box.classList.toggle('hidden', !g && !bar);
   if (bar) {
-    box.innerHTML = `<div class="flex items-center border-y konto-linie">
+    box.innerHTML = `<div class="kasten schmal flex items-center">
         <button type="button" data-on-click="openLooseModal()" class="flex-1 min-w-0 flex items-center justify-between gap-2 py-3 text-left"><span class="text-[13px] text-slate-200">${looseCountText(total)}</span><span class="text-xs font-semibold text-emerald-400">Ansehen</span></button>
         <button type="button" data-on-click="looseBarDismiss()" class="flex-shrink-0 w-10 h-10 text-slate-500 hover:text-slate-200" title="Ausblenden" aria-label="Ausblenden">✕</button>
       </div>`;
@@ -105,7 +105,7 @@ export function renderHomeLoose() {
   const when = days === 1 ? 'gestern' : days === 2 ? 'vorgestern' : `am ${new Date(g.day + 'T12:00:00').toLocaleDateString(uiLocale(), { weekday: 'long' })}`;
   const unit = g.groups.some(x => routeIsClimb(x.route)) ? (n === 1 ? 'Route' : 'Routen') : 'Boulder';
   const allTops = g.groups.every(x => x.acts.some(a => a.kind !== 'attempt'));
-  box.innerHTML = `<div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-4 space-y-3">
+  box.innerHTML = `<div class="kasten space-y-3 !pb-4">
         <div class="flex items-start gap-3">
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(`Du hast ${when} ${n} ${unit} in ${g.gym} ${allTops ? 'abgehakt' : 'eingetragen'}.`)}</p>

@@ -434,7 +434,7 @@ html[data-theme="light"] #mri-tag-fields .grid > label[data-crux]:has(> input:ch
 .mission-card .mission-closing { padding-top: 1rem; border-top: 1px solid rgb(var(--s-700) / .7); }
 
 /* Einstellungen › Anleitung: eine Karte, Einträge durch Linien getrennt, Schritte erst beim Aufklappen */
-.guide-list { border-radius: 1rem; border: 1px solid rgb(var(--s-700) / .7); background: rgb(var(--s-800) / .5); overflow: hidden; }
+.guide-list { overflow: hidden; }
 .guide-item + .guide-item { border-top: 1px solid rgb(var(--s-700) / .6); }
 .guide-item summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; cursor: pointer; list-style: none;
   font-size: .875rem; font-weight: 600; color: rgb(var(--s-100)); }
@@ -968,7 +968,7 @@ html[data-theme="light"] { --tro-bronze: #9a5a24; --tro-silver: #6b7686; --tro-g
 .tro-tabs::-webkit-scrollbar { display: none; }
 .tro-tab { flex-shrink: 0; font-size: .75rem; padding: .4rem .8rem; border-radius: 999px; border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-300)); background: rgb(var(--s-900)); white-space: nowrap; }
 .tro-tab.on { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .14); }
-.tro-sum { background: rgb(var(--s-800) / .6); border: 1px solid rgb(var(--s-700) / .6); border-radius: 1rem; padding: .75rem .9rem; display: flex; align-items: center; gap: .9rem; }
+.tro-sum { background: var(--kasten); border: 1px solid var(--kasten-rand); border-radius: 1rem; padding: .75rem .9rem; display: flex; align-items: center; gap: .9rem; }
 .tro-big { font-size: 1.6rem; color: var(--accent); line-height: 1; }
 .tro-track { height: 6px; border-radius: 99px; background: rgb(var(--s-700) / .7); overflow: hidden; }
 .tro-track > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
@@ -978,7 +978,7 @@ html[data-theme="light"] { --tro-bronze: #9a5a24; --tro-silver: #6b7686; --tro-g
 .tro-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: 0 2px .5rem; }
 .tro-sec-h h4 { margin: 0; font-size: .95rem; font-weight: 700; color: rgb(var(--s-100)); display: flex; gap: 7px; align-items: center; }
 .tro-sec-h span { font-size: 10.5px; color: rgb(var(--s-500)); text-align: right; }
-.tro-box { background: rgb(var(--s-800) / .4); border: 1px solid rgb(var(--s-700) / .5); border-radius: 1rem; overflow: hidden; }
+.tro-box { background: var(--kasten); border: 1px solid var(--kasten-rand); border-radius: 1rem; overflow: hidden; }
 .tro-lad { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; border-bottom: 1px solid rgb(var(--s-700) / .4); }
 .tro-lad:last-child { border-bottom: 0; }
 .tro-lad.is-new { background: rgb(var(--ac-500) / .08); }
@@ -997,7 +997,7 @@ html[data-theme="light"] .tro-st.got { color: #fff; }
 .tro-cnt { font-size: 10.5px; color: rgb(var(--s-400)); width: 2.2rem; text-align: right; flex-shrink: 0; }
 @media (max-width: 380px) { .tro-st { font-size: 9px; } .tro-st.k { font-size: 7px; } .tro-steps { gap: 2px; } }
 .tro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.tro-tile { background: rgb(var(--s-800) / .5); border: 1px solid rgb(var(--s-700) / .55); border-radius: .9rem; padding: .7rem; display: flex; flex-direction: column; gap: 6px; min-height: 7.4rem; }
+.tro-tile { background: var(--kasten); border: 1px solid var(--kasten-rand); border-radius: .9rem; padding: .7rem; display: flex; flex-direction: column; gap: 6px; min-height: 7.4rem; }
 .tro-tile.is-new { border-color: color-mix(in srgb, var(--tc) 55%, transparent); }
 .tro-hd { display: flex; align-items: center; gap: 9px; }
 .tro-medal { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; flex-shrink: 0; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent); }
@@ -1078,10 +1078,21 @@ button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .gc-chevron.auf { transform: rotate(90deg); }
 .gs-basis .guide-item summary { padding: .8rem 0; }
 .gs-basis .guide-item summary:hover { background: none; }
-/* Startseite: Kopf-Karte als einziger Kasten, die Zahlen als unterste Zeile bis an den Rand */
-.home-karte { padding: .75rem 1rem 0; border-radius: 1.25rem; overflow: hidden; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-800) / .7); }
+/* Startseite: Kopf-Karte, die Zahlen als unterste Zeile bis an den Rand */
+.home-karte { padding: .75rem 1rem 0; overflow: hidden; }
 .home-karte > :last-child { margin-bottom: 1rem; }
 .home-karte > #home-stats { margin: 1rem -1rem 0; border-top: 1px solid rgb(var(--s-700)); }
+/* Hell: rote Schrift kräftig genug zum Lesen */
+html[data-theme="light"] :is(.text-red-300, .text-red-400) { color: #b91c1c; }
+/* Dezenter Kasten je Thema (Startseite, Einstellungen): in der Farbe der Kopf-Karte, innen weiter Zeilen mit Linie (Nutzer*in 25.12.2026) */
+.kasten { padding: .9rem 1rem .35rem; }
+/* EINE Farbe für alle Themen-Kästen der App (25.12.2026): nie wieder einzeln bg-slate-800/40, /60 … setzen. Nur Fläche/Rand/Ecken: .kasten-flaeche */
+:root { --kasten: rgb(var(--s-800) / .7); --kasten-rand: rgb(var(--s-700) / .7); }
+:is(.kasten, .kasten-flaeche, .home-karte, .guide-list) { border-radius: 1.25rem; border: 1px solid var(--kasten-rand); background: var(--kasten); }
+html[data-theme="light"] :is(.kasten, .kasten-flaeche, .home-karte, .guide-list) { box-shadow: 0 1px 2px rgb(60 55 40 / .08), 0 3px 10px rgb(60 55 40 / .10); }
+.kasten.schmal { padding: 0 .35rem 0 1rem; }
+#view-home > :is(.kasten, #home-loose, #home-onboarding) { margin-top: 1rem; }
+.kasten .zeile:last-child { border-bottom: 0; }
 .wortmarke { display: flex; align-items: center; gap: .55rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 2.75rem; color: rgb(var(--s-100)); }
 .wortmarke i { font-style: normal; font-weight: 500; color: rgb(var(--s-400)); }
 .wortmarke .gl-logo { width: 2.25rem; height: 2.25rem; flex-shrink: 0; }

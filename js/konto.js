@@ -478,7 +478,7 @@ export function adLogEntries() {
 // ---------- Darstellung ----------
 export const adChip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-700'}">${label}</button>`;
 export const adDate = ts => ts ? new Date(ts).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'ohne Datum';
-export const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-700 text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
+export const adBtn = (label, title, onclick, cls = 'text-slate-300 hover:bg-slate-700') => `<button type="button" title="${title}" aria-label="${title}" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="w-9 h-9 rounded-lg text-sm transition disabled:opacity-40 ${cls}">${label}</button>`;
 export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['🏆 Top', 'text-emerald-400'], project: ['🎯 Projekt', 'proj-farbe'] };
 
 export function adRouteRowHtml(x) {
@@ -488,14 +488,14 @@ export function adRouteRowHtml(x) {
   const st = AD_STATUS[routeStatusOf(r)] || ['Ohne Aktivität', 'text-slate-500'];
   const where = [ownProjectName(r) ? routeLabel(r) : '', [r.gymName, r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' • ')].filter(Boolean).join(' · ');
   const editable = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
-  return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 ${x.hidden ? 'opacity-50' : ''}">
+  return `<div class="flex items-center gap-2.5 py-2.5 ${x.hidden ? 'opacity-50' : ''}">
         <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}${grade.length > 3 ? ';font-size:8px' : ''}">${escapeHtmlText(grade)}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(ownRouteLabel(r))}${x.hidden ? ' <span class="text-[10px] font-normal text-slate-400">· ausgeblendet</span>' : ''}</span>
           <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>
           <span class="block text-[10px] ${st[1]}">${st[0]} <span class="text-slate-500">· ${adDate(x.ts)}</span></span>
         </span>
-        <span class="flex gap-1 flex-shrink-0">
+        <span class="flex flex-shrink-0 -mr-2">
           ${editable ? adBtn('✏️', 'Bearbeiten', `openMapInteractionModal('${id}')`) : ''}
           ${adBtn(x.hidden ? '👁️' : '🙈', x.hidden ? 'Wieder einblenden' : 'Aus Statistik ausblenden', `adToggleHidden('route', '${id}')`)}
           ${adBtn('🗑️', 'Löschen', `adDeleteOne('route', '${id}')`, 'text-red-300 hover:bg-red-900/40')}
@@ -506,13 +506,13 @@ export function adSessionRowHtml(x) {
   const s = x.s, id = escapeHtmlText(String(s.id));
   const nRoutes = new Set(routeActivities.filter(a => a.sessionId === String(s.id)).map(a => a.routeId)).size;
   const info = [adDate(x.ts), s.durationMinutes ? `${s.durationMinutes} min` : '', nRoutes ? `${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
-  return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-xl px-3 py-2 ${x.hidden ? 'opacity-50' : ''}">
+  return `<div class="flex items-center gap-2.5 py-2.5 ${x.hidden ? 'opacity-50' : ''}">
         <span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-sm flex-shrink-0">📅</span>
         <span class="flex-1 min-w-0">
           <span class="block text-xs font-semibold text-slate-200 truncate">Session${s.gym ? ' · ' + escapeHtmlText(s.gym) : ''}${x.hidden ? ' <span class="text-[10px] font-normal text-slate-400">· ausgeblendet</span>' : ''}</span>
           <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(info)}</span>
         </span>
-        <span class="flex gap-1 flex-shrink-0">
+        <span class="flex flex-shrink-0 -mr-2">
           ${adBtn('✏️', 'Bearbeiten', `adEditSession('${id}')`)}
           ${adBtn(x.hidden ? '👁️' : '🙈', x.hidden ? 'Wieder einblenden' : 'Aus Statistik ausblenden', `adToggleHidden('session', '${id}')`)}
           ${adBtn('🗑️', 'Löschen', `adDeleteOne('session', '${id}')`, 'text-red-300 hover:bg-red-900/40')}
@@ -548,7 +548,7 @@ export function renderActivityData() {
   const nSess = items.filter(x => x.kind === 'session').length, nHidden = items.filter(x => x.hidden).length;
   const bulkBtn = (label, onclick) => `<button type="button" data-on-click="${onclick}" ${AD.busy ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-600 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40">${label}</button>`;
   document.getElementById('ad-summary').innerHTML = items.length ? `
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/40 border border-slate-700/60 rounded-xl px-3 py-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-slate-300">${nRoutes} ${nRoutes === 1 ? 'Route' : 'Routen'} (${nActive} mit Aktivität) · ${nSess} ${nSess === 1 ? 'Session' : 'Sessions'}${nHidden ? ` · ${nHidden} ausgeblendet` : ''}</span>
           <span class="flex flex-wrap gap-1.5">
             ${nHidden < items.length ? bulkBtn('🙈 Alle angezeigten ausblenden', 'adBulkHidden(true)') : ''}
@@ -558,7 +558,7 @@ export function renderActivityData() {
   document.getElementById('ad-list').innerHTML = items.length
     ? items.slice(0, AD.limit).map(x => x.kind === 'route' ? adRouteRowHtml(x) : adSessionRowHtml(x)).join('')
       + (items.length > AD.limit ? `<button type="button" data-on-click="adShowMore()" class="w-full py-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300">Weitere ${Math.min(AD_PAGE, items.length - AD.limit)} von ${items.length - AD.limit} anzeigen</button>` : '')
-    : '<p class="text-xs text-slate-500 text-center py-6 bg-slate-900/30 border border-slate-700/40 rounded-xl">Keine Einträge für diese Auswahl.</p>';
+    : '<p class="text-xs text-slate-500 text-center py-6">Keine Einträge für diese Auswahl.</p>';
   renderActivityDanger(items);
 }
 

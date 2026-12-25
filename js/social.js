@@ -468,7 +468,7 @@ export function socPrivacyHtml() {
 }
 // Matrix „Was teilst du?“ – nur unter Einstellungen › Privatsphäre (#priv-matrix, Wunsch Nutzer*in 21.12.: eine Stelle für alle
 // Privatsphäre-Schalter). Der Social Tab springt mit socGoPrivacySettings() dorthin.
-export const socPrivacySettingsHtml = () => socPrivacyMatrixHtml() + socHiddenListHtml() + blockListHtml();
+export const socPrivacySettingsHtml = () => [socPrivacyMatrixHtml(), socHiddenListHtml(), blockListHtml()].filter(Boolean).map(h => `<section class="kasten">${h}</section>`).join('');
 export function socGoPrivacySettings() { socCloseDrawer(); switchView('privacy'); }
 // Spalten: Freund*innen (privacySettings, konto.js) | Community | Kleingruppen (social_settings.share). Ohne Community
 // (oder ohne Social-Tab-Datenbank) nur die Spalte Freund*innen.
@@ -501,7 +501,7 @@ export function socPrivacyMatrixHtml() {
       ${label(l, d)}${fCell(k)}${comm ? sCell('c', k) + sCell('g', k) : ''}</div>`).join('');
   const off = (comm && !live ? '<p class="text-[10px] text-amber-300/90 leading-snug">Dein Social Tab ist aus – Community und Kleingruppen sehen gerade nichts von dir, egal was hier eingeschaltet ist.</p>' : '')
     + (comm && socIsAnon() ? '<p class="text-[10px] text-sky-300 leading-snug">🎭 Du bist in der Community anonym. Was du mit Community oder Kleingruppen teilst (z. B. Profilangaben, Instagram, „Heute da“), kann dich erkennbar machen.</p>' : '');
-  const req = `<div class="py-2.5 border-y konto-linie flex items-center gap-3">
+  const req = `<div class="py-2.5 border-t konto-linie flex items-center gap-3">
       <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">Freundschaftsanfragen deaktivieren</span>
         <span class="text-[10px] text-slate-500 block leading-tight">Niemand kann dir Anfragen schicken – auch nicht aus dem Social Tab.</span></span>
       ${socToggle(!!privacySettings?.disableRequests, 'privToggleRequests()')}</div>`;
@@ -783,7 +783,7 @@ export function socCommunityListHtml() {
       ${socActionRow('🗺️', 'Aktivität aller Mitglieder auf der Karte', `socViewGroup(${jsAttrArg(g.id)})`)}
       ${socActionRow('🏅', 'Challenge für diese Gruppe', `socGroupChallenge(${jsAttrArg(g.id)})`)}
       ${socActionRow('✏️', 'Umbenennen', `socRenameGroup(${jsAttrArg(g.id)})`)}
-      ${socIsMe(g.created_by) ? '' : socActionRow('🚩', 'Gruppe melden', `openMelden('group', ${jsAttrArg(g.id)}, ${jsAttrArg(g.name)}, ${jsAttrArg(g.created_by || '')}, ${jsAttrArg(SOC.cid)})`)}
+      ${socIsMe(g.created_by) ? '' : socActionRow('🛑', 'Gruppe melden', `openMelden('group', ${jsAttrArg(g.id)}, ${jsAttrArg(g.name)}, ${jsAttrArg(g.created_by || '')}, ${jsAttrArg(SOC.cid)})`)}
       ${socActionRow('', nIn <= 1 ? 'Gruppe auflösen' : 'Gruppe verlassen', `socLeaveGroup(${jsAttrArg(g.id)})`, true)}</div>`;
     const by = socIsMe(g.created_by) ? 'dir' : (socMember(g.created_by)?.username || 'jemandem');
     return socCardHtml(g.id, g.name, `${nIn} ${nIn === 1 ? 'Mitglied' : 'Mitglieder'}${nInv ? ` · ${nInv} eingeladen` : ''} · von ${by}`,

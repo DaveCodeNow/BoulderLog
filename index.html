@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-A8ywybugJruUvIbcdY0jxCWvf6vpBCgoc9P+p0ikw4Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xAhJMRFIEhg8E9R9nO3quS8c2anIZYHaI//gBU9I5Qo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=33ce0a3fce","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=7de825820a","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=612ae4e153","./js/startseite.js":"./js/startseite.js?v=36bd1e4550","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=979b680089","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2c13f086f8","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=3f218df3a0","./js/challenges.js":"./js/challenges.js?v=184edab4b7","./js/ziele.js":"./js/ziele.js?v=a8392f0159","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=4e15a51261","./js/listen.js":"./js/listen.js?v=4078fa1dcc","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=29d1e8a56f","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=72c6f7f30d","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=08ea5cdf06","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=f27aee8b8c"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=33ce0a3fce","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=fce888c1ca","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=4c09378755","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=612ae4e153","./js/startseite.js":"./js/startseite.js?v=6e95391f9d","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=979b680089","./js/lose.js":"./js/lose.js?v=2e6174a5fa","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2c13f086f8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9c4351a670","./js/statistik.js":"./js/statistik.js?v=35be7513aa","./js/challenges.js":"./js/challenges.js?v=184edab4b7","./js/ziele.js":"./js/ziele.js?v=a8392f0159","./js/trophaeen.js":"./js/trophaeen.js?v=c5dbcbb737","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=fd35d167e8","./js/listen.js":"./js/listen.js?v=4078fa1dcc","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=29d1e8a56f","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=e3ded6a273","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=b3066a7c23","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=f27aee8b8c"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=961cc39b74">
+  <link rel="stylesheet" href="css/app.css?v=5bc5278883">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -281,8 +281,8 @@
           <p class="text-xs text-slate-400">Hallenplan, Zielvorgaben und Team</p>
         </div>
         <div data-partner-plan-slot></div>
-        <div id="partner-admin-deviations" class="hidden space-y-2 rounded-2xl border border-slate-700/60 bg-slate-800/60 p-4"></div>
-        <details id="partner-admin-team" class="group rounded-2xl border border-slate-700/60 bg-slate-800/60 px-4 py-3">
+        <div id="partner-admin-deviations" class="kasten-flaeche hidden space-y-2 p-4"></div>
+        <details id="partner-admin-team" class="kasten-flaeche group px-4 py-3">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm [&::-webkit-details-marker]:hidden">
             <span class="font-semibold text-slate-200">👥 Setter-Team</span>
             <span class="flex items-center gap-2 text-[11px] text-slate-400"><span id="partner-admin-setter-count">0 / 5 aktiv</span><span class="transition group-open:rotate-90">›</span></span>
@@ -299,15 +299,15 @@
           <p class="text-xs text-slate-400">Hallenplan und deine Aufträge</p>
         </div>
         <div data-partner-plan-slot></div>
-        <div id="partner-setter-mine" class="hidden space-y-2 rounded-2xl border border-slate-700/60 bg-slate-800/60 p-4"></div>
-        <div class="space-y-2 rounded-2xl border border-slate-700/60 bg-slate-800/60 p-4">
+        <div id="partner-setter-mine" class="kasten-flaeche hidden space-y-2 p-4"></div>
+        <div class="kasten-flaeche space-y-2 p-4">
           <div id="partner-setter-gym-list" class="text-xs text-slate-400">Du bist noch keinem Schrauberteam zugeordnet. Öffne den Einladungslink aus der E-Mail deines Hallenadmins.</div>
           <p class="border-t border-slate-700/60 pt-2 text-[11px] text-slate-400">In der Hallenkarte findest du über ✏️ „Routen setzen“ und „Sektorstatus“. Wände mit dem Status „wird umgeschraubt“ zeigen Nutzer*innen keine Routen an.</p>
         </div>
       </section>
 
       <!-- HALLENPLAN (Hallenadmin & Routesetter) – wird per JS in den [data-partner-plan-slot] der aktiven Ansicht gehängt -->
-      <section id="partner-ops" class="hidden space-y-3 rounded-2xl border border-slate-700/60 bg-slate-800/60 p-4">
+      <section id="partner-ops" class="kasten-flaeche hidden space-y-3 p-4">
         <div id="partner-ops-notice" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"></div>
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-slate-200">🗓️ Hallenplan</h3>
@@ -331,7 +331,7 @@
       </section>
 
       <!-- BEGRÜSSUNG ohne Kasten (24.12.2026). Abmelden und Konto stehen unter Einstellungen › Privatsphäre › Mein Konto;
-           Kopf-Karte = einziger Kasten der Startseite (Wunsch Nutzer*in 24.12.2026): Name, Session, Zahlen.
+           Kopf-Karte (Wunsch Nutzer*in 24.12.2026), darunter je Bereich ein dezenter Kasten in derselben Farbe (.kasten, 25.12.2026): Name, Session, Zahlen.
            Freunde-Fenster (#friends-list-modal): Zeile im Communities-Fenster und im Social Tab (freundeZeileHtml) -->
       <section data-user-home-only class="home-karte" style="margin-top: 1rem">
         <div class="flex items-center gap-3 min-h-[5.75rem]">
@@ -375,19 +375,19 @@
       <section id="home-loose" class="hidden"></section>
 
       <!-- DEINE LETZTEN SCHRITTE: was du in den letzten 2 Wochen geschafft hast (renderHomeHighlights) -->
-      <section id="home-highlights" class="hidden space-y-1"></section>
+      <section id="home-highlights" class="hidden kasten"></section>
 
       <!-- DEIN FOKUS: die 3 Ziele/Challenges, die am nächsten dran sind (renderHomeFocus) -->
-      <section id="home-focus" class="hidden space-y-1"></section>
+      <section id="home-focus" class="hidden kasten"></section>
 
       <!-- HALLEN- & ROUTENBAU: neue Routen seit dem letzten Besuch, Projekte bald weg, Wandstatus (renderHomeToday) -->
-      <section id="home-today" class="hidden space-y-1"></section>
+      <section id="home-today" class="hidden kasten"></section>
 
       <!-- ERSTE SCHRITTE: „Los geht's“ (noch keine Halle) bzw. Einrichtungs-Checkliste der eigenen Halle -->
       <section id="home-onboarding" class="hidden"></section>   <!-- nur Nutzer*innen-Ansicht: prüft renderHomeOnboarding selbst -->
 
       <!-- AKTIVE PROJEKTE (aus der Hallenkarte) -->
-      <section data-user-home-only class="space-y-1">
+      <section data-user-home-only class="kasten">
         <div class="home-kopf">
           <h3 class="home-titel">Projekte</h3>
           <button type="button" id="home-projects-all" data-on-click="openLogbook('projects')" class="home-alle hidden"></button>
@@ -844,19 +844,17 @@
     </div>
 
     <!-- VIEW 8b: EINSTELLUNGEN > PRIVATSPHÄRE -->
-    <div id="view-privacy" class="hidden space-y-6">
+    <div id="view-privacy" class="hidden space-y-4">
       <h2 class="sr-only">Privatsphäre</h2>
 
-      <!-- ABSCHNITT PRIVATSPHÄRE-EINSTELLUNGEN: ohne Kasten, Matrix in voller Breite (24.12.2026) -->
-      <section class="space-y-6">
+      <!-- Je Thema ein dezenter Kasten (.kasten, Nutzer*in 25.12.2026) -->
         <!-- Matrix Freund*innen | Community | Kleingruppen: socPrivacyMatrixHtml() in js/social.js, gefüllt von renderPrivacySettingsUI -->
         <div id="priv-matrix" class="text-xs space-y-4"></div>
         <!-- Trophäen an/aus, Gratulation, „Nur zum Spaß“ (renderTrophySettings, js/trophaeen.js) -->
-        <div id="priv-trophies"></div>
-      </section>
+        <section id="priv-trophies" class="kasten"></section>
 
       <!-- ABSCHNITT MEINE AKTIVITÄTSDATEN: Einträge ansehen, bearbeiten, ausblenden -->
-      <section id="activity-data" class="abschnitt space-y-4">
+      <section id="activity-data" class="kasten space-y-4 !pb-4">
         <!-- Bearbeitungsmodus: erst danach werden Einträge geladen und Ausblenden/Löschen freigeschaltet -->
         <label class="flex items-center justify-between gap-3 cursor-pointer" title="Bearbeitungsmodus">
           <span class="min-w-0"><span class="abschnitt-titel block">Meine Aktivitätsdaten</span>
@@ -887,7 +885,7 @@
         </div>
         <p class="text-[11px] text-slate-500">Maßgeblich ist das Datum von Durchstieg bzw. Projektstart, bei Routen ohne Aktivität das Schraubdatum.</p>
         <div id="ad-summary" class="text-xs"></div>
-        <div id="ad-list" class="space-y-1.5"></div>
+        <div id="ad-list" class="zeilen"></div>
         </div>
       </section>
 
@@ -901,7 +899,7 @@
       </section>
 
       <!-- MEIN KONTO: Datenexport (DSGVO Art. 20) und Konto löschen (Art. 17) – eine Liste mit Knöpfen -->
-      <section id="account-section" class="abschnitt">
+      <section id="account-section" class="kasten">
         <!-- Abmelden bewusst ganz oben, weit weg von „Konto löschen“ (Wunsch Nutzer*in 24.12.2026) -->
         <div class="flex items-center justify-between gap-3">
           <h3 class="abschnitt-titel">Mein Konto</h3>
@@ -909,7 +907,9 @@
         </div>
         <!-- Benutzername, E-Mail-Adresse, Passwort (renderAccountSettings, nur angemeldet) -->
         <div id="account-profile" class="hidden text-xs"></div>
-        <div class="flex items-center gap-3 py-3 border-b konto-linie">
+      </section>
+      <section class="kasten zeilen !py-1">
+        <div class="flex items-center gap-3 py-3">
           <span class="flex-1 min-w-0"><span class="block text-sm text-slate-100">Daten exportieren</span>
             <span class="block text-[11px] text-slate-400">Alles als JSON-Datei</span></span>
           <button type="button" id="account-export-btn" data-on-click="exportMyData()" class="flex-shrink-0 rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">Herunterladen</button>
@@ -923,10 +923,10 @@
     </div>
 
     <!-- VIEW 8c: EINSTELLUNGEN > DESIGN -->
-    <div id="view-design" class="hidden space-y-6">
+    <div id="view-design" class="hidden space-y-4">
       <h2 class="sr-only">Design</h2>
-      <div id="theme-settings" class="space-y-6"></div>
-      <section class="abschnitt flex items-center justify-between gap-3">
+      <div id="theme-settings" class="space-y-4"></div>
+      <section class="kasten !py-3 flex items-center justify-between gap-3">
         <h3 class="abschnitt-titel">Sprache</h3>
         <span class="inline-flex rounded-lg border border-slate-700 overflow-hidden text-xs font-semibold text-slate-400" data-i18n-skip>
           <button type="button" data-lang-btn="de" data-on-click="setLang('de')" class="hover:text-slate-200 transition px-4 py-2">Deutsch</button>
@@ -938,14 +938,16 @@
     <!-- VIEW 8d: EINSTELLUNGEN > ANLEITUNG (kompakt: je Anleitung ein Ausklapp-Eintrag) -->
     <div id="view-guide" class="hidden space-y-4">
       <h2 class="sr-only">Anleitung</h2>
+      <!-- Alles rund um die App in einem Kasten, darunter die Anleitungen (Nutzer*in 25.12.2026) -->
+      <section class="kasten zeilen !py-1">
       <!-- Einführung (Willkommen + Tutorial) jederzeit erneut starten – unabhängig von Alter und Aktivität des Kontos -->
-      <div class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
+      <div class="flex items-center justify-between gap-3 py-3">
         <div class="min-w-0">
           <p class="text-sm font-semibold text-slate-100">Einführung</p>
         </div>
         <button type="button" data-on-click="startWelcomeAgain()" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs transition">Einführung starten</button>
       </div>
-      <div class="rounded-2xl border border-slate-700 px-4 py-3">
+      <div class="py-3">
         <label class="flex items-center justify-between gap-3 cursor-pointer">
           <span class="min-w-0"><span class="block text-sm font-semibold text-slate-100">Robo</span><span class="block text-[11px] text-slate-400 leading-snug">Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.</span></span>
           <span id="robo-schlaf" class="flex-shrink-0 ml-auto text-emerald-400" aria-hidden="true"></span>
@@ -953,7 +955,7 @@
         </label>
       </div>
       <!-- Anleitungs-Hinweis auf der Hallenkarte wieder einschalten (nur sichtbar, wenn ausgeblendet) -->
-      <div id="guide-map-help-row" class="hidden items-center justify-between gap-3 rounded-2xl border border-slate-700 px-4 py-3">
+      <div id="guide-map-help-row" class="hidden items-center justify-between gap-3 py-3">
         <div class="min-w-0">
           <p class="text-sm font-semibold text-slate-100">Hinweis auf der Hallenkarte</p>
           <p class="text-[11px] text-slate-400 leading-snug">„📖 Anleitung“ unter dem Hallenlogo ist ausgeblendet.</p>
@@ -961,19 +963,20 @@
         <button type="button" data-on-click="setMapHelpHintOff(false)" class="flex-shrink-0 border border-slate-600 hover:border-slate-400 text-slate-100 font-bold px-3.5 py-2 rounded-lg text-xs transition">Wieder anzeigen</button>
       </div>
       <!-- App installieren: nur im Browser sichtbar, nicht in der installierten App -->
-      <div class="install-entry flex items-center justify-between gap-3 rounded-2xl border border-slate-700 px-4 py-3">
+      <div class="install-entry flex items-center justify-between gap-3 py-3">
         <div class="min-w-0">
           <p class="text-sm font-semibold text-slate-100">App auf dem Startbildschirm</p>
         </div>
         <button type="button" data-on-click="installApp()" class="flex-shrink-0 border border-slate-600 hover:border-slate-400 text-slate-100 font-bold px-3.5 py-2 rounded-lg text-xs transition">Installieren</button>
       </div>
       <!-- Feedback & Fehler melden (js/feedback.js, Tabelle app_feedback) -->
-      <div class="flex items-center justify-between gap-3 rounded-2xl border border-slate-700 px-4 py-3">
+      <div class="flex items-center justify-between gap-3 py-3">
         <div class="min-w-0">
           <p class="text-sm font-semibold text-slate-100">Feedback &amp; Fehler melden</p>
         </div>
         <button type="button" data-on-click="openFeedbackModal()" class="flex-shrink-0 border border-slate-600 hover:border-slate-400 text-slate-100 font-bold px-3.5 py-2 rounded-lg text-xs transition">Feedback geben</button>
       </div>
+      </section>
       <div class="guide-list">
         <details class="guide-item">
           <summary><span>🏢 Hallenprofil anlegen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
@@ -1256,7 +1259,7 @@
       <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
       <details id="flt-challenge-fold" class="group/flt">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="chal-sym font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
+          <span class="font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
           <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
         </summary>
         <div id="flt-challenge-list" class="flt-liste"></div>

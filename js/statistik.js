@@ -420,7 +420,7 @@ export function gsFbOf(r) {
 }
 
 export function gsTile(icon, label, value, sub, badge) {
-  return `<div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-3.5 min-w-0">
+  return `<div class="kasten-flaeche p-3.5 min-w-0">
         <span class="block text-[10px] uppercase tracking-wide font-semibold text-slate-500 truncate">${icon} ${label}</span>
         <span class="block text-2xl font-bold text-emerald-400 leading-tight mt-1 truncate">${value}</span>
         <div class="flex items-center gap-1.5 mt-1 min-h-[20px] min-w-0">
@@ -602,7 +602,7 @@ export function gsProgressionData(sc) {
 }
 
 export function gsProgressionShell(gran) {
-  return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
+  return `<section class="kasten-flaeche p-4 space-y-3">
         <div class="flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">Progressionsverlauf</h4>${gsInfoBtn()}</div>
         ${gsInfoText(`Ø deiner ${GS_AVG_TOP} schwersten Tops je ${GS_GRAN_TXT[gran]} (ein Punkt steht für das Zeitfenster ab dem genannten Datum) · Ø erst ab ${GS_AVG_MIN} Durchstiegen je ${GS_GRAN_TXT[gran]} · 🚀 = erstmals ein neuer höchster Grad · folgt den Filtern oben · Tippe auf einen Punkt, um die Routen dahinter zu sehen`)}
         <div id="gs-progress-body"></div>
@@ -747,7 +747,7 @@ export function gsSectionHead(num, title, sub) {
       </div>`;
 }
 export function gsCard(title, sub, right, body) {
-  return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
+  return `<section class="kasten-flaeche p-4 space-y-3">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}</div>
           ${right ? `<div class="flex-shrink-0">${right}</div>` : ''}
@@ -767,7 +767,7 @@ export function gsToggleInfo(btn) {
   btn.setAttribute('aria-expanded', String(open));
 }
 export function gsUCard(title, sub, right, body) {
-  return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
+  return `<section class="kasten-flaeche p-4 space-y-3">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0 flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? gsInfoBtn() : ''}</div>
           ${right ? `<div class="flex-shrink-0">${right}</div>` : ''}
@@ -1370,7 +1370,7 @@ export function gsRenderCards(sc) {
   const getSess = () => sess || (sess = gsSessionData(sc));
   const parts = [
     safe('Überblick', () => ({ html: gsScaleMixHint(sc)
-      + '<section id="stats-goals" class="bg-slate-800/40 border border-slate-700/50 rounded-2xl"></section>'   // eigene Ziele (renderStatsGoals)
+      + '<section id="stats-goals" class="kasten-flaeche"></section>'   // eigene Ziele (renderStatsGoals)
       + gsKpiHtml(sc), draw: () => renderStatsGoals() })),
     safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd.gran), draw: () => gsDrawProgression(pd) }; }),
     safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),

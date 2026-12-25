@@ -401,7 +401,7 @@ export function onbStartHtml() {
           <span class="text-[10px] font-bold tabular-nums" style="color: var(--accent)">${n}</span>
           <span class="text-[11px] text-slate-300 leading-tight">${label}</span>
         </li>`;
-  return `<div class="relative overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-800/70 text-left shadow-lg">
+  return `<div class="kasten-flaeche relative overflow-hidden text-left">
           <div aria-hidden="true" class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full" style="background: radial-gradient(closest-side, rgb(var(--ac-500) / .22), transparent);"></div>
           <div class="relative p-5 space-y-4">
             <div class="flex items-start gap-3.5">
@@ -1097,7 +1097,7 @@ export function onbCrewInfoBody(gym, inPopup) {
 }
 export function onbCrewInfoHtml(gym) {
   const body = onbCrewInfoBody(gym, false).replace('<div class="space-y-1.5">', '<div class="p-4 pr-12 space-y-1.5">');
-  return `<div class="relative rounded-2xl border border-slate-700/70 bg-slate-800/70 shadow-lg">
+  return `<div class="kasten-flaeche relative">
           <button type="button" data-on-click="onbCrewHide()" aria-label="Ausblenden" title="Ausblenden" class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-700 transition">${onbIcon('x', 16)}</button>
           ${body}
           <div class="px-4 pb-3 pt-1 flex justify-end">
@@ -1150,7 +1150,7 @@ export function expHtml() {
   const done = steps.filter(s => s.done).length, next = steps.find(s => !s.done);
   if (!st.seen || (st.lastDone ?? done) < done) assignExpOpen(true);
   if (!st.seen || st.lastDone !== done) { st.seen = true; st.lastDone = done; saveOnboarding(); }
-  const box = inner => `<div class="rounded-2xl border bg-slate-800/70 shadow-lg" style="border-color: rgb(var(--ac-500) / .4);">${inner}</div>`;
+  const box = inner => `<div class="kasten-flaeche" style="border-color: rgb(var(--ac-500) / .4);">${inner}</div>`;
   if (!next) {
     st.finished = true;
     saveOnboarding();

@@ -215,7 +215,7 @@ export const routeLabel = r => routeDisplayName(r) || 'Route';
 
 // ---------- Bausteine ----------
 export function statSection(title, subtitle, body) {
-  return `<section class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-4 space-y-3">
+  return `<section class="kasten-flaeche p-4 space-y-3">
         <div>
           <h4 class="text-sm font-bold text-slate-100">${title}</h4>
           ${subtitle ? `<p class="text-[11px] text-slate-400 mt-0.5">${subtitle}</p>` : ''}
@@ -225,7 +225,7 @@ export function statSection(title, subtitle, body) {
 }
 
 export function statKpiTile(label, value, sub) {
-  return `<div class="bg-slate-800/40 border border-slate-700/50 rounded-2xl p-3.5">
+  return `<div class="kasten-flaeche p-3.5">
         <span class="block text-[10px] uppercase tracking-wide font-semibold text-slate-500">${label}</span>
         <span class="block text-2xl font-bold text-emerald-400 leading-tight mt-1">${value}</span>
         ${sub ? `<span class="block text-[11px] text-slate-500 mt-0.5">${sub}</span>` : ''}
