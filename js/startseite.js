@@ -128,6 +128,7 @@ export function renderHomeGreeting() {
   if (!currentAuthUser) {
     greetingEl.innerText = 'Willkommen bei Boulderlytics!';
     greetingEl.removeAttribute('title');
+    greetingEl.classList.remove('lang');
     sublineEl.innerText = 'Melde dich an, um deine Fortschritte zu speichern und Freunde zu finden.';
     avatarEl.innerHTML = '🧗';
     return;
@@ -138,6 +139,7 @@ export function renderHomeGreeting() {
   const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Schön, dich zu sehen' : 'Guten Abend');
   daytimeEl.innerText = `${daytime},`;
   greetingEl.innerText = greetingEl.title = name;
+  greetingEl.classList.toggle('lang', name.length > 9);   // neben Profilbild und Robo ist wenig Platz
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
   const hallen = Object.keys(scales).length;
   document.getElementById('gyms-count-display').innerText = hallen;

@@ -838,12 +838,16 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 @keyframes rb-arm { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
 @keyframes rb-led { 0%, 94%, 100% { opacity: 1; } 97% { opacity: .15; } }
 @keyframes rb-rede { 50% { transform: scaleY(.7); } }
+/* Profilbild auf der Startseite: füllt die Höhe neben Robo, auf schmalen Handys etwas kleiner (Platz für Name und Sprechblase) */
+#home-avatar { width: clamp(3.5rem, 18.5vw, 4.75rem); height: clamp(3.5rem, 18.5vw, 4.75rem); }
+#home-greeting.lang { font-size: 1rem; }
 /* Gruß als kleine Sprechblase im Stil des Textfensters, Zipfel auf Höhe von Robos Kopf; solange sie steht, ist die Begrüßung unsichtbar */
 #robo-gruss { position: absolute; right: 6px; top: 2px; width: max-content; max-width: min(100% - 6px, 17rem); transform: scale(.92); transform-origin: 100% 18px; opacity: 0; visibility: hidden;
   padding: .45rem .6rem; text-align: left; font-size: 12.5px; line-height: 1.35; font-weight: 600; background: #f7f5ec; color: #222226; border: 3px solid #222226; border-radius: 10px;
   box-shadow: 0 0 0 2px #f7f5ec; transition: opacity .2s, transform .2s, visibility .2s; }
 #robo-gruss::after { content: ''; position: absolute; right: -11px; top: 9px; border: 6px solid transparent; border-right: 0; border-left: 9px solid #f7f5ec; }
 #robo-gruss span:last-child { visibility: hidden; }
+@media (max-width: 359px) { #robo-gruss { font-size: 11px; padding: .35rem .45rem; } }
 .robo-spricht > :not(#robo-gruss) { visibility: hidden; }
 .robo-spricht > #robo-gruss { opacity: 1; visibility: visible; transform: none; }
 #robo-fenster { position: fixed; inset: 0; z-index: 48; background: rgb(0 0 0 / .45); }
