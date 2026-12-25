@@ -864,7 +864,8 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); }   /* Status-Symbole i
 .robo-spricht > #robo-gruss { opacity: 1; visibility: visible; transform: none; }
 #robo-fenster { position: fixed; inset: 0; z-index: 48; background: rgb(0 0 0 / .45); }
 .robo-buehne { position: absolute; left: .75rem; right: .75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); max-width: 30rem; margin: 0 auto; pointer-events: none; }
-#robo-figur { margin: 0 0 -4px .5rem; line-height: 0; }
+#robo-figur { margin: 0 0 -4px .5rem; line-height: 0; color: var(--accent); }
+#robo-btn, #robo-timer { color: var(--accent); }
 .robo-box { position: relative; pointer-events: auto; cursor: pointer; min-height: 9.5rem; display: flex; flex-direction: column; background: #f7f5ec; color: #222226; border: 3px solid #222226; border-radius: 10px;
   box-shadow: inset 0 0 0 3px #f7f5ec, inset 0 0 0 5px #0e9f6e, 0 12px 30px rgb(0 0 0 / .5); padding: 1.05rem 1.15rem .55rem; }
 .robo-name { position: absolute; top: -15px; right: 16px; background: #222226; color: #f7f5ec; font-size: 13px; font-weight: 700; line-height: 1; padding: .4rem .7rem; border-radius: 6px; }

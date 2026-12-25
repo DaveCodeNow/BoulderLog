@@ -25,11 +25,12 @@ import { smAngebote, smNeues, smRobo } from './statmodus.js';
 // Gemerkt im Konto unter user_metadata.seen.robo = { s: [gesehene Tipps], d: Tag des letzten Tipps, g: Tag des letzten Grußes, off }, als Gast in ROBO_KEY.
 
 export const ROBO_KEY = 'boulder_robo';
-export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', menu: '', neu: false, uid: null, stat: '' };
+export const roboUi = { pages: [], i: 0, tip: null, timer: null, done: true, idle: 0, bye: false, pose: '', traum: 0, text: '', menu: '', neu: false, uid: null, stat: '' };
 // Zufällige Pose, nie zweimal dieselbe hintereinander; wechselt bei jedem Öffnen der Startseite und nach jedem Gespräch
 export function roboNeuePose() {
   const l = Object.keys(ROBO_POSEN).filter(k => k !== roboUi.pose);
   roboGrussEnde();
+  if (roboNacht()) { roboUi.pose = 'schlafen'; roboZeichnen(); return; }
   // zum Kennenlernen winkt er, ebenso beim ersten Öffnen am Tag (dann folgt der Gruß)
   const ersteHeute = !roboUi.pose && roboState().g !== todayLocalIso();
   roboUi.pose = roboState().s.includes('hallo') && !ersteHeute ? l[Math.floor(Math.random() * l.length)] : 'winken';
@@ -39,7 +40,7 @@ export function roboZeichnen() {
   const btn = document.getElementById('robo-btn');
   if (!btn) return;
   const einlage = RB_EINLAGEN[roboUi.pose];   // Handstand, Seitstütz: einmal spielen, danach ruhig stehen
-  btn.innerHTML = roboFigurSvg(roboUi.pose, einlage ? .3 : .33) + '<span class="robo-punkt hidden"></span>';
+  btn.innerHTML = (roboUi.pose === 'schlafen' ? roboSchlaeftSvg(.3) : roboFigurSvg(roboUi.pose, einlage ? .3 : .33)) + '<span class="robo-punkt hidden"></span>';
   btn.classList.toggle('ist-handstand', roboUi.pose === 'handstand');   // breiteres Bild, er steht links darin
   btn.classList.toggle('ist-seitstuetz', roboUi.pose === 'seitstuetz');
   if (einlage) rbEinlageSpielen(btn.firstElementChild, einlage);
@@ -155,27 +156,35 @@ export function roboTipp() {
   if (st.d === todayLocalIso()) return null;
   return ROBO_TIPPS.find(t => t.neu && !st.s.includes(t.id) && roboGeht(t) && t.neu()) || null;
 }
-// Robo ist immer nur an einem Ort: von 0 bis 5 Uhr und wenn er weggeschickt wurde, schläft er auf dem Crashpad (Einstellungen › Anleitung)
+// Von 0 bis 5 Uhr schläft Robo auf seinem Crashpad: auf der Startseite, im ⏱-Menü und in der Anleitung. Antippen geht weiter, er redet dann im Schlaf.
+// Weggeschickt schläft er nur in der Anleitung; ist er wach, ist das Pad dort leer.
 export const roboNacht = () => new Date().getHours() < 5;
-export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off && !roboNacht();
+export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off;
+// Im Schlaf gemurmelt: der normale Text mit Schnarchen und Traumfetzen dazwischen
+export const ROBO_TRAUM = ['*schnarch*', 'nur noch ein Versuch', '*surr*', 'mmh, Henkel', 'wo ist mein Chalkbag', '*schmatz*', 'Allez, allez', 'fünf Minuten noch'];
+export function roboMurmeln(full) {
+  const teile = full.replace(/([.!?])\s+/g, '$1\n').split('\n').map(s => s.replace(/\.$/, ' …'));
+  teile.splice(1, 0, (/[!?]$/.test(teile[0]) ? '… ' : '') + window.t(ROBO_TRAUM[roboUi.traum++ % ROBO_TRAUM.length]) + ' …');
+  return 'Zzz … ' + teile.join(' ');
+}
 
 export function renderRobo() {
   const btn = document.getElementById('robo-btn');
   if (!btn) return;
-  const show = roboReady(), tm = document.getElementById('robo-timer');
+  const nacht = roboNacht(), show = roboReady(), tm = document.getElementById('robo-timer');
   // im ⏱-Menü der Karte sitzt er im Schneidersitz neben dem Ruhetimer
-  if (tm) { tm.classList.toggle('hidden', !show); if (show && !tm.firstElementChild) tm.innerHTML = roboFigurSvg('sitzen', .4) + '<span class="robo-punkt hidden"></span>';
+  if (tm) { tm.classList.toggle('hidden', !show); if (show && tm.dataset.nacht !== String(nacht)) { tm.dataset.nacht = nacht; tm.innerHTML = (nacht ? roboSchlaeftSvg(.2) : roboFigurSvg('sitzen', .4)) + '<span class="robo-punkt hidden"></span>'; }
     if (show && !document.getElementById('map-timer-popover')?.classList.contains('hidden')) tm.lastElementChild.classList.toggle('hidden', !smNeues()); }
   btn.classList.toggle('hidden', !show);
   const box = document.getElementById('robo-toggle');
   if (box) box.checked = !roboState().off;
   const schlaf = document.getElementById('robo-schlaf');
-  const wach = !roboState().off && !roboNacht();
+  const wach = !roboState().off && !nacht;
   if (schlaf && schlaf.dataset.wach !== String(wach)) { schlaf.dataset.wach = wach; schlaf.innerHTML = roboSchlaeftSvg(.3, wach); }
   const info = document.getElementById('robo-info');
-  if (info) info.textContent = !roboState().off && !wach ? 'Schläft gerade. Ab 5 Uhr ist er wieder da.' : 'Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.';
+  if (info) info.textContent = !roboState().off && !wach ? 'Schläft gerade und redet im Schlaf. Ab 5 Uhr ist er wieder wach.' : 'Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.';
   if (!show) return;
-  if (!btn.firstElementChild) roboNeuePose();
+  if (!btn.firstElementChild || (roboUi.pose === 'schlafen') !== nacht) roboNeuePose();
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
   roboGrussPlanen();
   // Für zwei Empfehlungen (Listen) einmal je Anmeldung im Hintergrund laden, solange sie noch offen sind
@@ -189,7 +198,7 @@ export function setRoboOn(on) { roboSave({ off: !on }); if (!on) roboGrussEnde()
 // ---------- Gruß (Nutzer*in 25.12.2026): einmal am Tag sagt Robo kurz etwas zur letzten Session ----------
 // Sprechblase über „Guten Morgen, Name“ (#robo-gruss), tippt sich, steht 5 s und macht der Begrüßung wieder Platz. Ohne Session kein Gruß.
 export const roboGruss = { plan: null, tippen: null, ende: null, versuche: 0 };
-export const roboGrussFaellig = () => !!currentAuthUser && roboReady() && roboState().g !== todayLocalIso();
+export const roboGrussFaellig = () => !!currentAuthUser && roboReady() && !roboNacht() && roboState().g !== todayLocalIso();
 export function roboGrussPlanen(ms = 1200) {   // jedes Neuzeichnen schiebt ihn auf: erst grüßen, wenn Sessions und Routen da sind
   clearTimeout(roboGruss.plan);
   if (roboGrussFaellig()) roboGruss.plan = setTimeout(roboGruessen, ms);
@@ -224,7 +233,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 // ---------- Textfenster ----------
 export function roboOpen(ausKarte = false) {
   if (ausKarte) {
-    closeMapPopovers(); roboUi.pose = 'sitzen';
+    closeMapPopovers(); roboUi.pose = roboNacht() ? 'schlafen' : 'sitzen';
     if (smAngebote().length) { roboSave({ m: todayLocalIso() }); smRobo(); return; }
   }
   const t = roboTipp(), hallo = !roboState().s.includes('hallo');
@@ -236,19 +245,20 @@ export function roboOpen(ausKarte = false) {
 }
 // Menü des Statistik-Modus auf der Karte ('stat' = Aufgaben, 'stat-fertig' = Rückmeldung)
 export function roboMenueZeigen(menu, text) {
-  Object.assign(roboUi, { bye: false, menu, tip: null, neu: false, pose: 'sitzen', pages: [text] });
+  Object.assign(roboUi, { bye: false, menu, tip: null, neu: false, pose: roboNacht() ? 'schlafen' : 'sitzen', pages: [text] });
   roboFenster();
 }
 export function roboFenster() {
   roboGrussEnde();
-  document.getElementById('robo-figur').innerHTML = roboFigurSvg(RB_EINLAGEN[roboUi.pose] ? 'winken' : roboUi.pose, .58);
+  document.getElementById('robo-figur').innerHTML = roboUi.pose === 'schlafen' ? roboSchlaeftSvg(.75) : roboFigurSvg(RB_EINLAGEN[roboUi.pose] ? 'winken' : roboUi.pose, .58);
   document.getElementById('robo-fenster').classList.remove('hidden');
   document.getElementById('robo-btn').style.visibility = 'hidden';   // steht jetzt groß im Fenster
   roboSay(0);
 }
 export function roboSay(i) {
   roboUi.i = i; roboUi.done = false;
-  const full = window.t(roboUi.pages[i]), el = document.getElementById('robo-text');
+  const nacht = roboUi.pose === 'schlafen', text = window.t(roboUi.pages[i]), full = nacht ? roboMurmeln(text) : text, el = document.getElementById('robo-text');
+  roboUi.text = full;
   document.getElementById('robo-text-lang').textContent = full;
   document.getElementById('robo-akt').innerHTML = '';
   document.getElementById('robo-pfeil').classList.add('hidden');
@@ -258,12 +268,12 @@ export function roboSay(i) {
   clearInterval(roboUi.timer);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { roboSaid(); return; }
   let n = 0;
-  roboUi.timer = setInterval(() => { n++; el.textContent = full.slice(0, n); if (n >= full.length) roboSaid(); }, 28);
+  roboUi.timer = setInterval(() => { n++; el.textContent = full.slice(0, n); if (n >= full.length) roboSaid(); }, nacht ? 42 : 28);
 }
 export function roboSaid() {
   clearInterval(roboUi.timer);
   roboUi.done = true;
-  document.getElementById('robo-text').textContent = window.t(roboUi.pages[roboUi.i]);
+  document.getElementById('robo-text').textContent = roboUi.text;
   document.getElementById('robo-figur').classList.remove('redet');
   const last = roboUi.i === roboUi.pages.length - 1, t = roboUi.tip;
   document.getElementById('robo-pfeil').classList.toggle('hidden', last);
