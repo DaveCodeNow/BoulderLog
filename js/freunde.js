@@ -21,8 +21,9 @@ import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, r
   statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
-import { SOC, renderSocialDrawer, socFriendNowHtml, socRobotOf, socSaveSettings } from './social.js';
-import { meldenKnopfHtml, openMelden } from './melden.js';
+import { SOC, renderSocialDrawer, socFriendNowHtml, socFriendRequestsHtml, socRobotOf, socSaveSettings,
+  socTriesText } from './social.js';
+import { openMelden } from './melden.js';
 // ---------- Ende Importe ----------
 
 // --- SOCIAL & FREUNDE ---
@@ -354,15 +355,15 @@ export function fpProjectRow(x) {
   const isLight = holdColorIsLight(r.holdColor);
   const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
   const where = [r.gymName, r.sectorName].filter(Boolean).join(' • ');
-  const daysTxt = x.days != null ? (x.kind === 'active' ? `seit ${x.days} Tag(en)` : `${x.days} Tag(e)`) : '';
-  const meta = [daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).join(' · ');
-  return `<div class="flex items-center gap-3 bg-slate-900/50 border border-slate-700/50 rounded-xl px-3 py-2">
+  const daysTxt = x.days == null ? '' : x.kind === 'active' ? (x.days === 1 ? 'seit 1 Tag' : `seit ${x.days} Tagen`) : (x.days === 1 ? '1 Tag' : `${x.days} Tage`);
+  const meta = [daysTxt, x.attempts != null ? socTriesText(x.attempts) : ''].filter(Boolean);
+  return `<div class="flex items-center gap-3 py-2.5">
         <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-xs font-semibold text-slate-200 truncate">${escapeHtmlText(routeLabel(r))}</span>
           <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(where)}</span>
         </span>
-        ${meta ? `<span class="text-[10px] text-slate-500 text-right flex-shrink-0">${escapeHtmlText(meta)}</span>` : ''}
+        ${meta.length ? `<span class="text-[10px] text-slate-400 text-right flex-shrink-0">${meta.map(t => `<span class="block">${t}</span>`).join('')}</span>` : ''}
       </div>`;
 }
 
@@ -374,17 +375,13 @@ export function renderFriendProjects() {
   const active = recs.filter(x => x.kind === 'active').sort((a, b) => (b.start || 0) - (a.start || 0));
   const done = recs.filter(x => x.kind === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
   const list = (arr, empty) => arr.length
-    ? `<div class="space-y-2">${arr.map(fpProjectRow).join('')}</div>`
+    ? `<div class="zeilen">${arr.map(fpProjectRow).join('')}</div>`
     : `<p class="text-xs text-slate-500 italic">${empty}</p>`;
 
-  c.innerHTML = `
-        <div class="grid grid-cols-2 gap-3">
-          ${statKpiTile('Aktiv', active.length, 'laufende Projekte')}
-          ${statKpiTile('Abgeschlossen', done.length, 'durchstiegene Projekte')}
-        </div>
-        ${statSection('🎯 Aktive Projekte', '', list(active, 'Aktuell keine aktiven Projekte.'))}
-        ${statSection('🏆 Abgeschlossene Projekte', '', list(done, 'Noch kein Projekt abgeschlossen.'))}
-      `;
+  // Überschrift mit Anzahl + Zeilen, ohne Zahlen-Kacheln und Kästen (25.12.2026) – wie der Reiter „Aktuell“
+  const teil = (titel, arr, empty) => `<section><h4 class="flex items-center gap-1.5 pb-1 text-sm font-bold text-slate-100"><span>${titel}</span><span class="font-medium text-slate-500">${arr.length}</span></h4>${list(arr, empty)}</section>`;
+  c.innerHTML = teil('🎯 Aktive Projekte', active, 'Aktuell keine aktiven Projekte.')
+    + `<div class="border-t konto-linie pt-4">${teil('🏆 Abgeschlossene Projekte', done, 'Noch kein Projekt abgeschlossen.')}</div>`;
 }
 
 // ---------- Statistiken (Sessions · Routen · Halle) ----------
@@ -562,26 +559,8 @@ export function inboxTeile() {
 export function renderFriendRequestsList() {
   const container = document.getElementById('friend-requests-list');
   if (!container) return;
-
-  if (pendingRequests.length === 0) {
-    container.innerHTML = '';
-    inboxTeile();
-    return;
-  }
-
-  container.innerHTML = pendingRequests.map(req => `
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-base">👤</span>
-            <span class="text-xs font-semibold text-slate-200">${escapeHtmlText(req.senderUsername)}</span>
-          </div>
-          <div class="flex flex-wrap justify-end gap-1.5">
-            <button data-on-click="acceptFriendRequest('${req.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-            <button data-on-click="declineFriendRequest('${req.id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
-            ${meldenKnopfHtml('user', req.senderId, req.senderUsername, '', '', 'bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition')}
-          </div>
-        </div>
-      `).join('');
+  container.innerHTML = socFriendRequestsHtml();   // dieselben Karten wie im Social Tab › Aktivität
+  inboxTeile();
 }
 
 // Feed: standardmäßig nur die letzten 3 Meldungen, Rest per Button

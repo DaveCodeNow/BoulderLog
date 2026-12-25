@@ -726,8 +726,8 @@ export function renderStatsGoals() {
               </ul>
               <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">🎯 Ziel setzen</button>
             </div>`
-      : `<div class="px-4 pb-4 pt-1 space-y-2.5">
-              ${evs.map(({ g, ev }) => `<div class="rounded-xl border border-slate-700/50 bg-slate-900/50 px-3 py-2.5 space-y-2">
+      : `<div class="px-4 pb-4 space-y-2.5">
+              <div class="zeilen">${evs.map(({ g, ev }) => `<div class="py-3 space-y-2">
                   <div class="flex items-start gap-2.5">
                     ${goalIconHtml(g)}
                     <span class="flex-1 min-w-0">
@@ -738,7 +738,7 @@ export function renderStatsGoals() {
                   </div>
                   ${goalNotStarted(g) ? '' : `<div class="space-y-1.5">${goalProgressHtml(g, ev)}${goalNeedHtml(g, ev)}</div>`}
                   ${goalTodoHtml(g, '')}
-                </div>`).join('')}
+                </div>`).join('')}</div>
               <div class="flex flex-wrap gap-2 pt-1">
                 <button type="button" data-on-click="openGoalModal()" class="${btn} bg-emerald-600 hover:bg-emerald-500 text-white">+ Ziel setzen</button>
                 <button type="button" data-on-click="openLogbook('goals')" class="${btn} bg-slate-700 hover:bg-slate-600 text-slate-200">Im Logbuch verwalten</button>

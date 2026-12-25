@@ -29,6 +29,7 @@ import { sessionCardHtml } from './projekte-sessions.js';
 import { PAUSE_ICON_SVG, PLAY_ICON_SVG, gymPauseOpen, persistPrivacySettings } from './statistik-basis.js';
 import { chStartTick } from './challenges.js';
 import { goalPersist, saveGoalsLocal } from './ziele.js';
+import { socKarteHtml, socKnopfJa, socKnopfNein, socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
 
 // --- LOGBUCH ---
@@ -367,15 +368,10 @@ export function renderInboxGymShares() {
   const el = document.getElementById('inbox-gym-share-list');
   if (!el) return;
   if (!gymSharesIn.length) { el.innerHTML = ''; return; }
-  el.innerHTML = gymSharesIn.map(s => `
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200">🏢 <b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.</p>
-          <p class="text-[10px] text-slate-500">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>
-          <div class="flex gap-1.5">
-            <button data-on-click="acceptGymShare(${jsAttrArg(s.id)}, this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50">Übernehmen</button>
-            <button data-on-click="declineGymShare(${jsAttrArg(s.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
-          </div>
-        </div>`).join('');
+  el.innerHTML = gymSharesIn.map(s => socKarteHtml('einladung', socRoboHtml(String(s.sender_id || ''), 32),
+    `<b>${escapeHtmlText(s.sender_username || 'Jemand')}</b> schickt dir das Hallenprofil <b>„${escapeHtmlText(s.gym_name)}“</b> <span class="text-slate-500">(${s.route_count} Route${s.route_count === 1 ? '' : 'n'})</span>.`,
+    '<p class="mt-0.5 text-[10px] text-slate-500 leading-snug">Beim Übernehmen bekommst du eine eigene Kopie, die du unabhängig bearbeiten kannst.</p>',
+    socKnopfNein('Ablehnen', `declineGymShare(${jsAttrArg(s.id)})`) + socKnopfJa('Übernehmen', `acceptGymShare(${jsAttrArg(s.id)}, this)`))).join('');
 }
 
 // Eindeutiger Name im eigenen Konto (Hallennamen sind pro Person eindeutig)

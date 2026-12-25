@@ -12,6 +12,7 @@ import { communityOfferBackfill } from './community.js';
 import { maybeShowWelcome } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { activatePartnerGymCode, openPartnerGymModal } from './hallenplan.js';
+import { socRoboHtml } from './social.js';
 // ---------- Ende Importe ----------
 
 // ---------- Partnerhalle per QR-Code ----------
@@ -163,6 +164,8 @@ export async function handlePendingFriendInvite() {
   const info = Array.isArray(data) ? data[0] : data;
   if (!info || info.status === 'self' || info.status === 'friends') return false;
   document.querySelectorAll('#friend-invite-accept-modal .fia-name').forEach(el => { el.textContent = info.username || t('Jemand'); });
+  // Roboter der einladenden Person; ohne Person (ungültiger Link) bleibt die Hand
+  document.getElementById('fia-bild').innerHTML = info.inviter_id ? socRoboHtml(String(info.inviter_id), 64) : '👋';
   const status = document.getElementById('fia-status');
   status.classList.add('hidden');
   document.getElementById('fia-actions').classList.remove('hidden');
@@ -245,6 +248,7 @@ export async function handlePendingCommunityLink() {
   const invalid = info.status === 'invalid', full = info.status === 'full';
   const friendOnly = info.status === 'member';   // schon Mitglied, aber noch nicht vernetzt
   modal.querySelectorAll('.cla-name').forEach(el => { el.textContent = invalid ? t('Jemand') : (info.inviter_name || t('Jemand')); });
+  document.getElementById('cla-bild').innerHTML = !invalid && info.inviter_id ? socRoboHtml(String(info.inviter_id), 64) : '👋';
   document.getElementById('cla-community').textContent = invalid ? '' : `„${info.community_name || ''}“`;
   const gyms = Array.isArray(info.gyms) ? info.gyms : [];
   document.getElementById('cla-gyms').textContent = !invalid && !friendOnly && gyms.length ? `🏢 ${gyms.join(', ')}` : '';

@@ -22,7 +22,7 @@ import { gymGradeLevels } from './hallenstatistik.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView, uiInfoBtnHtml } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
-import { socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
+import { socKarteHtml, socKnopfJa, socKnopfNein, socKreis, socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
 import { isBlocked, meldenKnopfHtml, openMeldenAuswahl } from './melden.js';
 // ---------- Ende Importe ----------
@@ -442,12 +442,12 @@ export function renderInboxChallengeInvites() {
   const el = document.getElementById('inbox-challenge-list'); if (!el) return;
   if (!chInboxInvites.length) { el.innerHTML = ''; inboxTeile(); return; }
   el.innerHTML = chInboxInvites.map(m => {
-    const p = m.payload || {};
-    return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200">🏅 <b>${escapeHtmlText(p.inviter_username || 'Jemand')}</b> lädt dich zur Challenge <b>„${escapeHtmlText(p.challenge_title || '')}“</b> ein${p.gym_name ? ` <span class="text-slate-500">(${escapeHtmlText(p.gym_name)})</span>` : ''}.</p>
-          ${m.picked ? `<div class="flex gap-1.5"><button data-on-click="chPickedJoin('${m.challenge_id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">✋ Teilnehmen</button>
-          <button data-on-click="chPickedHide('${m.challenge_id}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ausblenden</button></div></div>` : `<div class="flex gap-1.5"><button data-on-click="chRespond('${m.challenge_id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-          <button data-on-click="chRespond('${m.challenge_id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button></div></div>`}`;
+    const p = m.payload || {}, uid = m.inviter_id || p.inviter_id, cid = jsAttrArg(String(m.challenge_id));
+    return socKarteHtml('einladung', uid ? socRoboHtml(String(uid), 32) : socKreis('🏅'),
+      `<b>${escapeHtmlText(p.inviter_username || 'Jemand')}</b> lädt dich zur Challenge <b>„${escapeHtmlText(p.challenge_title || '')}“</b> ein.`,
+      p.gym_name ? `<p class="text-[10px] text-slate-500">${escapeHtmlText(p.gym_name)}</p>` : '',
+      m.picked ? socKnopfNein('Ausblenden', `chPickedHide(${cid})`) + socKnopfJa('Teilnehmen', `chPickedJoin(${cid})`)
+        : socKnopfNein('Ablehnen', `chRespond(${cid}, false)`) + socKnopfJa('Annehmen', `chRespond(${cid}, true)`));
   }).join('');
 }
 
@@ -572,7 +572,7 @@ export function chRenderLeaderboard() {
   const rankOf = r => accepted.indexOf(r) + 1;
 
   document.getElementById('ch-lb-body').innerHTML = `
-        <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
+        <div class="space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${chProgressText(mine, c)}</span></div>
           ${!chOpenGoal(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
           ${chIsStreak(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>${chStreakNow({ streak_current: item.streak_current })}</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
@@ -582,10 +582,10 @@ export function chRenderLeaderboard() {
           ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}
         </div>
         ${chPodiumHtml(accepted, c, me)}
-        ${rest.length ? `<div class="space-y-1">${rest.map(r => `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2 text-xs ${r.user_id === me ? 'border-emerald-500/50' : ''}"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span>${socLbRoboHtml(r, 22)}<span class="flex-1 truncate text-slate-200 font-medium">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
+        ${rest.length ? `<div class="zeilen">${rest.map(r => `<div class="flex items-center gap-2 py-2 text-xs"><span class="w-5 text-slate-500 font-bold">${rankOf(r)}</span>${socLbRoboHtml(r, 22)}<span class="flex-1 truncate font-medium ${r.user_id === me ? 'text-emerald-400' : 'text-slate-200'}">${escapeHtmlText(r.username || '?')}</span><span class="text-slate-400">${escapeHtmlText(chRowMetric(r, c))}</span></div>`).join('')}</div>` : ''}
         ${privateRows.length ? `<p class="text-[11px] text-slate-500">🔒 Nehmen auch teil, Fortschritt privat: ${privateRows.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
         ${invited.length ? `<p class="text-[11px] text-slate-500">Eingeladen, noch offen: ${invited.map(r => escapeHtmlText(r.username || '?')).join(', ')}</p>` : ''}
-        <button data-on-click="chToggleRoutes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-slate-500 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition">${CH.routesOpen ? '▼' : '▶'} Routen &amp; Durchstiege eintragen</button>
+        <button type="button" data-on-click="chToggleRoutes()" aria-expanded="${!!CH.routesOpen}" class="zeile border-t konto-linie text-xs font-semibold text-slate-200"><span class="flex-1">Routen &amp; Durchstiege eintragen</span><span class="gc-chevron ${CH.routesOpen ? 'auf' : ''}" aria-hidden="true">›</span></button>
         ${CH.routesOpen ? chRoutesHtml(canLog, st) : ''}
         <div class="flex gap-2">${canInvite && !['done', 'ended'].includes(st.key) ? `<button data-on-click="chOpenInvite('${c.id}')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold py-2.5 rounded-xl text-sm transition">＋ Personen hinzufügen</button>` : ''}</div>
         ${joined.concat(invited).some(r => r.user_id !== me && !isBlocked(r.user_id)) ? '<button type="button" data-on-click="chMeldenPerson()" class="mx-auto block rounded-lg border border-slate-700 px-3 py-1.5 text-[11px] text-slate-400 hover:border-slate-500 hover:text-slate-200">Person melden oder blockieren</button>' : ''}`;
@@ -643,7 +643,7 @@ export function chRoutesHtml(canLog, st) {
   const hint = canLog ? '' : `<p class="text-[11px] text-slate-400">${st.key === 'ready' ? 'Starte zuerst den Timer, damit Durchstiege zählen.' : 'Die Challenge läuft aktuell nicht – Durchstiege zählen nicht.'}</p>`;
   if (l && chIsStreak(l.c)) return hint + chStreakRoutesHtml(l.c, canLog);
   if (l && chCountFlash(l.c)) return hint + chCountFlashRoutesHtml(l, canLog, hasWindow);
-  return hint +`<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+  return hint +`<div class="max-h-64 overflow-y-auto zeilen">${CH.lbRoutes.map(r => {
     const done = hasWindow ? chRouteDoneAt(l, { id: r.id, interaction: r }) : null, before = !done && chIsTop(r.status);
     const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
     const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
@@ -654,7 +654,7 @@ export function chRoutesHtml(canLog, st) {
       + (done.how === 'ascent' ? btn('unagain', '↺', 'bg-slate-700 text-slate-300') : done.how === 'top' ? btn('open', '↺', 'bg-slate-700 text-slate-300') : '');
     else if (before) right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">schon mal geschafft</span>${btn('again', '✓ Nochmal geschafft', 'chal-btn ico-cur')}`;
     else right = btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white') + btn('flashed', '⚡', 'bg-gold text-slate-900');
-    return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${r.archived ? ' opacity-50' : ''}">
+    return `<div class="flex items-center gap-2 py-2 text-xs${r.archived ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
@@ -664,14 +664,14 @@ export function chRoutesHtml(canLog, st) {
 // Serie: Routen in Schraubreihenfolge mit Stand; Eintragen nur, was die Serie fortsetzt (im Flash-Modus nur ⚡)
 export function chStreakRoutesHtml(c, canLog) {
   const flash = c.streak_mode !== 'top';
-  return `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+  return `<div class="max-h-64 overflow-y-auto zeilen">${CH.lbRoutes.map(r => {
     const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
     const btn = (s, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${s}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
     let right;
     if (r.streak === 'done') right = `<span class="ico-cur" style="color: var(--chal)">${r.status === 'flashed' ? '⚡' : '✓'}</span>${btn('open', '↺', 'bg-slate-700 text-slate-300')}`;
     else if (r.streak === 'broken') right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">${r.archived ? 'abgeschraubt' : 'nicht geflasht'} · gerissen</span>`;
     else right = flash ? btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur') : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white ico-cur') + btn('flashed', '⚡', 'bg-gold text-slate-900 ico-cur');
-    return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
+    return `<div class="flex items-center gap-2 py-2 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.setDate ? new Date(r.setDate + 'T00:00:00').toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
@@ -680,7 +680,7 @@ export function chStreakRoutesHtml(c, canLog) {
 }
 // Sammeln im Flash-Modus: geflasht im Zeitraum ⚡ (↺), schon probiert/geschafft = kein Flash mehr möglich, sonst ⚡ Flash
 export function chCountFlashRoutesHtml(l, canLog, hasWindow) {
-  return `<div class="max-h-64 overflow-y-auto space-y-1">${CH.lbRoutes.map(r => {
+  return `<div class="max-h-64 overflow-y-auto zeilen">${CH.lbRoutes.map(r => {
     const s = hasWindow ? chCountFlashState(l, { id: r.id, interaction: r }) : (r.status === 'open' ? 'open' : 'gone');
     const dot = holdColorBg(r.color, '#71717a'), rid = jsAttrArg(String(r.id));
     const btn = (st, label, cls) => `<button ${canLog ? '' : 'disabled'} data-on-click="chLogRoute(${rid}, '${st}')" class="${cls} px-2 py-1 rounded text-[11px] font-bold transition ${canLog ? '' : 'opacity-40'}">${label}</button>`;
@@ -689,7 +689,7 @@ export function chCountFlashRoutesHtml(l, canLog, hasWindow) {
     else if (r.archived) right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">abgeschraubt</span>';
     else if (s === 'gone') right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">kein Flash mehr möglich</span>';
     else right = btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur');
-    return `<div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/60 rounded-lg px-2.5 py-1.5 text-xs${s === 'gone' || r.archived ? ' opacity-50' : ''}">
+    return `<div class="flex items-center gap-2 py-2 text-xs${s === 'gone' || r.archived ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
@@ -951,7 +951,7 @@ export function chCommunityMembers(gym) {
 export function chMemberRowsHtml(members, checked, disabled, cls, onChange) {
   return members.map(m => {
     const id = String(m.user_id), off = disabled.has(id);
-    return `<label class="flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 ${off ? 'opacity-50' : 'cursor-pointer'}">
+    return `<label class="flex items-center gap-2.5 py-2.5 ${off ? 'opacity-50' : 'cursor-pointer'}">
           <input type="checkbox" class="${cls}" value="${escapeHtmlText(id)}" ${checked.has(id) || off ? 'checked' : ''} ${off ? 'disabled' : ''} ${onChange ? `data-on-change="${onChange}"` : ''}>
           ${socRoboHtml(m.user_id, 24)}
           <span class="flex-1 truncate text-slate-200">${escapeHtmlText(m.username || '?')}</span>${off ? '<span class="text-[10px] text-slate-500">schon dabei</span>' : ''}</label>`;
@@ -966,7 +966,7 @@ export async function chOpenInvite(cid) {
   const inIt = new Set(known.audience.map(String));
   const el = document.getElementById('ch-invite-list');
   el.innerHTML = `<p class="text-slate-400 mb-1">Wer soll „${escapeHtmlText(known.title || 'Challenge')}“ zusätzlich sehen?</p>`
-    + (members.length ? chMemberRowsHtml(members, new Set(), inIt, 'ch-invite-cb', '') : '<p class="text-slate-500 text-center py-3">Keine weiteren Mitglieder in dieser Community.</p>');
+    + (members.length ? `<div class="zeilen">${chMemberRowsHtml(members, new Set(), inIt, 'ch-invite-cb', '')}</div>` : '<p class="text-slate-500 text-center py-3">Keine weiteren Mitglieder in dieser Community.</p>');
 }
 export async function chSendInvites() {
   const ids = [...document.querySelectorAll('.ch-invite-cb:checked:not(:disabled)')].map(cb => cb.value);

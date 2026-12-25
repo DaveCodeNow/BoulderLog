@@ -303,7 +303,7 @@ export function rlAudienceHtml(l) {
   const cid = rlCid(), ready = SOC.cid === cid && !!SOC.overview?.active;
   const seg = `<div class="soc-seg">${RL_AUDIENCE.map(([v, t]) => `<button type="button" class="${l.audience === v ? 'on' : ''}" data-on-click="rlSetAudience(${jsAttrArg(l.id)}, ${jsAttrArg(v)})">${t}</button>`).join('')}</div>`;
   const ids = new Set(l.audienceIds || []);
-  const check = (aid, inner) => `<label class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-800 cursor-pointer">
+  const check = (aid, inner) => `<label class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-700/50 cursor-pointer">
       <input type="checkbox" class="accent-emerald-500" ${ids.has(String(aid)) ? 'checked' : ''} data-on-change="rlToggleAudienceId(${jsAttrArg(l.id)}, ${jsAttrArg(String(aid))})">${inner}</label>`;
   let pick = '';
   if (l.audience === 'groups' || l.audience === 'people') {
@@ -324,7 +324,7 @@ export function rlAudienceHtml(l) {
   const off = l.audience !== 'me' && SOC.settings && !socActive()
     ? `<p class="text-[11px] text-amber-300/90">Dein Social Tab ist aus – solange sieht niemand deine Listen.</p>` : '';
   const hint = { me: 'Nur du siehst diese Liste.', community: 'Alle Mitglieder mit eingeschaltetem Social Tab.', groups: 'Mitglieder der ausgewählten Kleingruppen.', people: 'Nur die ausgewählten Mitglieder.' }[l.audience] || '';
-  return `<div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 space-y-2">
+  return `<div class="border-b konto-linie space-y-2 pb-4">
       <span class="block text-xs font-semibold text-slate-200">Sichtbar für</span>${seg}
       <p class="text-[10px] text-slate-500">${hint}</p>${pick}${empty}${off}</div>`;
 }
@@ -426,7 +426,7 @@ export function rlEditHtml() {
       <input id="rl-name" maxlength="60" value="${escapeHtmlText(e.name)}" data-on-input="rlSetName(this.value)" placeholder="Name (z. B. Wanna do, eher soft)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500">
       <p class="text-[10px] text-slate-500">Hallenprofil: ${escapeHtmlText(gym.name)}${gym.isCommunity ? '' : ' · nur für dich'}</p>
     </div>
-    <div class="space-y-2 bg-slate-900/60 border border-slate-700 rounded-xl p-3">
+    <div class="space-y-3 border-t konto-linie pt-4">
       <div class="flex items-center justify-between gap-2">
         <span class="text-slate-300 font-semibold">Routen auswählen <span id="rl-route-count" class="text-emerald-400 font-bold ml-1"></span></span>
         <div class="relative">
@@ -436,7 +436,7 @@ export function rlEditHtml() {
           <div id="rl-pick-sort-menu" class="hidden absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-20 py-1 text-xs"></div>
         </div>
       </div>
-      <button type="button" data-on-click="rlStartMapPick()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-lg transition">📍 Auf der Karte auswählen</button>
+      <button type="button" data-on-click="rlStartMapPick()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-3 py-2 rounded-lg transition">📍 Auf der Karte auswählen</button>
       <div id="rl-picker" class="max-h-72 overflow-y-auto space-y-3 pr-0.5"></div>
     </div>
     <p id="rl-edit-error" class="hidden text-red-400 bg-red-950/40 border border-red-900/60 rounded-lg p-2"></p>

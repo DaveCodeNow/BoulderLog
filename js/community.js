@@ -19,8 +19,8 @@ import { formatRelativeTime } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { startMapBackfill } from './projekte-sessions.js';
 import { migrateGymName, openCustomScaleModal } from './logbuch-hallen.js';
-import { socAnyMember, socRoboHtml } from './social.js';
-import { blockLabel, isBlocked, meldenKnopfHtml } from './melden.js';
+import { socAnyMember, socKarteHtml, socKnopfJa, socKnopfNein, socKreis, socRoboHtml } from './social.js';
+import { blockLabel, isBlocked, meldenKnopfHtml, meldenSymbolHtml } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -156,7 +156,7 @@ export function cmRightsViewHtml(c) {
           </div>`;
   }).join('');
   const invite = c.members_can_invite !== false;
-  return `<ul class="space-y-1 rounded-xl border border-slate-700 bg-slate-900/50 p-3 text-[11px] text-slate-400 leading-snug">
+  return `<ul class="space-y-1 pt-4 text-[11px] text-slate-400 leading-snug">
           <li><b class="text-slate-200">✏️ Routen</b> – Routen setzen und ändern, Umbau-Status pflegen</li>
           <li><b class="text-slate-200">⚙️ Halle</b> – zusätzlich Hallenprofil und Baumodus</li>
           <li>Ohne Häkchen nutzt man die Halle wie gewohnt: abhaken, bewerten, Statistik.</li>
@@ -182,9 +182,9 @@ export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
   if (!friends.length) {
     return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden hinzu.'}</p>${localFriendsList.length ? '' : `<div class="zeilen">${freundeZeileHtml()}</div>`}`;
   }
-  return friends.map(f => {
+  return `<div class="zeilen">${friends.map(f => {
     const id = String(f.id), picked = cmDraft.invites.has(id), role = cmDraft.invites.get(id) || 'member';
-    return `<div class="flex items-center gap-2.5 rounded-lg border ${picked ? 'border-emerald-500/50' : 'border-slate-700'} bg-slate-900/50 px-3 py-2">
+    return `<div class="flex items-center gap-2.5 py-2.5">
           <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
             <input type="checkbox" ${picked ? 'checked' : ''} data-on-change="cmToggleInvite('${id}', this.checked)" style="accent-color: var(--accent)">
             ${avatarCircle(f.avatarUrl, f.username, 'w-6 h-6 text-[10px]', f.id)}
@@ -192,7 +192,7 @@ export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
           </label>
           ${picked && canGrant ? cmRightsPills(role, r => `cmSetInviteRole('${id}', '${r}')`) : ''}
         </div>`;
-  }).join('');
+  }).join('')}</div>`;
 }
 export function cmToggleInvite(id, on) {
   if (on) cmDraft.invites.set(id, cmDraft.invites.get(id) || 'member'); else cmDraft.invites.delete(id);
@@ -210,7 +210,7 @@ export function cmGymChoiceHtml() {
   const radio = (mode, label, disabled) => `<label class="flex items-start gap-2.5 ${disabled ? 'opacity-50' : 'cursor-pointer'}">
           <input type="radio" name="cm-gym-mode" ${cmDraft.gymMode === mode ? 'checked' : ''} ${disabled ? 'disabled' : ''} data-on-change="cmSetGymMode('${mode}')" class="mt-0.5" style="accent-color: var(--accent)">
           <span class="text-slate-200">${label}</span></label>`;
-  return `<div class="space-y-2 rounded-xl border border-slate-700 bg-slate-900/50 p-3">
+  return `<div class="space-y-2 pt-1">
           ${radio('existing', 'Eigenes Hallenprofil übernehmen', !own.length)}
           ${cmDraft.gymMode === 'existing' && own.length ? `<select data-on-change="cmSetDraftGym(this.value)" class="ml-6 w-[calc(100%-1.5rem)] bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
               ${own.map(n => `<option value="${escapeHtmlText(String(scales[n].db_id))}" ${String(scales[n].db_id) === cmDraft.gymId ? 'selected' : ''}>${escapeHtmlText(n)}</option>`).join('')}</select>
@@ -232,12 +232,12 @@ export function renderCommunitiesModal() {
   if (cmView.mode === 'create') {
     title.innerHTML = `${communityIconHtml()} Community gründen`;
     body.innerHTML = `
-          <div class="space-y-1.5">${head('Name')}
+          <div class="space-y-1.5 pt-4">${head('Name')}
             <input type="text" maxlength="60" value="${escapeHtmlText(cmDraft.name)}" data-on-input="cmSetDraftName(this.value)" placeholder="z. B. Dienstagsgruppe"
               class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100"></div>
           <div class="space-y-1.5">${head('Gemeinsames Hallenprofil')}${cmGymChoiceHtml()}</div>
           <div class="space-y-1.5">${head('Freund*innen einladen <span class="normal-case font-normal text-slate-500">(optional, auch später möglich)</span>')}
-            <div class="space-y-1.5">${cmFriendPickerHtml()}</div></div>
+            ${cmFriendPickerHtml()}</div>
           <div class="flex justify-end gap-2 pt-1">${back}${primary('Community gründen', 'cmCreate()')}</div>`;
     return;
   }
@@ -248,10 +248,10 @@ export function renderCommunitiesModal() {
     const exclude = new Set((comm.members || []).map(m => String(m.user_id)));
     const canGrant = comm.my_role === 'admin';
     body.innerHTML = `
-          <p class="text-[11px] text-slate-400 leading-snug">${canGrant
+          <p class="pt-4 text-[11px] text-slate-400 leading-snug">${canGrant
         ? 'Alle nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik). Mit ✏️ Routen darf jemand zusätzlich Routen setzen und den Umbau-Status pflegen, mit ⚙️ Halle auch Hallenprofil und Baumodus ändern.'
         : 'Neue Mitglieder kommen ohne Zusatzrechte dazu und nutzen die Halle wie gewohnt (Routen abhaken, bewerten, Statistik).'}</p>
-          <div class="space-y-1.5">${cmFriendPickerHtml(exclude, canGrant)}</div>
+          ${cmFriendPickerHtml(exclude, canGrant)}
           <div class="flex justify-end gap-2 pt-1">${back}${primary('Einladungen senden', `cmInvite('${comm.id}')`)}</div>`;
     return;
   }
@@ -262,7 +262,7 @@ export function renderCommunitiesModal() {
   }
   if (cmView.mode === 'addgym' && comm) {
     title.innerHTML = `${communityIconHtml()} Halle hinzufügen · ${escapeHtmlText(comm.name)}`;
-    body.innerHTML = `${cmGymChoiceHtml()}
+    body.innerHTML = `<div class="pt-3">${cmGymChoiceHtml()}</div>
           <div class="flex justify-end gap-2 pt-1">${back}${primary('Hinzufügen', `cmAddGym('${comm.id}')`)}</div>`;
     return;
   }
@@ -283,9 +283,10 @@ export function renderCommunitiesModal() {
     const accepted = members.filter(m => m.status === 'accepted');
     const gyms = (c.gyms || []).map(g => {
       const key = partnerGymKeyById(g.id);
-      return `<div class="flex items-center gap-2 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2">
-            <span class="flex-1 min-w-0 truncate text-slate-200">🏢 ${escapeHtmlText(key || g.name)}</span>
-            ${key ? `<button type="button" data-on-click="cmOpenGym('${g.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">🗺️ Karte</button>` : ''}
+      return `<div class="flex items-center gap-2.5 py-1.5">
+            <span class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0">🏢</span>
+            <span class="flex-1 min-w-0 truncate text-slate-200">${escapeHtmlText(key || g.name)}</span>
+            ${key ? `<button type="button" data-on-click="cmOpenGym('${g.id}')" class="flex-shrink-0 rounded-md bg-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-600">🗺️ Karte</button>` : ''}
             ${iAmOwner || String(g.owner_id) === me ? `<button type="button" data-on-click="cmDetachGym('${c.id}', '${g.id}')" class="text-[11px] text-slate-500 hover:text-red-400" title="Halle aus der Community lösen – sie fällt an die Person zurück, die sie eingebracht hat; alle anderen bekommen eine eigene Kopie">Lösen</button>` : ''}
           </div>`;
     }).join('') || '<p class="text-[11px] text-slate-500">Noch keine Halle zugeordnet.</p>';
@@ -312,9 +313,10 @@ export function renderCommunitiesModal() {
                 <span class="block text-[11px] font-normal text-slate-400">${accepted.length} ${accepted.length === 1 ? 'Mitglied' : 'Mitglieder'}${ownerName ? ` · gegründet von ${escapeHtmlText(ownerName)}` : ''}</span></span>
               <span class="gc-chevron" aria-hidden="true">›</span>
             </summary>
-            <div class="px-4 pb-4 space-y-3">
-              <div class="space-y-1.5">${head('Hallen')}${gyms}
-                ${isAdmin ? `<button type="button" data-on-click="cmShow('addgym', '${c.id}')" class="text-[11px] text-slate-300 hover:text-emerald-400">＋ Halle hinzufügen</button>` : ''}</div>
+            <div class="pb-4 space-y-4">
+              <div><div class="flex items-center justify-between gap-2">${head('Hallen')}
+                  ${isAdmin ? `<button type="button" data-on-click="cmShow('addgym', '${c.id}')" class="text-[11px] text-slate-400 hover:text-emerald-400">＋ Halle hinzufügen</button>` : ''}</div>
+                <div class="zeilen">${gyms}</div></div>
               <div><div class="flex items-center justify-between gap-2">${head('Mitglieder')}
                   <button type="button" data-on-click="cmShow('rights', '${c.id}')" class="text-[11px] text-slate-400 hover:text-emerald-400">Zuständigkeiten ›</button></div>
                 <div class="divide-y divide-slate-700/50">${memberRows}</div></div>
@@ -497,17 +499,11 @@ export function renderInboxCommunityInvites() {
   const box = document.getElementById('inbox-community-list');
   if (!box) return;
   const list = pendingCommunityInvites();
-  box.innerHTML = list.length ? list.map(c => `
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200"><b>${escapeHtmlText(c.invited_by_name || 'Jemand')}</b> lädt dich in die Community <b>„${escapeHtmlText(c.name)}“</b> ein${communityRightsLabel(c.my_role) ? ` – mit den Rechten <span class="text-emerald-300">${communityRightsLabel(c.my_role)}</span>` : ''}.</p>
-          ${(c.gyms || []).length ? `<p class="text-[11px] text-slate-400">Gemeinsame Halle${c.gyms.length > 1 ? 'n' : ''}: ${c.gyms.map(g => escapeHtmlText(g.name)).join(', ')}</p>` : ''}
-          <div class="flex gap-1.5">
-            <button data-on-click="respondCommunityInvite('${c.id}', true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">Annehmen</button>
-            <button data-on-click="respondCommunityInvite('${c.id}', false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">Ablehnen</button>
-            ${meldenKnopfHtml('community', c.id, c.name, c.invited_by || '', c.id, 'bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition')}
-          </div>
-        </div>`).join('')
-    : '';
+  box.innerHTML = list.map(c => socKarteHtml('einladung', c.invited_by ? socRoboHtml(String(c.invited_by), 32) : socKreis(communityIconHtml()),
+    `<b>${escapeHtmlText(c.invited_by_name || 'Jemand')}</b> lädt dich in die Community <b>„${escapeHtmlText(c.name)}“</b> ein${communityRightsLabel(c.my_role) ? ` – mit den Rechten <span class="text-emerald-300">${communityRightsLabel(c.my_role)}</span>` : ''}.`,
+    (c.gyms || []).length ? `<p class="text-[10px] text-slate-500">Gemeinsame Halle${c.gyms.length > 1 ? 'n' : ''}: ${c.gyms.map(g => escapeHtmlText(g.name)).join(', ')}</p>` : '',
+    socKnopfNein('Ablehnen', `respondCommunityInvite(${jsAttrArg(c.id)}, false)`) + socKnopfJa('Annehmen', `respondCommunityInvite(${jsAttrArg(c.id)}, true)`),
+    meldenSymbolHtml('community', c.id, c.name, c.invited_by || '', c.id))).join('');
 }
 
 export async function respondCommunityInvite(cid, accept) {
@@ -551,23 +547,19 @@ export function renderInboxCommunityMerges() {
   if (!wrap || !box) return;
   wrap.classList.toggle('hidden', !communityMergeOffers.length);
   const q = t => `<b>„${escapeHtmlText(t || '')}“</b>`;
-  const btn = (label, onclick, primary) => `<button data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-300'} font-bold px-2.5 py-1 rounded text-xs transition disabled:opacity-50" ${communityMergeBusy ? 'disabled' : ''}>${label}</button>`;
+  const btn = (label, onclick, primary) => `<button data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-300'} px-3 py-1.5 rounded-lg text-xs disabled:opacity-50" ${communityMergeBusy ? 'disabled' : ''}>${label}</button>`;
   box.innerHTML = communityMergeOffers.map(o => {
     const k = escapeHtmlText(mergeOfferKey(o));
     const total = +o.entries || 0, matched = +o.matched || 0, rest = total - matched;
     const detail = !total
       ? 'In deiner Halle gibt es keine eigenen Einträge.'
       : `${matched} von ${total} deiner Einträge passen zu Routen der gemeinsamen Halle.${rest ? ` ${rest} gehören zu Routen, die es dort nicht gibt.` : ''}`;
-    return `<div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200">🔗 Deine Halle ${q(o.own_name)} und ${q(o.community_gym_name)} aus der Community ${q(o.community_name)} stammen von derselben Halle.</p>
-          <p class="text-[11px] text-slate-400 leading-snug">${detail} Beim Zusammenführen wandern deine Einträge, Sessions, Projekte und das Logbuch in die gemeinsame Halle; bei doppelten Einträgen gilt der bessere Status.</p>
-          <div class="flex flex-wrap gap-1.5">
-            ${rest
-          ? btn('Zusammenführen, Rest als Archiv behalten', `mergeCommunityCopy('${k}', true)`, true) + btn('Zusammenführen, eigene Halle löschen', `mergeCommunityCopy('${k}', false)`, false)
-          : btn('Zusammenführen', `mergeCommunityCopy('${k}', false)`, true)}
-            ${btn('Getrennt lassen', `dismissCommunityMerge('${k}')`, false)}
-          </div>
-        </div>`;
+    return socKarteHtml('hinweis', socKreis('🔗'), `Deine Halle ${q(o.own_name)} und ${q(o.community_gym_name)} aus der Community ${q(o.community_name)} stammen von derselben Halle.`,
+      `<p class="mt-0.5 text-[11px] text-slate-400 leading-snug">${detail} Beim Zusammenführen wandern deine Einträge, Sessions, Projekte und das Logbuch in die gemeinsame Halle; bei doppelten Einträgen gilt der bessere Status.</p>`,
+      btn('Getrennt lassen', `dismissCommunityMerge('${k}')`, false)
+        + (rest
+          ? btn('Zusammenführen, eigene Halle löschen', `mergeCommunityCopy('${k}', false)`, false) + btn('Zusammenführen, Rest als Archiv behalten', `mergeCommunityCopy('${k}', true)`, true)
+          : btn('Zusammenführen', `mergeCommunityCopy('${k}', false)`, true)));
   }).join('');
 }
 
@@ -641,15 +633,10 @@ export function renderInboxCommunityCopies() {
     left: `Du hast die Community ${q(n.community_name)} verlassen.`,
     removed: `Du wurdest aus der Community ${q(n.community_name)} entfernt.`
   }[n.reason] || `${q(n.source_name)} ist nicht mehr Teil deiner Community.`);
-  box.innerHTML = communityCopyNotices.map(n => `
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <p class="text-xs text-slate-200">🛟 ${lead(n)}</p>
-          <p class="text-[11px] text-slate-400 leading-snug">Deine eigene Kopie ${q(n.copy_name)} mit deinem Fortschritt liegt jetzt bei deinen Hallen. Du kannst damit allein weitermachen oder eine neue Community gründen. Trittst du später einer Community mit derselben Halle bei, kannst du deinen Fortschritt dort zusammenführen.</p>
-          <div class="flex gap-1.5">
-            ${partnerGymKeyById(n.gym_id) ? `<button data-on-click="openCommunityCopy(${jsAttrArg(n.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-xs transition">🗺️ Zur Halle</button>` : ''}
-            <button data-on-click="dismissCommunityCopy(${jsAttrArg(n.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded text-xs transition">OK</button>
-          </div>
-        </div>`).join('');
+  box.innerHTML = communityCopyNotices.map(n => socKarteHtml('hinweis', socKreis('🛟'), lead(n),
+    `<p class="mt-0.5 text-[11px] text-slate-400 leading-snug">Deine eigene Kopie ${q(n.copy_name)} mit deinem Fortschritt liegt jetzt bei deinen Hallen. Du kannst damit allein weitermachen oder eine neue Community gründen. Trittst du später einer Community mit derselben Halle bei, kannst du deinen Fortschritt dort zusammenführen.</p>`,
+    socKnopfNein('OK', `dismissCommunityCopy(${jsAttrArg(n.id)})`)
+      + (partnerGymKeyById(n.gym_id) ? socKnopfJa('🗺️ Zur Halle', `openCommunityCopy(${jsAttrArg(n.id)})`) : ''))).join('');
 }
 
 export async function dismissCommunityCopy(id) {

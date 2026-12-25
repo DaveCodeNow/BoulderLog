@@ -688,23 +688,23 @@ export function socFriendNowHtml(d) {
   if (!d) return '<p class="text-xs text-slate-400 py-8 text-center">Nicht verfügbar.</p>';
   const sees = d.sees || {}, items = Array.isArray(d.items) ? d.items : [];
   const anything = Object.values(sees).some(Boolean);
-  if (!anything) return '<div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-[12px] text-slate-400">🔒 Teilt mit Freund*innen noch keine Durchstiege, kein „Heute da“ und keine Profilangaben.</div>';
+  if (!anything) return '<div class="flex items-center gap-2 py-3 text-[12px] text-slate-400">🔒 Teilt mit Freund*innen noch keine Durchstiege, kein „Heute da“ und keine Profilangaben.</div>';
   const ig = d.profile?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(d.profile.instagram) ? d.profile.instagram : '';
   const since = d.here?.since ? new Date(d.here.since).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
   const row = x => {
     const st = SOC_ST[x.status] || SOC_ST.topped;
-    return `<div class="flex items-center gap-2.5 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2">
+    return `<div class="flex items-center gap-2.5 py-2.5">
       <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-black/30" style="background:${escapeHtmlText(holdColorBg(x.hold_color, '#64748b'))}"></span>
       <span class="flex-1 min-w-0"><span class="block text-[12px] text-slate-100 truncate"><b>${escapeHtmlText(x.grade || '?')}</b>${x.name ? ` · ${escapeHtmlText(x.name)}` : ''}${x.sector_name ? ` <span class="text-slate-500">· ${escapeHtmlText(x.sector_name)}</span>` : ''}</span>
         <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText(x.gym_name || '')} · ${escapeHtmlText(socAgo(x.at))}${x.attempts ? ` · ${socTriesText(x.attempts)}` : ''}</span></span>
       ${x.rating ? socStars(x.rating, 10) : ''}${x.feel ? socFeelChip(x.feel, true) : ''}
       <span class="text-[10px] font-semibold flex-shrink-0" style="color:${st.color}">${st.ico} ${st.label}</span></div>`;
   };
-  return `${since ? `<div class="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-300">📍 Heute in ${escapeHtmlText(d.here.gym_name || 'der Halle')} · seit ${escapeHtmlText(since)}</div>` : ''}
+  return `${since ? `<div class="flex items-center gap-2 text-[12px] font-semibold text-emerald-300">📍 Heute in ${escapeHtmlText(d.here.gym_name || 'der Halle')} · seit ${escapeHtmlText(since)}</div>` : ''}
     ${d.profile?.bio ? `<p class="text-sm text-slate-300 leading-snug">${escapeHtmlText(d.profile.bio)}</p>` : ''}
     ${ig ? `<a class="flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-slate-900 hover:border-slate-500 py-2 text-sm" style="color:#e1306c" href="${escapeHtmlText('https://www.instagram.com/' + encodeURIComponent(ig) + '/')}" target="_blank" rel="noopener noreferrer" title="@${escapeHtmlText(ig)}">${socIgIcon(16)} Mein Instagram</a>` : ''}
     ${sees.tops || sees.flash || sees.attempts ? `<p class="text-[10px] uppercase font-semibold text-slate-400 pt-1">Letzte 14 Tage</p>
-      ${items.length ? `<div class="space-y-1.5">${items.map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">In den letzten 14 Tagen nichts Geteiltes.</p>'}` : ''}`;
+      ${items.length ? `<div class="zeilen">${items.map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">In den letzten 14 Tagen nichts Geteiltes.</p>'}` : ''}`;
 }
 export function socSetBio(v) {
   const bio = String(v || '').trim().slice(0, 160);
@@ -1029,16 +1029,25 @@ export async function socDeclineFriend(reqId) {
   await declineFriendRequest(reqId);
   renderSocialDrawer(); socUpdateFab(); socRefreshProfile();
 }
+// Karte für Anfragen und Einladungen – gemeinsam für Social Tab und Postfach, damit beide gleich aussehen (25.12.2026)
+export const SOC_KARTE = { anfrage: 'border-sky-500/40 bg-sky-500/10', einladung: 'border-emerald-500/50 bg-emerald-500/10', hinweis: 'border-slate-700 bg-slate-900' };
+export const socKnopfNein = (label, call) => `<button type="button" data-on-click="${call}" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs disabled:opacity-50">${label}</button>`;
+export const socKnopfJa = (label, call) => `<button type="button" data-on-click="${call}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs disabled:opacity-50">${label}</button>`;
+export const socKreis = emoji => `<span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0">${emoji}</span>`;
+export function socKarteHtml(art, bild, text, sub, knoepfe, melden = '') {
+  return `<div class="rounded-xl border ${SOC_KARTE[art]} p-3 space-y-2">
+        <div class="flex gap-2.5 ${sub ? 'items-start' : 'items-center'}">${bild}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug">${text}</p>${sub}</div>${melden}</div>
+        <div class="flex flex-wrap justify-end gap-2">${knoepfe}</div></div>`;
+}
 export function socFriendRequestsHtml() {
   const reqs = pendingRequests || [];
   if (!reqs.length) return '';
   return `<div class="space-y-2">${reqs.map(r => {
     const uid = String(r.senderId), inC = !!socMember(uid);
-    return `<div class="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 space-y-2">
-        <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> <span>möchte mit dir befreundet sein</span></p>
-          ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div>${meldenSymbolHtml('user', uid, r.senderUsername || '', '', inC ? SOC.cid : '')}</div>
-        <div class="flex justify-end gap-2"><button type="button" data-on-click="socDeclineFriend(${jsAttrArg(r.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
-          <button type="button" data-on-click="socAcceptFriend(${jsAttrArg(r.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
+    return socKarteHtml('anfrage', socRoboHtml(uid, 32), `<b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> <span>möchte mit dir befreundet sein</span>`,
+      inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : '',
+      socKnopfNein('Ablehnen', `socDeclineFriend(${jsAttrArg(r.id)})`) + socKnopfJa('Annehmen', `socAcceptFriend(${jsAttrArg(r.id)})`),
+      meldenSymbolHtml('user', uid, r.senderUsername || '', '', inC ? SOC.cid : ''));
   }).join('')}</div>`;
 }
 // Knopf/Zustand in der Profilkarte
@@ -1080,7 +1089,6 @@ export function socActivityItemHtml(x) {
   } else if (x.kind === 'joined') {
     text = `${name} ist <b>${escapeHtmlText(x.group_name || 'deiner Kleingruppe')}</b> beigetreten`;
   } else if (x.kind === 'routes') {
-    av = '<span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0">🪨</span>';
     const t = String(x.text || '').split('\n')[0].replace(/:$/, '');
     text = escapeHtmlText(t || 'Neue Routen gesetzt');
   }

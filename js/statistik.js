@@ -758,7 +758,7 @@ export function gsInfoBtn() {
   return `<button type="button" data-on-click="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
 }
 export function gsInfoText(sub) {
-  return `<p class="gs-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${sub}</p>`;
+  return `<p class="gs-info hidden text-[11px] text-slate-400">${sub}</p>`;
 }
 export function gsToggleInfo(btn) {
   const p = btn.closest('section') && btn.closest('section').querySelector('.gs-info');
@@ -819,7 +819,7 @@ export function gsCruxBasisHtml(list) {
             <span>${cov.shown ? '⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ' : '🔥 Grifftyp & Stil ausgeblendet'} · ${share} (${cov.pct} %)</span>
             <button type="button" data-on-click="gsToggleCruxInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
           </p>
-          <p class="gs-crux-info hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2">${info}</p>
+          <p class="gs-crux-info hidden text-[11px] text-slate-400">${info}</p>
         </div>`;
 }
 
@@ -1025,7 +1025,7 @@ export function gsRenderPerf(sc) {
   const list = gsPerfListHtml(pd);
   const basis = gsExpBasisHtml(sc, pd.base);
   if (pd.cats.length < GS_RADAR_MIN_CATS) {
-    const note = `<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 space-y-1 text-[11px] text-slate-400">
+    const note = `<div class="space-y-1 text-[11px] text-slate-400">
             <p class="font-bold text-slate-200">📊 Noch zu wenig Daten für das Radar</p>
             <p>${`Es braucht mindestens ${GS_RADAR_MIN_CATS} Kategorien mit je ${GS_FEW} ${word} (aktuell ${pd.cats.length}). Mit weniger wären die Ausschläge vor allem Zufall.`}</p>
             <p>Trage beim Setzen die Neigung und die 🔥 Crux ein.</p>
