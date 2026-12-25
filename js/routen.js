@@ -998,7 +998,6 @@ export function mriApplyPendingForm(f) {
   syncMriRatingStars();
   document.getElementById('mri-feel').value = f.feel || '';
   syncMriFeel();
-  document.getElementById('mri-comment').value = f.comment || '';
   document.getElementById('mri-attempts').value = f.attempts || '';
   if (f.toppedDate === 'unknown') { document.getElementById('mri-topped-unknown').value = '1'; document.getElementById('mri-topped-date').value = ''; }
   else if (f.toppedDate) { document.getElementById('mri-topped-unknown').value = ''; document.getElementById('mri-topped-date').value = f.toppedDate; }
@@ -1192,7 +1191,7 @@ export function openMapInteractionModal(routeId) {
   tagFields.classList.toggle('is-readonly', !buildMode);
   tagFields.querySelectorAll('input, button').forEach(el => { el.disabled = !buildMode; });
   document.getElementById('mri-tag-details').open = buildMode;
-  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Notiz, Stil, Griffe';
+  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Stil, Griffe, Schraubdatum';
   document.getElementById('mri-tag-empty').classList.toggle('hidden', buildMode || !!(route.incline || tagArr(route.styles).length || tagArr(route.holdTypes).length));
   document.getElementById('mri-route-id').value = route.id;
   // Überschrift: Grad + Grifffarbe als Balken (statt ausgeschrieben)
@@ -1228,8 +1227,6 @@ export function openMapInteractionModal(routeId) {
   document.getElementById('mri-feel').value = SOC_FEEL[interaction.feel] ? interaction.feel : '';
   syncMriFeel();
   renderMriRatingAvg(route);
-  document.getElementById('mri-comment').value = interaction.comment || '';
-  document.getElementById('mri-note-preview').textContent = interaction.comment || '';
   document.getElementById('mri-attempts').value = interaction.attempts || '';
   document.getElementById('mri-topped-date').value = isoLocalDate(interaction.toppedAt);
   document.getElementById('mri-topped-unknown').value = routeToppedUnknown(route) ? '1' : '';
@@ -1521,7 +1518,7 @@ export function mriReadForm() {
     climb: readClimbFields('mri'),
     rating: parseInt(document.getElementById('mri-rating').value) || 0,
     feel: SOC_FEEL[feelV] ? feelV : null,
-    comment: document.getElementById('mri-comment').value.trim(),
+    comment: mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId))?.interaction?.comment || '',   // Notizfeld seit 25.12.2026 weg: frühere Notizen unverändert mitspeichern
     attempts: parseInt(document.getElementById('mri-attempts').value) || null,
     toppedDate: changedToppedDate('mri'),
     incline: document.getElementById('mri-incline').value || null,
