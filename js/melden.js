@@ -48,6 +48,12 @@ export function meldenKnopfHtml(type, id, name, uid = '', cid = '', klasse = 'bg
   return `<button type="button" data-on-click="openMelden(${[type, id, name, uid, cid].map(jsAttrArg).join(', ')})" class="${klasse}">${type === 'user' ? 'Melden / Blockieren' : 'Melden'}</button>`;
 }
 
+// Nur das Fähnchen, für enge Karten (Freundschaftsanfragen im Social Tab)
+export function meldenSymbolHtml(type, id, name, uid = '', cid = '') {
+  return meldenKnopfHtml(type, id, name, uid, cid, 'w-9 h-9 -mt-1.5 -mr-1.5 self-start flex-shrink-0 flex items-center justify-center rounded-lg text-sm opacity-70 hover:opacity-100 transition')
+    .replace(/>Melden[^<]*</, m => ` title="${m.slice(1, -1)}" aria-label="${m.slice(1, -1)}"><span class="text-slate-400 ico-cur">🚩</span><`);
+}
+
 // ---------- Fenster ----------
 export function openMelden(type, id, name = '', uid = '', cid = '') {
   if (!currentAuthUser) { openAuthModal('login'); return; }

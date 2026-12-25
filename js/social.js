@@ -31,7 +31,7 @@ import { goalFromRow, goalTitle } from './ziele.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 import { endMapHeatView } from './heatmap.js';
-import { blockListHtml, isBlocked, meldenKnopfHtml } from './melden.js';
+import { blockListHtml, isBlocked, meldenKnopfHtml, meldenSymbolHtml } from './melden.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -1031,13 +1031,12 @@ export async function socDeclineFriend(reqId) {
 export function socFriendRequestsHtml() {
   const reqs = pendingRequests || [];
   if (!reqs.length) return '';
-  return `<div class="space-y-2"><p class="text-[10px] uppercase font-semibold text-slate-400">Freundschaftsanfragen</p>${reqs.map(r => {
+  return `<div class="space-y-2">${reqs.map(r => {
     const uid = String(r.senderId), inC = !!socMember(uid);
     return `<div class="rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 space-y-2">
         <div class="flex gap-2.5 items-center">${socRoboHtml(uid, 32)}<div class="flex-1 min-w-0"><p class="text-[13px] text-slate-200 leading-snug"><b>${escapeHtmlText(r.senderUsername || 'Jemand')}</b> <span>möchte mit dir befreundet sein</span></p>
-          ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div></div>
+          ${inC ? `<p class="text-[10px] text-slate-500">aus ${escapeHtmlText(socCommunityName(SOC.cid))}</p>` : ''}</div>${meldenSymbolHtml('user', uid, r.senderUsername || '', '', inC ? SOC.cid : '')}</div>
         <div class="flex justify-end gap-2"><button type="button" data-on-click="socDeclineFriend(${jsAttrArg(r.id)})" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs">Ablehnen</button>
-          ${meldenKnopfHtml('user', uid, r.senderUsername || '', '', inC ? SOC.cid : '', 'bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1.5 rounded-lg text-xs')}
           <button type="button" data-on-click="socAcceptFriend(${jsAttrArg(r.id)})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button></div></div>`;
   }).join('')}</div>`;
 }
@@ -1101,9 +1100,8 @@ export function socActivityHtml() {
           : `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs">Annehmen</button>`}</div></div>`;
   }).join('');
   const items = socFeedItems();
-  return `<div class="space-y-1.5"><p class="text-[10px] uppercase font-semibold text-slate-400">Benachrichtigungen von</p>
-      ${socSeg([['community', 'Ganze Community'], ['groups', 'Nur Kleingruppen']], SOC.settings.notif_scope === 'groups' ? 'groups' : 'community', 'socSetNotifScope')}
-      <p class="text-[10px] text-slate-500">Neue Routen und Einladungen siehst du immer. Andere erscheinen nur mit dem, was sie teilen.</p></div>
+  return `<div>
+      ${socSeg([['community', 'Ganze Community'], ['groups', 'Nur Kleingruppen']], SOC.settings.notif_scope === 'groups' ? 'groups' : 'community', 'socSetNotifScope')}</div>
     ${socFriendRequestsHtml()}
     ${invites ? `<div class="space-y-2">${invites}</div>` : ''}
     <div class="divide-y divide-slate-700/50">${items.map(socActivityItemHtml).join('') || '<p class="text-[11px] text-slate-500 py-2">In den letzten 14 Tagen noch nichts.</p>'}</div>`;
