@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ayaFSuaZjKQg+s0UKV2iBV/PwbrYIibOTyUTo+hc8kc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kUN/Zin1IRBz3arzwfAkstkO/8hBopRlBuAxV1RGKH4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e3a213a664","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=eea30924a8","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=0613bdf29d","./js/startseite.js":"./js/startseite.js?v=d85bedccc1","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=51ebdcf6d6","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=01998fd528","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=cc6b604543","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=90d0bffeae","./js/challenges.js":"./js/challenges.js?v=2e8f1fd461","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=912dc8be06","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=bbabe12815","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=72c6f7f30d","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=24e24eab86"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e3a213a664","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=eea30924a8","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=0613bdf29d","./js/startseite.js":"./js/startseite.js?v=d85bedccc1","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=6ab1d6d8c1","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=cc6b604543","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=90d0bffeae","./js/challenges.js":"./js/challenges.js?v=2e8f1fd461","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=912dc8be06","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=29d1e8a56f","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=72c6f7f30d","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=d0deb3262e"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=77cfa20916">
+  <link rel="stylesheet" href="css/app.css?v=72d200b054">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1122,7 +1122,7 @@
     </div>
 
     <!-- Filter Formular -->
-    <div class="space-y-4 text-xs">
+    <div class="flt-form text-xs">
       
       <!-- 1. Schwierigkeitsgrad-Bereich -->
       <div>
@@ -1154,7 +1154,7 @@
       <!-- 2. Status Filter -->
       <div>
         <label class="block font-semibold text-slate-300 mb-1.5">Status der Routen</label>
-        <div class="inc-grid bg-slate-900 p-2 rounded border border-slate-700">
+        <div class="inc-grid">
           <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="checkbox" class="flt-status-check" value="open" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
           <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="checkbox" class="flt-status-check" value="project" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
           <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="checkbox" class="flt-status-check" value="attempted" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
@@ -1212,7 +1212,7 @@
       <div>
         <label class="block font-semibold text-slate-300 mb-1">Kletterstile</label>
         <p class="text-[10px] text-slate-500 mb-1.5 leading-snug">Tippen: nur diese zeigen · Doppeltippen: diese ausblenden (auch bei Neigung und Grifftypen)</p>
-        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-2.5 rounded border border-slate-700">
+        <div class="flt-chips">
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Dyno" data-on-change="applyMapFilters()"> Dynamisch</label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Balance" data-on-change="applyMapFilters()"> Balance</label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Technik" data-on-change="applyMapFilters()"> Technik</label>
@@ -1226,13 +1226,13 @@
       <!-- 4b. Wandneigung (Mehrfachauswahl) -->
       <div>
         <label class="block font-semibold text-slate-300 mb-1.5">Wandneigung</label>
-        <div class="inc-grid bg-slate-900 p-2 rounded border border-slate-700"><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slab" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Senkrecht" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slight Overhang" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Overhang (~45°)" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Roof" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div>
+        <div class="inc-grid"><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slab" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Senkrecht" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slight Overhang" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Overhang (~45°)" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Roof" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div>
       </div>
 
       <!-- 5. Grifftypen (Mehrfachauswahl) -->
       <div>
         <label class="block font-semibold text-slate-300 mb-1.5">Grifftypen</label>
-        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-2.5 rounded border border-slate-700">
+        <div class="flt-chips">
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crimps" data-on-change="applyMapFilters()"> Leisten</label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Sloper" data-on-change="applyMapFilters()"> Aufleger</label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Jugs" data-on-change="applyMapFilters()"> Henkel</label>
@@ -1248,7 +1248,7 @@
         <label class="block font-semibold text-slate-300 mb-1">Mindestbewertung</label>
         <!-- Sterne direkt antippen: alle bis zum gewählten leuchten; erneutes Tippen auf denselben Stern hebt den Filter auf -->
         <input type="hidden" id="flt-min-rating" value="0">
-        <div class="flex items-center gap-3 bg-slate-900 px-2.5 py-2 rounded border border-slate-700">
+        <div class="flex items-center gap-3">
           <div id="flt-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Mindestbewertung">
             <button type="button" class="rt-star" data-v="1" aria-label="Mindestens 1 Stern" data-on-click="setFltMinRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
             <button type="button" class="rt-star" data-v="2" aria-label="Mindestens 2 Sterne" data-on-click="setFltMinRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
@@ -1266,7 +1266,7 @@
           <span class="chal-sym font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
         </summary>
-        <div id="flt-challenge-list" class="mt-1.5 flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
+        <div id="flt-challenge-list" class="flt-liste"></div>
         <p class="mt-1 text-[10px] text-slate-500">Spezifisch: genau die Routen der Challenge · Generisch: alle Routen, die dafür zählen · Liste: die Routen deiner (oder einer geteilten) Routenliste.</p>
       </details>
 
@@ -1276,7 +1276,7 @@
           <span class="font-semibold text-slate-300">🎯 Meine Ziele</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-goal-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltg:rotate-90">›</span></span>
         </summary>
-        <div id="flt-goal-list" class="mt-1.5 flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
+        <div id="flt-goal-list" class="flt-liste"></div>
         <p class="mt-1 text-[10px] text-slate-500">Zeigt die Routen, mit denen du dem Ziel näherkommst. Mehrere Ziele: Routen, die zu mindestens einem passen.</p>
       </details>
 
@@ -1286,7 +1286,7 @@
           <span class="font-semibold text-slate-300">📅 Meine Sessions</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-session-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flts:rotate-90">›</span></span>
         </summary>
-        <div id="flt-session-list" class="mt-1.5 flex flex-col gap-1.5 bg-slate-900 p-2 rounded border border-slate-700 max-h-72 overflow-y-auto"></div>
+        <div id="flt-session-list" class="flt-liste max-h-72 overflow-y-auto"></div>
         <p class="mt-1 text-[10px] text-slate-500">Zeigt, woran du in einer Session gearbeitet hast. Die übrigen Routen werden ausgegraut.</p>
       </details>
 
@@ -1296,11 +1296,11 @@
           <span class="font-semibold text-slate-300">🔥 Heatmap</span>
           <span class="flex items-center gap-2 text-[11px]"><span id="flt-heat-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flth:rotate-90">›</span></span>
         </summary>
-        <div id="flt-heat-list" class="mt-1.5 flex gap-1.5 bg-slate-900 p-2 rounded border border-slate-700"></div>
+        <div id="flt-heat-list" class="mt-1.5 flex gap-1.5"></div>
         <p class="mt-1 text-[10px] text-slate-500">Zeigt, wo du in der Halle geklettert bist: Jeder Top, Flash und jede Wiederholung zählt als Begehung.</p>
       </details>
 
-      <div class="pt-2 border-t border-slate-700 flex justify-between items-center">
+      <div class="">
         <button type="button" data-on-click="resetMapFilters()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded text-xs transition">
           🧹 Alle Filter zurücksetzen
         </button>

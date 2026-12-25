@@ -83,6 +83,9 @@ import { renderHomeGreeting } from './startseite.js';
     "In einer Community kannst du Kleingruppen bilden, etwa für deine feste Trainingsrunde. Was sie sehen, stellst du extra ein.": "In a community you can form small groups, for example for your regular training crew. What they see is set separately.",
     "In einer Community kannst du anonym sein. Andere sehen dann einen Decknamen und einen eigenen Roboter, nur Freunde sehen deinen Namen.": "You can be anonymous in a community. Others then see an alias and a separate robot, only friends see your name.",
     "Einzelne Einträge kannst du ausblenden oder löschen. Weiter unten lädst du alle deine Daten als Datei herunter.": "You can hide or delete single entries. Further down you can download all your data as a file."});
+  /* Robo: Zeichen auf der Karte (25.12.2026) */
+  Object.assign(I18N_X, {"Zoomst du in die Karte, siehst du an jeder Route deinen Status: Projekt, Versucht, Top oder Flash. Auch Beta-Videos und Challenges haben ein Zeichen.": "Zoom into the map and every route shows your status: project, attempted, top or flash. Beta videos and challenges have a badge too.",
+    "Dir ist das zu viel? Im Filter schaltest du jedes Zeichen einzeln aus.": "Too much at once? You can turn off each badge in the filter.", "Einstellen": "Adjust", "Quick Mode erklären": "Explain Quick Mode"});
   /* Halten/Tippen, Zeichen im Filter und Texte, deren Emoji jetzt ein Symbol ist (25.12.2026) */
   Object.assign(I18N_X, {"Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte. Ausgeschaltet ist es umgekehrt.": "Tap to log a route right away, hold to open the route card. When off, it's the other way round.",
     "Zeichen auf der Karte": "Badges on the map", "Alle angezeigten einblenden": "Show all shown", "Neu anfangen …": "Start over …", "Zusätzlich in der Uhr-App starten": "Also start in clock app",

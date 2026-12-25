@@ -27,7 +27,7 @@ export const QUICK_ST = {
   project: { color: '#a78bfa', icon: '🎯', label: 'Projekt' },
   repeat: { color: '#34d399', icon: '🔁', label: 'Wiederholt' }
 };
-export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, finish: null, rate: [] };
+export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, info: false, finish: null, rate: [] };
 export function quickOn() { return !!mapPrefs.quick; }
 export async function setQuickMode(on) {
   quickClose();
@@ -37,11 +37,18 @@ export async function setQuickMode(on) {
   await p;
 }
 export function quickSyncFab() { document.getElementById('map-fab-quick-dot')?.classList.toggle('hidden', !quickOn()); }
+// Erklärung nur auf Wunsch (ⓘ), Nutzer*in 25.12.2026: zu viel Text im Timer-Menü
+export function quickInfoToggle() { quickUi.info = !quickUi.info; renderMapSessionBox(); }
 export function quickToggleHtml() {
   quickSyncFab();
-  return `<label class="flex items-center justify-between gap-3 cursor-pointer pt-3 border-t border-slate-700/70">
-      <span class="min-w-0"><span class="block text-xs font-semibold text-slate-200">Quick Mode</span><span class="block text-[11px] text-slate-400 leading-snug">Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte. Ausgeschaltet ist es umgekehrt.</span></span>
-      <input type="checkbox" class="sr-only" ${quickOn() ? 'checked' : ''} data-on-change="setQuickMode(this.checked)"><span class="qk-schalter" aria-hidden="true"></span></label>`;
+  return `<div class="pt-3 border-t border-slate-700/70">
+      <div class="flex items-center gap-1">
+        <span class="text-xs font-semibold text-slate-200">Quick Mode</span>
+        <button type="button" data-on-click="quickInfoToggle()" class="w-9 h-9 -my-1.5 flex items-center justify-center" aria-label="Quick Mode erklären" aria-expanded="${quickUi.info}" aria-controls="quick-info">ℹ</button>
+        <label class="ml-auto flex cursor-pointer"><input type="checkbox" class="sr-only" aria-label="Quick Mode" ${quickOn() ? 'checked' : ''} data-on-change="setQuickMode(this.checked)"><span class="qk-schalter" aria-hidden="true"></span></label>
+      </div>
+      <p id="quick-info" class="${quickUi.info ? '' : 'hidden '}mt-1.5 text-[11px] text-slate-400 leading-snug">Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte. Ausgeschaltet ist es umgekehrt.</p>
+    </div>`;
 }
 
 // ---------- Stand der Route: noch laufendes Speichern zählt mit, damit schnelle Tipps nacheinander richtig zählen ----------

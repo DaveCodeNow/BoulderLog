@@ -69,6 +69,7 @@ export async function roboSprung(sel, oeffnen) {
 export const roboStat = sel => () => roboSprung(sel, () => switchView('stats'));
 export const roboKarte = () => switchView('map');
 export const roboFilter = () => { switchView('map'); if (document.getElementById('map-filter-drawer')?.classList.contains('translate-x-full')) toggleMapFilterDrawer(); };
+export const roboZeichen = () => roboSprung('#flt-marks-fold', () => { roboFilter(); document.getElementById('flt-marks-fold').open = true; });
 export const roboTimer = () => { switchView('map'); if (document.getElementById('map-timer-popover')?.classList.contains('hidden')) toggleMapPopover('map-timer-popover'); };
 export const roboZielOhneListe = () => currentAuthUser && !goalLists.missing
   ? goalsActiveSorted().find(g => scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id)) && !goalLists.byGoal.has(String(g.id))) : null;
@@ -125,6 +126,8 @@ export const ROBO_TIPPS = [
     text: ['Die Säulen sind deine Durchstiege je Session, die Linie zeigt, wie lange du da warst.'] },
   { id: 'filter', thema: 'karte', name: 'Filter & Gradsperre', btn: 'Filter öffnen', run: roboFilter, neu: () => routeActivities.length >= 30,
     text: ['Im Filter blendest du Routen nach Status, Grad, Stil und mehr ein und aus.', 'Mit dem Schloss legst du deinen Gradbereich fest. Alles andere bleibt dann grau, bis du es wieder öffnest.'] },
+  { id: 'zeichen', thema: 'karte', name: 'Zeichen auf der Karte', btn: 'Einstellen', run: roboZeichen, neu: () => routeActivities.length >= 15,
+    text: ['Zoomst du in die Karte, siehst du an jeder Route deinen Status: Projekt, Versucht, Top oder Flash. Auch Beta-Videos und Challenges haben ein Zeichen.', 'Dir ist das zu viel? Im Filter schaltest du jedes Zeichen einzeln aus.'] },
   { id: 'nachtragen', thema: 'karte', name: 'Alte Routen nachtragen', btn: 'Menü öffnen', run: roboTimer,
     text: ['Routen von früher trägst du ohne Session und Datum nach. Den Schalter findest du im Timer-Menü der Karte.'] },
   { id: 'gruppen', thema: 'leute', name: 'Kleingruppen', da: () => !!socCurrentCid(), btn: 'Social Tab öffnen', run: () => { switchView('map'); socOpenDrawer(); },

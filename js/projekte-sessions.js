@@ -1782,8 +1782,7 @@ export function renderMapSessionBox() {
             <input type="time" id="map-session-time" value="${fmtClock(Date.now())}" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
             <button type="button" data-on-click="startMapSession()" ${gym ? '' : 'disabled'} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold px-4 py-2 rounded-lg text-sm transition">⏵ Starten</button>
           </div>
-          <p class="text-[10px] text-slate-500 leading-snug">Standard ist jetzt. Schon früher angefangen? Zeit einfach anpassen.</p>
-          ${gym && !mapBackfillOn(gym) ? `<button type="button" data-on-click="startMapBackfill()" class="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 pt-1">🕘 Alte Routen nachtragen <span class="text-slate-500">– ohne Session und Datum</span></button>` : ''}${quickToggleHtml()}`;
+          ${gym && !mapBackfillOn(gym) ? `<button type="button" data-on-click="startMapBackfill()" class="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 pt-1">🕘 Alte Routen nachtragen</button>` : ''}${quickToggleHtml()}`;
     return;
   }
   const paused = !!a.pausedAt;
