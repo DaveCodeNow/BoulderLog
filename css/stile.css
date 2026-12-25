@@ -1131,10 +1131,17 @@ button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .flt-liste > :is(label, button[aria-pressed]) ~ :is(label, button[aria-pressed]) { border-top: 1px solid rgb(var(--s-700) / .55); }
 .flt-liste > label > input:checked + span > span:first-child, .flt-liste > button[aria-pressed="true"] > span:first-child { color: var(--accent); }
 .flt-liste > label > input:checked + span::after, .flt-liste > button[aria-pressed="true"]::after { content: '✓'; position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 1rem; }
-/* Hallenprofil anlegen/bearbeiten ohne Kästen (25.12.2026) */
-.hp-karte { padding: 1.25rem 1.5rem 0; }
-.hp-z { border-top: 1px solid rgb(var(--s-700) / .8); padding: 1rem 0; }
-#custom-scale-form > .hp-z:first-of-type { border-top: 0; padding-top: .5rem; }
+/* Hallenprofil anlegen/bearbeiten (25.12.2026): je Thema eine ruhige Fläche (.hp-g) ohne Rahmen, innen Zeilen mit Linie (.hp-z) */
+.hp-karte { padding: 1rem 1rem 0; }
+.hp-karte > div:first-child { padding: 0 .5rem .5rem 1rem; }
+#cs-partner-banner { padding-left: 1rem; padding-right: 1rem; }
+.hp-g { display: block; margin-bottom: .75rem; padding: .25rem 1rem; border-radius: 1rem; background: rgb(var(--s-900) / .6); }
+.hp-g:not(:has(> :not([style*="display: none"]))) { display: none; }   /* Tutorial: Fläche ohne sichtbaren Inhalt */
+details.hp-g { padding-bottom: .25rem; }
+details.hp-g > summary { min-height: 3rem; }
+details.hp-g[open] { padding-bottom: 1rem; }
+.hp-z { padding: .75rem 0; }
+.hp-g > .hp-z ~ .hp-z { border-top: 1px solid rgb(var(--s-700) / .7); }
 .hp-label { display: block; font-size: 11px; color: rgb(var(--s-400)); }
 .hp-titel { font-weight: 600; color: rgb(var(--s-100)); }
 .hp-kopf { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; }
@@ -1144,25 +1151,56 @@ button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .hp-feld:focus { outline: none; border-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .hp-feld:disabled { opacity: .4; }
 .hp-feld::placeholder { color: rgb(var(--s-500)); }
+.hp-z:has(.hp-name) + .hp-z { border-top: 0 !important; }
 .hp-name { font-size: 1.25rem; font-weight: 700; }
 .hp-zahl { width: 3rem; text-align: center; font-weight: 700; padding: .25rem 0; }
 .hp-knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: .35rem .9rem; border: 1px solid rgb(var(--s-600)); border-radius: 9999px; font-size: 12px; font-weight: 600; color: rgb(var(--s-200)); cursor: pointer; position: relative; transition: border-color .15s, color .15s; }
 .hp-knopf:hover { border-color: rgb(var(--s-500)); color: rgb(var(--s-100)); }
 .hp-knopf:focus-visible, .hp-knopf:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hp-info { width: 2.25rem; height: 2.25rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.hp-info.klein { width: 2rem; height: 2rem; margin: -.4rem 0; }
+/* Session starten: Halle, Startzeit groß, Knöpfe für „vor …“ */
+.ss-halle { display: block; width: 100%; font-weight: 700; font-size: 1.1rem; text-overflow: ellipsis; }
+.ss-halle option { background: rgb(var(--s-800)); font-size: 1rem; }
+.ss-zeit { width: auto; border: 0; padding: 0; font-size: 1.5rem; font-weight: 700; text-align: right; }
+.ss-back { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; padding: .6rem 0 .25rem; }
+.ss-back > button { min-height: 2.5rem; border-radius: 9999px; border: 1px solid rgb(var(--s-600)); font-size: 12px; font-weight: 600; color: rgb(var(--s-300)); white-space: nowrap; }
+.ss-back > button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .12); }
 .hp-weg { width: 2rem; height: 2.25rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: rgb(var(--s-400)); }
 .hp-weg svg { stroke: rgb(var(--s-500)); }
 .hp-weg:hover svg { stroke: #f87171; }
 .hp-schalter { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; width: 100%; cursor: pointer; color: rgb(var(--s-200)); }
 .hp-schalter.hp-z { min-height: 3.5rem; padding: .5rem 0; font-weight: 600; color: rgb(var(--s-100)); }
 .hp-schalter > input:disabled + .qk-schalter { opacity: .4; }
-.hp-plan { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem; }
-.hp-plan > .hp-breit { grid-column: 1 / -1; }
-.hp-plan .hp-plan-da, .hp-plan:has(> #cs-plan-preview-container:not(.hidden)) .hp-plan-neu { display: none; }
-.hp-plan:has(> #cs-plan-preview-container:not(.hidden)) .hp-plan-da { display: inline; }
+.hp-plan:has(#cs-plan-preview-container:not(.hidden)) .hp-plan-neu, .hp-plan:has(#cs-plan-preview-container.hidden) .hp-plan-da { display: none; }
+.hp-leise { font-size: 12px; color: rgb(var(--s-400)); padding: .5rem 0; }
+.hp-leise:hover { color: #f87171; }
+.hp-bild { position: relative; display: flex; align-items: center; justify-content: center; min-height: 6rem; margin-top: .5rem; border-radius: .75rem; background: rgb(var(--s-800)); cursor: pointer; overflow: hidden; }
+.hp-bild:has(> #cs-plan-preview-container.hidden) { border: 1.5px dashed rgb(var(--s-600)); }
+.hp-bild:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hp-bild img { display: block; max-height: 13rem; max-width: 100%; object-fit: contain; }
+.hp-plan-neu { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; color: rgb(var(--s-200)); }
+.hp-bild-knopf { position: absolute; right: .5rem; bottom: .5rem; padding: .35rem .8rem; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #fff; background: rgb(0 0 0 / .65); }
+.hp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem 0; }
+.hp-chip { position: relative; display: inline-flex; align-items: center; min-height: 2.25rem; padding: .35rem .9rem; border: 1px solid rgb(var(--s-600)); border-radius: 9999px; font-size: 12px; font-weight: 600; color: rgb(var(--s-400)); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.hp-chip:has(> input:checked) { border-color: var(--accent); color: var(--accent); background: rgb(var(--ac-500) / .12); }
+.hp-chip:has(> input:disabled) { opacity: .4; cursor: default; }
+.hp-chip:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hp-sektor { display: inline-flex; align-items: center; max-width: 100%; height: 2.25rem; border-radius: 9999px; background: rgb(var(--s-700) / .8); }
+.hp-sektor:focus-within { outline: 2px solid var(--accent); }
+.hp-sektor > input { min-width: 0; padding: 0 0 0 .75rem; border: 0; background: none; font-size: 13px; field-sizing: content; color: rgb(var(--s-100)); outline: none; box-shadow: none; }
+.hp-sektor > button { width: 1.75rem; height: 2.25rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.hp-sektor > button svg { width: .8rem; height: .8rem; stroke: rgb(var(--s-400)); }
+.hp-zyklus { width: 7rem; flex-shrink: 0; border: 0; border-radius: .5rem; }
+.hp-zyklus button { flex-basis: 2.4rem; background: rgb(var(--s-700) / .8); }
+.hp-z.hp-kopf .hp-titel { white-space: nowrap; }
+#cs-tut-finish { margin: .75rem 0 1rem; }
 .hp-ebene { padding: .75rem 0; }
 .hp-ebene ~ .hp-ebene { border-top: 1px solid rgb(var(--s-700) / .55); }
 .hp-tab-kopf { display: flex; gap: .5rem; padding-top: .75rem; font-size: 11px; color: rgb(var(--s-500)); }
-.cs-level-row .hp-feld, .cs-climb-row .hp-feld { border-color: rgb(var(--s-700)); }
-.hp-fuss { position: sticky; bottom: 0; z-index: 2; margin: 0 -1.5rem; padding: .75rem 1.5rem; border-top: 1px solid rgb(var(--s-700)); background: rgb(var(--s-800)); }
+.cs-level-row, .cs-climb-row { margin-top: .35rem; }
+.cs-level-row .hp-feld, .cs-climb-row .hp-feld { border: 0; border-radius: .5rem; background: rgb(var(--s-800)); padding: .45rem .5rem; font-size: 13px; }
+.cs-level-row .hp-feld:focus, .cs-climb-row .hp-feld:focus { box-shadow: 0 0 0 1.5px var(--accent); }
+.cs-level-row .cs-lvl-name { font-weight: 600; }
+.hp-fuss { position: sticky; bottom: 0; z-index: 2; margin: 0 -1rem; padding: .75rem 1.5rem; border-top: 1px solid rgb(var(--s-700)); background: rgb(var(--s-800)); }
 #custom-scale-form:has(> .hp-fuss[style*="none"]) { padding-bottom: 1.5rem; }   /* Tutorial blendet die Fußzeile aus */

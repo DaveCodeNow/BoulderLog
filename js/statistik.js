@@ -19,6 +19,7 @@ import { getRouteStatusTimestamp, renderHome } from './startseite.js';
 import { renderPartnerAdminStats } from './hallenstatistik.js';
 import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
   sessionRouteRowHtml } from './projekte-sessions.js';
+import { uiInfoBtnHtml } from './logbuch-hallen.js';
 import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
   STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
   routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
@@ -1740,7 +1741,7 @@ export function projectRowHtml(x) {
               <button type="button" data-on-click="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
               <button type="button" data-on-click="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
             </div>
-            <p class="text-[10px] text-slate-500 px-1">🔒 Nur für dich sichtbar – andere sehen weiter die normale Routenbezeichnung. Leer lassen entfernt den Namen.</p>
+            <p class="text-[10px] text-slate-500 px-1">🔒 Nur für dich sichtbar</p>
           </div>`;
   }
   return `<div class="flex items-stretch gap-1.5">
@@ -1889,8 +1890,8 @@ export function renderCyclesSection(cyc) {
           </div>
         </div>`;
   }).join('');
-  const note = `<p class="text-[11px] text-slate-500">„Geboulderte Routen“ = Routen mit Versuch, Projekt oder Durchstieg. Entfernte Routen zählen mit, wenn sie beim Löschen in der Statistik behalten wurden.${cyc.noDate ? ` ${cyc.noDate} Route(n) ohne Schraubdatum sind nicht enthalten.` : ''}</p>`;
-  return statSection('Schraubzyklen', 'Wie viele Routen du pro Umschraubzyklus bouldert', `<div class="space-y-3">${rows}</div>${note}`);
+  const note = `<p id="gs-zyklen-info" class="hidden text-[11px] text-slate-400">„Geboulderte Routen“ = Routen mit Versuch, Projekt oder Durchstieg. Entfernte Routen zählen mit, wenn sie beim Löschen in der Statistik behalten wurden.${cyc.noDate ? ` ${cyc.noDate} Route(n) ohne Schraubdatum sind nicht enthalten.` : ''}</p>`;
+  return statSection(`<span class="flex items-center"><span>Schraubzyklen</span>${uiInfoBtnHtml('gs-zyklen-info')}</span>`, 'Wie viele Routen du pro Umschraubzyklus bouldert', `${note}<div class="space-y-3">${rows}</div>`);
 }
 
 export function countByField(items, fieldName) {

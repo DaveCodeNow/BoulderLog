@@ -206,7 +206,7 @@ export function renderAccountSettings() {
           <label class="${label}">Neuer Benutzername
             <input id="acc-name" data-acc-focus type="text" maxlength="30" value="${esc(getActiveUserName())}" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" class="${input}">
           </label>
-          <p class="text-[11px] text-slate-500 leading-snug">Sichtbar für Freund*innen, in Communities und im Feed – auch bei deinen bisherigen Feed-Einträgen. Anmelden kannst du dich danach mit dem neuen Namen.</p>
+          <p class="text-[11px] text-slate-500 leading-snug">Mit dem neuen Namen meldest du dich auch an.</p>
           <button type="submit" class="${save}">Speichern</button>
         </form>`;
 

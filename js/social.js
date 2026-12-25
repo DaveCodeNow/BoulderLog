@@ -23,6 +23,7 @@ import { refreshCommunities } from './community.js';
 import { formatRelativeTime, homeRingHtml } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { endMapSessionView, loadActiveSession } from './projekte-sessions.js';
+import { uiInfoBtnHtml } from './logbuch-hallen.js';
 import { chActiveGym, chCountdown, chIsCount, chIsStreak, chJoinOfficial, chLoadList, chProgressText,
   chRenderAudience, chRespond, chRowMetric, chRuleText, chSameGym, chState, chStreakNow, chSwitchTab, chTimeText,
   chTypeLabel, openChallengesModal } from './challenges.js';
@@ -394,10 +395,10 @@ export function socDrawerHtml() {
   const on = socActive();
   const master = `<div class="px-4 py-3 border-b border-slate-700 flex items-center gap-3${on ? '' : ' bg-slate-900/60'}">
       <span class="text-lg">${on ? '👥' : '🔒'}</span>
-      <span class="flex-1 min-w-0"><span class="text-sm font-bold text-slate-100 block">Social Tab aktiv</span><span class="text-[10px] text-slate-400 leading-tight block">Aus = totale Privatsphäre: du siehst nichts und teilst nichts</span></span>
+      <span class="flex-1 min-w-0"><span class="text-sm font-bold text-slate-100 block">Social Tab aktiv</span></span>
       ${socToggle(on, 'socToggleActive()')}</div>`;
   if (!on) return head + master + `<div class="px-4">${freundeZeileHtml()}</div><div class="p-5 space-y-3 text-center"><p class="font-bold text-slate-200 pt-6">Social Tab ist aus</p>
-      <p class="text-[12px] text-slate-400 leading-snug">Du siehst keine Community, Aktivitäten und Challenges und teilst nichts – auch nicht, was unter „Privatsphäre“ eingeschaltet ist, und auch nicht anonym. In deinen Kleingruppen erscheinst du ausgegraut.</p></div>`;
+      <p class="text-[12px] text-slate-400 leading-snug">Du siehst nichts und teilst nichts, auch nicht anonym.</p></div>`;
   if (sub) return head + master + `<div class="flex-1 overflow-y-auto p-4 space-y-5" id="soc-body">${socPrivacyHtml()}</div>`;
   const err = SOC.error ? `<p class="text-[11px] text-red-300 bg-red-950/30 border border-red-900/50 rounded-lg p-2">${escapeHtmlText(SOC.error)}</p>` : '';
   const unseenAct = SOC.tab !== 'activity' && socHasUnseen();
@@ -454,15 +455,14 @@ export function socPrivacyHtml() {
       <p class="text-[10px] text-slate-500">Andere sehen Kurztext und Instagram (als Knopf „Mein Instagram“) nur, wenn du unten „Profilangaben“ teilst.</p>
     </div>
     <button type="button" data-on-click="socGoPrivacySettings()" class="w-full text-left border-y konto-linie hover:bg-slate-700/30 py-2.5 flex items-center gap-3">
-      <span>🔒</span><span class="flex-1 min-w-0"><span class="text-[12px] font-semibold text-slate-200 block">Privatsphäre-Einstellungen</span>
-        <span class="text-[10px] text-slate-500 block leading-tight">Was Freund*innen, Community und Kleingruppen sehen, wen du verbirgst, Freundschaftsanfragen – alles an einer Stelle in den Einstellungen.</span></span>
+      <span>🔒</span><span class="flex-1 min-w-0"><span class="text-[12px] font-semibold text-slate-200 block">Privatsphäre-Einstellungen</span></span>
       <span class="text-slate-500 text-xs">▶</span></button>
     <div class="space-y-2">
       <p class="text-[10px] uppercase font-semibold text-slate-400">Anonym</p>
       ${socAnonBoxHtml()}
       <div class="py-2.5 flex items-center gap-3">
-        <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 block">Zur Community-Bewertung beitragen</span>
-          <span class="text-[10px] text-slate-500 block leading-tight">Deine Sterne und dein Soft/Fair/Hard fließen ohne Namen in den Schnitt der Route ein – sichtbar erst ab ${SHARED_RATING_MIN} Stimmen.</span></span>
+        <span class="flex-1 min-w-0"><span class="text-[12px] text-slate-200 flex items-center"><span>Zur Community-Bewertung beitragen</span>${uiInfoBtnHtml('soc-contrib-info')}</span>
+          <span id="soc-contrib-info" class="hidden"><span class="block text-[10px] text-slate-400 leading-tight">Deine Sterne und dein Soft/Fair/Hard fließen ohne Namen in den Schnitt der Route ein – sichtbar erst ab ${SHARED_RATING_MIN} Stimmen.</span></span></span>
         ${socToggle(st.anon_contrib !== false, 'socToggleAnon()')}</div>
     </div>`;
 }
@@ -884,7 +884,7 @@ export function socSelectAdd() {
       <div class="flex gap-2"><input id="soc-new-group" maxlength="40" placeholder="Name, z. B. Mittwochsrunde" data-on-keydown.enter.prevent="socCreateFromSelection()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
         <button type="button" data-on-click="socCreateFromSelection()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 rounded-lg text-xs">Gründen</button></div></div>
     ${socAlsoFriendHtml(SOC.sel)}
-    <p class="text-[10px] text-slate-500 leading-snug">Die Personen bekommen eine Einladung unter Social › Aktivität (nicht im Postfach). Erst nach „Annehmen“ sind sie Mitglied.</p>
+    <p class="text-[10px] text-slate-500 leading-snug">Die Einladung erscheint unter Social › Aktivität.</p>
   </div>`);
 }
 // Häkchen „Gleichzeitig Freundschaftsanfrage senden“ (optional, standardmäßig aus) – nur, wenn jemand noch nicht befreundet ist

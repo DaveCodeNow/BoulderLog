@@ -384,8 +384,7 @@ export function rlDetailHtml(l) {
   }).join('');
   const who = l.own ? '' : `<div class="flex items-center gap-2">${socRoboHtml(l.userId, 24)}<span class="text-[11px] text-slate-400">Liste von <b class="text-slate-200">${escapeHtmlText(l.username)}</b></span><span class="ml-auto">${meldenKnopfHtml('route_list', l.id, l.name, l.userId)}</span></div>`;
   return `${who}<div class="flex flex-wrap gap-2">${actions}</div>${share}
-    <div class="space-y-1.5">${rows || '<p class="text-[11px] text-slate-500 text-center py-4">Noch keine Routen in dieser Liste.</p>'}</div>
-    ${l.own ? '<p class="text-[10px] text-slate-500">Antippen springt zur Route auf der Karte. Abgeschraubte Routen bleiben ausgegraut in der Liste.</p>' : ''}`;
+    <div class="space-y-1.5">${rows || '<p class="text-[11px] text-slate-500 text-center py-4">Noch keine Routen in dieser Liste.</p>'}</div>`;
 }
 // Liste → spezifische Challenge: Formular „Neue Challenge“ mit Titel und den hängenden Routen der Liste vorausgefüllt
 export function rlToChallenge(id) {
@@ -440,7 +439,6 @@ export function rlEditHtml() {
       <button type="button" data-on-click="rlStartMapPick()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-lg transition">📍 Auf der Karte auswählen</button>
       <div id="rl-picker" class="max-h-72 overflow-y-auto space-y-3 pr-0.5"></div>
     </div>
-    <p class="text-[10px] text-slate-500">Notizen zu einzelnen Routen schreibst du nach dem Speichern in der Liste (✎).</p>
     <p id="rl-edit-error" class="hidden text-red-400 bg-red-950/40 border border-red-900/60 rounded-lg p-2"></p>
     <button id="rl-save-btn" type="button" data-on-click="rlSave()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition">${e.id ? 'Speichern' : 'Liste erstellen'}</button>`;
 }

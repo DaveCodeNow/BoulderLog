@@ -385,8 +385,7 @@ export function renderTrophies() {
     } else inner = `<div class="tro-grid">${sec.items.map(it => troTileHtml(it, st.best[it.key])).join('')}</div>`;
     return `<div class="tro-sec"><div class="tro-sec-h"><h4>${troIcon(sec.icon)} ${escapeHtmlText(sec.title)}</h4><span>${escapeHtmlText(sec.note || '')}</span></div>${inner}</div>`;
   }).join('');
-  body.innerHTML = `<div class="tro-tabs">${tabs}</div>${summary}${secHtml}
-    <p class="text-[11px] text-slate-500 text-center pt-4 pb-2">Trophäen ausschalten: Einstellungen › Privatsphäre</p>`;
+  body.innerHTML = `<div class="tro-tabs">${tabs}</div>${summary}${secHtml}`;
 }
 
 // ---------- Gratulation ----------

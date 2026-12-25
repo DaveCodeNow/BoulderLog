@@ -20,7 +20,7 @@ import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partne
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels } from './hallenstatistik.js';
 import { logRouteActivity } from './projekte-sessions.js';
-import { renderGymScalesView } from './logbuch-hallen.js';
+import { renderGymScalesView, uiInfoBtnHtml } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
 import { socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
@@ -575,8 +575,8 @@ export function chRenderLeaderboard() {
         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${chProgressText(mine, c)}</span></div>
           ${!chOpenGoal(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
-          ${chIsStreak(c) ? `<p class="text-[11px] text-slate-400">${chStreakNow({ streak_current: item.streak_current })} · Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
-          ${chIsCount(c) ? `<p class="text-[11px] text-slate-400">Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. ${chCountFlash(c) ? 'Nur Flashes im Zeitraum zählen.' : 'Top oder Flash im Zeitraum zählt.'}${mine.target ? '' : ' Wer am Ende die meisten hat, gewinnt.'}</p>` : ''}
+          ${chIsStreak(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>${chStreakNow({ streak_current: item.streak_current })}</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
+          ${chIsCount(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>Regeln</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. ${chCountFlash(c) ? 'Nur Flashes im Zeitraum zählen.' : 'Top oder Flash im Zeitraum zählt.'}${mine.target ? '' : ' Wer am Ende die meisten hat, gewinnt.'}</p>` : ''}
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}
           ${myRow.user_id ? chLbModeHtml(c, myRow) : ''}

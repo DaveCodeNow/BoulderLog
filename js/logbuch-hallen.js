@@ -575,6 +575,7 @@ export function openCustomScaleModal(gymName = null) {
     document.getElementById('cs-edit-old-name').value = gymName;
     document.getElementById('cs-gym-name').value = gymName;
     document.getElementById('cs-gym-zones').value = (scale.zones || []).join(', ');
+    csRenderZones(scale.zones || []);
     document.getElementById('cs-cycle').value = scale.cycleWeeks || 4;
     document.getElementById('cs-has-fb').checked = scale.hasFB !== false;
     document.getElementById('cs-auto-convert').checked = scale.autoConvert !== false;
@@ -593,6 +594,7 @@ export function openCustomScaleModal(gymName = null) {
     document.getElementById('cs-edit-old-name').value = '';
     // Defaults: Sektoren A–L, 9 Schwierigkeitsstufen mit FB-Umrechnung (V wird automatisch ergänzt)
     document.getElementById('cs-gym-zones').value = DEFAULT_ZONES.join(', ');
+    csRenderZones(DEFAULT_ZONES);
     document.getElementById('cs-has-fb').checked = true;
     document.getElementById('cs-auto-convert').checked = true;
     document.getElementById('cs-home-gym').checked = false;
@@ -605,6 +607,38 @@ export function openCustomScaleModal(gymName = null) {
   fillClimbForm(gymName && scales[gymName] ? scales[gymName].climb : null);
   toggleFBMappingsInForm();
   openModal('custom-scale-modal');
+}
+
+// --- Sektoren als Chips: Name antippen = umbenennen, ✕ = weg. Gespeichert wird wie bisher über #cs-gym-zones (mit Komma getrennt) ---
+export function csZoneChipHtml(name) {
+  return `<span class="hp-sektor"><input type="text" value="${escapeHtmlText(name)}" size="${Math.max(name.length, 4)}" maxlength="40" aria-label="Name des Sektors" data-on-input="csZonesSync()" data-on-keydown.enter.prevent="csAddZone()"><button type="button" data-on-click="csRemoveZone(this)" aria-label="Sektor entfernen">✕</button></span>`;
+}
+export function csRenderZones(zones) {
+  document.getElementById('cs-zone-chips').innerHTML = (zones.length ? zones : ['']).map(csZoneChipHtml).join('')
+    + '<button type="button" data-on-click="csAddZone()" class="hp-knopf">+ Sektor</button>';
+  csZonesSync();
+}
+export function csZonesSync() {
+  const inputs = [...document.querySelectorAll('#cs-zone-chips input')];
+  inputs.forEach(i => { i.size = Math.max(i.value.length, 4); i.required = false; });
+  const names = inputs.map(i => i.value.trim()).filter(Boolean);
+  if (!names.length && inputs[0]) inputs[0].required = true;   // mindestens ein Sektor, wie bisher
+  document.getElementById('cs-gym-zones').value = names.join(', ');
+}
+export function csAddZone() {
+  const box = document.getElementById('cs-zone-chips');
+  let leer = [...box.querySelectorAll('input')].find(i => !i.value.trim());
+  if (!leer) { box.lastElementChild.insertAdjacentHTML('beforebegin', csZoneChipHtml('')); leer = [...box.querySelectorAll('input')].pop(); }
+  csZonesSync();
+  leer.focus();
+}
+export function csRemoveZone(btn) {
+  btn.parentElement.remove();
+  if (!document.querySelector('#cs-zone-chips input')) csRenderZones([]); else csZonesSync();
+}
+export function csStepCycle(d) {
+  const el = document.getElementById('cs-cycle');
+  el.value = Math.min(20, Math.max(1, (parseInt(el.value) || 4) + d));
 }
 
 // --- Ebenen im Hallenprofil-Formular (Ebene 1 nutzt den Hallenplan oben) ---
@@ -1110,6 +1144,9 @@ export function updateProjectPinStatusUI() {
 export function uiInfoToggle(btn) {
   const p = document.getElementById(btn.getAttribute('aria-controls'));
   btn.setAttribute('aria-expanded', String(p.classList.toggle('hidden') === false));
+}
+export function uiInfoBtnHtml(id) {
+  return `<button type="button" data-on-click="uiInfoToggle(this)" aria-controls="${id}" aria-expanded="false" aria-label="Info anzeigen" class="hp-info klein">ℹ</button>`;
 }
 export function setGymGroupOpen(fold, open) { gymGroupOpen[fold] = open; }
 export function csSetExtraLevelName(i, name) { csExtraLevels[i].name = name; }

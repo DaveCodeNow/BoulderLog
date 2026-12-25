@@ -17,7 +17,7 @@ import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeld
 import { postFeedEvent } from './community.js';
 import { getRouteStatusTimestamp, renderHomeOnboarding } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
-import { openEntryModal, renderEntries } from './logbuch-hallen.js';
+import { openEntryModal, renderEntries, uiInfoBtnHtml } from './logbuch-hallen.js';
 import { routeBaseTs, routeCountsInStats } from './statistik-basis.js';
 import { getProjectRecords, ownRouteLabel, projectRowHtml } from './statistik.js';
 import { chNormId, routeMapPickStart } from './challenges.js';
@@ -439,7 +439,8 @@ export function goalCardHtml(g) {
     if (g.type !== 'next_level' && g.achievedAt) facts.push(`Zum ersten Mal erfüllt am ${goalDate(Date.parse(g.achievedAt))}`);
     if (g.endedAt) facts.push(`Beendet am ${goalDate(Date.parse(g.endedAt))}`);
     detail = `<div class="px-1 pb-3 space-y-2.5">
-            <p class="text-[11px] text-slate-500 leading-snug">${escapeHtmlText([GOAL_TYPES[g.type]?.desc, GOAL_TYPES[g.type]?.regeln].filter(Boolean).join(' '))}</p>
+            <div class="flex items-center text-[11px] text-slate-400"><span>${escapeHtmlText(facts.shift())}</span>${uiInfoBtnHtml(`goal-info-${id}`)}</div>
+            <p id="goal-info-${id}" class="hidden text-[11px] text-slate-400 leading-snug">${escapeHtmlText([GOAL_TYPES[g.type]?.desc, GOAL_TYPES[g.type]?.regeln].filter(Boolean).join(' '))}</p>
             ${facts.map(f => `<p class="text-[11px] text-slate-400">${escapeHtmlText(f)}</p>`).join('')}
             ${g.type !== 'next_level' && g.type !== 'streak' && !g.endedAt ? goalPeriodHtml(g) : ''}
             <div class="flex flex-wrap gap-2 pt-1">

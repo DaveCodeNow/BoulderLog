@@ -548,7 +548,7 @@ export const CS_TUT_STEPS = [
     target: () => document.getElementById('cs-gym-name')?.parentElement?.parentElement,
     ready: () => !!document.getElementById('cs-gym-name')?.value.trim() },
   { id: 'plan', title: 'Dein Hallenplan', text: 'Der Hallenplan ist die Grundlage für deine digitale Halle: Auf ihm zeichnest du gleich Sektoren und Mattenbereiche nach. Noch keinen Plan? Schau auf der Website deiner Halle nach, dort gibt es oft einen. Sonst kann es sich lohnen, selbst eine Skizze des Grundrisses zu zeichnen und sie als Hallenplan hochzuladen.',
-    target: () => document.getElementById('cs-plan-label')?.parentElement,
+    target: () => document.getElementById('cs-plan-label')?.closest('.hp-z'),
     tip: 'Tipp: Lade den Plan möglichst hochkant hoch – so nutzt er den Bildschirm am besten aus – und schneide ihn vorher auf die Grenzen der Halle zu, ohne viel Fläche drumherum.',
     ready: () => !!currentUploadedPlan, skipLabel: 'Ohne Plan weiter' },
   { id: 'grades', title: 'Schwierigkeitsgrade', text: 'Wir haben 9 Level vorbereitet. Passe die Namen an deine Halle an (z. B. Farben statt Zahlen) und lösche, was deine Halle nicht hat. Die Fb-Grade helfen beim Vergleich mit anderen Hallen.',
@@ -560,10 +560,10 @@ export let csTut = null;   // { step } während des Tutorials
 export function csTutHiddenEls() {
   const form = document.getElementById('custom-scale-form');
   return [
-    document.getElementById('cs-gym-zones')?.parentElement,          // Sektorenliste (Sektoren werden beim Nachzeichnen benannt)
+    document.getElementById('cs-gym-zones')?.closest('.hp-z'),          // Sektorenliste (Sektoren werden beim Nachzeichnen benannt)
     document.getElementById('cs-home-gym')?.closest('label'),        // Stammhalle (erste Halle wird es automatisch)
     document.getElementById('cs-extra-levels')?.parentElement,       // weitere Ebenen
-    document.getElementById('cs-cycle')?.parentElement,              // Umschraubzyklus (Standard 4 Wochen)
+    document.getElementById('cs-cycle')?.closest('.hp-z'),              // Umschraubzyklus (Standard 4 Wochen)
     document.getElementById('cs-climb-details'),                     // Klettern
     form?.querySelector(':scope > .flex.justify-end')                // normales Abbrechen/Speichern
   ].filter(Boolean);

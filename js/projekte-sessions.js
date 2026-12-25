@@ -737,8 +737,16 @@ export function openSessionStart() {
   sel.value = preset;
   document.getElementById('ss-gym-other').value = '';
   onSessionStartGymChange();
-  document.getElementById('ss-time').value = fmtClock(Date.now());
+  ssTimeBack(0);
   openModal('session-start-modal');
+}
+// Startzeit in einem Tipp: jetzt oder vor 15/30/60 Minuten. Von Hand geänderte Zeit: keiner der Knöpfe ist gewählt.
+export function ssTimeMark(min) {
+  document.querySelectorAll('#ss-back button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.min === String(min))));
+}
+export function ssTimeBack(min) {
+  document.getElementById('ss-time').value = fmtClock(Date.now() - min * 60000);
+  ssTimeMark(min);
 }
 // Startzeit „HH:MM“ → Zeitpunkt: heute, liegt sie in der Zukunft, dann gestern. Höchstens 6 Std. zurück.
 export function sessionStartFromClock(hhmm) {

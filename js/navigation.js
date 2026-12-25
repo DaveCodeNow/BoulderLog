@@ -237,7 +237,7 @@ export function renderLevelSlider() {
     btn.title = locked ? 'Festsetzung aufheben' : 'Bereich festsetzen';
   }
   const hint = document.getElementById('flt-level-hint');
-  if (hint) hint.textContent = locked ? `Festgesetzt: ${levels[lockLo]} – ${levels[lockHi]}` : 'Linken und rechten Pol ziehen';
+  if (hint) hint.textContent = locked ? `Festgesetzt: ${levels[lockLo]} – ${levels[lockHi]}` : '';
 }
 // ---------- Gradbereich festsetzen (Nutzer*in 23.12.2026) ----------
 // Je Halle im Konto (mapPrefs.levelLocks[db_id] = { min, max } als Levelnamen). Routen außerhalb sind auf der Karte grau
