@@ -516,7 +516,7 @@ export function ptTipRender() {
   const c = ptTip === 1
     ? { title: 'Deine Partnerhalle', text: 'Tippe Routen an, um deinen Fortschritt einzuloggen, oder filtere nach den Routen, die du suchst.' }
     : { title: 'Noch mehr Hallen?', text: 'Kletterst du auch in Hallen, die noch kein digitales Profil haben? Erzähl der Halle gern von der Möglichkeit einer Partnerschaft – oder bau dir die Halle selbst nach. Die Anleitung dazu findest du unter Einstellungen › Anleitung (ganz rechts).' };
-  box.innerHTML = `<div class="rounded-2xl border bg-slate-800/95 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
+  box.innerHTML = `<div class="rounded-2xl border bg-slate-800 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
           <p class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent)">Hinweis ${ptTip} von 2</p>
           <p class="text-sm font-semibold text-slate-100">${c.title}</p>
           <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
@@ -824,9 +824,9 @@ export function bTutRender() {
   }
   const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von 3`;
   box.innerHTML = bTut.collapsed
-    ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">Tutorial · ${stepLbl}</span><span class="text-slate-400">${onbIcon('chevron', 14)}</span></button></div>`
-    : `<div class="rounded-2xl border bg-slate-800/95 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
+    : `<div class="rounded-2xl border bg-slate-800 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent)">${stepLbl}</p>
               <button type="button" data-on-click="bTutToggle()" class="text-slate-400 hover:text-slate-200 rotate-180 transition" title="Einklappen" aria-label="Einklappen">${onbIcon('chevron', 16)}</button>
@@ -953,7 +953,7 @@ export function updateMapOnboarding() {
   const paused = currentTab === 'map' && !builderActive && !mapEditMode && !mapSessionView && !mapHeatView ? tutPaused() : null;
   if (paused) {
     box.classList.remove('hidden');
-    box.innerHTML = `<div class="flex justify-center"><button type="button" data-on-click="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+    box.innerHTML = `<div class="flex justify-center"><button type="button" data-on-click="tutResume()" class="flex items-center gap-2 rounded-full bg-slate-800 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">${onbIcon('map', 14)}</span><span>Tutorial fortsetzen</span></button></div>`;
     return;
   }
@@ -962,7 +962,7 @@ export function updateMapOnboarding() {
   if (!show) { box.innerHTML = ''; return; }
   const steps = onbSteps(gym), done = steps.filter(s => s.done).length;
   box.innerHTML = `<div class="flex flex-col items-center gap-2">
-          <button type="button" data-on-click="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800/95 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
+          <button type="button" data-on-click="toggleMapOnb()" aria-expanded="${mapOnbOpen}" class="flex items-center gap-2 rounded-full bg-slate-800 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span>🏗️</span><span>Halle einrichten</span><span class="tabular-nums text-emerald-400">${done}/${steps.length}</span><span class="text-slate-500">${mapOnbOpen ? '▴' : '▾'}</span>
           </button>
           ${mapOnbOpen ? `<div class="w-[min(20rem,calc(100vw-7rem))] rounded-2xl border border-slate-600 bg-slate-800 p-3.5 shadow-2xl">${onbChecklistHtml(gym)}</div>` : ''}
@@ -1246,7 +1246,7 @@ export function expTipRender() {
     box.setAttribute('data-map-ui', '');
     document.body.appendChild(box);
   }
-  box.innerHTML = `<div class="rounded-2xl border bg-slate-800/95 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
+  box.innerHTML = `<div class="rounded-2xl border bg-slate-800 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
           <p class="text-sm font-semibold text-slate-100">Projekt starten</p>
           <p class="text-xs text-slate-300 leading-relaxed">Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach im Logbuch.</p>
           <div class="flex justify-end pt-1.5">

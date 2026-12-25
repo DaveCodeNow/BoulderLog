@@ -398,7 +398,7 @@ export function renderFriendStats() {
 
   const gyms = activeFriendData.gyms || [];
   const gymSel = gyms.length > 1
-    ? `<select data-on-change="setFriendStatsGym(this.value)" class="bg-slate-800/60 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+    ? `<select data-on-change="setFriendStatsGym(this.value)" class="bg-slate-800 border border-slate-700/60 text-xs rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
              <option value="ALL">Alle Hallen</option>${gyms.map(g => `<option value="${escapeHtmlText(g)}" ${g === fpStatsGym ? 'selected' : ''}>${escapeHtmlText(g)}</option>`).join('')}
            </select>`
     : '';

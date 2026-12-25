@@ -304,7 +304,7 @@ export function gsRenderPanel() {
   document.getElementById('gs-period-label').innerText = gsPeriodText();
   document.getElementById('gs-period-chips').innerHTML = GS_PERIODS.map(([k, short, long]) => {
     const active = gStats.period === k;
-    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
+    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
   }).join('');
   const custom = document.getElementById('gs-custom-dates');
   const isCustom = gStats.period === 'CUSTOM';
@@ -622,7 +622,7 @@ export function gsDrawProgression(pd) {
   const rockets = bins.filter(b => b.newBest != null);
 
   if (typeof Chart === 'undefined') {
-    body.innerHTML = '<p class="text-[11px] text-slate-400 bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>' +
+    body.innerHTML = '<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>' +
       `<div class="space-y-1.5 mt-2">${bins.filter(b => b.items.length).map(b => `<div class="flex justify-between text-xs"><span class="text-slate-300">${b.newBest != null ? '🚀 ' : ''}${escapeHtmlText(b.label)}</span><span class="text-slate-400">${b.avg != null ? `Ø schwerste Tops <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.avg))}</b> · ` : ''}höchster <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.high))}</b></span></div>`).join('')}</div>` + note;
     return;
   }
@@ -774,7 +774,7 @@ export function gsUCard(title, sub, right, body) {
         </div>${sub ? gsInfoText(sub) : ''}${body}</section>`;
 }
 export function gsSeg(items, active, fn, full) {
-  return `<div class="bg-slate-800/60 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
+  return `<div class="bg-slate-900 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
     `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 }
 export const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
@@ -1272,7 +1272,7 @@ export function gsRenderVolume(list) {
   const cap = list.length > shown.length ? `<p class="text-[10px] text-slate-500">Angezeigt: die letzten ${GS_SESS_CAP} von ${list.length} Sessions.</p>` : '';
   const body = !shown.length ? statEmpty('Noch keine Sessions im gewählten Filter.')
     : (typeof Chart === 'undefined'
-      ? '<p class="text-[11px] text-slate-400 bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js).</p>'
+      ? '<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js).</p>'
       : statChartBox('gs-chart-volume', 290) + cap);
   return { html: gsUCard('Tops je Session', 'Säulen: Durchstiege je Session · Linie: Session-Dauer in Minuten', '', body),
     draw: () => gsDrawVolume(shown) };
@@ -1687,7 +1687,7 @@ export function useStatCharts() {
 
 export function statChartFallbackNote() {
   return (statsDisplayMode === 'chart' && typeof Chart === 'undefined')
-    ? `<p class="text-[11px] text-slate-400 bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>` : '';
+    ? `<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>` : '';
 }
 
 // ---------- PROJEKTE ----------

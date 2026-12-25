@@ -390,7 +390,7 @@ export function renderPartnerAdminStats() {
 
   // ---- Kennzahlen & Abweichungen ----
   const targetCount = Object.keys(gradeTargets).length + Object.keys(sectorTargets).length + Object.keys(styleTargets).length + (cycleDays != null ? 1 : 0) + (maxDays != null ? 1 : 0);
-  const kpi = (label, value, sub) => `<div class="rounded-xl border border-slate-700/60 bg-slate-800/40 p-3"><p class="text-[10px] uppercase tracking-wide text-slate-500">${label}</p><p class="mt-1 text-xl font-bold text-slate-100">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></div>`;
+  const kpi = (label, value, sub) => `<div class="rounded-xl border border-slate-700/60 bg-slate-800 p-3"><p class="text-[10px] uppercase tracking-wide text-slate-500">${label}</p><p class="mt-1 text-xl font-bold text-slate-100">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></div>`;
   const kpis = `<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         ${kpi('Aktive Routen', S.active.length, `${S.all.length} insgesamt erfasst`)}
         ${kpi('Ø Alter', avgAge != null ? `${pasFmt(avgAge)} T.` : '–', avgLifetime != null ? `historisch Ø ${pasFmt(avgLifetime)} T. Standzeit` : 'noch keine Historie')}

@@ -237,7 +237,7 @@ export function statKpiGrid(tiles) {
 }
 
 export function statEmpty(msg) {
-  return `<p class="text-xs text-slate-500 text-center py-8 bg-slate-800/30 border border-slate-700/40 rounded-2xl">${msg}</p>`;
+  return `<p class="text-xs text-slate-500 text-center py-8 bg-slate-800 border border-slate-700/40 rounded-2xl">${msg}</p>`;
 }
 
 export function statChartBox(id, height) {

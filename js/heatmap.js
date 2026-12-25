@@ -263,7 +263,7 @@ export function updateMapHeatViewUI(tab) {
   const other = heatTotal(groups.filter(g => routeLevel(g.route) !== cur));
   const info = total ? `${total} ${total === 1 ? 'Begehung' : 'Begehungen'}${other ? ` · ${other} auf anderen Ebenen` : ''}`
     : 'Keine Begehungen in diesem Zeitraum';
-  bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+  bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800 pl-3.5 pr-1.5 py-1.5 shadow-xl">
           <span class="ico-cur text-emerald-400 flex-shrink-0">🔥</span>
           <span class="min-w-0 flex flex-col leading-tight">
             <span class="text-xs font-bold text-slate-100 truncate">Heatmap · ${v.days} Tage</span>

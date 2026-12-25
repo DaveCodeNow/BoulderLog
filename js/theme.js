@@ -15,10 +15,10 @@ import { refreshStatTheme } from './statistik-basis.js';
     light: { purple: '#6f52a3', blue: '#3d6a9e', orange: '#ad6226', emerald: '#1f7a5c' }
   };
   const PREVIEW = {
-    dark:  { bg: '#1c1c1e', card: '#27272a', text: '#f4f4f5', sub: '#a1a1aa', line: '#3f3f46' },
+    dark:  { bg: '#1c1c1e', card: '#232326', text: '#f4f4f5', sub: '#a1a1aa', line: '#3f3f46' },
     light: { bg: '#efede8', card: '#f8f7f3', text: '#232220', sub: '#66625a', line: '#d6d3cb' }
   };
-  PREVIEW.black = { bg: '#121214', card: '#1e1e21', text: '#f4f4f5', sub: '#a1a1aa', line: '#343439' };
+  PREVIEW.black = { bg: '#121214', card: '#1a1a1d', text: '#f4f4f5', sub: '#a1a1aa', line: '#343439' };
   const META = { dark: '#1c1c1e', black: '#121214', light: '#efede8' };
 
   function read() {

@@ -611,7 +611,7 @@ export function planTargetsBlockHtml(targets) {
             <span class="flex min-w-0 flex-1 flex-wrap gap-1">${items.map(([k, n]) => pill(n, planTargetLabel(g, k))).join('')}${g === 'grades' && free ? `<span class="px-1 py-0.5 text-[11px] text-slate-500">+ ${free} frei wählbar</span>` : ''}</span>
           </div>`).join('');
   return `
-        <div class="flex items-stretch gap-3 rounded-lg border border-slate-700/70 bg-slate-800/50 p-2.5">
+        <div class="flex items-stretch gap-3 rounded-lg border border-slate-700/70 bg-slate-800 p-2.5">
           ${t.total ? `<div class="flex w-16 flex-shrink-0 flex-col items-center justify-center rounded-md bg-emerald-500/10 py-1.5 text-center">
             <span class="text-2xl font-bold leading-none text-emerald-400">${t.total}</span>
             <span class="mt-1 text-[10px] leading-tight text-slate-400">Routen gesamt</span>

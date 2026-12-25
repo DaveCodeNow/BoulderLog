@@ -1139,11 +1139,11 @@ export function renderTimerBadge(setDateStr, gymName) {
   if (diffDays === null) return '';
 
   if (diffDays <= 0) {
-    return `<span class="bg-slate-800/90 text-slate-400 border border-slate-700 text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1" title="Der reguläre Umschraubzyklus ist abgelaufen">🕒 Voraussichtlich umgeschraubt</span>`;
+    return `<span class="bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1" title="Der reguläre Umschraubzyklus ist abgelaufen">🕒 Voraussichtlich umgeschraubt</span>`;
   } else if (diffDays <= 7) {
     return `<span class="bg-slate-800 text-slate-300 border border-slate-600 text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1" title="Voraussichtlicher Umschraubtermin rückt näher">⏳ Umschrauben in ${diffDays} ${diffDays === 1 ? 'Tag' : 'Tagen'}</span>`;
   } else if (diffDays <= 14) {
-    return `<span class="bg-slate-800/60 text-slate-400 border border-slate-700/60 text-[11px] px-2 py-0.5 rounded flex items-center gap-1">⏳ ${diffDays} Tage verbleibend</span>`;
+    return `<span class="bg-slate-800 text-slate-400 border border-slate-700/60 text-[11px] px-2 py-0.5 rounded flex items-center gap-1">⏳ ${diffDays} Tage verbleibend</span>`;
   }
   return '';
 }

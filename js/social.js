@@ -1495,7 +1495,7 @@ export function socRenderViewUi(tab) {
   const groups = socViewGroups(), f = v.filter;
   const n = groups.length;
   const chip = (k, label, on) => `<button type="button" data-on-click="socViewFilter(${jsAttrArg(k)})" class="soc-chip${on ? ' on' : ''}" aria-pressed="${on}">${label}</button>`;
-  bar.innerHTML = `<div class="pointer-events-auto w-full rounded-2xl border border-emerald-500/50 bg-slate-800/95 shadow-xl p-1.5 space-y-1.5">
+  bar.innerHTML = `<div class="pointer-events-auto w-full rounded-2xl border border-emerald-500/50 bg-slate-800 shadow-xl p-1.5 space-y-1.5">
       <div class="flex items-center gap-2.5 pl-0.5">
         <span class="flex flex-shrink-0">${socRoboStack(v.users, 28)}</span>
         <span class="min-w-0 flex-1 flex flex-col leading-tight"><span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(v.title)}</span>

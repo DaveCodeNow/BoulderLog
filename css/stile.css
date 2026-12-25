@@ -181,7 +181,7 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
    Dark = Neonfarben, Light = abgedunkelte Pastellvarianten derselben Farben. */
 :root, html[data-theme="dark"] {
   color-scheme: dark;
-  --s-50: 250 250 250; --s-100: 244 244 245; --s-200: 228 228 231; --s-300: 212 212 216; --s-400: 161 161 170; --s-500: 113 113 122; --s-600: 82 82 91; --s-700: 63 63 70; --s-800: 39 39 42; --s-900: 28 28 30; --s-950: 18 18 20;
+  --s-50: 250 250 250; --s-100: 244 244 245; --s-200: 228 228 231; --s-300: 212 212 216; --s-400: 161 161 170; --s-500: 113 113 122; --s-600: 82 82 91; --s-700: 63 63 70; --s-800: 35 35 38; --s-900: 28 28 30; --s-950: 18 18 20;
   --bl-300: 143 220 255; --bl-400: 76 201 255; --bl-500: 31 178 255; --bl-600: 10 143 224; --bl-700: 10 111 176; --bl-900: 10 60 100; --bl-950: 7 38 61;
   --or-300: 255 195 138; --or-400: 255 154 61; --or-500: 255 122 20; --or-600: 232 93 0; --or-700: 184 74 0; --or-900: 110 45 0; --or-950: 61 25 0;
   --gold: 250 214 61;
@@ -194,7 +194,7 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
 }
 /* Dunkler Modus „Schwarz“: Graustufen eine Stufe tiefer, Hintergrund = Schwarz der Anmeldeseite (18 18 20) */
 html[data-theme="dark"][data-dark="black"] {
-  --s-700: 52 52 57; --s-800: 30 30 33; --s-900: 18 18 20; --s-950: 9 9 10;
+  --s-700: 52 52 57; --s-800: 26 26 29; --s-900: 18 18 20; --s-950: 9 9 10;
 }
 html[data-theme="light"] {
   color-scheme: light;
@@ -1086,8 +1086,10 @@ button.zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 html[data-theme="light"] :is(.text-red-300, .text-red-400) { color: #b91c1c; }
 /* Dezenter Kasten je Thema (Startseite, Einstellungen): in der Farbe der Kopf-Karte, innen weiter Zeilen mit Linie (Nutzer*in 25.12.2026) */
 .kasten { padding: .9rem 1rem .35rem; }
-/* EINE Farbe für alle Themen-Kästen der App (25.12.2026): nie wieder einzeln bg-slate-800/40, /60 … setzen. Nur Fläche/Rand/Ecken: .kasten-flaeche */
-:root { --kasten: rgb(var(--s-800) / .7); --kasten-rand: rgb(var(--s-700) / .7); }
+/* Drei Ebenen für die ganze App (25.12.2026): Hintergrund = s-900, Fläche = s-800 (Kästen, Menüleiste, Logbuch-Knopf, schwebende Knöpfe, Fenster), Knopf auf einer Fläche = s-700.
+   Flächen immer deckend: nie bg-slate-800/40, /90 … (ergibt jedes Mal einen anderen Ton). Nur Fläche/Rand/Ecken: .kasten-flaeche */
+#bottom-nav, #logbook-fab { border-color: var(--kasten-rand); }
+:root { --kasten: rgb(var(--s-800)); --kasten-rand: rgb(var(--s-700) / .7); }
 :is(.kasten, .kasten-flaeche, .home-karte, .guide-list) { border-radius: 1.25rem; border: 1px solid var(--kasten-rand); background: var(--kasten); }
 html[data-theme="light"] :is(.kasten, .kasten-flaeche, .home-karte, .guide-list) { box-shadow: 0 1px 2px rgb(60 55 40 / .08), 0 3px 10px rgb(60 55 40 / .10); }
 .kasten.schmal { padding: 0 .35rem 0 1rem; }

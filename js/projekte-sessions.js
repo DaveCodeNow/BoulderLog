@@ -815,7 +815,7 @@ export function renderActiveSession() {
   const btn = 'flex items-center justify-center rounded-full transition';
   if (home) home.innerHTML = !a
     ? `<button type="button" data-on-click="openSessionStart()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-xl text-sm shadow-lg transition">⏵ Session starten</button>`
-    : `<div class="w-full flex items-center gap-1.5 rounded-xl border ${paused ? 'border-slate-600 bg-slate-800/70' : 'border-emerald-500/40 bg-emerald-500/10'} pl-4 pr-1.5 py-1.5 text-sm" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
+    : `<div class="w-full flex items-center gap-1.5 rounded-xl border ${paused ? 'border-slate-600 bg-slate-800' : 'border-emerald-500/40 bg-emerald-500/10'} pl-4 pr-1.5 py-1.5 text-sm" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
             <span class="flex-1 min-w-0 truncate text-xs text-slate-300">${paused ? 'Pausiert' : 'Session läuft'}${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}</span>
             <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-1">${fmtElapsed(activeSessionMs(a))}</span>
@@ -1584,7 +1584,7 @@ export function updateMapBackfillUI(tab) {
   const show = !!mapBackfill && !builderActive;
   bar.classList.toggle('hidden', !show);
   bar.classList.toggle('flex', show);
-  bar.innerHTML = show ? `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-slate-400/60 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+  bar.innerHTML = show ? `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-slate-400/60 bg-slate-800 pl-3.5 pr-1.5 py-1.5 shadow-xl">
           <span class="text-slate-300 flex-shrink-0">🕘</span>
           <span class="min-w-0 flex flex-col leading-tight">
             <span class="text-xs font-bold text-slate-100 truncate">Nachtragen</span>
@@ -1611,7 +1611,7 @@ export function updateMapSessionViewUI(tab) {
   const cur = activeMapLevel(v.gym);
   const other = groups.filter(g => routeLevel(g.route) !== cur).length;
   const info = [`${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}`, other ? `${other} ${other === 1 ? 'auf anderer Ebene' : 'auf anderen Ebenen'}` : ''].filter(Boolean).join(' · ');
-  bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800/95 pl-3.5 pr-1.5 py-1.5 shadow-xl">
+  bar.innerHTML = `<div class="pointer-events-auto flex items-center gap-2.5 max-w-full rounded-2xl border border-emerald-500/50 bg-slate-800 pl-3.5 pr-1.5 py-1.5 shadow-xl">
           <span class="text-emerald-400 flex-shrink-0">📅</span>
           <span class="min-w-0 flex flex-col leading-tight">
             <span class="text-xs font-bold text-slate-100 truncate">${escapeHtmlText(sessionDateLabel(s, false))}</span>

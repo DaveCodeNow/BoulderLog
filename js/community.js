@@ -800,7 +800,7 @@ export function renderSocialFeed() {
   const feedItems = community ? communityFeed : chInviteFeedItems();
 
   if (feedItems.length === 0) {
-    container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center bg-slate-800/30 border border-slate-700/40 rounded-xl">${community
+    container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center bg-slate-800 border border-slate-700/40 rounded-xl">${community
       ? 'Noch keine Aktivität in deinen Communities – sobald jemand Routen setzt oder umbaut, siehst du es hier. 🌱'
       : 'Noch ruhig hier – sobald du oder deine Freunde etwas erleben, siehst du es hier. 🌱'}</p>`;
     if (toggleBtn) toggleBtn.classList.add('hidden');
@@ -848,7 +848,7 @@ export function renderSocialFeed() {
     const own = currentAuthUser && String(item.userId) === String(currentAuthUser.id);
 
     return `
-          <div class="flex items-center gap-2.5 bg-slate-800/40 border border-slate-700/40 rounded-xl pl-2.5 pr-2 py-2">
+          <div class="flex items-center gap-2.5 bg-slate-800 border border-slate-700/40 rounded-xl pl-2.5 pr-2 py-2">
             ${item.userId ? socRoboHtml(item.userId, 28) : avatarCircle(null, user, 'w-7 h-7 text-[11px]')}
             <p class="flex-1 min-w-0 text-xs text-slate-400 leading-snug line-clamp-2"><span class="mr-1${item.type === 'new_project' ? ' proj-farbe' : ''}">${icon}</span>${textHtml}</p>
             <span class="text-[10px] text-slate-500 flex-shrink-0 tabular-nums">${escapeHtmlText(timeOf(item))}</span>
