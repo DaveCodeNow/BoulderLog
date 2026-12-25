@@ -75,7 +75,6 @@ export function cmNeutralError(m) { return CM_ERROR_TEXT[m] || m; }
 // Community-Rechte als Häkchen (supabase_community_rights.sql): alle sind Mitglied; role 'routes' = Routenrecht,
 // role 'admin' = Hallenrecht (schließt Routen ein). Keine Rollennamen wie Admin/Setter in der Oberfläche.
 export function communityRightsLabel(role) { return role === 'admin' ? 'Halle & Routen' : role === 'routes' ? 'Routen' : ''; }
-export function communityRightsText(role) { const r = communityRightsLabel(role); return r ? `deine Rechte: ${r}` : 'du bist Mitglied'; }
 
 // Nach einer Änderung neu laden: full = Hallen/Rollen betroffen (kompletter Abgleich), sonst nur die Community-Liste
 export async function refreshCommunities(full) {

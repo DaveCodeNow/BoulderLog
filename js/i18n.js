@@ -83,6 +83,12 @@ import { renderHomeGreeting } from './startseite.js';
     "In einer Community kannst du Kleingruppen bilden, etwa für deine feste Trainingsrunde. Was sie sehen, stellst du extra ein.": "In a community you can form small groups, for example for your regular training crew. What they see is set separately.",
     "In einer Community kannst du anonym sein. Andere sehen dann einen Decknamen und einen eigenen Roboter, nur Freunde sehen deinen Namen.": "You can be anonymous in a community. Others then see an alias and a separate robot, only friends see your name.",
     "Einzelne Einträge kannst du ausblenden oder löschen. Weiter unten lädst du alle deine Daten als Datei herunter.": "You can hide or delete single entries. Further down you can download all your data as a file."});
+  /* Hallenprofil-Formular (25.12.2026) */
+  Object.assign(I18N_X, {"Stammhalle": "Home gym", "Hallenplan": "Floor plan", "Bild wählen": "Choose image", "Ersetzen": "Replace", "Weitere Ebenen": "More levels", "Sektoren, mit Komma getrennt": "Sectors, separated by commas",
+    "Umschraubzyklus": "Reset cycle", "Wochen": "weeks", "Bouldern": "Bouldering", "Klettern": "Climbing", "FB- und V-Skala": "FB and V scale", "Automatisch umrechnen": "Convert automatically", "Level": "Level",
+    "UIAA-Skala": "UIAA scale", "Französische Skala": "French scale", "Eigene Hallenskala": "Custom gym scale", "Französisch": "French", "Hallenlevel": "Gym level", "Standardtabelle laden": "Load standard table",
+    "Nur nötig, wenn deine Halle eigene Level hat. Ordne jedem Level einen UIAA- oder französischen Bereich zu, zum Beispiel Level 7 = „7+ bis 8-“.": "Only needed if your gym has its own levels. Assign a UIAA or French range to each level, for example level 7 = “7+ to 8-”.",
+    "Ohne eigene Einträge gilt die Standardtabelle.": "Without your own entries, the standard table applies.", "Zeile entfernen": "Remove row", "Info anzeigen": "Show info"});
   /* Robo: Zeichen auf der Karte (25.12.2026) */
   Object.assign(I18N_X, {"Zoomst du in die Karte, siehst du an jeder Route deinen Status: Projekt, Versucht, Top oder Flash. Auch Beta-Videos und Challenges haben ein Zeichen.": "Zoom into the map and every route shows your status: project, attempted, top or flash. Beta videos and challenges have a badge too.",
     "Dir ist das zu viel? Im Filter schaltest du jedes Zeichen einzeln aus.": "Too much at once? You can turn off each badge in the filter.", "Einstellen": "Adjust", "Quick Mode erklären": "Explain Quick Mode"});

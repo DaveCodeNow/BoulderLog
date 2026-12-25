@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kUN/Zin1IRBz3arzwfAkstkO/8hBopRlBuAxV1RGKH4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ytEXFYPjS4JrRHS1cNNImNcM+03sRMXzBwHf5VEw8t0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=e3a213a664","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=eea30924a8","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=0613bdf29d","./js/startseite.js":"./js/startseite.js?v=d85bedccc1","./js/partnerhallen.js":"./js/partnerhallen.js?v=a3c7700e44","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=6ab1d6d8c1","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=cc6b604543","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=90d0bffeae","./js/challenges.js":"./js/challenges.js?v=2e8f1fd461","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=912dc8be06","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=29d1e8a56f","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=72c6f7f30d","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=d0deb3262e"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=33ce0a3fce","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a3fa7883d3","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=4f14f60b7b","./js/routen.js":"./js/routen.js?v=314e031ca6","./js/konto.js":"./js/konto.js?v=eea30924a8","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=83dde18da3","./js/community.js":"./js/community.js?v=612ae4e153","./js/startseite.js":"./js/startseite.js?v=d85bedccc1","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=66ba085be3","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=e373406447","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=6ab1d6d8c1","./js/lose.js":"./js/lose.js?v=fc56312b74","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=ceb70ce13a","./js/statistik-basis.js":"./js/statistik-basis.js?v=ad08fdceab","./js/statistik.js":"./js/statistik.js?v=90d0bffeae","./js/challenges.js":"./js/challenges.js?v=2e8f1fd461","./js/ziele.js":"./js/ziele.js?v=d23d07b972","./js/trophaeen.js":"./js/trophaeen.js?v=ebcabe7805","./js/roboter.js":"./js/roboter.js?v=1d96a72b86","./js/social.js":"./js/social.js?v=912dc8be06","./js/listen.js":"./js/listen.js?v=cde995faa7","./js/heatmap.js":"./js/heatmap.js?v=d04b85f24c","./js/robo.js":"./js/robo.js?v=29d1e8a56f","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=72c6f7f30d","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=712cf380c5","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=81ea2f917f","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=afd2edf28f"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=72d200b054">
+  <link rel="stylesheet" href="css/app.css?v=9b75cda449">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -475,7 +475,6 @@
           <span id="map-gym-community-icon" class="community-icon hidden text-xl" title="Community-Halle" aria-label="Community-Halle"></span>
           <span id="map-gym-pause-icon" class="hidden" title="Statistik pausiert" aria-label="Statistik pausiert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></span>
         </div>
-        <p id="map-gym-partner-role" class="hidden mt-1.5 text-[11px] text-slate-400"></p>
       </div>
 
       <!-- Einrichtungs-Checkliste der gewählten Halle: Leiste oben in der Mitte (bis Nachbauen & erste Route erledigt bzw. ausgeblendet) -->
@@ -2773,121 +2772,83 @@
   </div>
 
   <!-- MODAL 6: HALLE & SKALA -->
+  <!-- Hallenprofil ohne Kästen (25.12.2026): Abschnitte (.hp-z) nur mit Linie, Felder mit Unterstrich, Schalter statt Häkchen.
+       Das Anlege-Tutorial (startseite.js, CS_TUT_STEPS/csTutHiddenEls) greift auf die Elternelemente der Felder zu – Aufbau dort mitziehen. -->
   <div id="custom-scale-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-lg w-full space-y-4 max-h-[90vh] overflow-y-auto">
-      <h3 class="text-lg font-bold text-slate-100" id="custom-scale-modal-title">Halle & Skala bearbeiten</h3>
-      <p id="cs-partner-banner" class="hidden rounded-lg border px-3 py-2 text-xs text-slate-300" style="border-color: rgb(var(--ac-500) / .4); background: rgb(var(--ac-500) / .08);">
+    <div class="hp-karte bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-100" id="custom-scale-modal-title">Halle & Skala bearbeiten</h3>
+        <button type="button" data-on-click="closeModal('custom-scale-modal')" class="w-10 h-10 -mr-2 flex-shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-100 font-bold" aria-label="Schließen">✕</button>
+      </div>
+      <p id="cs-partner-banner" class="hidden pt-1 pb-2 text-xs text-slate-400 leading-snug">
         Dieses Profil wird als <b>Partnerhalle</b> geführt. Nutzer*innen mit Zugangscode sehen es schreibgeschützt, deine Routesetter tragen die Routen ein.
       </p>
-      <form id="custom-scale-form" data-on-submit="saveCustomScale(event)" class="space-y-4 text-sm">
+      <form id="custom-scale-form" data-on-submit="saveCustomScale(event)" class="text-sm">
         <input type="hidden" id="cs-edit-old-name" value="">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Name der Halle</label>
+        <div class="hp-z">
+          <label for="cs-gym-name" class="hp-label">Name der Halle</label>
           <div class="flex items-center gap-2">
-            <input type="text" id="cs-gym-name" required class="min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            <input type="text" id="cs-gym-name" required class="hp-feld hp-name min-w-0 flex-1">
             <span id="cs-partner-icon" class="partner-icon hidden text-xl" title="Partnerhalle" aria-label="Partnerhalle"></span>
           </div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Sektoren (Kommagetrennt)</label>
-          <input type="text" id="cs-gym-zones" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-        </div>
-        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-          <input type="checkbox" id="cs-home-gym"> ⭐ Als Stammhalle festlegen <span class="text-slate-500">(wird beim Öffnen der App automatisch gewählt)</span>
-        </label>
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <label id="cs-plan-label" class="block text-xs font-semibold text-slate-300">Hallenplan hochladen</label>
-          <input type="text" id="cs-level-base-name" maxlength="40" placeholder="Name der Ebene, z. B. Haupthalle" class="hidden w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-          <input type="file" id="cs-plan-input" accept="image/*" data-on-change="handlePlanUpload(event)" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-300 cursor-pointer">
-          <div id="cs-plan-preview-container" class="hidden mt-2 p-2 bg-slate-800 rounded border border-slate-700 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img id="cs-plan-preview" alt="Plan" class="w-16 h-12 object-cover rounded border border-slate-700">
-              <span class="text-xs text-emerald-400 font-semibold">Plan verknüpft</span>
-            </div>
-            <button type="button" data-on-click="removeGymPlan()" class="text-xs bg-slate-700 text-slate-300 hover:text-red-400 px-2 py-1 rounded">Löschen</button>
+        <label class="hp-schalter hp-z"><span>⭐ Stammhalle</span><input type="checkbox" id="cs-home-gym" class="sr-only"><span class="qk-schalter" aria-hidden="true"></span></label>
+        <div class="hp-z hp-plan">
+          <span id="cs-plan-label" class="hp-titel">Hallenplan</span>
+          <label class="hp-knopf"><span class="hp-plan-neu">Bild wählen</span><span class="hp-plan-da">Ersetzen</span><input type="file" id="cs-plan-input" accept="image/*" data-on-change="handlePlanUpload(event)" class="sr-only"></label>
+          <input type="text" id="cs-level-base-name" maxlength="40" placeholder="Name der Ebene, z. B. Haupthalle" class="hidden hp-feld hp-breit">
+          <div id="cs-plan-preview-container" class="hidden hp-breit flex items-center justify-between gap-3">
+            <img id="cs-plan-preview" alt="Plan" class="h-24 max-w-[70%] object-contain rounded-lg">
+            <button type="button" data-on-click="removeGymPlan()" class="text-xs text-slate-400 hover:text-red-400 py-2">Löschen</button>
           </div>
         </div>
-        <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <label class="block text-xs font-semibold text-slate-300">Weitere Ebenen <span class="font-normal text-slate-500">(optional)</span></label>
-              <button type="button" data-on-click="toggleCsLevelsInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
-            </div>
-            <button type="button" data-on-click="addGymLevelRow()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded">+ Ebene</button>
+        <div class="hp-z">
+          <div class="hp-kopf">
+            <span class="hp-titel">Weitere Ebenen</span><button type="button" data-on-click="uiInfoToggle(this)" aria-controls="cs-levels-info" aria-expanded="false" aria-label="Info anzeigen" class="hp-info">ℹ</button>
+            <button type="button" data-on-click="addGymLevelRow()" class="hp-knopf ml-auto">+ Ebene</button>
           </div>
-          <p class="text-[11px] text-slate-500 leading-snug">Für getrennte Etagen oder Außenbereiche.</p>
-          <p id="cs-levels-info" class="hidden text-[11px] text-slate-400 bg-slate-900/40 border border-slate-700/50 rounded-xl px-3 py-2 leading-snug">Ebenen eignen sich vor allem für voneinander getrennte Hallenbereiche, z. B. unterschiedliche Etagen oder einen Außenbereich. Bereiche, die sich gut in der großen Halle mit darstellen lassen, zeichnest du besser direkt dort ein. Jede Ebene bekommt einen eigenen Plan und eine eigene Hallenkarte; in der Hallenkarte wechselst du über das Ebenen-Symbol oben rechts zwischen ihnen.</p>
-          <div id="cs-extra-levels" class="space-y-2"></div>
+          <p id="cs-levels-info" class="hidden hp-hinweis">Ebenen eignen sich vor allem für voneinander getrennte Hallenbereiche, z. B. unterschiedliche Etagen oder einen Außenbereich. Bereiche, die sich gut in der großen Halle mit darstellen lassen, zeichnest du besser direkt dort ein. Jede Ebene bekommt einen eigenen Plan und eine eigene Hallenkarte; in der Hallenkarte wechselst du über das Ebenen-Symbol oben rechts zwischen ihnen.</p>
+          <div id="cs-extra-levels"></div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Umschraubzyklus (Wochen)</label>
-          <input type="number" id="cs-cycle" value="4" min="1" max="20" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+        <div class="hp-z">
+          <label for="cs-gym-zones" class="hp-label">Sektoren, mit Komma getrennt</label>
+          <input type="text" id="cs-gym-zones" required class="hp-feld w-full">
+        </div>
+        <div class="hp-z hp-kopf">
+          <label for="cs-cycle" class="hp-titel">Umschraubzyklus</label>
+          <input type="number" id="cs-cycle" value="4" min="1" max="20" required inputmode="numeric" class="hp-feld hp-zahl ml-auto"><span class="text-slate-400">Wochen</span>
         </div>
 
-        <!-- AUSKLAPPBEREICH: BOULDER-SKALEN -->
-        <details id="cs-boulder-details" class="cs-fold bg-slate-900/60 rounded-lg border border-slate-700" open>
-          <summary class="px-3 py-2.5 flex items-center justify-between text-xs font-bold text-slate-200">
-            <span>🪨 Bouldern – Skalen</span><span class="cs-chevron text-slate-400 transition-transform">▾</span>
-          </summary>
-          <div class="p-3 pt-1 space-y-3 border-t border-slate-700/70">
-            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="cs-has-fb" checked data-on-change="toggleFBMappingsInForm()"> FB-/V-Skala Übersetzung
-            </label>
-            <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="cs-auto-convert" checked data-on-change="onAutoConvertToggle()" class="mt-0.5">
-              <span>Automatisch umrechnen (FB ↔ V-Skala)<span class="block text-slate-500">Gibst du eine Skala ein, wird die andere ergänzt. Abschalten, falls dir die Umrechnung zu ungenau ist.</span></span>
-            </label>
-            <div>
-              <div class="flex justify-between items-center mb-2">
-                <label class="text-xs font-semibold text-slate-300">Schwierigkeitsgrade</label>
-                <button type="button" data-on-click="addLevelRowToForm()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-emerald-400">+ Level</button>
-              </div>
-              <div id="cs-levels-container" class="space-y-2 max-h-48 overflow-y-auto p-2 bg-slate-900 rounded border border-slate-700"></div>
-            </div>
-          </div>
+        <details id="cs-boulder-details" class="cs-fold hp-z" open>
+          <summary class="hp-kopf"><span class="hp-titel">🪨 Bouldern</span><span class="cs-chevron ml-auto text-slate-400 transition-transform">▾</span></summary>
+          <label class="hp-schalter"><span>FB- und V-Skala</span><input type="checkbox" id="cs-has-fb" class="sr-only" checked data-on-change="toggleFBMappingsInForm()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <label class="hp-schalter"><span>Automatisch umrechnen</span><input type="checkbox" id="cs-auto-convert" class="sr-only" checked data-on-change="onAutoConvertToggle()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <div class="hp-tab-kopf"><span class="w-2/5">Level</span><span class="w-[30%]">FB</span><span class="w-[30%]">V</span><span class="w-8 flex-shrink-0"></span></div>
+          <div id="cs-levels-container"></div>
+          <button type="button" data-on-click="addLevelRowToForm()" class="hp-knopf mt-3">+ Level</button>
         </details>
 
-        <!-- AUSKLAPPBEREICH: KLETTER-SKALEN -->
-        <details id="cs-climb-details" class="cs-fold bg-slate-900/60 rounded-lg border border-slate-700">
-          <summary class="px-3 py-2.5 flex items-center justify-between text-xs font-bold text-slate-200">
-            <span>🧗 Klettern – Skalen (UIAA / Französisch)</span><span class="cs-chevron text-slate-400 transition-transform">▾</span>
-          </summary>
-          <div class="p-3 pt-2 space-y-3 border-t border-slate-700/70">
-            <p class="text-[11px] text-slate-500">Kletterhallen nutzen meist die offiziellen Skalen. Wähle, welche Skalen deine Halle anzeigt.</p>
-            <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="cs-climb-uiaa" checked data-on-change="toggleClimbScaleInputs()"> UIAA-Skala</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="cs-climb-fr" checked data-on-change="toggleClimbScaleInputs()"> Französische Skala</label>
-            </div>
-            <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="cs-climb-hall" data-on-change="onClimbHallToggle()" class="mt-0.5">
-              <span>Eigene Hallenskala verwenden<span class="block text-slate-500">Nur nötig, wenn deine Halle eigene Level hat. Ordne jedem Level einen UIAA- oder französischen Bereich zu (z. B. Level 7 = „7+ bis 8-“) – die andere Skala wird automatisch umgerechnet.</span></span>
-            </label>
-            <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="cs-climb-auto" checked data-on-change="onClimbAutoToggle()" class="mt-0.5">
-              <span>Automatisch umrechnen (UIAA ↔ Französisch)<span class="block text-slate-500">Gibst du eine Skala ein, wird die andere ergänzt.</span></span>
-            </label>
-            <div>
-              <div class="flex justify-between items-center mb-2 gap-2">
-                <label class="text-xs font-semibold text-slate-300">Schwierigkeitsgrade</label>
-                <div class="flex gap-1.5">
-                  <button type="button" data-on-click="loadStandardClimbTable()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-slate-200">Standardtabelle</button>
-                  <button type="button" data-on-click="addClimbRowToForm()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-emerald-400">+ Grad</button>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 px-2 pb-1 text-[10px] uppercase tracking-wide text-slate-500">
-                <span id="cs-climb-head-hall" class="hidden w-[24%]">Hallenlevel</span><span class="flex-1">UIAA</span><span class="flex-1">Französisch</span><span class="w-4"></span>
-              </div>
-              <div id="cs-climb-container" class="space-y-2 max-h-48 overflow-y-auto p-2 bg-slate-900 rounded border border-slate-700"></div>
-              <p class="text-[11px] text-slate-500 mt-1.5">Ohne eigene Einträge wird für Kletterrouten automatisch die komplette Standardtabelle angeboten.</p>
-            </div>
+        <details id="cs-climb-details" class="cs-fold hp-z">
+          <summary class="hp-kopf"><span class="hp-titel">🧗 Klettern</span><span class="cs-chevron ml-auto text-slate-400 transition-transform">▾</span></summary>
+          <label class="hp-schalter"><span>UIAA-Skala</span><input type="checkbox" id="cs-climb-uiaa" class="sr-only" checked data-on-change="toggleClimbScaleInputs()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <label class="hp-schalter"><span>Französische Skala</span><input type="checkbox" id="cs-climb-fr" class="sr-only" checked data-on-change="toggleClimbScaleInputs()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <label class="hp-schalter"><span>Automatisch umrechnen</span><input type="checkbox" id="cs-climb-auto" class="sr-only" checked data-on-change="onClimbAutoToggle()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <label for="cs-climb-hall" class="hp-schalter"><span class="flex items-center gap-1">Eigene Hallenskala<button type="button" data-on-click="uiInfoToggle(this)" aria-controls="cs-climb-hall-info" aria-expanded="false" aria-label="Info anzeigen" class="hp-info">ℹ</button></span><input type="checkbox" id="cs-climb-hall" class="sr-only" data-on-change="onClimbHallToggle()"><span class="qk-schalter" aria-hidden="true"></span></label>
+          <p id="cs-climb-hall-info" class="hidden hp-hinweis">Nur nötig, wenn deine Halle eigene Level hat. Ordne jedem Level einen UIAA- oder französischen Bereich zu, zum Beispiel Level 7 = „7+ bis 8-“.</p>
+          <div class="hp-tab-kopf"><span id="cs-climb-head-hall" class="hidden w-[24%]">Hallenlevel</span><span class="flex-1">UIAA</span><span class="flex-1">Französisch</span><span class="w-8 flex-shrink-0"></span></div>
+          <div id="cs-climb-container" class="max-h-80 overflow-y-auto"></div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" data-on-click="addClimbRowToForm()" class="hp-knopf">+ Grad</button>
+            <button type="button" data-on-click="loadStandardClimbTable()" class="hp-knopf">Standardtabelle laden</button>
           </div>
+          <p class="hp-hinweis mt-2">Ohne eigene Einträge gilt die Standardtabelle.</p>
         </details>
         <datalist id="climb-uiaa-list"></datalist>
         <datalist id="climb-fr-list"></datalist>
         <datalist id="climb-anchor-list"><option value="Toprope-Karabiner"><option value="Saustecker"><option value="Doppelring"><option value="Umlenkkette"></datalist>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-on-click="closeModal('custom-scale-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300">Abbrechen</button>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white">Speichern</button>
+        <div class="hp-fuss flex justify-end gap-2">
+          <button type="button" data-on-click="closeModal('custom-scale-modal')" class="px-4 py-2.5 rounded-lg text-slate-300 hover:text-slate-100">Abbrechen</button>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-6 py-2.5 rounded-lg text-white">Speichern</button>
         </div>
       </form>
     </div>

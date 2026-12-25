@@ -473,7 +473,7 @@ export let projectNameEditId = null;
 export function normOnboarding(o) {
   o = (o && typeof o === 'object') ? o : {};
   o.dismissed = o.dismissed || {}; o.shared = o.shared || {};
-  o.setupSeen = o.setupSeen || {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
+  if (!o.setupSeen || typeof o.setupSeen !== 'object') o.setupSeen = {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
   return o;
 }
 export let onboardingState = normOnboarding(loadStorage('boulder_onboarding', null));

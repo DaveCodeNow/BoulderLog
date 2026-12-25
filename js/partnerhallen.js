@@ -15,7 +15,6 @@ import { getMapGymName, layoutHasShapes, renderMapView } from './karte-ansicht.j
 import { openMapBuilder } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openAuthModal, openModal } from './anmeldung.js';
-import { communityRightsText } from './community.js';
 import { PARTNER_ROLE_LABELS, renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
   renderHomeToday } from './startseite.js';
 import { getSectorStatus, partnerOpsGymName, partnerPlanSetterColor, renderPartnerOps } from './hallenplan.js';
@@ -152,14 +151,6 @@ export function renderPartnerRoleUi() {
   document.getElementById('map-gym-community-icon')?.classList.toggle('hidden', !selectedCommunity);
   document.getElementById('map-gym-pause-icon')?.classList.toggle('hidden', !gymPauseOpen(selectedGym));
   document.getElementById('map-fab-gym-community')?.classList.toggle('hidden', !selectedCommunity);
-  const roleNote = document.getElementById('map-gym-partner-role');
-  if (roleNote) {
-    const selectedComm = scales[selectedGym]?.isCommunity ? scales[selectedGym] : null;
-    roleNote.classList.toggle('hidden', !selectedPartner && !selectedComm);
-    roleNote.textContent = selectedComm
-      ? `Community „${selectedComm.communityName || ''}“ · ${communityRightsText(selectedComm.communityRole)}`
-      : { admin: 'Partnerhalle · du bist Hallenadmin', setter: 'Partnerhalle · du bist Routesetter', guest: 'Partnerhalle · nur ansehen' }[partnerRoleFor(selectedGym)] || '';
-  }
 
   fillPartnerIcons();
   renderPartnerSetterHome();

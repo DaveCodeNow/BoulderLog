@@ -612,24 +612,22 @@ export let csExtraLevels = [];   // [{ id, name, plan }]
 export function renderGymLevelRows() {
   const box = document.getElementById('cs-extra-levels');
   if (!box) return;
-  const inp = 'min-w-0 flex-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-slate-100';
-  const small = 'cursor-pointer text-[11px] bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded';
   box.innerHTML = csExtraLevels.map((l, i) => `
-        <div class="rounded border border-slate-700 bg-slate-800 p-2 space-y-1.5">
+        <div class="hp-ebene space-y-2">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">Ebene ${i + 2}</span>
-            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" data-on-input="csSetExtraLevelName(${i}, this.value)" class="${inp}">
-            <button type="button" data-on-click="removeGymLevelRow(${i})" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
+            <input type="text" value="${escapeHtmlText(l.name)}" maxlength="40" placeholder="z. B. Obergeschoss" data-on-input="csSetExtraLevelName(${i}, this.value)" class="hp-feld min-w-0 flex-1">
+            <button type="button" data-on-click="removeGymLevelRow(${i})" class="hp-weg" title="Ebene entfernen" aria-label="Ebene entfernen">✕</button>
           </div>
           <div class="flex items-center gap-2">
             ${l.plan ? `<img src="${escapeHtmlText(l.plan)}" alt="Plan" class="w-12 h-9 object-cover rounded border border-slate-700">` : ''}
-            <label class="${small}">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="hidden" data-on-change="handleLevelPlanUpload(event, ${i})"></label>
+            <label class="hp-knopf">${l.plan ? 'Plan ersetzen' : '+ Hallenplan'}<input type="file" accept="image/*" class="sr-only" data-on-change="handleLevelPlanUpload(event, ${i})"></label>
             ${l.plan ? `<button type="button" data-on-click="csClearExtraLevelPlan(${i})" class="text-[11px] text-slate-400 hover:text-red-400">Plan löschen</button>` : ''}
           </div>
         </div>`).join('');
   const has = csExtraLevels.length > 0;
   document.getElementById('cs-level-base-name').classList.toggle('hidden', !has);
-  document.getElementById('cs-plan-label').innerText = has ? 'Ebene 1 · Hallenplan' : 'Hallenplan hochladen';
+  document.getElementById('cs-plan-label').innerText = has ? 'Ebene 1 · Hallenplan' : 'Hallenplan';
 }
 export function addGymLevelRow() {
   csExtraLevels.push({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: '', plan: null });
@@ -664,10 +662,10 @@ export function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
   const row = document.createElement('div');
   row.className = 'flex items-center gap-2 cs-level-row';
   row.innerHTML = `
-        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-2/5 min-w-0">
-        <input type="text" value="${fbVal}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <input type="text" value="${vVal}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100 w-[30%] min-w-0">
-        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1">✕</button>
+        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name hp-feld w-2/5 min-w-0">
+        <input type="text" value="${fbVal}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb hp-feld w-[30%] min-w-0">
+        <input type="text" value="${vVal}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v hp-feld w-[30%] min-w-0">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="hp-weg" aria-label="Zeile entfernen">✕</button>
       `;
   container.appendChild(row);
   const hasFB = document.getElementById('cs-has-fb').checked;
@@ -717,10 +715,10 @@ export function addClimbRowToForm(uiaa = '', fr = '', hall = '') {
   row.className = 'flex items-center gap-2 cs-climb-row';
   const hallOn = document.getElementById('cs-climb-hall').checked;
   row.innerHTML = `
-        <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-100">
-        <button type="button" data-on-click="uiRemoveParent(this)" class="text-slate-400 hover:text-red-400 font-bold text-xs px-1 w-4">✕</button>`;
+        <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 hp-feld">
+        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 hp-feld">
+        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 hp-feld">
+        <button type="button" data-on-click="uiRemoveParent(this)" class="hp-weg" aria-label="Zeile entfernen">✕</button>`;
   box.appendChild(row);
   row.querySelector('.cs-climb-uiaa').disabled = !document.getElementById('cs-climb-uiaa').checked;
   row.querySelector('.cs-climb-fr').disabled = !document.getElementById('cs-climb-fr').checked;
@@ -1108,8 +1106,9 @@ export function updateProjectPinStatusUI() {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-export function toggleCsLevelsInfo(btn) {
-  const p = document.getElementById('cs-levels-info');
+// ⓘ-Knopf: klappt den Text auf, dessen id in aria-controls steht
+export function uiInfoToggle(btn) {
+  const p = document.getElementById(btn.getAttribute('aria-controls'));
   btn.setAttribute('aria-expanded', String(p.classList.toggle('hidden') === false));
 }
 export function setGymGroupOpen(fold, open) { gymGroupOpen[fold] = open; }
