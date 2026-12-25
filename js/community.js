@@ -180,7 +180,7 @@ export function cmFriendPickerHtml(exclude = new Set(), canGrant = true) {
   const friends = localFriendsList.filter(f => !exclude.has(String(f.id)))
     .sort((a, b) => String(a.username).localeCompare(String(b.username), 'de'));
   if (!friends.length) {
-    return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden unter „Freunde“ hinzu.'}</p>`;
+    return `<p class="text-[11px] text-slate-500">${localFriendsList.length ? 'Alle deine Freund*innen sind bereits dabei oder eingeladen.' : 'Du hast noch keine Freund*innen. Füge zuerst jemanden hinzu.'}</p>${localFriendsList.length ? '' : `<div class="zeilen">${freundeZeileHtml()}</div>`}`;
   }
   return friends.map(f => {
     const id = String(f.id), picked = cmDraft.invites.has(id), role = cmDraft.invites.get(id) || 'member';
@@ -330,8 +330,9 @@ export function renderCommunitiesModal() {
           </details>`;
   }).join('');
   const inviteNote = invites.length
-    ? `<button type="button" data-on-click="closeModal('communities-modal'); openModal('friend-requests-modal')" class="w-full rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200">✉️ ${invites.length === 1 ? '1 offene Einladung' : `${invites.length} offene Einladungen`} – im Postfach annehmen</button>` : '';
-  body.innerHTML = `<div class="zeilen border-b konto-linie">${freundeZeileHtml()}</div>${inviteNote}
+    ? `<button type="button" data-on-click="postfachOeffnen()" class="w-full mt-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left text-xs text-amber-200">✉️ ${invites.length === 1 ? '1 offene Einladung' : `${invites.length} offene Einladungen`} – im Postfach annehmen</button>` : '';
+  // Nur Communities (Nutzer*in 25.12.2026): Freundesliste und Postfach stehen im Social Tab und unter „Mein Konto“
+  body.innerHTML = `${inviteNote}
         ${cards || '<p class="text-xs text-slate-500 text-center py-6 leading-relaxed">Noch keine Community. Gründe eine mit deinen Freund*innen und teilt euch ein Hallenprofil – z. B. für eure Boulderecke zuhause oder die Halle, in der ihr gemeinsam schraubt.</p>'}
         <button type="button" data-on-click="cmShow('create')" class="w-full text-xs font-semibold text-slate-300 hover:text-emerald-400 bg-slate-900/70 border border-slate-700 py-2 rounded-lg transition">＋ Community gründen</button>`;
 }

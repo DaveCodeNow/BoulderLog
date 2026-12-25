@@ -34,6 +34,7 @@ export const KC = {
   vorlagen: new Map(),    // Schlüssel → { bmp, sx, sy, sw, sh, cw, ch, ax, ay, ox, oy, R }
   plaene: new Map(),      // Erscheinung eines ganzen Punkts → seine Teile (kcPlan)
   pixel: 0,               // Größe aller Vorlagen-Bilder (Speicher)
+  grenze: 6e6, frisch: 2, // ab wann aufgeräumt wird; frisch: so viele Bauten seit dem Leeren zählen als Grundbedarf (kcAktualisieren)
   bauen: false, nochmal: false, gen: '', css: null,
   vw: 0, vh: 0, dpr: 1,
   prev: { tx: 0, ty: 0 }, // zuletzt geschriebene Verschiebung des Kartenfensters (für dessen Bildschirmlage)
@@ -61,7 +62,8 @@ export const KC_MOEGLICH = (() => {
   if (s === '1') return true;
   const brands = navigator.userAgentData?.brands;
   if (brands) return brands.some(b => /Chromium/i.test(b.brand));
-  return /Chrome\/|CriOS\//.test(navigator.userAgent) && !/Firefox\//.test(navigator.userAgent);
+  // nicht CriOS (Chrome am iPhone): das ist Safari-Technik, eine Canvas macht dort die gezoomte Karte unscharf (css/stile.css)
+  return /Chrome\//.test(navigator.userAgent) && !/Firefox\//.test(navigator.userAgent);
 })();
 
 export function kcInit() {
@@ -147,13 +149,17 @@ export function kcPinF(layer = KC.layer) {
 // Ein Punkt wird in Teile zerlegt: Form (Farbe, Rand, Schatten), Beschriftung (Grad, Zahl) und jedes Abzeichen für sich
 // (Status, Beta-Kamera, Wimpel, Liste …). So braucht nicht jede Kombination eine eigene Vorlage – sonst wäre fast jeder
 // Punkt ein Einzelstück (Speicher!). Die Teile werden in dieser Reihenfolge übereinander gestempelt (wie im HTML gemalt).
-// Ganz bleibt ein Punkt, wenn er als Gruppe durchsichtig/gefiltert ist (ausgegraute Punkte) oder ein Abzeichen hinter
-// dem Punkt liegen soll (negativer z-index).
+// Ganz bleibt ein Punkt, wenn er als Gruppe durchsichtig/gefiltert ist („Routen veraltet“) oder ein Abzeichen hinter
+// dem Punkt liegen soll (negativer z-index). Ausgegraute Punkte (.pin-locked) werden trotzdem zerlegt: Teile deckend in
+// Grau, durchsichtig macht sie kcZeichnen gemeinsam (sie liegen alle ganz unten). Als ganze Punkte war fast jeder ein
+// Einzelstück und die Vorlagen sprengten die Speichergrenze (25.12.2026, Gradsperre).
 // teil: null = ganzer Punkt, 'form', 'inhalt', Zahl = nur dieses Kind-Element (Index in el.children)
+export function kcGrau(el) { return el.classList.contains('pin-locked') && !el.style.zIndex; }   // hervorgehobene (z-index) liegen oben: ganz lassen
 export function kcKlon(el, teil, abs) {
-  if (teil === null) { const c = el.cloneNode(true); kcSaeubern(c); return c; }
-  const c = el.cloneNode(false);
+  const c = el.cloneNode(teil === null);
   kcSaeubern(c);
+  if (kcGrau(el)) c.style.setProperty('opacity', '1', 'important');
+  if (teil === null) return c;
   // feste Größe: ohne Inhalt darf der Punkt nicht schrumpfen, mit nur einem Teil darin nichts verrutschen
   c.style.boxSizing = 'border-box';
   c.style.width = el.offsetWidth + 'px';
@@ -181,7 +187,7 @@ export function kcPlan(el, R, ganzKey) {
   if (!el.childNodes.length) return [{ key: ganzKey, teil: null, abs: [] }];
   const cs = getComputedStyle(el);
   const abs = [];
-  let ganz = parseFloat(cs.opacity) < 1 || cs.filter !== 'none' || cs.mixBlendMode !== 'normal';
+  let ganz = !kcGrau(el) && (parseFloat(cs.opacity) < 1 || cs.filter !== 'none') || cs.mixBlendMode !== 'normal';
   if (!ganz) {
     [...el.children].forEach((k, i) => {
       const kc = getComputedStyle(k);
@@ -199,7 +205,7 @@ export const KC_TRANSFORM = /^scale\(calc\(var\(--pin-s, 1\) \* var\(--pin-f, 1\
 
 // Punkte aus dem HTML lesen; fehlende Vorlagen bauen
 export const KC_PIXEL_MAX = 6e6;   // ≈ 24 MB Vorlagen
-export function kcLeeren() { KC.vorlagen.clear(); KC.plaene.clear(); KC.pixel = 0; KC.vorbauSig = ''; KC.ersatzFuer = null; }
+export function kcLeeren() { KC.vorlagen.clear(); KC.plaene.clear(); KC.pixel = 0; KC.grenze = KC_PIXEL_MAX; KC.frisch = 2; KC.vorbauSig = ''; KC.ersatzFuer = null; }
 
 // Alle Vorlagen verwerfen und neu bauen lassen; bis sie fertig sind, zeigen die HTML-Punkte die Karte
 export function kcNeuAufbau() {
@@ -215,14 +221,17 @@ export function kcNeuAufbau() {
 // App auf der Startseite in den Hintergrund und zurück → kcNeuAufbau → danach Karte kaputt bis zum Neuladen).
 export function kcMessbar() { return KC.layer.offsetWidth > 0; }
 
-export function kcAktualisieren() {
+export function kcAktualisieren(nachBau = false) {
   if (!KC.init) return;
   KC.wartet = !kcMessbar();
   if (KC.wartet) return;   // KC.dirty bleibt; der ResizeObserver (kcInit) macht beim Anzeigen weiter
   const gen = kcGeneration();
   if (gen !== KC.gen) { KC.gen = gen; KC.css = null; kcLeeren(); }
   // Speicher begrenzen: sind die Vorlagen über die Zeit (Ansichten, Filter, Hervorhebungen) zu viele geworden, neu anfangen
-  if (KC.pixel > KC_PIXEL_MAX) kcLeeren();
+  // – aber nie direkt nach dem Bauen: Braucht eine Halle allein schon mehr, wurde sonst endlos geleert und neu gebaut
+  // (25.12.2026, Gradsperre: Karte brach ein). Die ersten zwei Bauten (beide Punktgrößen) heben darum die Grenze an.
+  if (nachBau) { if (KC.frisch > 0) { KC.frisch--; KC.grenze = Math.max(KC.grenze, KC.pixel * 1.5); } }
+  else if (KC.pixel > KC.grenze) kcLeeren();
   KC.dirty = false;
   const { items, fehlen, geht } = kcSammeln(KC.layer);
   KC.items = geht ? items : [];
@@ -250,17 +259,17 @@ export function kcSammeln(layer) {
     if (!sk || sk.R !== R) {
       const c = el.cloneNode(true);
       kcSaeubern(c);
-      KC.schluessel.set(el, sk = { R, ganzKey: R + '|' + c.outerHTML });
+      KC.schluessel.set(el, sk = { R, ganzKey: R + (kcGrau(el) ? '|grau|' : '|') + c.outerHTML });
     }
     const ganzKey = sk.ganzKey;
     let plan = KC.plaene.get(ganzKey);
     if (!plan) KC.plaene.set(ganzKey, plan = kcPlan(el, R, ganzKey));
     const keys = plan.map(p => p.key);
-    items.push({ el, l, t, keys, mult, z: parseInt(el.style.zIndex, 10) || 0, fest: el.classList.contains('pin-fest') });
+    items.push({ el, l, t, keys, mult, z: parseInt(el.style.zIndex, 10) || 0, fest: el.classList.contains('pin-fest'), grau: kcGrau(el) });
     for (const p of plan) if (!KC.vorlagen.has(p.key) && !fehlen.has(p.key)) fehlen.set(p.key, { el, R, teil: p.teil, abs: p.abs });
   }
   items.forEach((it, i) => { it.i = i; });
-  items.sort((a, b) => a.z - b.z || a.i - b.i);
+  items.sort((a, b) => b.grau - a.grau || a.z - b.z || a.i - b.i);   // Ausgegraute zuerst (kcZeichnen)
   return { items, fehlen, geht };
 }
 
@@ -561,7 +570,7 @@ export async function kcVorlagenBauen(fehlen, ersatz) {
     KC.bauen = false;
   }
   KC.nochmal = false;
-  kcAktualisieren();
+  kcAktualisieren(true);
 }
 
 // ---------- Zeichnen ----------
@@ -587,6 +596,7 @@ export function kcBezier(t) {   // cubic-bezier(.2,.8,.2,1): x(u) nach u auflös
   return y((lo + hi) / 2);
 }
 
+export const KC_GRAU = 0.3;   // Deckkraft von .pin-locked (css/stile.css), beide zusammen ändern
 // Zeichnet mit den Werten des laufenden Bilds (aus applyMapTransform: dort vor dem Schreiben gelesen)
 // f = { ox, oy (Bildschirmlage des Kartenfensters), W, H, bl, bt }
 export function kcZeichnen(f) {
@@ -611,7 +621,17 @@ export function kcZeichnen(f) {
     else morph = KC.morph.von + (1 - KC.morph.von) * kcBezier(t);
   }
   const eps = 0.5, vw = KC.vw, vh = KC.vh;
+  // Ausgegraute Punkte zuerst deckend malen, dann alles bisher Gemalte auf einmal durchsichtig machen (Wert wie .pin-locked)
+  let grau = false;
+  const abblenden = () => {
+    grau = false;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = `rgba(0,0,0,${KC_GRAU})`;
+    ctx.fillRect(0, 0, vw + 1, vh + 1);
+    ctx.globalCompositeOperation = 'source-over';
+  };
   for (const it of KC.items) {
+    if (it.grau) grau = true; else if (grau) abblenden();
     const px = x + k * Sw * it.l / 100, py = y + k * Sh * it.t / 100;   // im Kartenfenster (wie mapPinsClipUpdate)
     if (px < -eps || py < -eps || px > f.W + eps || py > f.H + eps) continue;
     const F = F0 * it.mult * (it.fest ? 1 : morph);
@@ -624,6 +644,7 @@ export function kcZeichnen(f) {
       ctx.drawImage(v.bmp, v.sx, v.sy, v.sw, v.sh, dx, dy, dw, dh);
     }
   }
+  if (grau) abblenden();
 }
 
 // Außerhalb von applyMapTransform (neue Punkte, Übergang): Lage selbst lesen

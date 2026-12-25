@@ -156,8 +156,12 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
    gleich – Chrome zeichnet Leuchtrand und Schrift einmal und verschiebt danach nur das fertige Bild. Ohne das wurde jedes
    Schild in jedem Bild der Kamerafahrt neu gemalt (am Handy 10–15 Bilder/s, gemessen 23.12.2026 auf Galaxy A36). */
 #map-pins-layer { -webkit-touch-callout: none; }   /* Halten auf einer Route: kein iPhone-Menü */
-#map-labels-stage { will-change: opacity; }
-#map-labels-layer > div { will-change: transform; }
+/* Nicht in Safari/iPhone: eigene Ebenen in der gezoomten Karte zwingen dort auch das Kartenfenster auf eine Ebene, die in
+   Zoom 100 % gezeichnet und dann vergrößert wird – Wände und Punkte unscharf, nur die Namen scharf (25.12.2026). */
+@supports not (font: -apple-system-body) {
+  #map-labels-stage { will-change: opacity; }
+  #map-labels-layer > div { will-change: transform; }
+}
 /* … und ohne Abzeichen (zum Antippen reicht der Punkt): Chrome muss nach einer Geste nur ~180 statt ~830 Elemente anpassen */
 #map-pins-layer.kc-an > * > * { display: none; }
 /* Routenpunkte an der Zoom-Schwelle: aus der Größe der alten Punkte auf die eigene schrumpfen/wachsen (mapPinMorphStart) */
@@ -760,6 +764,7 @@ details[open] > summary .gc-chevron { transform: rotate(90deg); }
 .lvl-lock-zone::after { content: ''; position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; border-radius: 1px; background: rgb(var(--s-400)); }
 #flt-level-lock-l::after { right: -1px; }
 #flt-level-lock-r::after { left: -1px; }
+/* Deckkraft auch in karte-canvas.js (KC_GRAU) */
 .pin-locked { opacity: .3; filter: grayscale(1); }
 /* Routenkarte im eigenen Status (Variante G, 23.12.2026, Entwurf intern/docs/entwuerfe/routenkarte-statusfarben.html):
    Rahmen beginnt oben links in der Statusfarbe und läuft aus, Glühen in der Ecke; Offen bleibt neutral. Farben = Status-Chips. */

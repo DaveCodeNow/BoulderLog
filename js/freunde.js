@@ -485,16 +485,29 @@ export function fpStatsRoutesHtml() {
 
 export const inboxCount = () => pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
 
-// Eingang zum Freunde-Fenster (Liste, Suche, Einladungslink, Postfach) – im Communities-Fenster und im Social Tab
-export function freundeZeileHtml() {
+// Eingang zum Freunde-Fenster (Liste, Suche, Einladungslink, Postfach) – im Social Tab und unter „Mein Konto“. Letzteres, weil
+// es den Social Tab nur in Community-Hallen gibt und man zum Gründen einer Community erst Freund*innen braucht (25.12.2026)
+export function freundeZeileHtml(mitZahl = true) {
   const n = inboxCount();
   return `<button type="button" data-on-click="freundeOeffnen()" class="zeile text-sm text-slate-200" title="Alle Freunde anzeigen">
-      <span>👤</span><span class="flex-1 text-left">Freunde <span data-friends-count class="text-slate-500">${friendsCount}</span></span><span data-inbox-badge title="Offene Anfragen" class="${n ? '' : 'hidden '}zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">${n}</span><span class="text-slate-500">›</span>
+      <span>👤</span><span class="flex-1 text-left">Freunde <span data-friends-count class="text-slate-500">${friendsCount}</span></span>${mitZahl ? `<span data-inbox-badge title="Offene Anfragen" class="${n ? '' : 'hidden '}zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">${n}</span>` : ''}<span class="text-slate-500">›</span>
     </button>`;
 }
 export function freundeOeffnen() {
   closeModal('communities-modal');
+  closeModal('account-modal');
   openFriendsListModal();
+}
+export function postfachZeileHtml() {
+  const n = inboxCount();
+  return `<button type="button" data-on-click="postfachOeffnen()" class="zeile text-sm text-slate-200" title="Offene Anfragen">
+      <span>📧</span><span class="flex-1 text-left">Postfach</span><span data-inbox-badge class="${n ? '' : 'hidden '}zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">${n}</span><span class="text-slate-500">›</span>
+    </button>`;
+}
+export function postfachOeffnen() {
+  closeModal('communities-modal');
+  closeModal('account-modal');
+  openModal('friend-requests-modal');
 }
 
 export function renderSocial() {
@@ -506,8 +519,9 @@ export function renderSocial() {
     document.getElementById('communities-count-label').innerText = n === 1 ? 'Community' : 'Communities';
   }
 
-  // Offene Anfragen und Einladungen: Zahl an „Communities“ in der Kopf-Karte, an der Zeile „Freunde“ und am Postfach
+  // Offene Anfragen und Einladungen: Brief-Knopf in der Kopf-Karte (nur wenn etwas offen ist), Zahl an den Zeilen „Freunde“ und „Postfach“
   const inboxTotal = inboxCount();
+  document.getElementById('home-inbox-btn')?.classList.toggle('hidden', !inboxTotal);
   document.querySelectorAll('[data-inbox-badge]').forEach(el => {
     el.innerText = inboxTotal;
     el.classList.toggle('hidden', !inboxTotal);

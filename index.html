@@ -8,18 +8,18 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wB+6M5HM52z5vs9s5QYqal38uVzluwjAEVhb7hSFIq0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WY7ZIRAbEn+FVfAwbVgmeQ+w3K2ZA4mvjKAWc5v511k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <script src="js/kopf.js?v=e9556ce926"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=309e19e492","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a82bf202bd","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=e6b0d62685","./js/karte-bau.js":"./js/karte-bau.js?v=3e8b01ac21","./js/routen.js":"./js/routen.js?v=f1069d5614","./js/konto.js":"./js/konto.js?v=e3c8c9059b","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=147bcd5515","./js/community.js":"./js/community.js?v=a2c3a16c96","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8e18912752","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9d186c1544","./js/statistik.js":"./js/statistik.js?v=a72e13ae03","./js/challenges.js":"./js/challenges.js?v=bc652dd027","./js/ziele.js":"./js/ziele.js?v=00758f290d","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=dbd1a3744e","./js/listen.js":"./js/listen.js?v=ab843e5f7e","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=dde4347d84","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=edbb413ebc"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=309e19e492","./js/sync.js":"./js/sync.js?v=fa26029335","./js/navigation.js":"./js/navigation.js?v=a82bf202bd","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=d3e9ad3668","./js/karte-canvas.js":"./js/karte-canvas.js?v=68c8a82fae","./js/karte-bau.js":"./js/karte-bau.js?v=3e8b01ac21","./js/routen.js":"./js/routen.js?v=f1069d5614","./js/konto.js":"./js/konto.js?v=34cf7cbfd8","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=d393af9c83","./js/community.js":"./js/community.js?v=6e113fa6cf","./js/startseite.js":"./js/startseite.js?v=e6509f8f43","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=7627da6eb2","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8e18912752","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=f26bf09bc8","./js/statistik-basis.js":"./js/statistik-basis.js?v=9d186c1544","./js/statistik.js":"./js/statistik.js?v=a72e13ae03","./js/challenges.js":"./js/challenges.js?v=bc652dd027","./js/ziele.js":"./js/ziele.js?v=00758f290d","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=dbd1a3744e","./js/listen.js":"./js/listen.js?v=ab843e5f7e","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=dde4347d84","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=fdfbc09a06","./js/i18n.js":"./js/i18n.js?v=253c64e65b"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=9f58e7866b">
+  <link rel="stylesheet" href="css/app.css?v=c624fbaad0">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -332,7 +332,7 @@
 
       <!-- BEGRÜSSUNG ohne Kasten (24.12.2026). Abmelden und Konto stehen unter Einstellungen › Privatsphäre › Mein Konto;
            Kopf-Karte (Wunsch Nutzer*in 24.12.2026), darunter je Bereich ein dezenter Kasten in derselben Farbe (.kasten, 25.12.2026): Name, Session, Zahlen.
-           Freunde-Fenster (#friends-list-modal): Zeile im Communities-Fenster und im Social Tab (freundeZeileHtml) -->
+           Freunde-Fenster (#friends-list-modal): Zeile im Social Tab und unter „Mein Konto“ (freundeZeileHtml) -->
       <section data-user-home-only class="home-karte" style="margin-top: 1rem">
         <div class="flex items-center gap-3 min-h-[5.75rem]">
           <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
@@ -345,6 +345,8 @@
             <!-- Angemeldet: Name antippen öffnet das Konto-Fenster (#account-modal, Nutzer*in 25.12.2026, statt Zahnrad) -->
             <h2 class="flex min-w-0"><button type="button" id="home-greeting" data-on-click="openAccountModal()" disabled class="min-w-0 -my-1.5 py-1.5 text-left text-xl font-bold text-slate-100 leading-tight enabled:hover:text-emerald-400 transition">Willkommen bei Boulderlytics!</button></h2>
           </div>
+          <!-- Offene Anfragen/Einladungen: nur sichtbar, wenn etwas im Postfach liegt (renderSocial) -->
+          <button type="button" id="home-inbox-btn" data-on-click="postfachOeffnen()" class="hidden relative flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-xl text-emerald-400 hover:bg-slate-700/40 transition" title="Postfach" aria-label="Postfach"><span>📧</span><span data-inbox-badge class="hidden absolute top-0 right-0 zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">0</span></button>
           <button type="button" id="robo-btn" data-on-click="roboOpen()" class="hidden" aria-label="Robo ansprechen"></button>
           <!-- nur für Gäste -->
           <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
@@ -365,7 +367,7 @@
           <span class="hs-n"><span>🏢</span><b id="gyms-count-display">0</b></span><span id="gyms-count-label" class="hs-l">Hallen</span>
         </button>
         <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
-          <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b><span data-inbox-badge class="hs-badge hidden" title="Offene Anfragen">0</span></span><span id="communities-count-label" class="hs-l">Communities</span>
+          <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b></span><span id="communities-count-label" class="hs-l">Communities</span>
         </button>
         </div>
       </section>
@@ -2509,6 +2511,7 @@
         <button type="button" data-on-click="closeModal('account-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <div id="account-modal-profile" class="text-xs"></div>
+      <div id="account-modal-freunde" class="zeilen border-t konto-linie mb-3"></div>
       <div class="flex items-center justify-between gap-3 -mt-2 text-xs font-semibold">
         <button type="button" data-on-click="openAccountSettings()" class="min-h-[44px] text-emerald-400 hover:text-emerald-300 transition">In den Einstellungen öffnen ›</button>
         <button type="button" id="account-modal-logout" data-on-click="logoutUser()" class="min-h-[44px] text-slate-400 hover:text-slate-200 transition">Abmelden</button>

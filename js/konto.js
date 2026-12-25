@@ -14,7 +14,7 @@ import { switchSubView } from './navigation.js';
 import { escapeHtmlText } from './routen.js';
 import { authErrorText, authRedirectUrl, closeModal, getActiveUserName, looksLikeEmail, openModal,
   showAppToast } from './anmeldung.js';
-import { renderSocial } from './freunde.js';
+import { freundeZeileHtml, postfachZeileHtml, renderSocial } from './freunde.js';
 import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHomeGreeting, routeStatusTimes } from './startseite.js';
 import { SESSION_DISC_STORE, loadActiveSession, loadSessionExtras, openSessionModal, routeActsDeleteForRoutes,
@@ -151,6 +151,7 @@ export let ACC = { open: null, busy: false, msg: null };   // open: 'name' | 'em
 export function openAccountModal() {
   if (!currentAuthUser) return;
   if (!ACC.busy) { ACC.open = null; ACC.msg = null; }
+  document.getElementById('account-modal-freunde').innerHTML = freundeZeileHtml(false) + postfachZeileHtml();
   openModal('account-modal');
   renderAccountSettings();
 }
