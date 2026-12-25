@@ -200,7 +200,7 @@ import { renderHomeGreeting } from './startseite.js';
   I18N_PAT.unshift(["^(\\d+) Boulder hängen gerade$", "$1 boulders on the wall", false], ["^(\\d+) Routen hängen gerade$", "$1 routes on the wall", false], ["^(\\d+) davon von dir geschafft$", "$1 of them sent by you", false]);
   /* Mein Konto: Benutzername, E-Mail-Adresse, Passwort ändern */
   Object.assign(I18N_X, {"Ändern": "Change"});   /* exakt: als Teilstück würde es „Änderung“ verstümmeln */
-  Object.assign(I18N_EN, {"Konto-Einstellungen": "Account settings", "Neuer Benutzername": "New username", "Neue E-Mail-Adresse": "New email address",
+  Object.assign(I18N_EN, {"Konto-Einstellungen": "Account settings", "In den Einstellungen öffnen ›": "Open in settings ›", "Neuer Benutzername": "New username", "Neue E-Mail-Adresse": "New email address",
     "Aktuelles Passwort": "Current password", "Passwort ändern": "Change password", "Bestätigungsmail senden": "Send confirmation email", "Passwort geändert.": "Password changed.",
     "Ändere Benutzername, E-Mail-Adresse oder Passwort, lade deine Daten herunter oder lösche dein Konto.": "Change your username, email address or password, download your data or delete your account.",
     "Sichtbar für Freund*innen, in Communities und im Feed – auch bei deinen bisherigen Feed-Einträgen. Anmelden kannst du dich danach mit dem neuen Namen.": "Visible to friends, in communities and in the feed – including your earlier feed posts. Afterwards you sign in with the new name.",

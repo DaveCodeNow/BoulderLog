@@ -12,7 +12,7 @@ import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAu
 import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed, renderAllViews } from './sync.js';
 import { switchSubView } from './navigation.js';
 import { escapeHtmlText } from './routen.js';
-import { authErrorText, authRedirectUrl, getActiveUserName, looksLikeEmail, openModal,
+import { authErrorText, authRedirectUrl, closeModal, getActiveUserName, looksLikeEmail, openModal,
   showAppToast } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { acceptedCommunities } from './community.js';
@@ -147,7 +147,16 @@ export async function confirmDeleteAccount() {
 // und zieht den Namen in eigenen Feed-Einträgen und offenen Hallen-Sendungen nach. E-Mail und Passwort über Supabase Auth.
 export let ACC = { open: null, busy: false, msg: null };   // open: 'name' | 'email' | 'password'
 
+// Fenster auf der Startseite: dieselben drei Zeilen wie unter Einstellungen › Privatsphäre › Mein Konto
+export function openAccountModal() {
+  if (!currentAuthUser) return;
+  if (!ACC.busy) { ACC.open = null; ACC.msg = null; }
+  openModal('account-modal');
+  renderAccountSettings();
+}
+export const accImFenster = () => !document.getElementById('account-modal').classList.contains('hidden');
 export function openAccountSettings() {
+  if (accImFenster()) closeModal('account-modal');
   switchSubView('privacy');
   setTimeout(() => document.getElementById('account-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
@@ -157,7 +166,7 @@ export function accSetOpen(key) {
   ACC.open = ACC.open === key ? null : key;
   ACC.msg = null;
   renderAccountSettings();
-  if (ACC.open) setTimeout(() => document.querySelector('#account-profile [data-acc-focus]')?.focus(), 0);
+  if (ACC.open) setTimeout(() => document.querySelector('[data-acc-focus]')?.focus(), 0);
 }
 
 export function accMsgHtml(key) {
@@ -179,8 +188,11 @@ export function accBusy(form, on) {
 }
 
 export function renderAccountSettings() {
-  const box = document.getElementById('account-profile');
-  if (!box) return;
+  // Nur an einer Stelle zeichnen (Fenster oder Einstellungen), sonst gäbe es die Felder und ihre IDs doppelt
+  const inSeite = document.getElementById('account-profile'), inFenster = document.getElementById('account-modal-profile');
+  if (!currentAuthUser && accImFenster()) closeModal('account-modal');
+  const box = accImFenster() ? inFenster : inSeite;
+  (box === inSeite ? inFenster : inSeite).innerHTML = '';
   box.classList.toggle('hidden', !currentAuthUser);
   if (!currentAuthUser) { box.innerHTML = ''; document.getElementById('account-logout').classList.add('hidden'); ACC.open = null; ACC.msg = null; return; }
   const u = currentAuthUser;
@@ -237,6 +249,7 @@ export function renderAccountSettings() {
   box.innerHTML = row('name', 'Benutzername', esc(getActiveUserName()), nameForm)
     + row('email', 'E-Mail-Adresse', esc(u.email || '–') + pending, emailForm)
     + row('password', 'Passwort', '••••••••', pwForm);
+  document.getElementById('account-modal-logout').textContent = DEMO_AKTIV ? 'Demo beenden' : 'Abmelden';
   const aus = document.getElementById('account-logout');
   aus.classList.remove('hidden');
   aus.innerHTML = `<button type="button" data-on-click="logoutUser()" class="min-h-[44px] rounded-lg border border-slate-600 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition">${DEMO_AKTIV ? 'Demo beenden' : 'Abmelden'}</button>`;

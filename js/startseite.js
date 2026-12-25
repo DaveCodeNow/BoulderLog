@@ -116,9 +116,7 @@ export function renderHomeGreeting() {
   const sublineEl = document.getElementById('home-subline');
   const avatarEl = document.getElementById('home-avatar');
   document.getElementById('home-stats').classList.toggle('hidden', !currentAuthUser);   // Gäste haben hier nichts zu sehen
-  const kontoBtn = document.getElementById('home-account-btn');
-  kontoBtn.classList.toggle('hidden', !currentAuthUser);
-  kontoBtn.classList.toggle('flex', !!currentAuthUser);
+  greetingEl.disabled = !currentAuthUser;   // Name antippen = Konto-Fenster (openAccountModal)
   const daytimeEl = document.getElementById('home-daytime');
   daytimeEl.classList.toggle('hidden', !currentAuthUser);
   // Spruch zur letzten Session sagt Robo (roboGruessen, js/robo.js); nur Gäste sehen den Hinweis zum Anmelden
