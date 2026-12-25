@@ -136,7 +136,7 @@ export function switchView(viewName) {
   if (visibleViews.includes('home')) { renderSocial(); renderHome(); }
   if (tab === 'stats') renderStatsBeimWechsel();
   if (visibleViews.includes('privacy')) { renderActivityData(); renderPrivacySettingsUI(); }
-  if (visibleViews.includes('guide')) renderGuideMapHelpRow();
+  if (visibleViews.includes('guide')) { renderGuideMapHelpRow(); renderRobo(); }
   else if (AD.edit) { AD.edit = false; AD.confirm = null; }   // Bearbeitungsmodus beim Verlassen der Seite beenden
 
   closeLogbook();

@@ -39,7 +39,7 @@ import { renderHomeGreeting } from './startseite.js';
     g.forEach(function(x){ e.forEach(function(y){ I18N_PAT.unshift(['^Es zählen ' + x[0] + ' dieser Halle – jede Route nur einmal, Wiederholungen nicht extra\\. ' + y[0] + '$', x[1] + ' in this gym count – each route only once, repeats do not add up. ' + y[1], false]); }); });
   })();
   /* Robo (js/robo.js) */
-  Object.assign(I18N_X, {"Robo ansprechen": "Talk to Robo", "Ausblenden": "Hide", "Später": "Later", "Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.": "Stands on your home screen and points out features you haven't used yet.",
+  Object.assign(I18N_X, {"Robo ansprechen": "Talk to Robo", "Ausblenden": "Hide", "Später": "Later", "Hallenprofil anlegen": "Create gym profile", "Schläft gerade. Ab 5 Uhr ist er wieder da.": "Asleep right now. Back at 5 am.", "Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.": "Stands on your home screen and points out features you haven't used yet.",
     "Hey, ich bin Robo.": "Hey, I'm Robo.", "Ich zeige dir, was in der App noch steckt. Leuchtet mein Punkt, habe ich etwas Neues für dich.": "I'll show you what else the app can do. When my dot lights up, I have something new for you.",
     "Trag gern deine erste Session ein. Halle und Datum reichen schon, den Rest kannst du weglassen.": "Feel free to log your first session. Gym and date are enough, you can skip the rest.", "Session eintragen": "Log session",
     "Lust auf ein Ziel? Zum Beispiel den nächsten Grad oder einen festen Rhythmus.": "Fancy a goal? The next grade, for example, or a steady rhythm.", "Ziel setzen": "Set goal",

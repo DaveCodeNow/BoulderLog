@@ -155,7 +155,9 @@ export function roboTipp() {
   if (st.d === todayLocalIso()) return null;
   return ROBO_TIPPS.find(t => t.neu && !st.s.includes(t.id) && roboGeht(t) && t.neu()) || null;
 }
-export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off;
+// Robo ist immer nur an einem Ort: von 0 bis 5 Uhr und wenn er weggeschickt wurde, schläft er auf dem Crashpad (Einstellungen › Anleitung)
+export const roboNacht = () => new Date().getHours() < 5;
+export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off && !roboNacht();
 
 export function renderRobo() {
   const btn = document.getElementById('robo-btn');
@@ -168,7 +170,10 @@ export function renderRobo() {
   const box = document.getElementById('robo-toggle');
   if (box) box.checked = !roboState().off;
   const schlaf = document.getElementById('robo-schlaf');
-  if (schlaf && !schlaf.firstElementChild) schlaf.innerHTML = roboSchlaeftSvg(.3);
+  const wach = !roboState().off && !roboNacht();
+  if (schlaf && schlaf.dataset.wach !== String(wach)) { schlaf.dataset.wach = wach; schlaf.innerHTML = roboSchlaeftSvg(.3, wach); }
+  const info = document.getElementById('robo-info');
+  if (info) info.textContent = !roboState().off && !wach ? 'Schläft gerade. Ab 5 Uhr ist er wieder da.' : 'Steht auf der Startseite und zeigt dir Funktionen, die du noch nicht nutzt.';
   if (!show) return;
   if (!btn.firstElementChild) roboNeuePose();
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
@@ -214,7 +219,7 @@ export function roboGrussEnde() {
   document.getElementById('robo-btn')?.classList.remove('redet');
   document.getElementById('robo-gruss')?.parentElement.classList.remove('robo-spricht');
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) roboGrussPlanen(); });   // App am nächsten Tag wieder nach vorn geholt
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderRobo(); });   // App am nächsten Tag wieder nach vorn geholt
 
 // ---------- Textfenster ----------
 export function roboOpen(ausKarte = false) {

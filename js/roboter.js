@@ -193,13 +193,14 @@ export function roboFigurSvg(pose, mass) {
 
 // Robo schläft auf dem Crashpad (Einstellungen › Anleitung, Wunsch 24.12.): auf der Seite liegend, die Zs steigen neben dem Kopf auf
 export const rbZeichenZ = (x, y, g, i) => `<g class="rb-z" style="animation-delay:${i * 1.1}s"><path d="M${x} ${y}h${g}l${-g} ${g}h${g}" fill="none" stroke="currentColor" stroke-width="${rbZ(g / 4.2)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-export function roboSchlaeftSvg(mass) {
+// Ohne Robo (wach = true) bleibt nur das leere Pad an derselben Stelle
+export function roboSchlaeftSvg(mass, wach = false) {
   const pad = `<path d="M-66 266q0-7 7-7h292q7 0 7 7v19q0 7-7 7H-59q-7 0-7-7z" fill="${RB_GRUEN[1]}" ${RB_O}/><path d="M-66 266q0-7 7-7h292q7 0 7 7v3H-66z" fill="${RB_GRUEN[0]}"/>`
     + `<path d="M-66 272h306" stroke="${RB_K}" stroke-width="3"/><path d="M87 272v20" stroke="${RB_K}" stroke-width="4"/><path d="M-20 273v18M194 273v18" stroke="#c99a5b" stroke-width="7"/><path d="M-66 266q0-7 7-7h292q7 0 7 7v19q0 7-7 7H-59q-7 0-7-7z" fill="none" ${RB_O}/>`;
   return `<svg viewBox="-72 128 318 168" width="${Math.round(318 * mass)}" height="${Math.round(168 * mass)}" aria-hidden="true">${pad}`
-    + rbBein([112, 242], [164, 238], [206, 244], 84) + '<g class="rb-atem">' + rbBein([112, 214], [158, 194], [196, 230], 70)
+    + (wach ? '' : rbBein([112, 242], [164, 238], [206, 244], 84) + '<g class="rb-atem">' + rbBein([112, 214], [158, 194], [196, 230], 70)
     + rbKoerper(0, 38, -90, '', [5, 2]) + rbArm([42, 204], [78, 184], [100, 214], 150) + '</g>'
-    + rbZeichenZ(14, 172, 13, 0) + rbZeichenZ(34, 152, 17, 1) + rbZeichenZ(62, 134, 22, 2) + '</svg>';
+    + rbZeichenZ(14, 172, 13, 0) + rbZeichenZ(34, 152, 17, 1) + rbZeichenZ(62, 134, 22, 2)) + '</svg>';
 }
 // Nur der Kopf, für die Leiste des Statistik-Modus
 export const roboKopfSvg = px => `<svg viewBox="64 24 80 80" width="${px}" height="${px}" aria-hidden="true">${rbKoerper(0, 0, 0)}</svg>`;
