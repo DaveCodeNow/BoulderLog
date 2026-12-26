@@ -25,6 +25,7 @@ import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDr
 import { lupeWeg } from './lupe.js';
 import { zsTipp } from './zauberstab.js';
 import { bvVor, bvZurueck } from './bauhilfen.js';
+import { bnTipp } from './benennen.js';
 import { closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
@@ -646,6 +647,7 @@ export function onMapPointerUp(e) {
   if (g.type === 'draw' && e.type === 'pointercancel') { builderClearPreview(); return; }   // vom System abgebrochen: kein Punkt
   if (g.type === 'draw') { builderPlacePoint(e.clientX, e.clientY); return; }
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'edit') { builderEditTap(e.clientX, e.clientY); }
+  if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'namen' && e.type !== 'pointercancel') bnTipp(e.clientX, e.clientY);
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'wand' && e.type !== 'pointercancel') zsTipp(e.clientX, e.clientY);
 }
 
@@ -874,7 +876,7 @@ export function renderMapVector() {
 
   const pts = p => p.map(q => `${q[0]},${q[1]}`).join(' ');
   // Ecken nachbearbeiten: die gewählte Form nur leicht getönt wie beim Zeichnen, alle anderen blass – der Plan darunter bleibt sichtbar
-  const editFocus = builderActive && builderTool === 'edit' && !builderDraft && !!builderSelectedPolygon();
+  const editFocus = builderActive && (builderTool === 'edit' || builderTool === 'namen') && !builderDraft && !!builderSelectedPolygon();
   const blass = editFocus || (builderActive && (builderTool === 'wand' || builderTool === 'cut'));   // Beschriftung im Plan muss lesbar bleiben
   const fillOf = (color, sel) => blass ? (sel ? `fill="rgb(var(--ac-500) / .14)"` : `fill="${themedFill(color)}" fill-opacity=".3"`) : `fill="${themedFill(color)}"`;
   let s = '';
@@ -885,7 +887,7 @@ export function renderMapVector() {
   (layout.sectors || []).forEach(sec => {
     const sel = builderActive && builderSel && builderSel.kind === 'sector' && builderSel.id === sec.id;
     const secStroke = sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : statTok('--s-500');   // Light: dunkler Rand
-    s += `<polygon points="${pts(sec.points)}" ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    s += `<polygon points="${pts(sec.points)}"${sel && builderTool === 'namen' ? ' class="bn-leuchtet"' : ''} ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
   // Partner-/Community-Hallen: Sektorstatus als Überlagerung (Umbau = gelb gestrichelt, neu = Akzentrand, veraltet = grau gepunktet)
   const statusGym = builderActive ? null : getMapGymName();

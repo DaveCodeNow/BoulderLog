@@ -26,7 +26,7 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { ZS, zsEnde, zsUebernehmen } from './zauberstab.js';
 import { snAusfuehren, snLinie, snOverlay } from './schneiden.js';
-import { BAU_ANSICHT, bvEnde, bvMerken, bvStart } from './bauhilfen.js';
+import { BAU_ANSICHT, bsAnbieten, bsLoeschen, bvEnde, bvMerken, bvStart } from './bauhilfen.js';
 import { BM, bmNachZeichnen, closeBuilderPanel, renderBuilderContext, renderBuilderPanel,
   updateBuilderPanelUI } from './baumenue.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
@@ -77,6 +77,7 @@ export function openMapBuilder() {
   assignBuilderSel(null);
   assignBuilderSelVertex(null);
   assignBuilderShowPlan(true);
+  BM.art = 'sector';
   assignBuilderTool((layout.mats.length || layout.sectors.length) ? 'edit' : activeLevelPlan(gym) ? 'wand' : 'sector');
 
   assignBuilderPanelOpen(false);   // Karte zuerst frei, das Menü öffnet man selbst
@@ -92,6 +93,7 @@ export function openMapBuilder() {
   renderMapView();
   fitMapView();
   renderBuilderUI();
+  bsAnbieten();
 }
 
 // Layout einer Ebene in der Hallenkarte, die gerade gebaut wird (wird bei Bedarf angelegt)
@@ -111,6 +113,7 @@ export function builderSnapshot() {
 }
 
 export function exitMapBuilder() {
+  bsLoeschen();
   lupeWeg();
   zsEnde();
   bvEnde();
@@ -247,13 +250,14 @@ export function ingestDbMapLayout(gymName, dbLayout) {
 
 export function setBuilderTool(tool) {
   zsUebernehmen();   // offener Vorschlag des Zauberstabs geht beim Werkzeugwechsel nicht verloren
+  document.documentElement.style.removeProperty('--tastatur');
   if (tool !== builderTool) { ZS.tipps = []; ZS.dazu = false; ZS.laeuft = null; ZS.wartet = []; ZS.job++; }
   if (tool === 'wand' || tool === 'cut') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   assignBuilderDraft(null);
   assignBuilderTool(tool);
   if (tool === 'mat' || tool === 'sector') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   if (tool === 'viewport') { assignBuilderSel(null); assignBuilderSelVertex(null); resetMapZoom(); }
-  if (tool === 'view') { assignBuilderSel(null); assignBuilderSelVertex(null); }   // Ansicht: Zoom bleibt, wie er ist
+  if (tool === 'view' || tool === 'namen') { assignBuilderSel(null); assignBuilderSelVertex(null); }   // Ansicht: Zoom bleibt, wie er ist
   assignBuilderPanelOpen(false);   // Werkzeug gewählt: Zeichenfläche frei
   updateBuilderPanelUI();
   renderMapVector();
@@ -600,12 +604,14 @@ export async function builderCreateSectorName() {
   renderBuilderContext();
 }
 
+// zoneName: ein Name oder eine Liste (dann nur ein Speichervorgang)
 export async function addZoneToGym(gymName, zoneName) {
   const sc = scales[gymName];
   if (!sc || !canEditPartnerGym(gymName)) return;
   sc.zones = sc.zones || [];
-  if (sc.zones.includes(zoneName)) return;
-  sc.zones.push(zoneName);
+  const neu = [].concat(zoneName).filter(z => !sc.zones.includes(z));
+  if (!neu.length) return;
+  sc.zones.push(...neu);
   if (currentAuthUser) {
     if (sc.db_id) {
       const { error } = await supabaseClient.from('gyms').update({ zones: sc.zones }).eq('id', sc.db_id);

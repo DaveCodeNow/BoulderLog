@@ -68,7 +68,7 @@
   var lastTouchEnd = 0;
   document.addEventListener('touchend', function (e) {
     var now = Date.now();
-    if (now - lastTouchEnd < 300 && !(e.target.closest && e.target.closest('input, textarea, select, #map-filter-drawer label, #map-route-modal label, .rt-star, .bau-knopf'))) e.preventDefault();
+    if (now - lastTouchEnd < 300 && !(e.target.closest && e.target.closest('input, textarea, select, #map-filter-drawer label, #map-route-modal label, .rt-star, .bau-knopf, .bau-wz, #map-builder-mini button'))) e.preventDefault();
     lastTouchEnd = now;
   }, { passive: false });
   // Strg + Mausrad / Trackpad-Pinch zoomt nicht die Seite

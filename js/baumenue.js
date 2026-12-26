@@ -1,10 +1,11 @@
 /* Boulderlytics – Oberfläche des Baumodus: Werkzeugleiste unten, flache Arbeitskarte darüber, Menü als Seitenleiste.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './bauhilfen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach bauhilfen.js
-import { DEFAULT_SECTOR_FILL, activeLevelPlan, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex,
-  builderActive, builderDraft, builderLayout, builderMatType, builderPanelOpen, builderRoot, builderSel,
-  builderShowPlan, builderSnap, builderTool, matFill, matType, scales, sectorDiscipline } from './kern.js';
+import './benennen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach benennen.js
+import { DEFAULT_SECTOR_FILL, activeLevelPlan, assignBuilderMatType, assignBuilderPanelOpen, assignBuilderSel,
+  assignBuilderSelVertex, assignBuilderTool, builderActive, builderDraft, builderLayout, builderMatType,
+  builderPanelOpen, builderRoot, builderSel, builderShowPlan, builderSnap, builderTool, matFill, matType, scales,
+  sectorDiscipline } from './kern.js';
 import { currentTab } from './navigation.js';
 import { getMapGymName, getPlanAspect, updateFrameInfo } from './karte-ansicht.js';
 import { builderDisplaySettingsHtml, builderInclinePickerHtml, builderMatTypeButtons, builderSelectedPolygon,
@@ -12,6 +13,7 @@ import { builderDisplaySettingsHtml, builderInclinePickerHtml, builderMatTypeBut
 import { zsKarteHtml } from './zauberstab.js';
 import { snKarteHtml, snPlan } from './schneiden.js';
 import { bvMerken } from './bauhilfen.js';
+import { bnFuellen, bnKarteHtml } from './benennen.js';
 import { escapeHtmlText } from './routen.js';
 import { bTut, bTutRender } from './startseite.js';
 // ---------- Ende Importe ----------
@@ -19,7 +21,7 @@ import { bTut, bTutRender } from './startseite.js';
 // Seite der Seitenleiste: 'liste' oder 'form' (gewählte Form bearbeiten).
 // direkt = nach dem Zeichnen von selbst aufgegangen: nach dem Benennen geht es gleich zurück auf die Karte.
 export const BM_ZUSCHNITT = '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
-export const BM = { seite: 'liste', direkt: false, neuerName: false, fein: false };
+export const BM = { seite: 'liste', direkt: false, neuerName: false, fein: false, art: 'sector' };
 
 // ---------- Seitenleiste auf/zu ----------
 export function toggleBuilderPanel() { if (builderPanelOpen) closeBuilderPanel(); else openBuilderPanel(); }
@@ -88,6 +90,23 @@ export function bmHinweis() {
   }
 }
 
+// Was wird gezeichnet? Eine Reihe, eine Entscheidung – gleich bei „Zeichnen“ und beim Zauberstab
+export function bmArtHtml(art, fn) {
+  const typ = art === 'mat' ? builderMatType === 'climb' ? 'climb' : 'boulder' : '';
+  const knopf = (a, t, text) => `<button type="button" data-on-click="${fn}('${a}', '${t}')" aria-pressed="${a === art && t === typ}" class="${a === art && t === typ ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
+  return `<div class="flex gap-1.5">${knopf('sector', '', 'Sektor')}${knopf('mat', 'boulder', 'Bouldermatte')}${knopf('mat', 'climb', 'Klettermatte')}</div>`;
+}
+// Ohne Angabe (Knopf in der Leiste): zuletzt gewählte Art. Eine angefangene Form behält ihre Punkte und wechselt nur die Art.
+export function bmZeichnen(art, typ) {
+  if (art) BM.art = art;
+  if (typ) assignBuilderMatType(typ);
+  if (builderDraft && !builderDraft.wand && builderDraft.kind !== 'cut') {
+    builderDraft.kind = BM.art;
+    assignBuilderTool(BM.art);
+    refreshBuilderAll();
+  } else setBuilderTool(BM.art);
+}
+
 export function bmAuswahlHtml() {
   const f = builderSelectedPolygon();
   if (!f) return '';
@@ -101,7 +120,7 @@ export function renderBuilderMini() {
   const show = !!(builderActive && currentTab === 'map' && !builderPanelOpen);
   mini.classList.toggle('hidden', !show);
   if (!show) return;
-  const titel = { viewport: 'Ausschnitt', view: 'Punkte und Wandnamen' }[builderTool] || '';
+  const titel = { viewport: 'Ausschnitt', view: 'Punkte und Wandnamen', namen: 'Wände benennen' }[builderTool] || '';
   document.getElementById('bld-mini-kopf').classList.toggle('hidden', !titel);
   document.getElementById('bld-mini-tool').textContent = titel;
   const hint = document.getElementById('bld-hint'), text = bmHinweis();
@@ -110,12 +129,14 @@ export function renderBuilderMini() {
 
   const extra = document.getElementById('bld-mini-extra');
   const html = builderTool === 'wand' ? zsKarteHtml() : builderTool === 'cut' ? snKarteHtml()
-    : builderTool === 'view' ? builderDisplaySettingsHtml() : builderTool === 'viewport' ? bmAusschnittHtml()
-    : builderTool === 'mat' && !builderDraft ? builderMatTypeButtons(builderSelectedPolygon() ? matType(builderSelectedPolygon()) : builderMatType)
+    : builderTool === 'namen' ? bnKarteHtml() : builderTool === 'view' ? builderDisplaySettingsHtml() : builderTool === 'viewport' ? bmAusschnittHtml()
+    : builderTool === 'mat' || builderTool === 'sector' ? bmArtHtml(builderTool, 'bmZeichnen')
     : builderTool === 'edit' ? bmAuswahlHtml() : '';
   extra.classList.toggle('hidden', !html);
   // Nicht neu aufbauen, während ein Regler des Zauberstabs gezogen wird
-  if (!(builderTool === 'wand' && builderDraft && extra.contains(document.activeElement) && document.activeElement.type === 'range')) extra.innerHTML = html;
+  // und nicht beim Benennen (Eingabefeld und Tastatur sollen stehen bleiben)
+  if (!(builderTool === 'namen' && document.getElementById('bn-feld')) && !(builderTool === 'wand' && builderDraft && extra.contains(document.activeElement) && document.activeElement.type === 'range')) extra.innerHTML = html;
+  if (builderTool === 'namen') bnFuellen();
   if (builderTool === 'viewport') updateFrameInfo();
 
   const n = builderDraft ? builderDraft.points.length : 0;
@@ -157,11 +178,11 @@ export function bmListeHtml() {
     <button type="button" role="switch" aria-checked="${an}" aria-label="${titel}" data-on-click="${handler}" class="tro-tgl ml-auto${an ? ' on' : ''}"></button></div>`;
   const offen = bmOhneNamen().length;
   return `<button type="button" id="bau-tutorial" data-on-click="bTutMenue()" class="bau-auswahl"><span class="bau-symbol">📖</span>Tutorial-Modus<span class="bau-mehr">${bTut ? 'Neu starten' : 'Starten'} ›</span></button>
-    ${offen ? `<button type="button" class="bau-auswahl mt-2" data-on-click="bmNaechsterOhneNamen()"><span id="bau-offen">${offen}</span>Wände ohne Namen<span class="bau-mehr">Benennen ›</span></button>` : ''}
+    ${offen ? `<button type="button" class="bau-auswahl mt-2" data-on-click="bnStart()"><span id="bau-offen">${offen}</span>Wände ohne Namen<span class="bau-mehr">Benennen ›</span></button>` : ''}
     ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Größe und ab welchem Zoom', 'view')}</div>
     ${bmTitel('Beim Zeichnen')}<div class="zeilen">${schalter('Magnet', 'Ecken rasten ein, gemeinsame Ecken wandern mit', builderSnap, builderSnap ? 'builderSetSnap(false)' : 'builderSetSnap(true)')}${
       activeLevelPlan(getMapGymName()) ? schalter('Plan als Vorlage', 'Hallenplan unter der Zeichnung zeigen', builderShowPlan, builderShowPlan ? 'builderTogglePlan(false)' : 'builderTogglePlan(true)') : ''}</div>
-    ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Sektor“.')}</div>
+    ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Zeichnen“.')}</div>
     ${bmTitel('Mattenbereiche', L.mats.length)}<div class="zeilen">${L.mats.map(m => zeile(m, 'mat')).join('') || leer('Noch keine Matten.')}</div>`;
 }
 
@@ -210,8 +231,8 @@ export function renderBuilderPanel() {
   // Kleine Zahl am Menü-Knopf: Wände ohne Namen
   const offen = bmOhneNamen().length, zahl = document.getElementById('bau-menue-zahl');
   if (zahl) { zahl.textContent = offen; zahl.classList.toggle('hidden', !offen); }
-  Object.entries({ mat: 'bld-tool-mat', sector: 'bld-tool-sector', wand: 'bld-tool-wand', cut: 'bld-tool-cut', edit: 'bld-tool-edit' })
-    .forEach(([t, id]) => document.getElementById(id)?.setAttribute('aria-pressed', t === builderTool));
+  Object.entries({ zeichnen: 'bld-tool-draw', wand: 'bld-tool-wand', cut: 'bld-tool-cut', edit: 'bld-tool-edit' })
+    .forEach(([t, id]) => document.getElementById(id)?.setAttribute('aria-pressed', t === (builderTool === 'mat' || builderTool === 'sector' ? 'zeichnen' : builderTool)));
   if (!builderActive) { koerper.innerHTML = ''; return; }
   if (!builderPanelOpen) return;   // die Seite baut sich beim Öffnen auf (beim Zufahren bleibt der alte Inhalt stehen)
   const f = BM.seite === 'form' ? builderSelectedPolygon() : null;

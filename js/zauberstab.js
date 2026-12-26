@@ -3,11 +3,11 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './lupe.js'; // Ladereihenfolge: dieses Modul läuft direkt nach lupe.js
 import { assignBuilderDraft, assignBuilderMatType, assignBuilderSel, builderActive, builderDraft, builderLayout,
-  builderMatType, builderSel, builderSnap, builderTool, mapStageSize } from './kern.js';
+  builderSel, builderSnap, builderTool, mapStageSize } from './kern.js';
 import { clampPt, clientToMap, mapEl } from './karte-ansicht.js';
 import { bldRund, builderFinishDraft, refreshBuilderAll, renderBuilderOverlay,
   renderBuilderUI } from './karte-bau.js';
-import { closeBuilderPanel } from './baumenue.js';
+import { bmArtHtml, closeBuilderPanel } from './baumenue.js';
 // ---------- Ende Importe ----------
 
 // Gerechnet wird in js/zauberstab-rechner.js (Web Worker, kein Teil der Modul-Liste), damit die Karte dabei flüssig bleibt.
@@ -46,14 +46,14 @@ export function zsVorbereiten() {
     const rgba = g.getImageData(0, 0, c.width, c.height).data.buffer;
     ZS.arbeiter = new Worker(document.querySelector('meta[name="zauberstab"]').content, { type: 'module' });
     ZS.arbeiter.onmessage = e => zsErgebnis(e.data);
-    ZS.arbeiter.onerror = () => { zsEnde(); zsFehler('Der Zauberstab läuft in diesem Browser leider nicht. Zeichne die Form mit „Sektor“ oder „Matte“.'); };
+    ZS.arbeiter.onerror = () => { zsEnde(); zsFehler('Der Zauberstab läuft in diesem Browser leider nicht. Nimm stattdessen „Zeichnen“.'); };
     ZS.arbeiter.postMessage({ typ: 'bild', rgba, w: c.width, h: c.height, f }, [rgba]);
     ZS.bild = { w: c.width, h: c.height };
     ZS.plan = img.src;
   } catch (err) {
     console.warn('Zauberstab:', err);
     zsEnde();
-    zsFehler('Der Zauberstab läuft in diesem Browser leider nicht. Zeichne die Form mit „Sektor“ oder „Matte“.');
+    zsFehler('Der Zauberstab läuft in diesem Browser leider nicht. Nimm stattdessen „Zeichnen“.');
     return false;
   }
   return true;
@@ -166,8 +166,7 @@ export function zsKarteHtml() {
   const chip = (an, fn, text) => `<button type="button" data-on-click="${fn}" aria-pressed="${an}" class="${an ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
   const regler = (name, text, min, max, wert) => `<label class="flex items-center gap-2 text-[11px] text-slate-300"><span class="w-28 flex-none">${text}</span>
     <input type="range" min="${min}" max="${max}" step="1" value="${wert}" data-regler="${name}" data-on-input="zsRegler(this.dataset.regler, this.value)" class="flex-1 min-w-0 accent-emerald-500"></label>`;
-  const matte = ZS.art === 'mat';
-  return `<div class="flex gap-1.5">${chip(!matte, "zsArt('sector')", 'Sektor')}${chip(matte && builderMatType !== 'climb', "zsArt('mat', 'boulder')", 'Bouldermatte')}${chip(matte && builderMatType === 'climb', "zsArt('mat', 'climb')", 'Klettermatte')}</div>
+  return `${bmArtHtml(ZS.art, 'zsArt')}
     ${builderDraft?.wand ? regler('leck', 'Engstellen trennen', 0, 14, ZS.leck) + regler('genau', 'Weniger Ecken', 5, 40, ZS.genau)
       + regler('tol', `Farbtoleranz <b id="zs-tol-wert" class="text-slate-400">${ZS.tol < 3 ? 'Auto' : ZS.tol}</b>`, 2, 50, ZS.tol)
       + `<div class="flex">${chip(ZS.dazu, 'zsDazu()', ZS.dazu ? '✓ Nächster Tipp gehört dazu' : '+ Weitere Fläche dazunehmen')}</div>`

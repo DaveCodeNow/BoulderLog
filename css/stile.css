@@ -1397,10 +1397,16 @@ html[data-theme="light"] .chal-farbe { --ac-300: 184 90 20; --ac-400: 214 95 0; 
 #bau-menue-zahl { position: absolute; top: 3px; left: calc(50% + 7px); }
 .bau-knopf:disabled { color: rgb(var(--s-500)); cursor: default; }
 .bau-knopf:disabled svg { opacity: .4; }
-.bau-knopf, .bau-wz { touch-action: manipulation; }   /* schnell mehrmals „Rückgängig“ tippen: kein Doppeltipp-Zoom, keine Verzögerung */
+.bau-knopf, .bau-wz, #map-builder-mini button { touch-action: manipulation; }   /* schnell mehrmals „Rückgängig“ tippen: kein Doppeltipp-Zoom, keine Verzögerung */
+/* Wände benennen (js/benennen.js) */
+#bn-namen:not(.hidden) { display: flex; flex-wrap: wrap; gap: .5rem; max-height: 9.25rem; overflow-y: auto; }
+.bn-name { min-height: 2.75rem; max-width: 100%; padding: 0 .9rem; border-radius: .75rem; background: rgb(var(--s-700)); color: rgb(var(--s-100)); font-size: .8125rem; font-weight: 600; touch-action: manipulation; }
+.bn-leuchtet { animation: bn-leuchten .9s ease-in-out infinite alternate; }
+@keyframes bn-leuchten { from { fill: rgb(var(--ac-500) / .15); } to { fill: rgb(var(--ac-500) / .6); } }
+@media (prefers-reduced-motion: reduce) { .bn-leuchtet { animation: none; fill: rgb(var(--ac-500) / .45); } }
 .bau-spiegel { display: inline-flex; transform: scaleX(-1); }
 #bau-menue-zahl, #bau-offen { text-align: center; font-weight: 700; line-height: 1.2; min-width: 1.25rem; padding: .1rem .35rem; border-radius: 9999px; background: #fbbf24; color: #1c1c1e; font-size: 11px; }
-#map-builder-mini { position: fixed; z-index: 45; left: .75rem; right: .75rem; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); max-width: 28rem; max-height: 46vh; overflow-y: auto; margin: 0 auto; padding: .75rem .875rem; background: rgb(var(--s-800)); border: 1px solid rgb(var(--s-700)); border-radius: 1rem; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+#map-builder-mini { position: fixed; z-index: 45; left: .75rem; right: .75rem; bottom: max(calc(4.75rem + env(safe-area-inset-bottom, 0px)), calc(var(--tastatur, 0px) + .5rem)); max-width: 28rem; max-height: 46vh; overflow-y: auto; margin: 0 auto; padding: .75rem .875rem; background: rgb(var(--s-800)); border: 1px solid rgb(var(--s-700)); border-radius: 1rem; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 #map-builder-mini > :not(.hidden) ~ :not(.hidden) { margin-top: .625rem; }
 #bld-hint { font-size: .75rem; line-height: 1.4; color: rgb(var(--s-300)); }
 #bld-mini-kopf:not(.hidden) { display: flex; align-items: center; justify-content: space-between; font-size: .875rem; color: rgb(var(--s-100)); }

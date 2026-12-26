@@ -818,7 +818,7 @@ export function bTutEnd() {
 }
 export function bTutToggle() { if (bTut) { bTut.collapsed = !bTut.collapsed; bTutRender(); } }
 export function bTutContent() {
-  if (builderActive && builderPanelOpen) return null;   // Seitenleiste offen: der Hinweis zum Benennen steht dort
+  if (builderActive && (builderPanelOpen || builderTool === 'namen')) return null;   // Seitenleiste offen: der Hinweis zum Benennen steht dort
   const L = builderLayout, nSec = L ? L.sectors.length - (bTut.sec0 || 0) : 0, nMat = L ? L.mats.length - (bTut.mat0 || 0) : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
   const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
@@ -831,7 +831,7 @@ export function bTutContent() {
     if (nSec > 0) return { n: 1, title: 'Weitere Wände', text: 'Weiter so. Hängen mehrere Wände zusammen, trennst du sie mit „Schneiden“. Namen gehen auch später im Menü.', actions: matten('Weiter zu den Matten') };
     const skip = frei ? matten('Überspringen') : '';
     if (wand) return { n: 1, title: 'Wände antippen', text: 'Tippe im Plan auf eine Wand. Die App schlägt die Form vor, sie wird ein Sektor deiner Halle.', actions: btn("setBuilderTool('sector')", 'Selbst zeichnen', false) + skip };
-    return { n: 1, title: 'Wände nachzeichnen', text: builderTool === 'sector' ? 'Tippe die Ecken einer Wand nacheinander an, dann „Form schließen“. Sie wird ein Sektor deiner Halle.' : 'Wähle unten „Sektor“ und zeichne eine Wand nach.', actions: (plan ? btn("bTutWerkzeug('sector')", 'Zauberstab nehmen', false) : '') + skip };
+    return { n: 1, title: 'Wände nachzeichnen', text: builderTool === 'sector' ? 'Tippe die Ecken einer Wand nacheinander an, dann „Form schließen“. Sie wird ein Sektor deiner Halle.' : 'Wähle unten „Zeichnen“ und zeichne eine Wand nach.', actions: (plan ? btn("bTutWerkzeug('sector')", 'Zauberstab nehmen', false) : '') + skip };
   }
   if (bTut.stage === 'mats' && builderActive) {
     if (drawing) return { n: 2, title: 'Matten einzeichnen', text: wand ? pruefen : weiter };

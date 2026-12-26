@@ -3,14 +3,16 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './schneiden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schneiden.js
 import { polygonBBox, polygonCentroid } from './helfer.js';
-import { assignBuilderDraft, assignBuilderLayout, assignBuilderRoot, assignBuilderSel, assignBuilderSelVertex,
-  assignBuilderTool, builderActive, builderDraft, builderLayout, builderLevelId, builderRoot, mapGesture, mapRoutes,
-  mapStageSize, mapView, routeLevel } from './kern.js';
+import { BASE_LEVEL, assignBuilderDraft, assignBuilderLayout, assignBuilderRoot, assignBuilderSel,
+  assignBuilderSelVertex, assignBuilderTool, builderActive, builderDraft, builderLayout, builderLevelId,
+  builderOriginal, builderRoot, currentAuthUser, gymLevels, mapGesture, mapLayouts, mapRoutes, mapStageSize, mapView,
+  routeLevel, scales } from './kern.js';
 import { setMapLevel } from './navigation.js';
 import { applyMapTransform, applyPinSizeVar, getMapGymName, getVisibleArea, mapPinApparent, mapPinsDetailed,
   refreshMapFrame } from './karte-ansicht.js';
 import { builderLevelLayout, builderSelectedPolygon, builderSnapshot, refreshBuilderAll } from './karte-bau.js';
 import { ZS } from './zauberstab.js';
+import { bnNachVerlauf } from './benennen.js';
 import { BM, closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 // ---------- Ende Importe ----------
 
@@ -40,6 +42,7 @@ export function bvMerken() {
   if (!nurRegler) { BV.zurueck.push(alt); if (BV.zurueck.length > BV_MAX) BV.zurueck.shift(); }
   BV.vor = [];
   BV.jetzt = neu;
+  bsSichern(neu);
   bvKnoepfe();
 }
 
@@ -69,7 +72,9 @@ export function bvHerstellen(stand) {
   closeBuilderPanel();
   refreshBuilderAll();
   BV.jetzt = stand;
+  bnNachVerlauf(vorher);
   BV.ruht = false;
+  bsSichern(stand);
   bvKnoepfe();
 }
 export function bvZurueck() {
@@ -142,3 +147,35 @@ export function baAnwenden() {
   renderBuilderContext();
 }
 export function baFein() { BM.fein = !BM.fein; renderBuilderContext(); }
+
+// ---------- Automatische Sicherung ----------
+// Jeder Schritt landet sofort auf dem Gerät (je Konto und Halle). Schließt die App mitten im Bauen, bietet der Baumodus beim
+// nächsten Öffnen „Weiterbauen“ an. „Fertig“ und „Abbrechen“ räumen die Sicherung weg. Bewusst nur lokal: ein halbfertiger
+// Stand soll in Community-Hallen niemandem erscheinen.
+export function bsSchluessel(gym = getMapGymName()) { return `boulder_bau_sicherung:${currentAuthUser?.id || 'gast'}:${scales[gym]?.db_id || gym}`; }
+export function bsSichern(stand) {
+  try {
+    if (stand.form === builderOriginal && !stand.entwurf) { bsLoeschen(); return; }
+    localStorage.setItem(bsSchluessel(), JSON.stringify({ ...stand, zeit: Date.now(), basis: mapLayouts[getMapGymName()]?.updatedAt || null }));
+  } catch (e) { console.warn('Baumodus: Sicherung nicht möglich:', e); }
+}
+export function bsLoeschen() { try { localStorage.removeItem(bsSchluessel()); } catch (e) { /* egal */ } }
+export function bsLaden() {
+  try {
+    const r = JSON.parse(localStorage.getItem(bsSchluessel()) || 'null');
+    return r && JSON.parse(r.form).sectors ? r : null;
+  } catch (e) { return null; }
+}
+export async function bsAnbieten() {
+  const r = bsLaden(), gym = getMapGymName();
+  if (!r) return;
+  const anders = r.basis !== (mapLayouts[gym]?.updatedAt || null);
+  const ja = await uiConfirm('Du warst hier noch nicht fertig. Möchtest du an deinem letzten Stand weiterbauen?'
+    + (anders ? '\n\nDie Hallenkarte wurde seitdem geändert. Mit „Weiterbauen“ und „Fertig“ ersetzt du diese Änderungen.' : ''), { ok: 'Weiterbauen', cancel: 'Verwerfen', sticky: true });
+  if (!builderActive || getMapGymName() !== gym) return;
+  if (!ja) { bsLoeschen(); return; }
+  const stand = { form: r.form, level: r.level, entwurf: r.entwurf };
+  if (!gymLevels(gym).some(l => l.id === stand.level)) Object.assign(stand, { level: BASE_LEVEL, entwurf: '' });
+  BV.zurueck.push(BV.jetzt);
+  bvHerstellen(stand);
+}
