@@ -528,12 +528,15 @@ import { renderHomeGreeting } from './startseite.js';
     "Bouldermatte":"Boulder mat","Klettermatte":"Climbing mat","Engstellen trennen":"Split narrow spots","Weniger Ecken":"Fewer corners","Farbtoleranz":"Colour tolerance",
     "+ Weitere Fläche dazunehmen":"+ Add another area","✓ Nächster Tipp gehört dazu":"✓ Next tap is added","Nächster Tipp gehört dazu":"Next tap is added",
     "Tippe im Plan auf eine Wand oder Matte.":"Tap a wall or mat on the plan.",
-    "Tippe jetzt auf das Ende der Schnittlinie.":"Now tap the end of the cutting line.","Ziehe eine Linie quer über die Wand oder tippe Anfang und Ende an.":"Drag a line across the wall, or tap its start and end.",
-    "✕ Anfang verwerfen":"✕ Discard start","Anfang verwerfen":"Discard start","↶ Schnitt zurücknehmen":"↶ Undo cut","Schnitt zurücknehmen":"Undo cut",
+    "Zeichne die Schnittlinie wie einen Sektor: Punkte antippen oder ziehen.":"Draw the cutting line like a sector: tap or drag points.","Setze den nächsten Punkt der Schnittlinie.":"Set the next point of the cutting line.",
+    "Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.":"You can still drag points and add new ones at ○. Tap a point and ✕ to delete it.",
+    "Punkte kannst du noch ziehen, am":"You can still drag points and add new ones at","neue einfügen. Antippen und":". Tap a point and","löscht einen Punkt.":"to delete it.",
+    "Die Schnittlinie kreuzt sich selbst. Verschiebe oder lösche einen Punkt.":"The cutting line crosses itself. Move or delete a point.","Die Linie trennt noch keine Form. Führe sie von einem Rand zum anderen.":"The line does not split a shape yet. Run it from one edge to the other.",
+    "✂ Jetzt schneiden":"✂ Cut now","Jetzt schneiden":"Cut now","↶ Schnitt zurücknehmen":"↶ Undo cut","Schnitt zurücknehmen":"Undo cut",
     "Fläche im Plan antippen – die App schlägt die Form vor. Nächste Fläche antippen oder ✓ = übernehmen. Passt etwas nicht, hilft ein Regler oder danach „Ecken“.":"Tap an area on the plan – the app suggests its shape. Tap the next area or ✓ = accept. If something is off, use a slider or “Corners” afterwards.",
     "Fläche im Plan antippen – die App schlägt die Form vor. Nächste Fläche antippen oder":"Tap an area on the plan – the app suggests its shape. Tap the next area or",
     "= übernehmen. Passt etwas nicht, hilft ein Regler oder danach „Ecken“.":"= accept. If something is off, use a slider or “Corners” afterwards.",
-    "Trennt eine Form in mehrere, die verbunden bleiben: Linie quer darüber ziehen oder Anfang und Ende antippen. Neue Teile benennst du mit „Ecken“.":"Splits a shape into several that stay connected: drag a line across it, or tap start and end. Name the new parts with “Corners”.",
+    "Trennt eine Form in mehrere, die verbunden bleiben. Schnittlinie von Rand zu Rand zeichnen, auch mit Knicken, dann „Jetzt schneiden“. Neue Teile benennst du mit „Ecken“.":"Splits a shape into several that stay connected. Draw the cutting line from edge to edge, with bends if needed, then “Cut now”. Name the new parts with “Corners”.",
     "Der Zauberstab braucht einen Hallenplan als Vorlage. Lade ihn im Hallenprofil hoch oder schalte im Baumenü „Plan als Vorlage“ ein.":"The magic wand needs a gym plan as a template. Upload one in the gym profile or turn on “Plan als Vorlage” in the build menu.",
     "Der Zauberstab läuft in diesem Browser leider nicht. Zeichne die Form mit „Sektor“ oder „Matte“.":"The magic wand does not work in this browser. Draw the shape with “Sector” or “Mat” instead."});
   /* Baumodus: Lupe und gemeinsame Ecken (26.12.2026) */

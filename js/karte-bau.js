@@ -26,7 +26,7 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
   updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { ZS, zsEnde, zsUebernehmen, zsZurueck } from './zauberstab.js';
-import { snAbbrechen, snBewegen, snEnde, snOverlay } from './schneiden.js';
+import { snAusfuehren, snEnde, snLinie, snOverlay } from './schneiden.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
   routeBetaList, routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -148,7 +148,7 @@ export async function builderCancel() {
 
 export async function builderSave() {
   const gym = getMapGymName();
-  if (builderDraft && builderDraft.points.length >= 3) builderFinishDraft();
+  if (builderDraft && builderDraft.kind !== 'cut' && builderDraft.points.length >= 3) builderFinishDraft();   // nicht ausgeführte Schnittlinie verfällt
   assignBuilderDraft(null);
   const L = builderRoot;
   const changed = builderSnapshot() !== builderOriginal;
@@ -314,7 +314,7 @@ export function builderSnapPoint(pt, opts = {}) {
 // Wohin der nächste Punkt beim Zeichnen käme – Vorschau, Lupe und Setzen rechnen gleich. zu = schließt die Form
 export function builderDrawTarget(cx, cy) {
   const pts = builderDraft ? builderDraft.points : [];
-  if (pts.length >= 3) {
+  if (pts.length >= 3 && !snLinie()) {
     const f = mapToScreen(pts[0][0], pts[0][1]), l = clientToLocal(cx, cy);
     if (Math.hypot(f.x - l.x, f.y - l.y) * mapWin.s < 16) return { x: pts[0][0], y: pts[0][1], snap: 'ecke', zu: true };
   }
@@ -335,7 +335,6 @@ export function builderDrawHold(e) {
 }
 
 export function builderUpdatePreview(cx, cy) {
-  if (builderTool === 'cut') { snBewegen(cx, cy); return; }
   const g = mapGesture;
   const lupe = !!(g && g.type === 'draw' && g.finger && (g.moved || g.gehalten));
   const draft = builderDraft && builderDraft.points.length ? builderDraft : null;
@@ -348,12 +347,13 @@ export function builderUpdatePreview(cx, cy) {
 }
 
 export function builderClearPreview() {
-  if (builderTool === 'cut') { snAbbrechen(false); return; }
   if (builderDraft) { builderDraft.preview = null; scheduleBuilderRender(); }
 }
 
 export function builderPlacePoint(cx, cy) {
-  const kind = builderTool === 'mat' ? 'mat' : 'sector';
+  const kind = builderTool === 'mat' ? 'mat' : builderTool === 'cut' ? 'cut' : 'sector';
+  // Schnittlinie: ist ein Punkt markiert, löst ein Tipp daneben nur die Markierung (wie bei „Ecken“)
+  if (kind === 'cut' && builderSelVertex != null) { assignBuilderSelVertex(null); refreshBuilderAll(); return; }
   if (!builderDraft) {
     closeBuilderPanel();   // neue Form beginnt: Menü weg, freie Sicht
     assignBuilderDraft({ kind, points: [], preview: null });
@@ -375,6 +375,7 @@ export function builderUndoPoint() {
   if (!builderDraft) return;
   if (builderDraft.wand) { zsZurueck(); return; }
   builderDraft.points.pop();
+  assignBuilderSelVertex(null);
   builderDraft.preview = null;
   if (!builderDraft.points.length) assignBuilderDraft(null);
   renderBuilderOverlay();
@@ -382,9 +383,9 @@ export function builderUndoPoint() {
 }
 
 export function builderCancelDraft() {
-  if (builderTool === 'cut') { snAbbrechen(true); return; }
   if (!builderDraft) return;
   if (builderDraft.wand) { ZS.tipps = []; ZS.laeuft = null; ZS.job++; }
+  assignBuilderSelVertex(null);
   assignBuilderDraft(null);
   renderBuilderOverlay();
   renderBuilderUI();
@@ -394,6 +395,7 @@ export function builderCancelDraft() {
 export function builderFinishDraft(still) {
   const d = builderDraft;
   if (!d) return;
+  if (d.kind === 'cut') { snAusfuehren(); return; }
   if (d.points.length < 3) { alert('Eine Form braucht mindestens 3 Ecken.'); return; }
   const pts = d.points.map(p => [p[0], p[1]]);
   // Das Werkzeug bleibt aktiv: direkt das nächste Polygon zeichnen. Das fertige bleibt ausgewählt (z. B. zum Benennen).
@@ -454,7 +456,7 @@ export function builderEditTap(cx, cy) {
 // Gemeinsame Ecken: Ecken anderer Formen an derselben Stelle. Sie wandern mit, sonst entstünde eine Lücke zur Nachbarform.
 // Ohne Magnet wird nur die gewählte Form bewegt (so lassen sich verbundene Formen trennen).
 export function builderPartnerEcken(poly, idx) {
-  if (!builderSnap) return [];
+  if (!builderSnap || poly === snLinie()) return [];   // Punkte der Schnittlinie bewegen keine Formen
   const [x, y] = poly.points[idx], out = [];
   [...builderLayout.mats, ...builderLayout.sectors].forEach(p => {
     if (p === poly) return;
@@ -484,7 +486,7 @@ export function onBuilderHandleDown(e) {
   if (!t || !builderActive) return;
   e.stopPropagation();
   e.preventDefault();
-  const poly = builderSelectedPolygon();
+  const poly = snLinie() || builderSelectedPolygon();
   if (!poly) return;
   if (t.dataset.h === 'del') return;   // Löschknopf: löscht erst per Klick (Loslassen), ein Wischen darüber löscht nichts
   const idx = parseInt(t.dataset.i, 10);
@@ -502,7 +504,7 @@ export function onBuilderHandleDown(e) {
   assignMapGesture(g);
   if (!insert) { assignBuilderSelVertex(idx); refreshBuilderAll(); }
   lupeNachHalten(() => {
-    if (mapGesture === g && !g.moved) lupeZeigen(e.clientX, e.clientY, { x: pos[0], y: pos[1] }, poly.points, true);
+    if (mapGesture === g && !g.moved) lupeZeigen(e.clientX, e.clientY, { x: pos[0], y: pos[1] }, poly.points, poly !== snLinie());
   });
 }
 
@@ -518,20 +520,31 @@ export function builderDragVertex(e) {
     assignBuilderSelVertex(g.idx);
   }
   const n = g.poly.points.length;
-  const prev = g.poly.points[(g.idx - 1 + n) % n];
+  const offen = g.poly === snLinie();
+  const prev = g.poly.points[offen ? (g.idx || 2) - 1 : (g.idx - 1 + n) % n];   // offene Linie: erster Punkt richtet sich am zweiten aus
   const bewegt = [{ poly: g.poly, idx: g.idx }, ...g.partner];
   const pt = builderSnapPoint(clampPt(clientToMap(e.clientX + g.offX, e.clientY + g.offY)), { prev, exclude: bewegt });
   bewegt.forEach(m => { m.poly.points[m.idx] = [pt.x, pt.y]; });
-  lupeZeigen(e.clientX, e.clientY, pt, g.poly.points, true);
+  lupeZeigen(e.clientX, e.clientY, pt, g.poly.points, !offen);
   scheduleBuilderRender();
 }
 
-export function builderEndVertexDrag() {
+export function builderEndVertexDrag(g) {
   assignMapGestureMoved(true);
+  if (g?.moved && snLinie()) assignBuilderSelVertex(null);   // gezogen: der nächste Tipp setzt wieder einen Punkt
   refreshBuilderAll();
 }
 
 export function builderDeleteVertex() {
+  const linie = snLinie();
+  if (linie) {
+    if (builderSelVertex == null) return;
+    linie.points.splice(builderSelVertex, 1);
+    assignBuilderSelVertex(null);
+    if (!linie.points.length) assignBuilderDraft(null);
+    refreshBuilderAll();
+    return;
+  }
   const poly = builderSelectedPolygon();
   if (!poly || builderSelVertex == null) return;
   if (poly.points.length <= 3) { alert('Ein Polygon braucht mindestens 3 Ecken.'); return; }
@@ -704,21 +717,23 @@ export function renderBuilderOverlay() {
     const arr = builderDraft.points.slice();
     if (builderDraft.preview) arr.push(builderDraft.preview);
     if (builderDraft.wand) arr.push(arr[0]);
-    s += `<polyline points="${pts(arr)}" fill="${arr.length >= 3 ? 'rgba(56,189,248,0.14)' : 'none'}" stroke="#38bdf8" stroke-width="${2 * bldStrich()}" stroke-dasharray="${6 * bldStrich()} ${4 * bldStrich()}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-    builderDraft.points.forEach((q, i) => {
+    s += `<polyline points="${pts(arr)}" fill="${arr.length >= 3 && !snLinie() ? 'rgba(56,189,248,0.14)' : 'none'}" stroke="#38bdf8" stroke-width="${2 * bldStrich()}" stroke-dasharray="${6 * bldStrich()} ${4 * bldStrich()}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    if (!snLinie()) builderDraft.points.forEach((q, i) => {   // Schnittlinie: Griffe zum Ziehen, siehe unten
       const closable = !builderDraft.wand && i === 0 && builderDraft.points.length >= 3;
       h += dot(q[0], q[1], { size: closable ? 16 : builderDraft.wand ? 7 : 10, hit: 24, bg: closable ? 'rgba(56,189,248,0.35)' : '#38bdf8', border: closable ? '2px solid #38bdf8' : '2px solid #fff', events: 'none' });
     });
   }
 
-  const poly = builderTool === 'edit' && !builderDraft ? builderSelectedPolygon() : null;
+  const cut = snOverlay(dot);
+  s += cut.s; h += cut.h;
+  const linie = snLinie(), poly = linie || (builderTool === 'edit' && !builderDraft ? builderSelectedPolygon() : null);
   if (poly) {
     const n = poly.points.length;
     const scr = q => { const p = mapToScreen(q[0], q[1]); return { x: p.x * mapWin.s, y: p.y * mapWin.s }; };
     // ○ auf der Kantenmitte: nicht, solange eine Ecke markiert ist (dort sitzt der Löschknopf),
     // und nicht auf kurzen Kanten, wo es direkt neben den Ecken läge – dafür hineinzoomen
     if (builderSelVertex == null) {
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < (linie ? n - 1 : n); i++) {
         const a = poly.points[i], b = poly.points[(i + 1) % n];
         const sa = scr(a), sb = scr(b);
         if (Math.hypot(sa.x - sb.x, sa.y - sb.y) < 56) continue;
@@ -739,8 +754,6 @@ export function renderBuilderOverlay() {
         + `<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;background:${statTok('--s-900', 0.9)};color:${statTok('--ac-400')};font-size:16px;font-weight:700;border:2px solid ${statTok('--ac-500')};box-shadow:0 2px 8px rgba(0,0,0,0.45);">✕</span></button></div>`;
     }
   }
-  const cut = snOverlay(dot);
-  s += cut.s; h += cut.h;
   if (ZS.laeuft && ZS.laeuft.length) h += `<div style="position:absolute;left:${ZS.laeuft[0]}%;top:${ZS.laeuft[1]}%;width:0;height:0;transform:scale(var(--lab-s,1));"><span class="zs-punkt"></span></div>`;
   svg.innerHTML = s;
   handles.innerHTML = h;
@@ -757,7 +770,7 @@ export function renderBuilderUI() {
     mat: builderDraft ? 'Weiter Ecken setzen oder Linien ziehen. Zum Schließen den ersten Punkt antippen oder „Abschließen“.' : (builderSel ? 'Mattenbereich fertig – zeichne direkt den nächsten oder ändere unten die Farbe. Verschieben: zwei Finger, rechte Maustaste oder Leertaste.' : 'Mattenbereich: Tippe die Ecken an oder ziehe Linien. Du kannst beliebig viele Mattenbereiche zeichnen.'),
     sector: builderDraft ? 'Weiter Ecken setzen. Punkte rasten an vorhandenen Ecken & Kanten ein. Dann „Abschließen“.' : (builderSel ? 'Sektor fertig – unten benennen oder direkt den nächsten Sektor zeichnen.' : 'Wandsektor: Zeichne die Form eines Wandbereichs nach – wie beim Mattenbereich.'),
     wand: 'Fläche im Plan antippen – die App schlägt die Form vor. Nächste Fläche antippen oder ✓ = übernehmen. Passt etwas nicht, hilft ein Regler oder danach „Ecken“.',
-    cut: 'Trennt eine Form in mehrere, die verbunden bleiben: Linie quer darüber ziehen oder Anfang und Ende antippen. Neue Teile benennst du mit „Ecken“.',
+    cut: 'Trennt eine Form in mehrere, die verbunden bleiben. Schnittlinie von Rand zu Rand zeichnen, auch mit Knicken, dann „Jetzt schneiden“. Neue Teile benennst du mit „Ecken“.',
     edit: 'Form antippen = auswählen · Ecke ziehen = verschieben, gemeinsame Ecken wandern mit (Magnet aus: nur diese Form) · ○ auf der Kante ziehen = neue Ecke · Ecke antippen, dann ✕ = löschen.',
     viewport: 'Ziehe die blauen Griffe an den Fensterkanten: Das Fenster beschneidet die Karte nur, der Inhalt behält seine Größe.',
     view: 'Zoome auf die Größe, die du prüfen willst – Änderungen wirken sofort. ⌖ übernimmt den aktuellen Zoom.'

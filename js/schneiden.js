@@ -1,141 +1,190 @@
-/* Boulderlytics – Schneiden im Baumodus: eine Linie quer über eine Form trennt sie in verbundene Einzelformen.
+/* Boulderlytics – Schneiden im Baumodus: eine Schnittlinie (auch mit Knicken) trennt Formen in verbundene Einzelformen.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './zauberstab.js'; // Ladereihenfolge: dieses Modul läuft direkt nach zauberstab.js
-import { builderLayout, builderSnap, builderTool, mapGesture, mapStageSize, mapView, mapWin } from './kern.js';
-import { clampPt, clientToMap } from './karte-ansicht.js';
-import { bldRund, bldStrich, newSectorId, refreshBuilderAll, scheduleBuilderRender } from './karte-bau.js';
-import { lupeZeigen } from './lupe.js';
+import { assignBuilderDraft, assignBuilderSelVertex, builderDraft, builderLayout, builderSnap, mapStageSize, mapView,
+  mapWin } from './kern.js';
+import { bldRund, bldStrich, newSectorId, refreshBuilderAll } from './karte-bau.js';
 import { flaechenInhalt } from './zauberstab.js';
 import { vibrateShort } from './routen.js';
 import { statTok } from './statistik-basis.js';
 // ---------- Ende Importe ----------
 
-// Bedienung: Linie mit dem Finger ziehen oder Anfang und Ende antippen. Alle Punkte in Karten-Prozent.
+// Die Schnittlinie ist ein offener Entwurf (builderDraft mit kind: 'cut'): Punkte setzen wie beim Sektor, danach Punkte ziehen,
+// am ○ einfügen, antippen + ✕ löschen. Geschnitten wird erst mit „Jetzt schneiden“ (snAusfuehren).
 // Geschnitten werden Sektoren; Matten nur, wenn die Linie keinen Sektor trennt (Wände stehen meist auf einer Matte).
-export const SN = { a: null, b: null, stapel: [] };
+export const SN = { stapel: [] };
+export const snLinie = () => builderDraft?.kind === 'cut' ? builderDraft : null;
+export function snEnde() { SN.stapel = []; }
 
-export function snEnde() { SN.a = SN.b = null; SN.stapel = []; }
-export function snPunkt(cx, cy) { const p = clampPt(clientToMap(cx, cy)); return [p.x, p.y]; }
-
-export function snBewegen(cx, cy) {
-  const g = mapGesture && mapGesture.type === 'draw' ? mapGesture : null;
-  const a = SN.a || (g && g.moved ? snPunkt(g.startX, g.startY) : null), b = snPunkt(cx, cy);
-  if (g && g.finger && (g.moved || g.gehalten)) lupeZeigen(cx, cy, { x: b[0], y: b[1] }, a ? [a, b] : null, false);
-  SN.b = a ? [a, b] : null;
-  scheduleBuilderRender();
-}
-export function snAbbrechen(ganz) {
-  SN.b = null;
-  if (ganz) SN.a = null;
+export function snAusfuehren() {
+  const linie = snLinie();
+  if (!linie) return;
+  const plan = snPlan(linie.points);
+  if (!plan.length) { alert(snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT); return; }
+  SN.stapel.push(JSON.stringify([builderLayout.mats, builderLayout.sectors, linie.points]));
+  if (SN.stapel.length > 20) SN.stapel.shift();
+  plan.forEach(({ liste, form, teile }) => {
+    // Der größte Teil behält Namen und Kennung, die anderen sind neue Formen mit gleicher Farbe, Art und Neigung
+    const neu = teile.map(points => ({ ...form, points })).sort((x, y) => Math.abs(flaechenInhalt(y.points)) - Math.abs(flaechenInhalt(x.points)));
+    neu.slice(1).forEach(t => { t.id = newSectorId(); if ('name' in t) t.name = ''; });
+    liste.splice(liste.indexOf(form), 1, ...neu);
+  });
+  assignBuilderDraft(null);
+  assignBuilderSelVertex(null);
+  vibrateShort();
   refreshBuilderAll();
 }
-
-export function snLoslassen(g, cx, cy) {
-  const p = snPunkt(cx, cy);
-  SN.b = null;
-  if (!SN.a && !g.moved) { SN.a = p; refreshBuilderAll(); return; }   // angetippt: Anfang gesetzt, der nächste Tipp ist das Ende
-  const a = SN.a || snPunkt(g.startX, g.startY);
-  SN.a = null;
-  snSchneiden(a, p);
-}
-
-export function snSchneiden(a, b) {
-  const plan = snPlan(a, b);
-  if (plan.length) {
-    SN.stapel.push(JSON.stringify([builderLayout.mats, builderLayout.sectors]));
-    if (SN.stapel.length > 20) SN.stapel.shift();
-    plan.forEach(({ liste, form, teile }) => {
-      // Der größte Teil behält Namen und Kennung, die anderen sind neue Formen mit gleicher Farbe, Art und Neigung
-      const neu = teile.map(points => ({ ...form, points })).sort((x, y) => Math.abs(flaechenInhalt(y.points)) - Math.abs(flaechenInhalt(x.points)));
-      neu.slice(1).forEach(t => { t.id = newSectorId(); if ('name' in t) t.name = ''; });
-      liste.splice(liste.indexOf(form), 1, ...neu);
-    });
-    vibrateShort();
-  }
-  refreshBuilderAll();
-}
+// Schnitt zurück: die Formen wie vorher, die Linie liegt wieder zum Anpassen da
 export function snZurueck() {
   if (!SN.stapel.length) return;
-  [builderLayout.mats, builderLayout.sectors] = JSON.parse(SN.stapel.pop());
+  const [mats, sectors, points] = JSON.parse(SN.stapel.pop());
+  builderLayout.mats = mats;
+  builderLayout.sectors = sectors;
+  assignBuilderDraft({ kind: 'cut', points, preview: null });
+  assignBuilderSelVertex(null);
   refreshBuilderAll();
 }
 
-// Was die Linie trennen würde: [{ liste, form, teile, enden }] – Vorschau und Schnitt rechnen gleich
-export function snPlan(a, b) {
+// Was die Linie trennen würde: [{ liste, form, teile, wege }] in Karten-Prozent – Vorschau und Schnitt rechnen gleich
+export function snPlan(punkte) {
+  if (punkte.length < 2 || snKreuztSich(punkte)) return [];
   const W = mapStageSize.w, H = mapStageSize.h, px = p => [p[0] * W / 100, p[1] * H / 100];
-  const proPixel = 1 / (mapView.k * mapWin.s), A = px(a), B = px(b);
-  if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 8 * proPixel) return [];
+  const fang = builderSnap ? 6 / (mapView.k * mapWin.s) : 0, linie = punkte.map(px);
   for (const liste of [builderLayout.sectors, builderLayout.mats]) {
     const out = [];
     liste.forEach(form => {
-      const r = snTeilen(form.points.map(px), A, B, builderSnap ? 10 * proPixel : 0);
+      const r = snTeilen(form.points.map(px), linie, fang);
       if (!r) return;
-      const zurueck = q => q.i != null ? [...form.points[q.i]] : [bldRund(q.p[0] / W * 100), bldRund(q.p[1] / H * 100)];
-      out.push({ liste, form, teile: r.teile.map(t => t.map(zurueck)), enden: r.enden.map(e => e.map(zurueck)) });
+      const zurueck = q => q.i != null ? [...form.points[q.i]] : q.l != null ? [...punkte[q.l]] : [bldRund(q.p[0] / W * 100), bldRund(q.p[1] / H * 100)];
+      out.push({ liste, form, teile: r.teile.map(t => t.map(zurueck)), wege: r.wege.map(w => w.map(zurueck)) });
     });
     if (out.length) return out;
   }
   return [];
 }
 
-// Vieleck (Pixel) an der Strecke a–b teilen. Schnittpunkte nahe an einer Ecke nehmen die Ecke. null = wird nicht getrennt
-export function snTeilen(pts, a, b, fang) {
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = pts.length;
-  const seite = pts.map(p => d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])), entlang = pts.map(p => d[0] * (p[0] - a[0]) + d[1] * (p[1] - a[1]));
-  const knoten = pts.map((p, i) => ({ p, i }));
-  let ring = [], treffer = [];
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    ring.push(knoten[i]);
-    if ((seite[i] >= 0) === (seite[j] >= 0)) continue;
-    const f = seite[i] / (seite[i] - seite[j]), t = entlang[i] + f * (entlang[j] - entlang[i]), p = [pts[i][0] + f * (pts[j][0] - pts[i][0]), pts[i][1] + f * (pts[j][1] - pts[i][1])];
-    const di = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), dj = Math.hypot(p[0] - pts[j][0], p[1] - pts[j][1]);
-    let k = { p };
-    if (Math.min(di, dj) <= Math.max(fang, 1e-6)) k = di <= dj ? knoten[i] : knoten[j]; else ring.push(k);
-    treffer.push({ t, k });
+export function snKreuztSich(q) {
+  const k = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i + 1 < q.length; i++) for (let j = i + 2; j + 1 < q.length; j++) {
+    const a = q[i], b = q[i + 1], c = q[j], d = q[j + 1];
+    if (k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0) return true;
   }
-  treffer.sort((x, y) => x.t - y.t);
-  let ringe = [ring]; const enden = [];
-  for (let i = 0; i + 1 < treffer.length; i += 2) {   // je zwei Treffer liegt die Linie innerhalb der Form
-    const u = treffer[i], v = treffer[i + 1], drin = Math.min(v.t, L) - Math.max(u.t, 0);
-    // Ganz durchzogen – oder die Linie liegt größtenteils in der Form (zu kurz gezogen: bis zum Rand verlängern).
-    // Ragt sie nur ein Stück in eine Nachbarform hinein, bleibt die unberührt.
-    const ganz = u.t >= -1e-6 && v.t <= L + 1e-6;
-    if (!ganz && !(drin > 0 && (drin >= L * 0.5 || drin >= (v.t - u.t) * 0.6))) continue;
-    const r = ringe.find(x => x.includes(u.k) && x.includes(v.k));
-    if (!r || u.k === v.k) continue;
-    let i1 = r.indexOf(u.k), i2 = r.indexOf(v.k); if (i1 > i2) [i1, i2] = [i2, i1];
-    const t1 = r.slice(i1, i2 + 1), t2 = [...r.slice(i2), ...r.slice(0, i1 + 1)];
-    const min = Math.abs(flaechenInhalt(pts)) * 0.002;
-    if (t1.length < 3 || t2.length < 3 || [t1, t2].some(t => Math.abs(flaechenInhalt(t.map(q => q.p))) < min)) continue;
-    ringe = ringe.filter(x => x !== r).concat([t1, t2]);
-    enden.push([u.k, v.k]);
-  }
-  if (!enden.length) return null;
-  // Schnittpunkte, die am Ende keine Trennung ergeben haben, nicht als überflüssige Ecken behalten
-  const echt = new Set(enden.flat());
-  return { teile: ringe.map(r => r.filter(q => q.i != null || echt.has(q))), enden };
+  return false;
 }
 
-// Vorschau: gestrichelte Linie, Punkte an den Schnittstellen
-export function snOverlay(punkt) {
-  if (builderTool !== 'cut') return { s: '', h: '' };
-  const linie = (p, art) => `<polyline points="${p.map(q => q.join()).join(' ')}" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke" ${art}/>`;
-  let s = '', h = '';
-  const d = bldStrich();
-  if (SN.b) {
-    s = linie(SN.b, `stroke="#38bdf8" stroke-width="${2 * d}" stroke-dasharray="${6 * d} ${4 * d}"`);
-    snPlan(...SN.b).forEach(x => x.enden.forEach(e => {
-      s += linie(e, `stroke="#fff" stroke-width="${5 * d}"`) + linie(e, `stroke="${statTok('--ac-500')}" stroke-width="${3 * d}"`);
-      e.forEach(q => { h += punkt(q[0], q[1], { size: 12, hit: 24, bg: '#fff', border: '3px solid ' + statTok('--ac-500'), events: 'none' }); });
-    }));
+// Vieleck (Pixel) entlang eines offenen Linienzugs teilen. Ergebnis aus Knoten { p, i = Ecke der Form, l = Punkt der Linie }.
+// 1. Alle Berührungen der Linie mit dem Rand sammeln, 2. dazwischen liegende Stücke, die innen verlaufen, sind Schnitte
+// (Linie auf dem Rand oder außen: nichts), 3. je Schnitt den Ring auftrennen. null = wird nicht getrennt
+export function snTeilen(pts, linie, fang) {
+  const n = pts.length, EPS = 0.1, ab = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const lot = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return { t, d: Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) }; };
+  const rand = p => { let r = { d: 1e9 }; for (let j = 0; j < n; j++) { const s = lot(p, pts[j], pts[(j + 1) % n]); if (s.d < r.d) r = { ...s, j }; } return r; };
+  const innen = p => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const schnitt = (a, b, c, d) => { const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], det = rx * sy - ry * sx; if (Math.abs(det) < 1e-9) return null;
+    return { t: ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / det, u: ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / det }; };
+
+  // Endet die Linie im Inneren: geradeaus bis zum Rand verlängern (gilt nur, wenn sie überwiegend in dieser Form liegt, s. u.)
+  const q = linie.map((p, l) => ({ p, l })), verlaengert = [false, false];
+  [[0, 1], [q.length - 1, q.length - 2]].forEach(([e, v], w) => {
+    const p = q[e].p, vor = q[v].p;
+    if (!innen(p) || rand(p).d <= Math.max(EPS, fang)) return;
+    const L = ab(p, vor), weit = [p[0] + (p[0] - vor[0]) / L * 1e5, p[1] + (p[1] - vor[1]) / L * 1e5]; let t = 1e9;
+    for (let j = 0; j < n; j++) { const s = schnitt(p, weit, pts[j], pts[(j + 1) % n]); if (s && s.t > 0 && s.u >= -1e-9 && s.u <= 1 + 1e-9) t = Math.min(t, s.t); }
+    if (t < 1e9) verlaengert[w] = { p: [p[0] + (weit[0] - p[0]) * t, p[1] + (weit[1] - p[1]) * t] };
+  });
+  // Verlängerung würde die Linie selbst kreuzen: weglassen, das Ende muss dann von Hand an den Rand
+  if (verlaengert[0] && snKreuztSich([verlaengert[0].p, ...linie])) verlaengert[0] = false;
+  if (verlaengert[1] && snKreuztSich([...(verlaengert[0] ? [verlaengert[0].p] : []), ...linie, verlaengert[1].p])) verlaengert[1] = false;
+  if (verlaengert[0]) q.unshift(verlaengert[0]);
+  if (verlaengert[1]) q.push(verlaengert[1]);
+  // Endpunkt knapp vor dem Rand (Einrasten rundet): zählt als Randpunkt
+  const ende = i => (i === 0 || i === q.length - 1) && innen(q[i].p);
+
+  const lang = [0]; for (let i = 1; i < q.length; i++) lang.push(lang[i - 1] + ab(q[i - 1].p, q[i].p));
+  const gesamt = lang[lang.length - 1], original = gesamt - (verlaengert[0] ? lang[1] : 0) - (verlaengert[1] ? gesamt - lang[lang.length - 2] : 0);
+  const treffer = [];
+  for (let i = 0; i + 1 < q.length; i++) {
+    const a = q[i].p, b = q[i + 1].p, L = ab(a, b); if (L < 1e-9) continue;
+    for (let j = 0; j < n; j++) {
+      const s = schnitt(a, b, pts[j], pts[(j + 1) % n]);
+      if (s && s.t >= 0 && s.t <= 1 && s.u >= 0 && s.u <= 1) treffer.push(lang[i] + s.t * L);
+      const e = lot(pts[j], a, b); if (e.d < EPS) treffer.push(lang[i] + e.t * L);
+    }
   }
-  if (SN.a) h += punkt(SN.a[0], SN.a[1], { size: 12, hit: 24, bg: '#38bdf8', border: '2px solid #fff', events: 'none' });
+  q.forEach((k, i) => { if (rand(k.p).d < (ende(i) ? Math.max(EPS, fang) : EPS)) treffer.push(lang[i]); });
+  treffer.sort((x, y) => x - y);
+  const t = treffer.filter((x, i) => !i || x - treffer[i - 1] > EPS);
+  const bei = s => { let i = 0; while (i + 2 < lang.length && lang[i + 1] < s) i++; const f = (s - lang[i]) / (lang[i + 1] - lang[i] || 1), a = q[i].p, b = q[i + 1].p; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+
+  // Ring mit eingefügten Randknoten
+  const ecken = pts.map((p, i) => ({ p, i })), einfuegen = pts.map(() => []), knoten = new Map();
+  const randKnoten = s => {
+    if (knoten.has(s)) return knoten.get(s);
+    const p = bei(s), r = rand(p), a = r.j, b = (r.j + 1) % n, da = ab(p, pts[a]), db = ab(p, pts[b]); let k;
+    if (Math.min(da, db) <= Math.max(EPS, fang)) k = da <= db ? ecken[a] : ecken[b];
+    else {
+      k = einfuegen[a].find(x => ab(x.k.p, p) < EPS)?.k;
+      if (!k) { k = { p: [pts[a][0] + (pts[b][0] - pts[a][0]) * r.t, pts[a][1] + (pts[b][1] - pts[a][1]) * r.t] }; einfuegen[a].push({ k, t: r.t }); }
+    }
+    knoten.set(s, k); return k;
+  };
+  const wege = [];
+  for (let i = 0; i + 1 < t.length; i++) {
+    const s0 = t[i], s1 = t[i + 1], mitte = bei((s0 + s1) / 2);
+    if (!innen(mitte) || rand(mitte).d < EPS / 2) continue;
+    // Bis zum Rand verlängertes Ende: nur, wenn die gezeichnete Linie großteils hier liegt. Ragt sie bloß in eine Nachbarform hinein, bleibt die ganz.
+    const v0 = verlaengert[0] ? Math.max(0, lang[1] - s0) : 0, v1 = verlaengert[1] ? Math.max(0, s1 - lang[lang.length - 2]) : 0;
+    if (v0 || v1) { const echt = s1 - s0 - v0 - v1; if (!(echt >= original * 0.5 || echt >= (s1 - s0) * 0.6)) continue; }
+    const A = randKnoten(s0), B = randKnoten(s1);
+    if (A === B) continue;
+    wege.push([A, ...q.filter((k, l) => lang[l] > s0 + EPS && lang[l] < s1 - EPS), B]);
+  }
+  let ringe = [ecken.flatMap((e, i) => [e, ...einfuegen[i].sort((x, y) => x.t - y.t).map(x => x.k)])];
+  const min = Math.abs(flaechenInhalt(pts)) * 0.001, gut = [];
+  wege.forEach(w => {
+    const A = w[0], B = w[w.length - 1], im = w.slice(1, -1);
+    for (const r of ringe.filter(x => x.includes(A) && x.includes(B))) {
+      let i1 = r.indexOf(A), i2 = r.indexOf(B), innenweg = im;
+      if (i1 > i2) { [i1, i2] = [i2, i1]; innenweg = [...im].reverse(); }
+      const t1 = [...r.slice(i1, i2 + 1), ...[...innenweg].reverse()], t2 = [...r.slice(i2), ...r.slice(0, i1 + 1), ...innenweg];
+      const F = x => flaechenInhalt(x.map(k => k.p)), ganz = F(r), f1 = F(t1), f2 = F(t2);
+      // beide Teile echte Flächen mit gleichem Umlaufsinn (sonst läge der Weg nicht in diesem Ring)
+      if (t1.length < 3 || t2.length < 3 || f1 * ganz <= 0 || f2 * ganz <= 0 || Math.abs(f1) < min || Math.abs(f2) < min) continue;
+      ringe = ringe.filter(x => x !== r).concat([t1, t2]);
+      gut.push(w);
+      break;
+    }
+  });
+  if (!gut.length) return null;
+  const echt = new Set(gut.flat());   // Randknoten verworfener Wege nicht als überflüssige Ecken behalten
+  return { teile: ringe.map(r => r.filter(k => k.i != null || echt.has(k))), wege: gut };
+}
+
+// ---------- Anzeige ----------
+export const SN_KREUZT = 'Die Schnittlinie kreuzt sich selbst. Verschiebe oder lösche einen Punkt.';
+export const SN_TRENNT_NICHT = 'Die Linie trennt noch keine Form. Führe sie von einem Rand zum anderen.';
+
+// Vorschau: wo geschnitten wird, liegt die Linie kräftig in der Akzentfarbe; Punkte an den Schnittstellen am Rand
+export function snOverlay(punkt) {
+  const linie = snLinie();
+  if (!linie) return { s: '', h: '' };
+  const d = bldStrich(), zug = (p, art) => `<polyline points="${p.map(q => q.join()).join(' ')}" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${art}/>`;
+  let s = '', h = '';
+  snPlan(linie.preview ? [...linie.points, linie.preview] : linie.points).forEach(x => x.wege.forEach(w => {
+    s += zug(w, `stroke="#fff" stroke-width="${5 * d}"`) + zug(w, `stroke="${statTok('--ac-500')}" stroke-width="${3 * d}"`);
+    [w[0], w[w.length - 1]].forEach(q => { h += punkt(q[0], q[1], { size: 9, hit: 20, bg: statTok('--ac-500'), border: '2px solid #fff', events: 'none' }); });
+  }));
   return { s, h };
 }
 export function snKarteHtml() {
-  const knopf = (fn, text) => `<button type="button" data-on-click="${fn}" class="flex-1 bg-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-[11px] font-semibold">${text}</button>`;
-  return `<p class="text-[11px] text-slate-300">${SN.a ? 'Tippe jetzt auf das Ende der Schnittlinie.' : 'Ziehe eine Linie quer über die Wand oder tippe Anfang und Ende an.'}</p>
-    ${SN.a ? `<div class="flex">${knopf('snAbbrechen(true)', '✕ Anfang verwerfen')}</div>` : SN.stapel.length ? `<div class="flex">${knopf('snZurueck()', '↶ Schnitt zurücknehmen')}</div>` : ''}`;
+  const linie = snLinie(), text = t => `<p class="text-[11px] text-slate-300">${t}</p>`;
+  if (!linie) {
+    return text('Zeichne die Schnittlinie wie einen Sektor: Punkte antippen oder ziehen.')
+      + (SN.stapel.length ? '<div class="flex"><button type="button" data-on-click="snZurueck()" class="flex-1 bg-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-[11px] font-semibold">↶ Schnitt zurücknehmen</button></div>' : '');
+  }
+  if (linie.points.length < 2) return text('Setze den nächsten Punkt der Schnittlinie.');
+  const bereit = snPlan(linie.points).length > 0;
+  return text(bereit ? 'Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.' : snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT)
+    + `<div class="flex"><button type="button" data-on-click="snAusfuehren()" ${bereit ? '' : 'disabled'} class="${bereit ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-400 opacity-60'} flex-1 px-2 py-2 rounded-lg text-xs font-bold">✂ Jetzt schneiden</button></div>`;
 }

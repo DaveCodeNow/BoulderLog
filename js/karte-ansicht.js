@@ -24,7 +24,6 @@ import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDr
   scheduleBuilderRender, updateMapPinTapMode } from './karte-bau.js';
 import { lupeWeg } from './lupe.js';
 import { zsTipp } from './zauberstab.js';
-import { SN, snLoslassen } from './schneiden.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
@@ -283,7 +282,7 @@ export function applyMapTransform() {
   if (display && display.textContent !== zt) display.textContent = zt;
 
   // Ecken-Werkzeug: Griffe hängen von der Bildschirmgröße der Kanten ab (○ erst bei langen Kanten)
-  if (builderActive && ((builderTool === 'edit' && builderSel) || builderDraft || SN.a) && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
+  if (builderActive && ((builderTool === 'edit' && builderSel) || builderDraft) && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
 
   const detailed = mapPinsDetailed(s);
   if (detailed !== mapLastDetailed && !mapAnimating) {
@@ -577,7 +576,7 @@ export function onMapPointerMove(e) {
   const p = mapPointers.get(e.pointerId);
   if (!p) {
     // Maus schwebt über der Karte: Vorschau der nächsten Linie im Zeichenmodus
-    if (builderActive && ((builderDraft && !builderDraft.wand) || SN.a) && e.pointerType === 'mouse' && e.target.closest && e.target.closest('#map-container')) {
+    if (builderActive && builderDraft && !builderDraft.wand && e.pointerType === 'mouse' && e.target.closest && e.target.closest('#map-container')) {
       builderUpdatePreview(e.clientX, e.clientY);
     }
     return;
@@ -640,7 +639,6 @@ export function onMapPointerUp(e) {
 
   if (g.type === 'vertex') { builderEndVertexDrag(g); return; }
   if (g.type === 'draw' && e.type === 'pointercancel') { builderClearPreview(); return; }   // vom System abgebrochen: kein Punkt
-  if (g.type === 'draw' && builderTool === 'cut') { snLoslassen(g, e.clientX, e.clientY); return; }
   if (g.type === 'draw') { builderPlacePoint(e.clientX, e.clientY); return; }
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'edit') { builderEditTap(e.clientX, e.clientY); }
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'wand' && e.type !== 'pointercancel') zsTipp(e.clientX, e.clientY);
