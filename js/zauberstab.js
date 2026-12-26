@@ -144,10 +144,6 @@ export function zsUebernehmen() {
   if (!builderDraft?.wand) return;
   builderFinishDraft(true);
 }
-export function zsZurueck() {
-  ZS.tipps.pop();
-  if (ZS.tipps.length) zsRechnen(); else { ZS.job++; assignBuilderDraft(null); refreshBuilderAll(); }
-}
 
 // ---------- Bedienung (kleine Karte über der Bauleiste) ----------
 export function zsArt(art, matte) {

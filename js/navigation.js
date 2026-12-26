@@ -17,7 +17,6 @@ import { kcModusPruefen } from './karte-canvas.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
 import { zsUebernehmen } from './zauberstab.js';
-import { snEnde } from './schneiden.js';
 import { updateBuilderPanelUI } from './baumenue.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -930,7 +929,7 @@ export function setMapLevel(levelId) {
   if (!gymLevels(gym).some(l => l.id === levelId) || levelId === activeMapLevel(gym)) return;
   if (builderActive) {
     if (builderDraft && builderDraft.points.length >= 3) builderFinishDraft();
-    zsUebernehmen(); snEnde();
+    zsUebernehmen();
     assignBuilderDraft(null); assignBuilderSel(null); assignBuilderSelVertex(null);
     assignBuilderLevelId(levelId);
     assignBuilderLayout(builderLevelLayout(levelId));

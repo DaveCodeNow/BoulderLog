@@ -1,7 +1,7 @@
 /* Boulderlytics – Oberfläche des Baumodus: Werkzeugleiste unten, flache Arbeitskarte darüber, Menü als Seitenleiste.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './schneiden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schneiden.js
+import './bauhilfen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach bauhilfen.js
 import { DEFAULT_SECTOR_FILL, activeLevelPlan, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex,
   builderActive, builderDraft, builderLayout, builderMatType, builderPanelOpen, builderRoot, builderSel,
   builderShowPlan, builderSnap, builderTool, matFill, matType, scales, sectorDiscipline } from './kern.js';
@@ -11,6 +11,7 @@ import { builderDisplaySettingsHtml, builderInclinePickerHtml, builderMatTypeBut
   refreshBuilderAll, setBuilderTool } from './karte-bau.js';
 import { zsKarteHtml } from './zauberstab.js';
 import { snKarteHtml, snPlan } from './schneiden.js';
+import { bvMerken } from './bauhilfen.js';
 import { escapeHtmlText } from './routen.js';
 import { bTut, bTutRender } from './startseite.js';
 // ---------- Ende Importe ----------
@@ -18,7 +19,7 @@ import { bTut, bTutRender } from './startseite.js';
 // Seite der Seitenleiste: 'liste' oder 'form' (gewählte Form bearbeiten).
 // direkt = nach dem Zeichnen von selbst aufgegangen: nach dem Benennen geht es gleich zurück auf die Karte.
 export const BM_ZUSCHNITT = '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
-export const BM = { seite: 'liste', direkt: false, neuerName: false };
+export const BM = { seite: 'liste', direkt: false, neuerName: false, fein: false };
 
 // ---------- Seitenleiste auf/zu ----------
 export function toggleBuilderPanel() { if (builderPanelOpen) closeBuilderPanel(); else openBuilderPanel(); }
@@ -82,7 +83,7 @@ export function bmHinweis() {
     case 'sector': return n ? 'Weiter Ecken setzen. Zum Schließen den ersten Punkt antippen.' : 'Tippe die Ecken der Wand an oder ziehe Linien.';
     case 'edit': return builderSelectedPolygon() ? 'Ecke ziehen = verschieben. Kreis auf der Kante ziehen = neue Ecke. Ecke antippen und mit dem Kreuz löschen.' : 'Tippe eine Wand oder Matte an.';
     case 'viewport': return 'Ziehe die blauen Griffe an den Rändern oder nutze die Regler.';
-    case 'view': return 'Zoome auf die Größe, die du prüfen willst.';
+    case 'view': return BM.fein ? 'Zoome auf die Größe, die du prüfen willst.' : '';
     default: return '';   // Zauberstab und Schneiden bringen ihren Text selbst mit
   }
 }
@@ -129,7 +130,7 @@ export function renderBuilderMini() {
 
 export function bmAusschnittHtml() {
   const regler = (achse, text, min) => `<label class="flex items-center gap-3 text-xs text-slate-300"><span class="w-12 flex-none">${text}</span>
-    <input id="bld-frame-${achse}" type="range" min="${min}" max="300" step="1" data-achse="${achse}" data-on-input="builderSetFrameSize(this.dataset.achse, this.value)" class="flex-1 min-w-0 accent-emerald-500"></label>`;
+    <input id="bld-frame-${achse}" type="range" min="${min}" max="300" step="1" data-achse="${achse}" data-on-input="builderSetFrameSize(this.dataset.achse, this.value)" data-on-change="bvMerken()" class="flex-1 min-w-0 accent-emerald-500"></label>`;
   return `${regler('w', 'Breite', 40)}${regler('h', 'Höhe', 30)}
     <div class="flex items-center justify-between gap-2"><span id="bld-frame-info" class="text-[11px] text-slate-400"></span>
       <button type="button" data-on-click="builderResetFrame()" class="bau-knopf klein">↺ Standardgröße</button></div>`;
@@ -154,12 +155,14 @@ export function bmListeHtml() {
   const weg = (symbol, titel, text, tool) => `<button type="button" class="zeile" data-tool="${tool}" data-on-click="bmWerkzeug(this.dataset.tool)"><span class="bau-symbol">${symbol}</span><span class="min-w-0"><span class="block">${titel}</span><span class="bau-unter">${text}</span></span><span class="bau-mehr">›</span></button>`;
   const schalter = (titel, text, an, handler) => `<div class="zeile"><span class="min-w-0"><span class="block">${titel}</span><span class="bau-unter">${text}</span></span>
     <button type="button" role="switch" aria-checked="${an}" aria-label="${titel}" data-on-click="${handler}" class="tro-tgl ml-auto${an ? ' on' : ''}"></button></div>`;
+  const offen = bmOhneNamen().length;
   return `<button type="button" id="bau-tutorial" data-on-click="bTutMenue()" class="bau-auswahl"><span class="bau-symbol">📖</span>Tutorial-Modus<span class="bau-mehr">${bTut ? 'Neu starten' : 'Starten'} ›</span></button>
-    ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Sektor“.')}</div>
-    ${bmTitel('Mattenbereiche', L.mats.length)}<div class="zeilen">${L.mats.map(m => zeile(m, 'mat')).join('') || leer('Noch keine Matten.')}</div>
+    ${offen ? `<button type="button" class="bau-auswahl mt-2" data-on-click="bmNaechsterOhneNamen()"><span id="bau-offen">${offen}</span>Wände ohne Namen<span class="bau-mehr">Benennen ›</span></button>` : ''}
     ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Größe und ab welchem Zoom', 'view')}</div>
     ${bmTitel('Beim Zeichnen')}<div class="zeilen">${schalter('Magnet', 'Ecken rasten ein, gemeinsame Ecken wandern mit', builderSnap, builderSnap ? 'builderSetSnap(false)' : 'builderSetSnap(true)')}${
-      activeLevelPlan(getMapGymName()) ? schalter('Plan als Vorlage', 'Hallenplan unter der Zeichnung zeigen', builderShowPlan, builderShowPlan ? 'builderTogglePlan(false)' : 'builderTogglePlan(true)') : ''}</div>`;
+      activeLevelPlan(getMapGymName()) ? schalter('Plan als Vorlage', 'Hallenplan unter der Zeichnung zeigen', builderShowPlan, builderShowPlan ? 'builderTogglePlan(false)' : 'builderTogglePlan(true)') : ''}</div>
+    ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Sektor“.')}</div>
+    ${bmTitel('Mattenbereiche', L.mats.length)}<div class="zeilen">${L.mats.map(m => zeile(m, 'mat')).join('') || leer('Noch keine Matten.')}</div>`;
 }
 
 // Kleine Übersicht: Welche Form bearbeite ich gerade? (Die Karte ist hinter der Seitenleiste verdeckt.)
@@ -172,7 +175,7 @@ export function bmVorschauHtml(gewaehlt) {
 
 export function bmFormHtml(f) {
   const matte = builderSel.kind === 'mat';
-  const farbe = `${bmTitel('Farbe')}<div class="zeilen"><div class="zeile"><label class="flex items-center gap-3 cursor-pointer"><input type="color" value="${escapeHtmlText(matte ? matFill(f) : (f.fill || DEFAULT_SECTOR_FILL))}" data-on-input="builderSetFill(this.value)" class="w-9 h-7 rounded bg-transparent border border-slate-600 cursor-pointer">Ändern</label>
+  const farbe = `${bmTitel('Farbe')}<div class="zeilen"><div class="zeile"><label class="flex items-center gap-3 cursor-pointer"><input type="color" value="${escapeHtmlText(matte ? matFill(f) : (f.fill || DEFAULT_SECTOR_FILL))}" data-on-input="builderSetFill(this.value)" data-on-change="bvMerken()" class="w-9 h-7 rounded bg-transparent border border-slate-600 cursor-pointer">Ändern</label>
       <button type="button" data-on-click="builderResetFill()" class="bau-knopf klein ml-auto">Standard</button></div>
       ${matte ? '' : '<button type="button" class="zeile" data-on-click="builderFillAllSectors()">Farbe für alle Sektoren nehmen<span class="bau-mehr">›</span></button>'}</div>`;
   const form = `${bmTitel('Form')}<div class="zeilen"><button type="button" class="zeile" data-on-click="bmWerkzeug('edit')"><span class="bau-symbol">✎</span>Ecken bearbeiten<span class="bau-mehr">›</span></button>
@@ -218,7 +221,8 @@ export function renderBuilderPanel() {
   koerper.innerHTML = f ? bmFormHtml(f) : bmListeHtml();
   const weiter = f && bmOhneNamen().some(s => s.id !== f.id);
   document.getElementById('bau-fuss').innerHTML = f
-    ? `${weiter ? '<button type="button" data-on-click="bmNaechsterOhneNamen()" class="bau-knopf">Nächster ohne Namen</button>' : ''}<button type="button" data-on-click="closeBuilderPanel()" class="bau-knopf voll">Zur Karte</button>`
+    ? `${BM.direkt && !weiter ? '<button type="button" data-on-click="bvZurueck()" class="bau-knopf">↶ Form ändern</button>' : ''}${weiter ? '<button type="button" data-on-click="bmNaechsterOhneNamen()" class="bau-knopf">Nächster ohne Namen</button>' : ''}<button type="button" data-on-click="closeBuilderPanel()" class="bau-knopf voll">Zur Karte</button>`
     : '<button type="button" data-on-click="builderCancel()" class="bau-knopf">Abbrechen</button><button type="button" data-on-click="builderSave()" class="bau-knopf voll">Fertig</button>';
 }
-export function renderBuilderContext() { renderBuilderPanel(); renderBuilderMini(); }
+// Läuft nach jeder Änderung – hier merkt sich auch „Rückgängig“ den Stand (bauhilfen.js)
+export function renderBuilderContext() { bvMerken(); renderBuilderPanel(); renderBuilderMini(); }

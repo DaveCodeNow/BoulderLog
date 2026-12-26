@@ -837,7 +837,7 @@ export function bTutContent() {
     if (drawing) return { n: 2, title: 'Matten einzeichnen', text: wand ? pruefen : weiter };
     if (nMat <= 0 && !bTut.ohneMatten) return { n: 2, title: 'Matten einzeichnen', text: wand ? 'Tippe im Plan auf eine Mattenfläche. Unten wählst du Boulder- oder Klettermatte.' : 'Zeichne die Mattenflächen genauso nach. Unten wählst du, ob dort gebouldert oder geklettert wird.',
       actions: frei ? btn('bTutOhneMatten()', 'Überspringen', false) : btn('bTutSave()', 'Ohne Matten speichern', false) };
-    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles perfekt?', text: 'Kein Problem: Wähle unten „Ecken“, tippe eine Form an und ziehe ihre Ecken zurecht.',
+    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles perfekt?', text: 'Kein Problem: Wähle unten „Bearbeiten“, tippe eine Form an und ziehe ihre Ecken zurecht. „Rückgängig“ oben links nimmt jeden Schritt zurück.',
       actions: (builderTool === 'edit' ? '' : btn('bTutCornersTry()', 'Ausprobieren', false)) + btn('bTutCornersSeen()', 'Verstanden', true) };
     if (frei) return { n: 2, title: 'Das war alles!', text: '„Fertig“ speichert deine Karte. Nur geübt? „Abbrechen“ im Menü verwirft alles, was du seit dem Öffnen geändert hast.', actions: btn('tutQuit()', 'Alles klar', true), last: true };
     return { n: 2, title: 'Weitere Matten', text: 'Zeichne weitere Matten ein oder speichere deine Hallenkarte.', actions: btn('bTutSave()', 'Hallenkarte speichern', true) };

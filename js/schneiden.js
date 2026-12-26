@@ -13,17 +13,13 @@ import { statTok } from './statistik-basis.js';
 // Die Schnittlinie ist ein offener Entwurf (builderDraft mit kind: 'cut'): Punkte setzen wie beim Sektor, danach Punkte ziehen,
 // am ○ einfügen, antippen + ✕ löschen. Geschnitten wird erst mit „Jetzt schneiden“ (snAusfuehren).
 // Geschnitten werden Sektoren; Matten nur, wenn die Linie keinen Sektor trennt (Wände stehen meist auf einer Matte).
-export const SN = { stapel: [] };
 export const snLinie = () => builderDraft?.kind === 'cut' ? builderDraft : null;
-export function snEnde() { SN.stapel = []; }
 
 export function snAusfuehren() {
   const linie = snLinie();
   if (!linie) return;
   const plan = snPlan(linie.points);
   if (!plan.length) { alert(snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT); return; }
-  SN.stapel.push(JSON.stringify([builderLayout.mats, builderLayout.sectors, linie.points]));
-  if (SN.stapel.length > 20) SN.stapel.shift();
   plan.forEach(({ liste, form, teile }) => {
     // Der größte Teil behält Namen und Kennung, die anderen sind neue Formen mit gleicher Farbe, Art und Neigung
     const neu = teile.map(points => ({ ...form, points })).sort((x, y) => Math.abs(flaechenInhalt(y.points)) - Math.abs(flaechenInhalt(x.points)));
@@ -35,17 +31,6 @@ export function snAusfuehren() {
   vibrateShort();
   refreshBuilderAll();
 }
-// Schnitt zurück: die Formen wie vorher, die Linie liegt wieder zum Anpassen da
-export function snZurueck() {
-  if (!SN.stapel.length) return;
-  const [mats, sectors, points] = JSON.parse(SN.stapel.pop());
-  builderLayout.mats = mats;
-  builderLayout.sectors = sectors;
-  assignBuilderDraft({ kind: 'cut', points, preview: null });
-  assignBuilderSelVertex(null);
-  refreshBuilderAll();
-}
-
 // Was die Linie trennen würde: [{ liste, form, teile, wege }] in Karten-Prozent – Vorschau und Schnitt rechnen gleich
 export function snPlan(punkte) {
   if (punkte.length < 2 || snKreuztSich(punkte)) return [];
@@ -179,10 +164,7 @@ export function snOverlay(punkt) {
 }
 export function snKarteHtml() {
   const linie = snLinie(), text = t => `<p class="text-[11px] text-slate-300">${t}</p>`;
-  if (!linie) {
-    return text('Zeichne die Schnittlinie wie einen Sektor: Punkte antippen oder ziehen.')
-      + (SN.stapel.length ? '<div class="flex"><button type="button" data-on-click="snZurueck()" class="flex-1 bg-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-[11px] font-semibold">↶ Schnitt zurücknehmen</button></div>' : '');
-  }
+  if (!linie) return text('Zeichne die Schnittlinie wie einen Sektor: Punkte antippen oder ziehen.');
   if (linie.points.length < 2) return text('Setze den nächsten Punkt der Schnittlinie.');
   const bereit = snPlan(linie.points).length > 0;
   return text(bereit ? 'Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.' : snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT);

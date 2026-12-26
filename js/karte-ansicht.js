@@ -24,6 +24,7 @@ import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDr
   updateMapPinTapMode } from './karte-bau.js';
 import { lupeWeg } from './lupe.js';
 import { zsTipp } from './zauberstab.js';
+import { bvVor, bvZurueck } from './bauhilfen.js';
 import { closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
@@ -512,6 +513,7 @@ export function onMapKeyDown(e) {
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if (e.code === 'Space' && !typing && builderActive) { assignMapSpaceDown(true); e.preventDefault(); }
   if (!builderActive || typing || zurueckSichtbar(document.getElementById('app-dialog'))) return;   // Enter schließt sonst das Fenster und löst es gleich wieder aus
+  if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); if (e.key.toLowerCase() === 'y' || e.shiftKey) bvVor(); else bvZurueck(); return; }
   if (e.key === 'Escape') { if (builderPanelOpen) closeBuilderPanel(); else builderCancelDraft(); }
   else if (builderPanelOpen) return;   // Tasten gelten der Seitenleiste
   else if (e.key === 'Enter') { builderFinishDraft(); }

@@ -24,8 +24,9 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
   pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
   updateFrameHandlesVisibility, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
-import { ZS, zsEnde, zsUebernehmen, zsZurueck } from './zauberstab.js';
-import { snAusfuehren, snEnde, snLinie, snOverlay } from './schneiden.js';
+import { ZS, zsEnde, zsUebernehmen } from './zauberstab.js';
+import { snAusfuehren, snLinie, snOverlay } from './schneiden.js';
+import { BAU_ANSICHT, bvEnde, bvMerken, bvStart } from './bauhilfen.js';
 import { BM, bmNachZeichnen, closeBuilderPanel, renderBuilderContext, renderBuilderPanel,
   updateBuilderPanelUI } from './baumenue.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
@@ -63,6 +64,7 @@ export function openMapBuilder() {
   const saved = mapLayouts[gym];
   const root = saved ? JSON.parse(JSON.stringify(saved)) : { version: 1, aspect: null, mats: [], sectors: [] };
   normalizeLayout(root);
+  if (!saved) Object.assign(root, BAU_ANSICHT);   // neue Halle: erprobte Startwerte für Punkte und Wandnamen
   assignBuilderRoot(root);
   assignBuilderLevelId(activeMapLevel(gym));
   const layout = builderLevelLayout(builderLevelId);
@@ -86,6 +88,7 @@ export function openMapBuilder() {
   fab.classList.add('hidden'); fab.classList.remove('flex');
   mapEl('map-container').classList.add('ring-2', 'ring-sky-500');
 
+  bvStart();
   renderMapView();
   fitMapView();
   renderBuilderUI();
@@ -110,7 +113,7 @@ export function builderSnapshot() {
 export function exitMapBuilder() {
   lupeWeg();
   zsEnde();
-  snEnde();
+  bvEnde();
   assignBuilderActive(false);
   assignBuilderLayout(null);
   assignBuilderRoot(null);
@@ -174,7 +177,8 @@ export async function builderSave() {
   const hasLevels = Object.keys(levelOut).length > 0;
   const stamp = new Date().toISOString();
   const hasViewport = !viewportIsDefault(L.viewport);
-  const hasSettings = !!(L.pinZoom || L.labelZoom || L.labelSize === 'large' || L.pinSizeSmall || L.pinSizeLarge);
+  // Die Startwerte allein sind noch keine eigene Einstellung
+  const hasSettings = !!((L.pinZoom && L.pinZoom !== BAU_ANSICHT.pinZoom) || (L.labelZoom && L.labelZoom !== BAU_ANSICHT.labelZoom) || L.labelSize === 'large' || L.pinSizeSmall || L.pinSizeLarge);
   if (L.mats.length === 0 && L.sectors.length === 0 && !hasViewport && !hasSettings && !hasLevels) {
     delete mapLayouts[gym];
   } else {
@@ -243,7 +247,7 @@ export function ingestDbMapLayout(gymName, dbLayout) {
 
 export function setBuilderTool(tool) {
   zsUebernehmen();   // offener Vorschlag des Zauberstabs geht beim Werkzeugwechsel nicht verloren
-  if (tool !== builderTool) { snEnde(); ZS.tipps = []; ZS.dazu = false; ZS.laeuft = null; ZS.wartet = []; ZS.job++; }
+  if (tool !== builderTool) { ZS.tipps = []; ZS.dazu = false; ZS.laeuft = null; ZS.wartet = []; ZS.job++; }
   if (tool === 'wand' || tool === 'cut') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   assignBuilderDraft(null);
   assignBuilderTool(tool);
@@ -347,7 +351,7 @@ export function builderClearPreview() {
 
 export function builderPlacePoint(cx, cy) {
   const kind = builderTool === 'mat' ? 'mat' : builderTool === 'cut' ? 'cut' : 'sector';
-  // Schnittlinie: ist ein Punkt markiert, löst ein Tipp daneben nur die Markierung (wie bei „Ecken“)
+  // Schnittlinie: ist ein Punkt markiert, löst ein Tipp daneben nur die Markierung (wie bei „Bearbeiten“)
   if (kind === 'cut' && builderSelVertex != null) { assignBuilderSelVertex(null); refreshBuilderAll(); return; }
   if (!builderDraft) {
     closeBuilderPanel();   // neue Form beginnt: Menü weg, freie Sicht
@@ -362,17 +366,6 @@ export function builderPlacePoint(cx, cy) {
   if (builderDraft.points.some(q => { const s = mapToScreen(q[0], q[1]); return Math.hypot(s.x - ziel.x, s.y - ziel.y) * mapWin.s < 4; })) return;
   builderDraft.points.push([pt.x, pt.y]);
   builderDraft.preview = null;
-  renderBuilderOverlay();
-  renderBuilderUI();
-}
-
-export function builderUndoPoint() {
-  if (!builderDraft) return;
-  if (builderDraft.wand) { zsZurueck(); return; }
-  builderDraft.points.pop();
-  assignBuilderSelVertex(null);
-  builderDraft.preview = null;
-  if (!builderDraft.points.length) assignBuilderDraft(null);
   renderBuilderOverlay();
   renderBuilderUI();
 }
@@ -566,6 +559,7 @@ export async function builderDeleteSelected() {
   }
   assignBuilderSel(null);
   assignBuilderSelVertex(null);
+  closeBuilderPanel();   // Karte frei: dort liegt „Rückgängig“
   refreshBuilderAll();
 }
 
@@ -678,6 +672,7 @@ export function builderFillAllSectors() {
   if (!poly || builderSel.kind !== 'sector') return;
   builderLayout.sectors.forEach(s => { s.fill = poly.fill; });
   renderMapVector();
+  bvMerken();
 }
 
 // ---------- Oberfläche des Baumodus ----------
@@ -790,7 +785,11 @@ export function builderDisplaySettingsHtml() {
         </div>`;
   };
 
-  return `<div class="space-y-3">
+  const kopf = `<button type="button" data-on-click="baAnwenden()" class="bau-knopf voll w-full">🪄 Passend zur Halle einstellen</button>
+          <div class="flex items-center justify-between gap-3 text-[11px]"><span class="text-slate-300"><span>Zahlen ab</span> <b class="text-emerald-400">${pct(th)}</b> · <span>Namen</span> ${lth ? `<span>ab</span> <b class="text-emerald-400">${pct(lth)}</b>` : '<b class="text-emerald-400">immer</b>'}</span>
+            <button type="button" data-on-click="baFein()" aria-expanded="${!!BM.fein}" class="bau-knopf klein">${BM.fein ? 'Weniger' : 'Selbst einstellen'}</button></div>`;
+  if (!BM.fein) return `<div class="space-y-3">${kopf}</div>`;
+  return `<div class="space-y-3">${kopf}
           <p class="text-[11px] text-slate-400">Zoom jetzt <b id="bld-view-zoom" class="text-emerald-400">${pct(mapWin.s)}</b></p>
           <div class="space-y-1">
             ${head('Große Punkte ab Zoom', 'bld-pinzoom-val', pct(th))}
@@ -804,7 +803,7 @@ export function builderDisplaySettingsHtml() {
           <div class="space-y-1">
             ${head('Wandnamen ab Zoom', 'bld-labelzoom-val', lth ? pct(lth) : 'immer')}
             ${row(chip(!lth, 'Immer', 'builderSetLabelZoom(0)') +
-          chip(!!lth, 'Ab Zoom', `builderSetLabelZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
+          chip(!!lth, 'Ab Zoom', `builderSetLabelZoom(${BAU_ANSICHT.labelZoom})`) +
           slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" data-on-input="builderSetLabelZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
           takeZoom('builderSetLabelZoom(Math.max(mapWin.s, 1.1))'))}
           </div>
