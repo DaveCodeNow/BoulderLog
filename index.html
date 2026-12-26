@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0KIBaClz7priypO3y2VPrgAsoXve4D1W4q/jLXC+5IQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SNbJI6KPIHVq8cXmrm/IS8695eXfrTAQxMrnwJQ2RTk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=f973ac7599"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=0d57336392","./js/sync.js":"./js/sync.js?v=5b426a6a00","./js/navigation.js":"./js/navigation.js?v=ac68d9df4a","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=446c877f1d","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=e4f7d46f87","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=2e1498270d","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=aec27704ea","./js/benennen.js":"./js/benennen.js?v=752315ca2c","./js/baumenue.js":"./js/baumenue.js?v=f0694ffda1","./js/routen.js":"./js/routen.js?v=6e2263052d","./js/konto.js":"./js/konto.js?v=3e0224d910","./js/anmeldung.js":"./js/anmeldung.js?v=1ca53b35e6","./js/freunde.js":"./js/freunde.js?v=c02370584b","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=cb22908d56","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8e18912752","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=29bb04934d","./js/statistik-basis.js":"./js/statistik-basis.js?v=ddc93e9a00","./js/statistik.js":"./js/statistik.js?v=711d1e7ff5","./js/challenges.js":"./js/challenges.js?v=88d597bdfd","./js/ziele.js":"./js/ziele.js?v=21a021f827","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=789a25e12f","./js/listen.js":"./js/listen.js?v=e40a8e0497","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=98c9a17ee3","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=3a9a99d2a0","./js/i18n.js":"./js/i18n.js?v=f444898a7d"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=0d57336392","./js/sync.js":"./js/sync.js?v=9e6a794aab","./js/navigation.js":"./js/navigation.js?v=6769a3aa3a","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=446c877f1d","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=bd65478ab9","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=2e1498270d","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=aec27704ea","./js/benennen.js":"./js/benennen.js?v=752315ca2c","./js/baumenue.js":"./js/baumenue.js?v=f0694ffda1","./js/routen.js":"./js/routen.js?v=13e595cdf0","./js/konto.js":"./js/konto.js?v=3e0224d910","./js/anmeldung.js":"./js/anmeldung.js?v=0b0697a2da","./js/freunde.js":"./js/freunde.js?v=c02370584b","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=476b5f62cc","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=047c00f199","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=7aa4860089","./js/statistik-basis.js":"./js/statistik-basis.js?v=ddc93e9a00","./js/statistik.js":"./js/statistik.js?v=711d1e7ff5","./js/challenges.js":"./js/challenges.js?v=88d597bdfd","./js/ziele.js":"./js/ziele.js?v=6a6d8f183a","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=789a25e12f","./js/listen.js":"./js/listen.js?v=ecacd8baca","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=9a590b96bd","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=3a9a99d2a0","./js/i18n.js":"./js/i18n.js?v=c5063e1b8e"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=e8a2c7b7e8">
+  <link rel="stylesheet" href="css/app.css?v=151a82d9cc">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1242,10 +1242,19 @@
       <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
       <details id="flt-challenge-fold" class="group/flt">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🏁 Meine Challenges &amp; Listen</span>
+          <span class="font-semibold text-slate-300">🏁 Meine Challenges</span>
           <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
         </summary>
         <div id="flt-challenge-list" class="flt-liste"></div>
+      </details>
+
+      <!-- 7b. Routenlisten (js/listen.js), Werte 'list:<id>' -->
+      <details id="flt-lists-fold" class="group/fltr">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-semibold text-slate-300">☑ Meine Listen</span>
+          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-lists-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltr:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-lists-list" class="flt-liste"></div>
       </details>
 
       <!-- 8. Meine Ziele (ausklappbar, Mehrfachauswahl als Chips): Routen, die auf das Ziel einzahlen -->
@@ -2558,7 +2567,7 @@
         <div class="text-center space-y-2">
           <img src="icons/icon-192.png" alt="" class="w-14 h-14 rounded-2xl mx-auto shadow-lg">
           <h2 id="welcome-title" class="text-xl font-bold text-slate-100">Willkommen bei Boulderlytics!</h2>
-          <p class="text-sm text-slate-400">Schön, dass du da bist. Was führt dich hierher?</p>
+          <p class="text-sm text-slate-400">Was führt dich hierher?</p>
         </div>
         <div id="welcome-options" role="radiogroup" aria-labelledby="welcome-title" class="space-y-2.5"></div>
         <div class="space-y-1">

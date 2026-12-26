@@ -14,7 +14,7 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   mapView, privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
   routeExtras, routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
   uiLocale } from './kern.js';
-import { fetchAllUserDataFromSupabase, refreshInBackground, renderAllViews } from './sync.js';
+import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
 import { PIN_STATUS_MARKS, animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl,
   mapPinsDetailed, pinStatusMarkHtml, renderMapView, resetMapZoom } from './karte-ansicht.js';
@@ -855,12 +855,14 @@ export async function deleteSession(id) {
   if (!await uiConfirm('Möchtest du diese Session wirklich löschen?')) return;
 
   if (currentAuthUser) {
-    const { error } = await supabaseClient.from('sessions').delete().eq('id', id);
-    if (error) {
-      alert("Fehler beim Löschen der Session: " + error.message);
-      return;
-    }
-    await fetchAllUserDataFromSupabase();
+    assignSessions(sessions.filter(s => String(s.id) !== String(id)));
+    routeActivities.forEach(a => { if (String(a.sessionId) === String(id)) a.sessionId = null; });   // Routen wieder frei
+    renderAllViews();
+    imHintergrund('session', async () => {
+      const { error } = await supabaseClient.from('sessions').delete().eq('id', id);
+      if (error) throw error;
+      refreshInBackground();
+    }, { fehler: 'Die Session konnte nicht gelöscht werden.' });
   } else {
     assignSessions(sessions.filter(s => s.id !== id));
     saveStorage('boulder_sessions', sessions);

@@ -561,6 +561,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 export function openModal(id) {
+  delete document.getElementById(id).dataset.hg;   // neu befüllt: ein noch laufendes Speichern öffnet es nicht mehr (imHintergrund in sync.js)
   document.getElementById(id).classList.remove('hidden');
   document.getElementById(id).classList.add('flex');
 }

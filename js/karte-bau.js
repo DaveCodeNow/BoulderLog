@@ -933,10 +933,11 @@ export function routePassesMapFilters(route) {
     if (!chosen.some(g => routeMatchesMapGoal(route, g))) return false;
   }
 
-  // 5c. Beigetretene Challenges (Route muss zu mindestens einer gewählten Challenge zählen)
+  // 5c. Challenges und Listen: mindestens eine gewählte Challenge und mindestens eine gewählte Liste (wie bei den Zielen je Bereich eine)
   if (mapFilters.challenges && mapFilters.challenges.length > 0) {
     const chosen = mapChallengeFilterItems(route.gymName).filter(i => mapFilters.challenges.includes(i.id));
-    if (!chosen.some(item => routeMatchesMapChallenge(route, item))) return false;
+    const teile = [chosen.filter(i => i.type !== 'list'), chosen.filter(i => i.type === 'list')].filter(t => t.length);
+    if (!teile.length || teile.some(t => !t.some(item => routeMatchesMapChallenge(route, item)))) return false;
   }
 
   // 6. Sterne Bewertung

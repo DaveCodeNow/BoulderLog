@@ -5,6 +5,7 @@ import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social
 import { supabaseClient } from './supabase-start.js';
 import { CH, GOAL_TYPES, currentAuthUser, goalNotStarted, holdColorBg, holdColorIsLight, holdColorLabel, mapFilters,
   mapRoutes, routeDisplayName, scales } from './kern.js';
+import { imHintergrund } from './sync.js';
 import { renderMapChallengeFilter, switchView, toggleMapFilterDrawer, updateFilterResetFabUI } from './navigation.js';
 import { getMapGymName, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
@@ -88,7 +89,7 @@ export async function rlLoad(force = false) {
   renderMapChallengeFilter();
   rlRefreshMarks();
 }
-// Einträge für den Kartenfilter „Meine Challenges & Listen“ (Wert 'list:<id>' in mapFilters.challenges)
+// Einträge für den Kartenfilter „Meine Listen“ (Wert 'list:<id>' in mapFilters.challenges)
 export function rlFilterItems(gymName) {
   const gymId = scales[gymName]?.db_id;
   if (!currentAuthUser || gymId == null || String(gymId) !== String(RL.gymId) || RL.uid !== currentAuthUser.id) return [];
@@ -250,6 +251,7 @@ export async function openGoalListPicker() {
   await Promise.allSettled([rlLoad(), currentAuthUser ? goalListsLoad() : null]);
   if (RL.view === 'goals') rlRender();
 }
+export async function rlNeuAusFilter() { toggleMapFilterDrawer(); await openRouteListsModal(); if (currentAuthUser && rlGym().id != null && RL.loaded && !RL.missing) rlNew(); }
 export function openGoalListPickerFromFilter() { toggleMapFilterDrawer(); openGoalListPicker(); }
 export function rlGoalsView() { RL.view = 'goals'; rlRender(); goalListsLoad().then(() => { if (RL.view === 'goals') rlRender(); }); }
 export function rlGoalPick(id) { rlClose(); goalTodoEdit(id); }
@@ -505,13 +507,27 @@ export async function rlSave() {
       const { error } = await supabaseClient.from('route_lists').update({ name }).eq('id', id);
       if (error) throw error;
     }
-    await rlSyncItems(id, e.picked);
-    RL.edit = null;
-    goalListsInvalidate();
-    await rlLoad(true);
-    RL.view = 'detail'; RL.activeId = id;
+    const abgleich = rlSyncItems(id, e.picked);   // liest den alten Stand gleich beim Aufruf
+    abgleich.catch(() => {});   // Fehler meldet imHintergrund
+    // Liste sofort zeigen, Routen und Neuladen laufen im Hintergrund nach
+    const alt = rlFind(id), bleibt = (alt?.items || []).filter(it => e.picked.has(it.routeId) || rlItemRoute(it).archived), hat = new Set(bleibt.map(it => it.routeId));
+    const items = [...bleibt, ...[...e.picked.keys()].filter(r => !hat.has(r)).map((routeId, i) => ({ routeId, note: '', position: 1e4 + i, route: null }))];
+    if (alt) Object.assign(alt, { name, items });
+    else RL.mine.unshift({ id, own: true, userId: currentAuthUser.id, name, audience: 'me', audienceIds: [], goalId: null, updatedAt: new Date().toISOString(), items });
+    RL.edit = null; RL.view = 'detail'; RL.activeId = id;
     rlRender();
-    rlRerenderSocial();
+    renderMapChallengeFilter();
+    rlRefreshMarks();
+    imHintergrund('liste', async () => {
+      await abgleich;
+      goalListsInvalidate();
+      await rlLoad(true);
+      if (RL.view === 'detail' && RL.activeId === id) rlRender();
+      rlRerenderSocial();
+    }, { fehler: 'Die Routen der Liste konnten nicht gespeichert werden.', zurueck: () => {
+      rlLoad(true);
+      if (RL.view === 'detail' && RL.activeId === id) { RL.edit = e; RL.view = 'edit'; rlRender(); }   // Auswahl nicht verlieren
+    } });
   } catch (err) {
     rlEditError(/relation|does not exist|schema cache/i.test(err.message || '') ? 'Routenlisten sind noch nicht eingerichtet (supabase_route_lists.sql ausführen).' : (err.message || String(err)));
   } finally { if (btn) btn.disabled = false; }
@@ -544,17 +560,22 @@ export async function rlDelete(id) {
   const l = rlFind(id);
   if (!l || !l.own) return;
   if (!await uiConfirm(`Liste „${l.name}“ löschen? Die Routen selbst bleiben unverändert.`)) return;
-  const { error } = await supabaseClient.from('route_lists').delete().eq('id', l.id);
-  if (error) return alert('Fehler beim Löschen: ' + error.message);
-  if (String(rlMarkedId(RL.gymId)) === l.id) {
-    const marks = { ...(mapPrefs.listMarks || {}) }; delete marks[String(RL.gymId)];
-    await saveMapPrefs({ ...mapPrefs, listMarks: marks });
-  }
-  await rlLoad(true);
+  const gymId = RL.gymId;
+  RL.mine = RL.mine.filter(x => x.id !== l.id);
   RL.view = 'list'; RL.activeId = null;
   rlRender();
-  rlRerenderSocial();
-  goalListsInvalidate();
+  imHintergrund('liste', async () => {
+    const { error } = await supabaseClient.from('route_lists').delete().eq('id', l.id);
+    if (error) throw error;
+    if (String(rlMarkedId(gymId)) === l.id) {
+      const marks = { ...(mapPrefs.listMarks || {}) }; delete marks[String(gymId)];
+      await saveMapPrefs({ ...mapPrefs, listMarks: marks });
+    }
+    goalListsInvalidate();
+    await rlLoad(true);
+    if (RL.view === 'list') rlRender();
+    rlRerenderSocial();
+  }, { fehler: 'Die Liste konnte nicht gelöscht werden.', zurueck: () => rlLoad(true).then(() => { if (RL.view === 'list') rlRender(); }) });
 }
 // Liste einer anderen Person als eigene Kopie übernehmen (nur hängende Routen, mit Notizen)
 export async function rlCopy(id) {

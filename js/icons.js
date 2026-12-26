@@ -133,7 +133,8 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
   const REopt = new RegExp('(' + keys.join('|') + ')\\uFE0F*\\s?', 'g');
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|TITLE|INPUT|SVG)$/i;
   // Challenge-Symbole in der Challenge-Farbe: Medaille immer (außer in der Anleitung, dort alle Symbole gleich), Fahne/Pokal/Flamme nur im Challenge-Zusammenhang
-  const istChal = (ch, host) => (ch === '🏅' && !host?.closest('.guide-list')) || (/^(🏁|🏆\uFE0E|🔥)$/u.test(ch) && !!host?.closest('#challenges-modal,#challenge-leaderboard-modal,.chal-sym'));
+  // Der Knopf in der Hallenkarte gehört zu den übrigen Knöpfen und bleibt in der Akzentfarbe (Nutzer*in 26.12.2026)
+  const istChal = (ch, host) => (ch === '🏅' && !host?.closest('.guide-list,#map-fab-challenges-btn')) || (/^(🏁|🏆\uFE0E|🔥)$/u.test(ch) && !!host?.closest('#challenges-modal,#challenge-leaderboard-modal,.chal-sym'));
   // Projekt-Aussagen immer in der Projektfarbe: 🎯 direkt vor „Projekt“ (🎯 steht sonst auch für Ziele) oder alles unter .proj-farbe
   const istProj = (ch, host, danach) => (ch === '🎯' && /^\s*((neue|aktive|laufende|new|active)s?\s+)?proje[ck]t/i.test(danach || '')) || !!host?.closest('.proj-farbe');
   function svg(ch, host, danach) {

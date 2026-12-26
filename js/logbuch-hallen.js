@@ -3,17 +3,17 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './schnell.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schnell.js
 import { supabaseClient } from './supabase-start.js';
-import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, DEFAULT_ZONES, archivedRoutes, assignCurrentEntryFilter,
-  assignCurrentImageTimestamp, assignCurrentProjectPinX, assignCurrentProjectPinY, assignCurrentUploadedImage,
-  assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignPendingMapGym, assignPendingPartnerCreate,
-  assignPrivacySettings, assignTempPinX, assignTempPinY, climbConvert, climbUses, communityIconHtml, convertFbToV,
-  convertVToFb, currentAuthUser, currentProjectPinX, currentProjectPinY, currentUploadedImage, currentUploadedPlan,
-  ensureProfileExists, entries, getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels,
-  gymSharesIn, homeGym, levelLayoutOf, localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState,
-  partnerIconHtml, pendingPartnerCreate, privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel,
-  saveGymExtras, saveStorage, savedMapGym, scales, sessions, setHomeGym, tempPinX, tempPinY,
-  uiLocale } from './kern.js';
-import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
+import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, DEFAULT_ZONES, archivedRoutes, assignArchivedRoutes,
+  assignCurrentEntryFilter, assignCurrentImageTimestamp, assignCurrentProjectPinX, assignCurrentProjectPinY,
+  assignCurrentUploadedImage, assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignMapRoutes,
+  assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, assignTempPinX, assignTempPinY,
+  climbConvert, climbUses, communityIconHtml, convertFbToV, convertVToFb, currentAuthUser, currentProjectPinX,
+  currentProjectPinY, currentUploadedImage, currentUploadedPlan, ensureProfileExists, entries, getClimbCfg, goals,
+  goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf, localFriendsList,
+  mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate, privacySettings,
+  projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym, scales, sessions,
+  setHomeGym, tempPinX, tempPinY, uiLocale } from './kern.js';
+import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
 import { saveMapLayouts } from './karte-bau.js';
@@ -84,16 +84,16 @@ export async function saveEntry(e) {
   };
 
   if (currentAuthUser) {
-    await ensureProfileExists(currentAuthUser);
     entryData.user_id = currentAuthUser.id;
     if (editId) entryData.id = editId;
 
-    const { error } = await supabaseClient.from('log_entries').upsert(entryData);
-    if (error) {
-      alert("Fehler beim Speichern des Logbucheintrags: " + error.message);
-      return;
-    }
-    await fetchAllUserDataFromSupabase();
+    imHintergrund('log', async () => {
+      await ensureProfileExists(currentAuthUser);
+      const { error } = await supabaseClient.from('log_entries').upsert(entryData);
+      if (error) throw error;
+      refreshInBackground();
+    }, { modal: 'entry-modal', fehler: 'Der Logbucheintrag konnte nicht gespeichert werden.' });
+    return;
   } else {
     if (editId) {
       const idx = entries.findIndex(e => e.id === editId || e.id === Number(editId));
@@ -112,12 +112,13 @@ export async function deleteEntry(id) {
   if (!await uiConfirm('Möchtest du diesen Eintrag wirklich löschen?')) return;
 
   if (currentAuthUser) {
-    const { error } = await supabaseClient.from('log_entries').delete().eq('id', id);
-    if (error) {
-      alert("Fehler beim Löschen des Eintrags: " + error.message);
-      return;
-    }
-    await fetchAllUserDataFromSupabase();
+    assignEntries(entries.filter(e => String(e.id) !== String(id)));
+    renderEntries();
+    imHintergrund('log', async () => {
+      const { error } = await supabaseClient.from('log_entries').delete().eq('id', id);
+      if (error) throw error;
+      refreshInBackground();
+    }, { fehler: 'Der Eintrag konnte nicht gelöscht werden.' });
   } else {
     assignEntries(entries.filter(e => e.id !== id));
     saveStorage('boulder_entries', entries);
@@ -945,13 +946,6 @@ export async function saveCustomScale(e) {
   const cycleWeeks = parseInt(document.getElementById('cs-cycle').value) || 4;
   const hasFB = document.getElementById('cs-has-fb').checked;
 
-  // Gebaute Hallenkarte bei Umbenennung der Halle mitnehmen
-  if (oldName && newName && oldName !== newName && mapLayouts[oldName]) {
-    mapLayouts[newName] = mapLayouts[oldName];
-    delete mapLayouts[oldName];
-    saveMapLayouts();
-  }
-
   const mapping = {};
   const mappingV = {};
   document.querySelectorAll('.cs-level-row').forEach(row => {
@@ -963,75 +957,106 @@ export async function saveCustomScale(e) {
   const autoConvert = document.getElementById('cs-auto-convert').checked;
   const makeHome = document.getElementById('cs-home-gym').checked;
 
-  // Stammhalle & aktuell gewählte Halle bei Umbenennung mitnehmen
   const wasSelected = document.getElementById('map-gym-select')?.value;
-  if (oldName && oldName !== newName) {
-    if (homeGym === oldName) setHomeGym(newName);
-    if (wasSelected === oldName) assignPendingMapGym(newName);
-    if (gymExtras[oldName]) { gymExtras[newName] = gymExtras[oldName]; delete gymExtras[oldName]; }
-  }
-  if (makeHome) setHomeGym(newName);
-  else if (homeGym === oldName || homeGym === newName) setHomeGym('');
   const climb = readClimbForm();
   const levels = readGymLevelsForm();
-  gymExtras[newName] = { ...(gymExtras[newName] || {}), mappingV, autoConvert, climb };   // eigene Grifffarben bleiben erhalten
-  delete gymExtras[newName].levels;
-  saveGymExtras();
+  const planUrl = currentUploadedPlan;
+  const umbenannt = !!oldName && oldName !== newName;
 
-  if (currentAuthUser) {
+  // Alles, was am Hallennamen hängt, umstellen (erst, wenn die Halle gespeichert ist)
+  const nachziehen = () => {
+    if (umbenannt && mapLayouts[oldName]) {   // gebaute Hallenkarte mitnehmen
+      mapLayouts[newName] = mapLayouts[oldName];
+      delete mapLayouts[oldName];
+      saveMapLayouts();
+    }
+    if (umbenannt && wasSelected === oldName) assignPendingMapGym(newName);
+    if (umbenannt && gymExtras[oldName]) { gymExtras[newName] = gymExtras[oldName]; delete gymExtras[oldName]; }
+    gymExtras[newName] = { ...(gymExtras[newName] || {}), mappingV, autoConvert, climb };   // eigene Grifffarben bleiben erhalten
+    delete gymExtras[newName].levels;
+    saveGymExtras();
+  };
+  const stammhalle = () => {
+    const war = homeGym === newName || (!!oldName && homeGym === oldName);
+    if (makeHome) { if (homeGym !== newName) setHomeGym(newName); }
+    else if (war) setHomeGym('');
+  };
+
+  if (!currentAuthUser) {
+    nachziehen();
+    stammhalle();
+    if (umbenannt) { delete scales[oldName]; await migrateGymName(oldName, newName); }
+    scales[newName] = { hasFB, cycleWeeks, zones, planUrl, mapping, mappingV, autoConvert, climb, levels, holdColors: gymExtras[newName]?.holdColors || [] };
+    saveStorage('boulder_scales', scales);
+    renderAllViews();
+    closeModal('custom-scale-modal');
+    if (csTut && !oldName) csTutFinished(newName);   // Tutorial: weiter in den Baumodus
+    return;
+  }
+
+  const userId = currentAuthUser.id, vorher = oldName ? scales[oldName] : null, existingId = vorher?.db_id || null;
+  const gymObj = { user_id: userId, name: newName, has_fb: hasFB, cycle_weeks: cycleWeeks, zones, plan_url: planUrl, mapping,
+    mapping_v: mappingV, auto_convert: autoConvert, climb_scale: climb, levels };
+  // Plan unverändert: das (große) Bild nicht noch einmal hochladen
+  if (existingId && (vorher.planUrl || null) === (planUrl || null)) delete gymObj.plan_url;
+
+  const speichern = async () => {
     await ensureProfileExists(currentAuthUser);
-    const gymObj = {
-      user_id: currentAuthUser.id,
-      name: newName,
-      has_fb: hasFB,
-      cycle_weeks: cycleWeeks,
-      zones: zones,
-      plan_url: currentUploadedPlan,
-      mapping: mapping,
-      mapping_v: mappingV,
-      auto_convert: autoConvert,
-      climb_scale: climb,
-      levels
-    };
-
     // Bestehende Halle per ID aktualisieren (auch bei Umbenennung). Löschen + Neuanlegen würde
     // per Kaskade Routen, Partnerfreigabe, Codes und Setter-Team der Halle mitlöschen.
-    const existingId = oldName ? scales[oldName]?.db_id : null;
     const writeGym = obj => existingId
       ? supabaseClient.from('gyms').update(obj).eq('id', existingId)
-      : supabaseClient.from('gyms').upsert(obj, { onConflict: 'user_id, name' });
-
-    let { error } = await writeGym(gymObj);
+      : supabaseClient.from('gyms').upsert(obj, { onConflict: 'user_id, name' }).select('id').single();
+    let { data, error } = await writeGym(gymObj), levelsLokal = false;
     // Optionale Spalten (mapping_v, auto_convert, climb_scale) fehlen evtl. in der Datenbank: dann bleiben diese Daten lokal gespeichert
     for (let attempt = 0; error && attempt < 3; attempt++) {
       const missing = ['climb_scale', 'mapping_v', 'auto_convert', 'levels'].filter(c => (error.message || '').includes(c) && c in gymObj);
       if (!missing.length) break;
       console.warn('Spalte(n) fehlen, speichere lokal:', missing.join(', '));
-      if (missing.includes('levels') && levels) { gymExtras[newName].levels = levels; saveGymExtras(); }   // supabase_map_levels.sql fehlt
+      if (missing.includes('levels') && levels) levelsLokal = true;   // supabase_map_levels.sql fehlt
       missing.forEach(c => delete gymObj[c]);
-      ({ error } = await writeGym(gymObj));
+      ({ data, error } = await writeGym(gymObj));
     }
-    if (error) {
-      alert("Fehler beim Speichern der Halle: " + error.message);
-      return;
-    }
-    if (oldName && oldName !== newName) await migrateGymName(oldName, newName);
+    if (error) throw error;
 
-    const createAsPartner = pendingPartnerCreate && !oldName;
-    const communityGym = !oldName ? pendingCommunityGym : null;   // neue Halle für eine Community
-    assignPendingCommunityGym(null);
-    await fetchAllUserDataFromSupabase();
-    if (createAsPartner) await finishPartnerGymCreation(newName);
-    if (communityGym) { closeModal('custom-scale-modal'); await finishCommunityGym(newName, communityGym); }
-  } else {
-    if (oldName && oldName !== newName) { delete scales[oldName]; await migrateGymName(oldName, newName); }
-    scales[newName] = { hasFB, cycleWeeks, zones, planUrl: currentUploadedPlan, mapping, mappingV, autoConvert, climb, levels, holdColors: gymExtras[newName]?.holdColors || [] };
-    saveStorage('boulder_scales', scales);
-    renderAllViews();
+    // Gespeichert: Halle sofort hier eintragen, statt erst alle Daten neu zu laden
+    nachziehen();
+    if (levelsLokal) { gymExtras[newName].levels = levels; saveGymExtras(); }
+    const belegt = scales[newName] && scales[newName].isOwner === false && newName !== oldName;   // fremde Halle heißt genauso: Neuladen vergibt die Namen
+    if (belegt) await refreshInBackground();
+    else {
+      const basis = (oldName ? scales[oldName] : scales[newName]) || { isPartner: false, isOwner: true, isCommunity: false, communityId: null, communityName: null,
+        communityRole: null, communityJoinedAt: null, partnerSlug: null, memberRole: null, sectorStatus: {}, statTargets: {}, holdColors: [] };
+      if (umbenannt) delete scales[oldName];
+      scales[newName] = { ...basis, db_id: existingId || data?.id, hasFB, cycleWeeks, zones, planUrl, mapping, mappingV, autoConvert, climb, levels: levels || null };
+    }
+    const umzug = umbenannt ? migrateGymName(oldName, newName) : null;
+    stammhalle();
+    if (!belegt) renderAllViews();
+    await umzug;
+  };
+
+  const createAsPartner = pendingPartnerCreate && !oldName;
+  const communityGym = !oldName ? pendingCommunityGym : null;   // neue Halle für eine Community
+  if (!createAsPartner && !communityGym && !(csTut && !oldName)) {
+    imHintergrund('halle', async () => { await speichern(); refreshInBackground(); }, { modal: 'custom-scale-modal',
+      fertig: oldName ? `„${newName}“ ist gespeichert.` : `„${newName}“ ist angelegt.`, fehler: 'Die Halle konnte nicht gespeichert werden.' });
+    return;
   }
 
+  // Hier geht es direkt mit der neuen Halle weiter (Partnerhalle, Community, Tutorial): Fenster bleibt, bis sie angelegt ist
+  const knopf = document.querySelector('#custom-scale-form button[type="submit"]'), text = knopf.textContent;
+  if (knopf.disabled) return;
+  knopf.disabled = true; knopf.textContent = window.t('Wird angelegt …');
+  try { await speichern(); }
+  catch (err) { alert('Fehler beim Speichern der Halle: ' + (err?.message || err)); return; }
+  finally { knopf.disabled = false; knopf.textContent = text; }
+  assignPendingCommunityGym(null);
   closeModal('custom-scale-modal');
-  if (csTut && !oldName) csTutFinished(newName);   // Tutorial: weiter in den Baumodus
+  if (createAsPartner) { await finishPartnerGymCreation(newName); return; }
+  if (communityGym) { await finishCommunityGym(newName, communityGym); return; }
+  csTutFinished(newName);   // Tutorial: weiter in den Baumodus
+  refreshInBackground();
 }
 
 export async function deleteCustomScale(gymName) {
@@ -1049,12 +1074,19 @@ export async function deleteCustomScale(gymName) {
   if (gymExtras[gymName]) { delete gymExtras[gymName]; saveGymExtras(); }
 
   if (currentAuthUser && scales[gymName]?.db_id) {
-    const { error } = await supabaseClient.from('gyms').delete().eq('id', scales[gymName].db_id);
-    if (error) {
-      alert("Fehler beim Löschen der Halle: " + error.message);
-      return;
-    }
-    await fetchAllUserDataFromSupabase();
+    const gymId = scales[gymName].db_id;
+    imHintergrund('halle', async () => {   // Kachel bleibt, bis die Datenbank bestätigt hat (Community-Mitglieder bekommen dort erst ihre Kopie)
+      const { error } = await supabaseClient.from('gyms').delete().eq('id', gymId);
+      if (error) throw error;
+      const key = Object.keys(scales).find(k => String(scales[k].db_id) === String(gymId));
+      if (key) {
+        delete scales[key];
+        assignMapRoutes(mapRoutes.filter(r => r.gymName !== key));
+        assignArchivedRoutes(archivedRoutes.filter(r => r.gymName !== key));
+        renderAllViews();
+      }
+      refreshInBackground();
+    }, { fehler: 'Die Halle konnte nicht gelöscht werden.' });
   } else {
     delete scales[gymName];
     saveStorage('boulder_scales', scales);

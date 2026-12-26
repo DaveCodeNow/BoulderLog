@@ -37,7 +37,7 @@ import { chCountFlash, chCountFlashState, chCountGradeText, chGradeMatch, chProg
   chStreakIn, chStreakState } from './challenges.js';
 import { closeLogbook, goalRepeatGrades, goalStreakRoutes, goalStreakState, goalTitle } from './ziele.js';
 import { SOC, socCloseDrawer, socEndView, socFitView, socRenderViewUi } from './social.js';
-import { rlFilterItems } from './listen.js';
+import { RL, rlFilterItems } from './listen.js';
 import { endMapHeatView, renderMapHeatFilter } from './heatmap.js';
 import { renderRobo, roboNeuePose } from './robo.js';
 import { smEnde } from './statmodus.js';
@@ -584,6 +584,7 @@ export function pruneMapGoalFilter(gym) {
   if (keep.length !== mapFilters.goals.length) { mapFilters.goals = keep; updateFilterResetFabUI(); }
 }
 export const MAP_GOAL_LIST_BTN = '<button type="button" data-on-click="openGoalListPickerFromFilter()" class="ico-cur w-full mt-1 border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-200 rounded-lg px-3 py-2 text-xs font-semibold transition">☑ Liste zu einem Ziel</button>';
+export const MAP_NEW_LIST_BTN = '<button type="button" data-on-click="rlNeuAusFilter()" class="ico-cur w-full mt-1 border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-200 rounded-lg px-3 py-2 text-xs font-semibold transition">+ Neue Liste</button>';
 export function renderMapGoalFilter() {
   const box = document.getElementById('flt-goal-list');
   if (!box) return;
@@ -613,7 +614,7 @@ export function renderMapGoalFilter() {
   }).join('') + note + MAP_GOAL_LIST_BTN;
 }
 
-// Challenges und Routenlisten (js/listen.js) im Filter „Meine Challenges & Listen“
+// Challenges und Routenlisten (js/listen.js) in den Filtern „Meine Challenges“ und „Meine Listen“ (gemeinsam in mapFilters.challenges, Listen als 'list:<id>')
 export const mapChallengeFilterItems = gymName => [...mapChallengeFilter.items, ...rlFilterItems(gymName)];
 export function routeMatchesMapChallenge(route, item) {
   if (item.type === 'specific' || item.type === 'list') return item.routeIds.has(String(route.id));
@@ -630,17 +631,30 @@ export function routeMatchesMapChallenge(route, item) {
 }
 
 export function renderMapChallengeFilter() {
+  renderMapListFilter();
   const box = document.getElementById('flt-challenge-list');
   if (!box) return;
   const note = text => `<p class="px-0.5 text-[11px] text-slate-500">${text}</p>`;
   if (!currentAuthUser) { box.innerHTML = note('Melde dich an, um nach deinen Challenges zu filtern.'); return; }
   const gymName = getMapGymName();
-  const items = mapChallengeFilterItems(gymName);
+  const items = mapChallengeFilter.items;
   if (mapChallengeFilter.loading && !items.length) { box.innerHTML = note('Lädt …'); return; }
-  if (!items.length) { box.innerHTML = note('In dieser Halle hast du gerade keine laufende Challenge und keine Routenliste.'); return; }
+  if (!items.length) { box.innerHTML = note('In dieser Halle hast du gerade keine laufende Challenge.'); return; }
+  box.innerHTML = mapChallengeChipsHtml(items, gymName);
+}
+export function renderMapListFilter() {
+  const box = document.getElementById('flt-lists-list');
+  if (!box) return;
+  const note = text => `<p class="w-full px-0.5 text-[11px] text-slate-500">${text}</p>`;
+  if (!currentAuthUser) { box.innerHTML = note('Melde dich an, um Routenlisten zu nutzen.'); return; }
+  const gymName = getMapGymName(), items = rlFilterItems(gymName), gymId = scales[gymName]?.db_id;
+  const laedt = gymId != null && (!RL.loaded || String(RL.gymId) !== String(gymId));
+  box.innerHTML = (items.length ? mapChallengeChipsHtml(items, gymName) : note(laedt ? 'Lädt …' : 'In dieser Halle hast du noch keine Liste.')) + MAP_NEW_LIST_BTN;
+}
+export function mapChallengeChipsHtml(items, gymName) {
   const gymRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));
   const selected = new Set(mapFilters.challenges || []);
-  box.innerHTML = items.map(item => {
+  return items.map(item => {
     const count = gymRoutes.filter(r => routeMatchesMapChallenge(r, item)).length;
     const n = `${count} ${count === 1 ? 'Route' : 'Routen'}`;
     const rule = item.type === 'list' ? `☑ Liste${item.own ? '' : ` von ${escapeHtmlText(item.username || 'Jemand')}`} · ${n}`
@@ -664,7 +678,10 @@ export function renderMapChallengeFilter() {
 export function updateFilterResetFabUI() {
   // Zähler am Klappmenü „Meine Challenges“
   const chCount = document.getElementById('flt-challenge-count');
-  if (chCount) chCount.textContent = mapFilters.challenges?.length ? `${mapFilters.challenges.length} aktiv` : '';
+  const nListen = (mapFilters.challenges || []).filter(id => id.startsWith('list:')).length, nCh = (mapFilters.challenges || []).length - nListen;
+  if (chCount) chCount.textContent = nCh ? `${nCh} aktiv` : '';
+  const liCount = document.getElementById('flt-lists-count');
+  if (liCount) liCount.textContent = nListen ? `${nListen} aktiv` : '';
   const goCount = document.getElementById('flt-goal-count');
   if (goCount) goCount.textContent = mapFilters.goals?.length ? `${mapFilters.goals.length} aktiv` : '';
   const resetBtn = document.getElementById('map-fab-reset-filter-btn');

@@ -9,6 +9,7 @@ import { GOAL_DB_MISSING_MSG, GOAL_NL_STEPS, GOAL_PERIODS, GOAL_REGULAR_STREAK, 
   goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym,
   levelLabel, mapFilters, mapRoutes, pendingGoalReached, privateRouteNames, routeIsClimb, saveStorage, scales,
   sessions, todayLocalIso, uiLocale, weekStartIso, weekStartOf } from './kern.js';
+import { imHintergrund } from './sync.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
   renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
@@ -616,7 +617,7 @@ export async function goalTodoSave(g, L, picked) {
       : 'Fehler beim Speichern: ' + (err.message || err));
   }
 }
-// Karte mit den Routen der To-do-Liste (Filter „Meine Challenges & Listen“)
+// Karte mit den Routen der To-do-Liste (Filter „Meine Listen“)
 export async function goalTodoShow(id) {
   const g = goals.find(x => String(x.id) === String(id)), L = goalLists.byGoal.get(String(id));
   if (!g || !L || !scales[g.gym]) return;
@@ -982,13 +983,17 @@ export async function saveGoal(e) {
     else if (!goalNotStarted(g) && goalEval(g).met) g.achievedAt = new Date().toISOString();
     if (g.type === 'regular') g.weekDone = g.achievedAt ? weekStartIso(Date.now()) : null;   // laufende Woche ebenso still
   }
-  if (!await goalPersist(g)) return;
-  if (prev) goals[goals.indexOf(prev)] = g; else goals.push(g);
-  saveGoalsLocal();
-  assignGoalsOpenId(String(g.id));
-  closeModal('goal-modal');
-  renderLogbookGoals();
-  renderHomeOnboarding();   // Nächste Schritte: „Ziel festlegen“
+  // Fenster sofort zu; ein geändertes Ziel steht gleich im Logbuch, ein neues, sobald es eine ID hat (goalPersist meldet Fehler selbst)
+  const setz = (alt, neu) => { const i = goals.findIndex(x => String(x.id) === String(alt.id)); if (i >= 0) goals[i] = neu; };
+  const zeig = () => { saveGoalsLocal(); renderLogbookGoals(); };
+  if (prev) { setz(prev, g); assignGoalsOpenId(String(g.id)); zeig(); }
+  imHintergrund('ziel', async () => {
+    if (!await goalPersist(g)) return false;
+    if (goals.some(x => String(x.id) === String(g.id))) setz(g, g); else goals.push(g);
+    assignGoalsOpenId(String(g.id));
+    zeig();
+    renderHomeOnboarding();   // Nächste Schritte: „Ziel festlegen“
+  }, { modal: 'goal-modal', zurueck: () => { if (prev) { setz(g, prev); zeig(); } } });
 }
 // Flamme pausieren (Urlaub, Verletzung): verpasste Wochen lassen sie nicht erlöschen; Pause gilt ab der laufenden Woche
 export async function toggleRegularPause(id) {
@@ -1083,10 +1088,10 @@ export async function resetGoal(id) {
 export async function deleteGoal(id) {
   const g = goals.find(x => String(x.id) === String(id));
   if (!g || !await uiConfirm('Dieses Ziel wirklich löschen?')) return;
-  if (currentAuthUser && !String(g.id).startsWith('local-')) {
+  if (currentAuthUser && !String(g.id).startsWith('local-')) imHintergrund('ziel', async () => {
     const { error } = await supabaseClient.from('goals').delete().eq('id', g.id);
-    if (error) { alert('Ziel konnte nicht gelöscht werden: ' + error.message); return; }
-  }
+    if (error) throw error;
+  }, { fehler: 'Das Ziel konnte nicht gelöscht werden.' });
   assignGoals(goals.filter(x => x !== g));
   saveGoalsLocal();
   if (goalsOpenId === String(id)) assignGoalsOpenId(null);

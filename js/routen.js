@@ -17,7 +17,7 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel,
   saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
   tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
-import { fetchAllUserDataFromSupabase, refreshInBackground } from './sync.js';
+import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
   getWinBase, layoutHasShapes, mapEl, renderMapView, round1 } from './karte-ansicht.js';
@@ -643,12 +643,9 @@ export async function saveMapRoute(e) {
   const inclineManual = (routeData.incline || '') !== (mrInclineDefault || '');
 
   if (editRoute) {
-    if (inclineManual) { routeExtras[String(editRoute.id)] = { ...(routeExtras[String(editRoute.id)] || {}), inclineManual: true }; editRoute.inclineAuto = false; }
-    const ok = await updateExistingMapRoute(editRoute, routeData, isClimb);
-    if (ok) {
-      closeModal('map-route-modal');
-      await applyOwnRouteStatus(mapRoutes.find(r => String(r.id) === editId), ownStatus);
-    }
+    if (!await updateExistingMapRoute(editRoute, routeData, isClimb, inclineManual)) return;
+    // Eigener Status danach; ohne Änderung daran einmal nachladen
+    if (!await applyOwnRouteStatus(mapRoutes.find(r => String(r.id) === editId), ownStatus) && currentAuthUser) refreshInBackground();
     return;
   }
 
@@ -763,7 +760,7 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
     await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
     await postRouteFeedEvents(route, prev, status);
     await challengesOnRouteSaved();
-    if (refresh) await fetchAllUserDataFromSupabase();
+    if (refresh) await refreshInBackground();
   } else {
     await logRouteActivity(route, i, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats });
     route.interaction = { ...i, status, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
@@ -774,13 +771,31 @@ export async function applyOwnRouteStatus(route, own, refresh = true) {
   }
   if (status !== prev && status !== 'open') await endGymPauseOnActivity(route.gymName);
   if ((status !== prev && goalIsTop(status)) || (repeatedAt || null) !== prevRepeat) celebrateActivity(null, await goalsCheckReached());
+  return true;
 }
 
-// Bestehende Route aktualisieren (Baumodus-Bearbeiten-Dialog)
-export async function updateExistingMapRoute(route, d, isClimb) {
+// Bestehende Route aktualisieren (Baumodus-Bearbeiten-Dialog): Karte und Fenster sofort, Datenbank im Hintergrund
+export async function updateExistingMapRoute(route, d, isClimb, inclineManual = false) {
   if (!canCreatePartnerRoute(route.gymName)) { alert('Dieses Partnerhallenprofil ist schreibgeschützt.'); return false; }
-  const id = String(route.id);
-  if (currentAuthUser) {
+  const id = String(route.id), extrasVorher = routeExtras[id] ? { ...routeExtras[id] } : null, hatteBeta = (route.betaUrls || []).length > 0;
+  if (inclineManual) route.inclineAuto = false;
+  Object.assign(route, {
+    grade: d.grade, holdColor: d.holdColor, name: d.name, sectorName: d.sectorName, gradeOpinion: d.gradeOpinion,
+    styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || [], betaUrls: d.betaUrls || []
+  });
+  if (isClimb) { route.climb = d.climb; route.discipline = 'climb'; }
+  routeExtras[id] = { ...(routeExtras[id] || {}), incline: d.incline, setDate: d.setDate, styles: d.styles, holdTypes: d.holdTypes, crux: d.crux || [], tagsEdited: true,
+    ...(inclineManual ? { inclineManual: true } : {}), ...(isClimb ? { climb: d.climb, discipline: 'climb' } : {}) };
+  saveRouteExtras();
+  if (!currentAuthUser) {
+    closeModal('map-route-modal');
+    saveStorage('boulder_map_routes', mapRoutes);
+    renderMapView();
+    renderHome();
+    renderStatsAll();
+    return true;
+  }
+  const lauf = imHintergrund('routen', async () => {
     const baseRow = {
       grade: d.grade, hold_color: d.holdColor, name: d.name, sector_name: d.sectorName,
       grade_opinion: d.gradeOpinion, styles: d.styles, hold_types: d.holdTypes
@@ -788,7 +803,7 @@ export async function updateExistingMapRoute(route, d, isClimb) {
     const fullRow = { ...baseRow, incline: d.incline, set_date: d.setDate };
     if (isClimb) fullRow.climb_data = d.climb;
     fullRow.crux = d.crux || [];
-    if (d.betaUrls.length || (route.betaUrls || []).length) fullRow.beta_urls = d.betaUrls;
+    if (d.betaUrls.length || hatteBeta) fullRow.beta_urls = d.betaUrls;
     const upd = row => supabaseClient.from('gym_map_routes').update(row).eq('id', route.id);
     let { error } = await upd(fullRow);
     if (error && /beta_urls/.test(error.message || '')) {
@@ -799,24 +814,15 @@ export async function updateExistingMapRoute(route, d, isClimb) {
     if (error && /crux/.test(error.message || '')) { delete fullRow.crux; ({ error } = await upd(fullRow)); }   // Spalte fehlt: Crux bleibt lokal
     if (error && isClimb && /climb_data/.test(error.message || '')) { delete fullRow.climb_data; ({ error } = await upd(fullRow)); }
     if (error && /column|schema cache/i.test(error.message || '')) ({ error } = await upd(baseRow));
-    if (error) { alert('Fehler beim Speichern der Route: ' + error.message); return false; }
-  }
-  Object.assign(route, {
-    grade: d.grade, holdColor: d.holdColor, name: d.name, sectorName: d.sectorName, gradeOpinion: d.gradeOpinion,
-    styles: d.styles, holdTypes: d.holdTypes, incline: d.incline, setDate: d.setDate, crux: d.crux || [], betaUrls: d.betaUrls || []
-  });
-  if (isClimb) { route.climb = d.climb; route.discipline = 'climb'; }
-  routeExtras[id] = { ...(routeExtras[id] || {}), incline: d.incline, setDate: d.setDate, styles: d.styles, holdTypes: d.holdTypes, crux: d.crux || [], tagsEdited: true, ...(isClimb ? { climb: d.climb, discipline: 'climb' } : {}) };
+    if (error) throw error;
+  }, { modal: 'map-route-modal', fehler: 'Die Route konnte nicht gespeichert werden.', zurueck: () => routeExtrasZurueck([[id, extrasVorher]]) });
+  renderMapView();
+  return lauf;
+}
+// Lokal gemerkte Zusatzangaben wiederherstellen, wenn das Speichern im Hintergrund scheitert (sie gehen sonst vor den Serverstand)
+export function routeExtrasZurueck(paare) {
+  paare.forEach(([id, x]) => { if (x) routeExtras[id] = x; else delete routeExtras[id]; });
   saveRouteExtras();
-  if (currentAuthUser) {
-    await fetchAllUserDataFromSupabase();
-  } else {
-    saveStorage('boulder_map_routes', mapRoutes);
-    renderMapView();
-    renderHome();
-    renderStatsAll();
-  }
-  return true;
 }
 
 // --- Auto-Save der Routenansicht (Debounce) ---
@@ -1851,31 +1857,31 @@ export async function confirmDeleteMapRoute() {
   if (!routes.length) { finish(); return; }
   const idList = routes.map(r => r.id);
 
+  // Angemeldet: sofort von der Karte nehmen, Datenbank im Hintergrund
+  const extrasVorher = idStrs.map(id => [id, routeExtras[id] ? { ...routeExtras[id] } : null]);
+  const opt = { zurueck: () => routeExtrasZurueck(extrasVorher), fehler: routes.length === 1 ? 'Die Route konnte nicht entfernt werden.' : 'Die Routen konnten nicht entfernt werden.' };
   if (keep) {
     const archivedAt = new Date().toISOString();
-    let savedInDb = false;
-    if (currentAuthUser) {
+    routes.forEach(r => archiveRouteLocally(r, archivedAt));
+    if (currentAuthUser) imHintergrund('routen', async () => {
       const { error } = await supabaseClient.from('gym_map_routes').update({ archived_at: archivedAt, keep_in_stats: true }).in('id', idList);
       if (error && /column|schema cache/i.test(error.message || '')) {
         alert('In der Datenbank fehlen noch die Spalten archived_at / keep_in_stats. Bitte zuerst das mitgelieferte SQL-Skript ausführen. Bis dahin wird die Route nur auf diesem Gerät archiviert.');
-      } else if (error) {
-        alert('Fehler beim Archivieren der Route: ' + error.message);
         return;
-      } else {
-        savedInDb = true;
       }
-    }
-    routes.forEach(r => archiveRouteLocally(r, archivedAt));
-    if (currentAuthUser && savedInDb) await fetchAllUserDataFromSupabase();
+      if (error) throw error;
+      refreshInBackground();
+    }, opt);
   } else if (currentAuthUser) {
-    const { error } = await supabaseClient.from('gym_map_routes').delete().in('id', idList);
-    if (error) {
-      alert("Fehler beim Löschen der Route: " + error.message);
-      return;
-    }
+    const weg = new Set(idStrs);
+    assignMapRoutes(mapRoutes.filter(r => !weg.has(String(r.id))));
     idStrs.forEach(id => { delete routeExtras[id]; });
     saveRouteExtras();
-    await fetchAllUserDataFromSupabase();
+    imHintergrund('routen', async () => {
+      const { error } = await supabaseClient.from('gym_map_routes').delete().in('id', idList);
+      if (error) throw error;
+      refreshInBackground();
+    }, opt);
   } else {
     const idSet = new Set(idStrs);
     assignMapRoutes(mapRoutes.filter(r => !idSet.has(String(r.id))));

@@ -8,15 +8,16 @@ import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assi
   assignGoals, assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities,
   assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivateRouteNames, assignProjectEnds,
   assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
-  assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, communityGymMeta, currentAuthUser,
-  goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps,
-  routeNamesDbMissing, scales } from './kern.js';
+  assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, builderActive, communityGymMeta,
+  currentAuthUser, goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta,
+  partnerOps, routeNamesDbMissing, scales } from './kern.js';
 import { currentTab, initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
 import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
   renderMapViewSpaeter } from './karte-ansicht.js';
 import { ingestDbMapLayout } from './karte-bau.js';
 import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
+import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { loadCommunityCopyNotices, loadCommunityFeed, loadCommunityMergeOffers } from './community.js';
 import { applySeenFromAccount, maybeShowNextStepsPrompt, maybeShowWelcome, privHinweisPruefen,
@@ -64,11 +65,45 @@ export function refreshInBackground() {
   if (bgRefreshPromise) { bgRefreshAgain = true; return bgRefreshPromise; }
   bgRefreshPromise = (async () => {
     try {
-      do { bgRefreshAgain = false; await fetchAllUserDataFromSupabase(); } while (bgRefreshAgain);
+      do {
+        while (builderActive) await new Promise(r => setTimeout(r, 800));   // nie mitten in den Baumodus hinein neu laden
+        bgRefreshAgain = false;
+        await fetchAllUserDataFromSupabase();
+      } while (bgRefreshAgain);
     } catch (err) { console.warn('Neuladen im Hintergrund:', err?.message || err); }
     finally { bgRefreshPromise = null; }
   })();
   return bgRefreshPromise;
+}
+
+// Speichern im Hintergrund (Nutzer*in 27.12.2026): Fenster sofort zu, der Rest läuft nach. Gleicher `key` = nacheinander, damit ein
+// älterer Stand nie einen neueren überschreibt. Bei einem Fehler: `zurueck` macht lokal Vorweggenommenes rückgängig, der echte Stand
+// wird neu geladen, und das Fenster (`modal`) lässt sich mit allen Eingaben wieder öffnen – außer es wurde inzwischen neu befüllt
+// (openModal löscht die Marke data-hg). arbeit: wirft bei Fehlern; gibt false zurück, wenn sie die Meldung schon selbst gezeigt hat.
+export const hgKetten = {};
+export let hgNr = 0;
+export function imHintergrund(key, arbeit, { modal = '', fertig = '', fehler = 'Das Speichern hat nicht geklappt.', zurueck = null } = {}) {
+  const el = modal ? document.getElementById(modal) : null, marke = String(++hgNr);
+  if (el) { closeModal(modal); el.dataset.hg = marke; }
+  const hinweis = setTimeout(() => showAppToast('Wird im Hintergrund gespeichert …', 'info'), 1500);   // nur bei langsamer Verbindung
+  const lauf = (hgKetten[key] || Promise.resolve()).then(arbeit).then(v => {
+    clearTimeout(hinweis);
+    if (v === false) { zurueck?.(); if (el?.dataset.hg === marke) openModal(modal); return false; }
+    if (fertig) showAppToast(fertig);
+    return true;
+  }).catch(async err => {
+    clearTimeout(hinweis);
+    console.warn('Speichern im Hintergrund:', key, err);
+    zurueck?.();
+    if (currentAuthUser) refreshInBackground();
+    const m = err?.message || String(err);
+    const text = `${window.t(fehler)}\n\n${/failed to fetch|networkerror|load failed/i.test(m) ? window.t('Keine Verbindung zum Server.') : m}`;
+    if (el?.dataset.hg !== marke) alert(text);
+    else if (await uiConfirm(text, { ok: 'Eingaben wieder öffnen', cancel: 'Verwerfen' }) && el.dataset.hg === marke) openModal(modal);
+    return false;
+  });
+  hgKetten[key] = lauf;
+  return lauf;
 }
 
 export async function fetchAllUserDataFromSupabase() {

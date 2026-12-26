@@ -135,7 +135,7 @@ export function renderHomeGreeting() {
 
   const name = getActiveUserName();
   const hour = new Date().getHours();
-  const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Schön, dich zu sehen' : 'Guten Abend');
+  const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Hey' : 'Guten Abend');
   daytimeEl.innerText = `${daytime},`;
   greetingEl.innerText = greetingEl.title = name;
   greetingEl.classList.toggle('lang', name.length > 9);   // neben Profilbild und Robo ist wenig Platz
@@ -1315,10 +1315,10 @@ export function homeSessionLine() {
   const tops = mapRoutes.concat(archivedRoutes).filter(r => goalIsTop(r.interaction?.status) && r.interaction?.toppedAt && isoLocalDate(r.interaction.toppedAt) === day);
   const fl = tops.filter(r => r.interaction.status === 'flashed').length;
   const topTxt = tops.length ? `${tops.length} ${tops.length === 1 ? 'Top' : 'Tops'}${fl ? `, davon ${fl} ${fl === 1 ? 'Flash' : 'Flashes'}` : ''}` : '';
-  if (days <= 0) return tops.length ? `Starke Session heute: ${topTxt}.` : 'Heute schon an der Wand gewesen – schön!';
-  if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Schön, dass du gestern klettern warst!';
-  // Nie die Zeit seit der letzten Session nennen: klingt nach Vorwurf (Nutzer*in 25.12.2026)
-  return tops.length && days < 14 ? `Deine letzte Session: ${topTxt}.` : 'Schön, dass du da bist!';
+  if (days <= 0) return tops.length ? `Starke Session heute: ${topTxt}.` : 'Heute schon an der Wand gewesen. Stark!';
+  if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Gestern klettern gewesen. Stabil!';
+  // Kein „schön, dass …“ (klingt nach Mutter am Sonntag, Nutzer*in 26.12.2026). Nie die Zeit seit der letzten Session nennen: klingt nach Vorwurf (Nutzer*in 25.12.2026)
+  return tops.length && days < 14 ? `Deine letzte Session: ${topTxt}.` : 'Bereit, wenn du es bist.';
 }
 
 // ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------
