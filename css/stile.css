@@ -460,7 +460,11 @@ body.guest-mode #landing, body.auth-pending #landing { display: block; flex: 1; 
 /* Splash beim Prüfen der Sitzung: nur das Logo; die Website erst im Gastmodus */
 #lp-splash { display: none; }
 body.auth-pending #lp-splash { display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center; background: rgb(var(--s-950)); }
-body.auth-pending #ws-site { display: none; }
+body.auth-pending #ws-site, body.splash-blende #ws-site { display: none; }
+/* Logo weich in die App überblenden (splashWeg in js/anmeldung.js, Dauer = SPLASH_BLENDE) */
+body.splash-blende #landing { display: block; position: fixed; inset: 0; z-index: 9999; pointer-events: none; animation: splash-blende .35s ease-out forwards; }
+body.splash-blende #lp-splash { display: flex; height: 100%; align-items: center; justify-content: center; background: rgb(var(--s-950)); }
+@keyframes splash-blende { to { opacity: 0; } }
 .lp-logo { position: relative; }
 .lp-logo::before { content: ''; position: absolute; inset: -15%; z-index: -1; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%); filter: blur(12px); }

@@ -9,15 +9,15 @@ import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assi
   assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivateRouteNames, assignProjectEnds,
   assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
   assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, builderActive, communityGymMeta,
-  currentAuthUser, goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList, myCommunities, partnerGymMeta,
-  partnerOps, routeNamesDbMissing, scales } from './kern.js';
+  currentAuthUser, ensureProfileExists, freshAuthUser, goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList,
+  myCommunities, partnerGymMeta, partnerOps, routeNamesDbMissing, scales } from './kern.js';
 import { currentTab, initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
 import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
   renderMapViewSpaeter } from './karte-ansicht.js';
 import { ingestDbMapLayout } from './karte-bau.js';
 import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
-import { closeModal, openModal, showAppToast } from './anmeldung.js';
+import { closeModal, endSplash, openModal, showAppToast } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { loadCommunityCopyNotices, loadCommunityFeed, loadCommunityMergeOffers } from './community.js';
 import { applySeenFromAccount, maybeShowNextStepsPrompt, maybeShowWelcome, privHinweisPruefen,
@@ -106,19 +106,18 @@ export function imHintergrund(key, arbeit, { modal = '', fertig = '', fehler = '
   return lauf;
 }
 
+// Alle unabhängigen Anfragen starten gleichzeitig (27.12.2026: vorher gut 20 nacheinander, das machte den Ladebildschirm lang);
+// ausgewertet wird weiter in fester Reihenfolge. Beim Öffnen verschwindet das Logo, sobald Hallen, Routen, Sessions und Ziele da sind;
+// Freund*innen, Feed, Bewertungen und Partnerdaten kommen danach. Neue Tabellen hier in `vorab` aufnehmen, nicht einzeln abwarten.
+export const vorabStarten = anfrage => { const p = Promise.resolve(anfrage); p.catch(() => {}); return p; };   // Fehler kommen erst beim Auswerten an
 export async function fetchAllUserDataFromSupabase() {
   if (!currentAuthUser) return;
+  const beimOeffnen = document.body.classList.contains('auth-pending');
+  let gescheitert = null, logoWeg = null;
 
   try {
-    // Profilbild nicht aus profiles: avatar_url ist nur über visible_avatars lesbar (Freigabe im Social Tab, SQL 17t)
-    const { data: profData } = await supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single();
-    assignMyAvatarUrl((await fetchVisibleAvatars([currentAuthUser.id]))[String(currentAuthUser.id)] || null);
-    await socLoadSettings();   // eigener Roboter (Startseite, Freundesliste) – ohne Tabelle Standardwerte
-    assignMyProfileName(profData?.username || null);   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
-    if (profData && profData.privacy_settings) {
-      privacyVomServer(profData.privacy_settings);
-    }
-
+    const eigene = (tabelle, felder = '*') => vorabStarten(supabaseClient.from(tabelle).select(felder).eq('user_id', currentAuthUser.id));
+    const profilAbfrage = () => supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single();
     // Zielvorgaben-Spalte ist optional (supabase_partner_stats.sql): fehlt sie, ohne sie laden
     const loadPartnerGyms = async () => {
       const res = await supabaseClient.from('partner_gyms').select('gym_id, slug, stat_targets, gyms(*)');
@@ -126,14 +125,40 @@ export async function fetchAllUserDataFromSupabase() {
         ? supabaseClient.from('partner_gyms').select('gym_id, slug, gyms(*)')
         : res;
     };
-    const [{ data: gymsData }, { data: partnerRows, error: partnerLoadError }, { data: memberRows }, { data: sectorStatusRows }, { data: commData, error: commErr }] = await Promise.all([
-      supabaseClient.from('gyms').select('*').eq('user_id', currentAuthUser.id),
-      loadPartnerGyms(),
-      supabaseClient.from('partner_gym_members').select('gym_id, role').eq('user_id', currentAuthUser.id),
-      supabaseClient.from('partner_sector_status').select('gym_id, sector_name, status, updated_at'),
-      // Communities (supabase_community.sql): eigene Mitgliedschaften + offene Einladungen
-      supabaseClient.rpc('my_communities')
-    ]);
+    const vorab = {
+      hallen: vorabStarten(Promise.all([
+        supabaseClient.from('gyms').select('*').eq('user_id', currentAuthUser.id),
+        loadPartnerGyms(),
+        supabaseClient.from('partner_gym_members').select('gym_id, role').eq('user_id', currentAuthUser.id),
+        supabaseClient.from('partner_sector_status').select('gym_id, sector_name, status, updated_at'),
+        // Communities (supabase_community.sql): eigene Mitgliedschaften + offene Einladungen
+        supabaseClient.rpc('my_communities')
+      ])),
+      profil: vorabStarten(profilAbfrage()),
+      avatar: vorabStarten(fetchVisibleAvatars([currentAuthUser.id])),
+      social: vorabStarten(socLoadSettings()),   // eigener Roboter (Startseite, Freundesliste) – ohne Tabelle Standardwerte
+      // Konto-Einstellungen nur beim Öffnen vorab: später könnte man sie während des Ladens ändern, dann wäre dieser Stand zu alt
+      nutzer: beimOeffnen ? vorabStarten(freshAuthUser()) : null,
+      routen: vorabStarten(supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)')),
+      projekte: eigene('projects'), videos: eigene('project_videos'), sessions: eigene('sessions'), aktivitaeten: eigene('route_activities'),
+      projektEnden: eigene('route_project_ends'), ziele: eigene('goals'), namen: eigene('route_private_names', 'route_id, name'), log: eigene('log_entries'),
+      challenges: vorabStarten(chLoadLive())   // laufende Challenges für Routenkarte und Kartenmarkierung
+    };
+    // Profilbild nicht aus profiles: avatar_url ist nur über visible_avatars lesbar (Freigabe im Social Tab, SQL 17t)
+    let { data: profData } = await vorab.profil;
+    if (!profData) {   // neues Konto: Profil anlegen, dann mit dessen Grundeinstellungen weiter
+      await ensureProfileExists(currentAuthUser);
+      ({ data: profData } = await profilAbfrage());
+    }
+    assignMyAvatarUrl((await vorab.avatar)[String(currentAuthUser.id)] || null);
+    await vorab.social;
+    assignMyProfileName(profData?.username || null);   // maßgeblicher Name (nach Umbenennen aktueller als user_metadata)
+    if (profData && profData.privacy_settings) {
+      privacyVomServer(profData.privacy_settings);
+    }
+
+    const [{ data: gymsData, error: gymsErr }, { data: partnerRows, error: partnerLoadError }, { data: memberRows }, { data: sectorStatusRows }, { data: commData, error: commErr }] = await vorab.hallen;
+    if (gymsErr) throw gymsErr;   // keine Verbindung: bisherigen Stand behalten, statt alle Hallen verschwinden zu lassen
     if (partnerLoadError) console.warn('Partnerhallen konnten nicht geladen werden:', partnerLoadError.message);
     if (commErr) console.warn('Communities konnten nicht geladen werden (supabase_community.sql ausgeführt?):', commErr.message);
 
@@ -205,11 +230,13 @@ export async function fetchAllUserDataFromSupabase() {
       };
       if (g.map_layout) ingestDbMapLayout(key, g.map_layout);
     });
-    await applyHomeGymFromAccount();   // Stammhalle steht im Konto (braucht die Hallen-IDs)
-    await applySeenFromAccount();      // „schon gesehen“ (Erste Schritte, Hinweise) – einmal je Anmeldung
-    await applyMapPrefsFromAccount();  // persönliche Kartenanzeige (Status an Routenpunkten)
+    await Promise.all([
+      applyHomeGymFromAccount(vorab.nutzer),   // Stammhalle steht im Konto (braucht die Hallen-IDs)
+      applySeenFromAccount(vorab.nutzer),      // „schon gesehen“ (Erste Schritte, Hinweise) – einmal je Anmeldung
+      applyMapPrefsFromAccount(vorab.nutzer)   // persönliche Kartenanzeige (Status an Routenpunkten)
+    ]);
 
-    const { data: mapData } = await supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)');
+    const { data: mapData } = await vorab.routen;
     if (mapData) {
       const visibleGymIds = new Set(Object.values(scales).map(g => g.db_id).filter(v => v != null).map(String));
       const mapDataOwn = mapData.filter(r => visibleGymIds.has(String(r.gym_id)));
@@ -258,11 +285,10 @@ export async function fetchAllUserDataFromSupabase() {
       });
       splitArchivedRoutes(allMapRoutes);
       applyRouteExtras();
-      await loadSharedRouteRatings();
     }
 
-    const { data: projectsData } = await supabaseClient.from('projects').select('*').eq('user_id', currentAuthUser.id);
-    const { data: videosData } = await supabaseClient.from('project_videos').select('*').eq('user_id', currentAuthUser.id);
+    const { data: projectsData } = await vorab.projekte;
+    const { data: videosData } = await vorab.videos;
 
     if (projectsData) {
       assignProjects(projectsData.map(p => ({
@@ -289,7 +315,7 @@ export async function fetchAllUserDataFromSupabase() {
       })));
     }
 
-    const { data: sessionsData } = await supabaseClient.from('sessions').select('*').eq('user_id', currentAuthUser.id);
+    const { data: sessionsData } = await vorab.sessions;
     if (sessionsData) {
       assignSessions(sessionsData.map(s => ({
         id: s.id,
@@ -307,29 +333,29 @@ export async function fetchAllUserDataFromSupabase() {
     }
 
     // Routen-Aktivitäten (konto/supabase_route_activities.sql; fehlt die Tabelle, bleibt die Liste leer)
-    const { data: actsData, error: actsErr } = await supabaseClient.from('route_activities').select('*').eq('user_id', currentAuthUser.id);
+    const { data: actsData, error: actsErr } = await vorab.aktivitaeten;
     assignRouteActsDbMissing(!!actsErr && routeActsTableMissing(actsErr));
     assignRouteActivities(actsData ? actsData.map(actFromRow) : []);
-    await routeActsLinkImported();
+    const verknuepft = vorabStarten(routeActsLinkImported());   // ordnet sofort zu, das Speichern läuft nebenher
 
     // Aufgegebene Projekte (konto/supabase_project_ends.sql; fehlt die Tabelle, zählen nur abgebaute Projekte)
-    const { data: peData, error: peErr } = await supabaseClient.from('route_project_ends').select('*').eq('user_id', currentAuthUser.id);
+    const { data: peData, error: peErr } = await vorab.projektEnden;
     assignProjectEndsDbMissing(!!peErr && projectEndsTableMissing(peErr));
     assignProjectEnds(peData ? peData.map(projEndFromRow) : []);
 
     // Ziele (Tabelle aus supabase_goals.sql; fehlt sie noch, zeigt das Logbuch einen Hinweis)
-    const { data: goalsData, error: goalsErr } = await supabaseClient.from('goals').select('*').eq('user_id', currentAuthUser.id);
+    const { data: goalsData, error: goalsErr } = await vorab.ziele;
     assignGoalsDbMissing(!!goalsErr && goalsTableMissing(goalsErr));
     if (goalsData) assignGoals(goalsData.map(goalFromRow));
     else if (goalsDbMissing) assignGoals([]);
 
     // Eigene Projektnamen (Tabelle aus supabase_project_names.sql)
-    const { data: namesData, error: namesErr } = await supabaseClient.from('route_private_names').select('route_id, name').eq('user_id', currentAuthUser.id);
+    const { data: namesData, error: namesErr } = await vorab.namen;
     assignRouteNamesDbMissing(!!namesErr && routeNamesTableMissing(namesErr));
     if (namesData) assignPrivateRouteNames(Object.fromEntries(namesData.map(x => [String(x.route_id), x.name])));
     else if (routeNamesDbMissing) assignPrivateRouteNames({});
 
-    const { data: logData } = await supabaseClient.from('log_entries').select('*').eq('user_id', currentAuthUser.id);
+    const { data: logData } = await vorab.log;
     if (logData) {
       assignEntries(logData.map(e => ({
         id: e.id,
@@ -342,15 +368,17 @@ export async function fetchAllUserDataFromSupabase() {
       })));
     }
 
-    await Promise.all([loadPartnerAdminData(), loadPartnerProfiles()]);
+    await vorab.challenges;
+    if (beimOeffnen) { renderAllViews(); logoWeg = endSplash(); }   // das Wichtigste ist da: Logo weg
+    await Promise.all([loadPartnerAdminData(), loadPartnerProfiles(), loadSharedRouteRatings(), loadFriendsAndSocialFeed(), verknuepft]);
     assignPartnerAccessKnown(true);   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
     partnerOps.key = null;  // Hallenplan beim nächsten Zeichnen neu laden
-    await chLoadLive();   // laufende Challenges für Routenkarte und Kartenmarkierung
-    await loadFriendsAndSocialFeed();
-
   } catch (err) {
     console.error("Fehler beim Synchronisieren aus Supabase:", err);
+    gescheitert = err;
   }
+  if (gescheitert && beimOeffnen && !logoWeg) throw gescheitert;   // anmeldung.js versucht es noch einmal
+  await logoWeg;   // Trophäen und Hinweise erst zeigen, wenn die App zu sehen ist
 
   renderAllViews();
   trophyAfterSync();   // Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
@@ -367,12 +395,27 @@ export async function loadFriendsAndSocialFeed() {
   }
 
   try {
-    const { data: reqsData } = await supabaseClient
+    const nebenher = vorabStarten(Promise.all([loadBlocks(), chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers()]));
+    const anfragen = vorabStarten(supabaseClient
       .from('friend_requests')
       .select('id, sender_id, status, profiles!friend_requests_sender_id_fkey(username)')
       .eq('receiver_id', currentAuthUser.id)
-      .eq('status', 'pending');
+      .eq('status', 'pending'));
 
+    // Freunde laden (Profilbilder danach gesammelt über visible_avatars)
+    const freunde = vorabStarten(supabaseClient
+      .from('friend_requests')
+      .select('id, sender_id, receiver_id, sender_profile:profiles!friend_requests_sender_id_fkey(id, username), receiver_profile:profiles!friend_requests_receiver_id_fkey(id, username)')
+      .or(`sender_id.eq.${currentAuthUser.id},receiver_id.eq.${currentAuthUser.id}`)
+      .eq('status', 'accepted'));
+    // Feed: nur eigene Einträge und die von Freunden
+    const feed = vorabStarten(supabaseClient
+      .from('social_feed')
+      .select('*, profiles:user_id(privacy_settings)')
+      .order('created_at', { ascending: false })
+      .limit(80));
+
+    const { data: reqsData } = await anfragen;
     if (reqsData) {
       assignPendingRequests(reqsData.map(r => ({
         id: r.id,
@@ -381,13 +424,7 @@ export async function loadFriendsAndSocialFeed() {
       })));
     }
 
-    // Freunde laden (Profilbilder danach gesammelt über visible_avatars)
-    const { data: friendsData } = await supabaseClient
-      .from('friend_requests')
-      .select('id, sender_id, receiver_id, sender_profile:profiles!friend_requests_sender_id_fkey(id, username), receiver_profile:profiles!friend_requests_receiver_id_fkey(id, username)')
-      .or(`sender_id.eq.${currentAuthUser.id},receiver_id.eq.${currentAuthUser.id}`)
-      .eq('status', 'accepted');
-
+    const { data: friendsData } = await freunde;
     if (friendsData) {
       const friendsMap = new Map();
       friendsData.forEach(f => {
@@ -403,13 +440,7 @@ export async function loadFriendsAndSocialFeed() {
       assignFriendsCount(localFriendsList.length);
     }
 
-    // Feed: nur eigene Einträge und die von Freunden
-    const { data: feedData } = await supabaseClient
-      .from('social_feed')
-      .select('*, profiles:user_id(privacy_settings)')
-      .order('created_at', { ascending: false })
-      .limit(80);
-
+    const { data: feedData } = await feed;
     if (feedData) {
       const allowedAuthors = new Set([String(currentAuthUser.id), ...localFriendsList.map(f => String(f.id))]);
       assignSocialFeed(feedData
@@ -437,7 +468,7 @@ export async function loadFriendsAndSocialFeed() {
           imageUrl: sf.image_url
         })));
     }
-    await Promise.all([loadBlocks(), chLoadInbox(), loadGymShares(), loadCommunityCopyNotices(), loadCommunityMergeOffers(), loadCommunityFeed(false)]);
+    await Promise.all([nebenher, loadCommunityFeed(false)]);
   } catch (e) {
     console.error("Fehler beim Laden der Social-Daten:", e);
   }

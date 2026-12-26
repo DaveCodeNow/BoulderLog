@@ -5,8 +5,8 @@ import './konto.js'; // Ladereihenfolge: dieses Modul läuft direkt nach konto.j
 import { DEMO_AKTIV, demoBeenden } from './demo.js';
 import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
   supabaseClient } from './supabase-start.js';
-import { assignCurrentAuthUser, currentAuthUser, ensureProfileExists, loadStorage, myProfileName, onbCongratsPending,
-  resetMapGymChoice, resetToGuestData, saveStorage } from './kern.js';
+import { assignCurrentAuthUser, currentAuthUser, loadStorage, myProfileName, onbCongratsPending, resetMapGymChoice,
+  resetToGuestData, saveStorage } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { currentTab, initialView, switchView } from './navigation.js';
 import { renderMapView } from './karte-ansicht.js';
@@ -43,9 +43,22 @@ export function openAuthModal(tab = 'login') {
 // Die Anmeldekarte wird zwischen Startseite und Dialog verschoben, damit es alle Formulare nur einmal gibt
 // Logo-Splash entfernen. Die Hallenkarte wurde im verborgenen Zustand ohne Breite eingepasst (Ersatzbreite) –
 // sofort, noch vor dem nächsten Bild, neu einpassen, sonst flackert sie beim Einblenden kurz
-export function endSplash() {
-  if (!document.body.classList.contains('auth-pending')) return;
-  document.body.classList.remove('auth-pending');
+// Mindestzeit (Nutzer*in 27.12.2026): Das Logo soll als Auftakt wirken, nicht kurz aufblitzen. Gezählt ab dem Öffnen der Seite;
+// lädt es länger, bleibt es bis dahin stehen. `sofort` = ohne Mindestzeit (Website für Gäste). Danach weich in die App überblenden.
+export const SPLASH_MINDESTENS = 1800, SPLASH_BLENDE = 350;
+export let splashSeit = 0, splashEnde = null;   // splashEnde: Zusage, sobald die Daten da sind; verhindert erneutes Einblenden
+export function endSplash(sofort = false) {
+  if (!document.body.classList.contains('auth-pending')) return Promise.resolve();
+  const rest = sofort ? 0 : splashSeit + SPLASH_MINDESTENS - performance.now();
+  if (rest <= 0) { splashWeg(!sofort); return Promise.resolve(); }
+  return splashEnde ||= new Promise(ok => setTimeout(() => { splashWeg(true); ok(); }, rest));
+}
+export function splashWeg(blenden) {
+  const k = document.body.classList;
+  if (!k.contains('auth-pending')) return;
+  splashEnde ||= Promise.resolve();
+  k.remove('auth-pending');
+  if (blenden && !k.contains('guest-mode')) { k.add('splash-blende'); setTimeout(() => k.remove('splash-blende'), SPLASH_BLENDE); }
   if (currentTab === 'map' && !document.body.classList.contains('guest-mode')) {
     try { renderMapView(); } catch (e) { console.warn('Hallenkarte nach dem Start:', e); }
   }
@@ -55,7 +68,9 @@ export function endSplash() {
 // Anmelden über das Formular wieder einblenden) statt kurz die Startseite mit Gast- bzw. leeren Daten
 export function setGuestMode(on, keepSplash) {
   document.body.classList.toggle('guest-mode', on);
-  if (keepSplash) document.body.classList.add('auth-pending'); else endSplash();
+  if (on) splashEnde = null;   // nächste Anmeldung zeigt das Logo wieder
+  if (!keepSplash) endSplash(on);
+  else if (!splashEnde && !document.body.classList.contains('auth-pending')) { splashSeit = performance.now(); document.body.classList.add('auth-pending'); }
   // Seit 21.12.2026 ist die Startseite die Website (js/website.js); Anmelden/Registrieren öffnet #auth-modal darüber
   if (on) wsStart(); else { wsStop(); hideAuthNotice(); }
   if (on) {
@@ -499,8 +514,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
         try {
           if (attempt) await new Promise(r => setTimeout(r, 600 * attempt));
           if (!currentAuthUser) break;
-          await ensureProfileExists(currentAuthUser);
-          await fetchAllUserDataFromSupabase();
+          await fetchAllUserDataFromSupabase();   // legt bei neuen Konten auch das Profil an
           loadOk = true;
         } catch (err) {
           console.warn(`Laden nach der Anmeldung fehlgeschlagen (Versuch ${attempt + 1}):`, err);
@@ -508,7 +522,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
       }
     } finally {
       authLoadingUserId = null;
-      endSplash();
+      await endSplash();
     }
     if (!loadOk || !currentAuthUser) { renderAllViews(); return; }   // nächstes Anmelde-Ereignis versucht es erneut
     authLoadedUserId = currentAuthUser.id;

@@ -526,7 +526,7 @@ import { renderHomeGreeting } from './startseite.js';
   /* Baumodus: Zauberstab und Schneiden (26.12.2026) */
   Object.assign(I18N_EN, {"Zauberstab":"Magic wand","Schneiden":"Cut","🪄 Zauberstab":"🪄 Magic wand","✂ Schneiden":"✂ Cut",
     "Bouldermatte":"Boulder mat","Klettermatte":"Climbing mat","Engstellen trennen":"Split narrow spots","Weniger Ecken":"Fewer corners","Farbtoleranz":"Colour tolerance",
-    "+ Weitere Fläche dazunehmen":"+ Add another area","✓ Nächster Tipp gehört dazu":"✓ Next tap is added","Nächster Tipp gehört dazu":"Next tap is added",
+    "Schrift ignorieren":"Ignore text","✓ Schrift ignorieren":"✓ Ignore text","Mauern abtrennen":"Cut off walls","✓ Mauern abtrennen":"✓ Cut off walls","+ Weitere Fläche dazunehmen":"+ Add another area","✓ Nächster Tipp gehört dazu":"✓ Next tap is added","Nächster Tipp gehört dazu":"Next tap is added",
     "Tippe im Plan auf eine Wand oder Matte.":"Tap a wall or mat on the plan.",
     "Zeichne die Schnittlinie wie einen Sektor: Punkte antippen oder ziehen.":"Draw the cutting line like a sector: tap or drag points.","Setze den nächsten Punkt der Schnittlinie.":"Set the next point of the cutting line.",
     "Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.":"You can still drag points and add new ones at ○. Tap a point and ✕ to delete it.",

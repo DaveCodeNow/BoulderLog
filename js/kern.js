@@ -125,10 +125,10 @@ export async function freshAuthUser() {
 }
 // Nach dem Laden der Hallen (fetchAllUserDataFromSupabase): Stammhalle aus dem Konto übernehmen.
 // Steht dort noch keine, aber in diesem Browser (frühere Versionen), wird sie einmalig ins Konto übernommen.
-export async function applyHomeGymFromAccount() {
+export async function applyHomeGymFromAccount(nutzer = null) {   // nutzer: schon laufende Abfrage von freshAuthUser (nur beim Öffnen)
   if (homeGymSave) await homeGymSave;
   if (homeGymPending && scales[homeGymPending]?.db_id != null) { setHomeGym(homeGymPending); return; }
-  const meta = (await freshAuthUser())?.user_metadata || {};
+  const meta = (await (nutzer || freshAuthUser()))?.user_metadata || {};
   if ('home_gym_id' in meta) {
     const id = meta.home_gym_id;
     homeGym = id == null ? '' : (Object.keys(scales).find(n => String(scales[n].db_id) === String(id)) || '');

@@ -12,7 +12,7 @@ import { bmArtHtml, closeBuilderPanel } from './baumenue.js';
 
 // Gerechnet wird in js/zauberstab-rechner.js (Web Worker, kein Teil der Modul-Liste), damit die Karte dabei flüssig bleibt.
 // Der Vorschlag ist ein normaler Entwurf (builderDraft mit wand: true): ✓ übernimmt, ✕ verwirft, ↶ nimmt den letzten Tipp zurück.
-export const ZS = { arbeiter: null, plan: null, bild: null, tipps: [], art: 'sector', dazu: false, leck: 2, genau: 10, tol: 2, job: 0, laeuft: null, wartet: [], timer: null };
+export const ZS = { arbeiter: null, plan: null, bild: null, tipps: [], art: 'sector', dazu: false, leck: 2, genau: 10, tol: 2, schrift: true, mauern: true, job: 0, laeuft: null, wartet: [], timer: null };
 export const ZS_LANG = 1400;   // lange Seite des Arbeitsbilds: kleine Pläne werden hochgerechnet, das glättet die Kanten
 
 export function zsEnde() {
@@ -77,7 +77,7 @@ export function zsTipp(cx, cy) {
   if (ZS.laeuft) { ZS.wartet.push([cx, cy]); return; }   // schnell hintereinander getippt: der Reihe nach
   if (!ZS.dazu || !builderDraft) { zsUebernehmen(); ZS.tipps = []; }
   closeBuilderPanel();
-  ZS.tipps.push({ x: p[0], y: p[1], tol: ZS.tol, leck: ZS.leck });
+  ZS.tipps.push({ x: p[0], y: p[1], tol: ZS.tol, leck: ZS.leck, schrift: ZS.schrift, mauern: ZS.mauern });
   zsRechnen([m.x, m.y]);
 }
 
@@ -153,6 +153,13 @@ export function zsArt(art, matte) {
   renderBuilderUI();
 }
 export function zsDazu() { ZS.dazu = !ZS.dazu; renderBuilderUI(); }
+// „Schrift ignorieren“ / „Mauern abtrennen“: gilt für den ganzen Vorschlag und für alle folgenden
+export function zsSchalter(name) {
+  ZS[name] = !ZS[name];
+  ZS.tipps.forEach(t => { t[name] = ZS[name]; });
+  renderBuilderUI();
+  if (builderDraft?.wand) zsRechnen();
+}
 export function zsRegler(name, wert) {
   ZS[name] = +wert;
   const t = ZS.tipps[ZS.tipps.length - 1];
@@ -169,6 +176,7 @@ export function zsKarteHtml() {
   return `${bmArtHtml(ZS.art, 'zsArt')}
     ${builderDraft?.wand ? regler('leck', 'Engstellen trennen', 0, 14, ZS.leck) + regler('genau', 'Weniger Ecken', 5, 40, ZS.genau)
       + regler('tol', `Farbtoleranz <b id="zs-tol-wert" class="text-slate-400">${ZS.tol < 3 ? 'Auto' : ZS.tol}</b>`, 2, 50, ZS.tol)
+      + `<div class="flex gap-1.5">${chip(ZS.schrift, "zsSchalter('schrift')", `${ZS.schrift ? '✓ ' : ''}Schrift ignorieren`)}${chip(ZS.mauern, "zsSchalter('mauern')", `${ZS.mauern ? '✓ ' : ''}Mauern abtrennen`)}</div>`
       + `<div class="flex">${chip(ZS.dazu, 'zsDazu()', ZS.dazu ? '✓ Nächster Tipp gehört dazu' : '+ Weitere Fläche dazunehmen')}</div>`
       : '<p class="text-[11px] text-slate-400">Tippe im Plan auf eine Wand oder Matte.</p>'}`;
 }

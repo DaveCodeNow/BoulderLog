@@ -288,9 +288,9 @@ export function setSeenFlag(name, localKey, value) {
 }
 // Einmal je Anmeldung nach dem Laden der Konto-Daten. Steht im Konto noch nichts, wird der Stand dieses Browsers
 // übernommen (frühere Versionen speicherten nur hier).
-export async function applySeenFromAccount() {
+export async function applySeenFromAccount(nutzer = null) {
   if (seenAccount) return;
-  const meta = (await freshAuthUser())?.user_metadata || {};
+  const meta = (await (nutzer || freshAuthUser()))?.user_metadata || {};
   if (meta.seen && typeof meta.seen === 'object') seenAccount = { ...meta.seen };
   else {
     seenAccount = { onb: loadStorage('boulder_onboarding', null) || {}, partnerTips: !!loadStorage(PT_TIPS_KEY, false),

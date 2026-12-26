@@ -1056,8 +1056,8 @@ export function loadGuestMapPrefs() {
   renderMapDisplaySettings();
 }
 // Einmal je Anmeldung nach dem Laden der Konto-Daten
-export async function applyMapPrefsFromAccount() {
-  const meta = (await freshAuthUser())?.user_metadata || {};
+export async function applyMapPrefsFromAccount(nutzer = null) {
+  const meta = (await (nutzer || freshAuthUser()))?.user_metadata || {};
   mapPrefs = mapPrefsNormalize(meta.map_prefs);
   mapPrefsAccount = true;
   renderMapDisplaySettings();

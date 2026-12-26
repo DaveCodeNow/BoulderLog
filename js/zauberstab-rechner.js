@@ -1,6 +1,6 @@
 /* Boulderlytics – Rechner des Zauberstabs (Web Worker, gestartet von js/zauberstab.js). Kein Teil der Modul-Liste: keine Importe,
    kein DOM; Adresse mit ?v= steht als <meta name="zauberstab"> in index.html (setzt der Build).
-   Tipp in eine Fläche des Hallenplans → Polygon, ohne KI: Farbe am Tipp → ähnliche Fläche füllen → schmale Lecks kappen →
+   Tipp in eine Fläche des Hallenplans → Polygon, ohne KI: Schrift ausblenden → Farbe am Tipp → ähnliche Fläche füllen → schmale Lecks kappen →
    Löcher (Schrift) schließen → Umriss → Ecken → Kanten einpassen. Testseite: intern/tools/zauberstab/ */
 
 // RGB → Lab (Farbabstand wie das Auge ihn sieht), je Pixel 3 Werte
@@ -76,8 +76,103 @@ export function loecherFuellen(m, w, h) {
   return { m: o, n };
 }
 
+// ---------- Schrift ausblenden ----------
+// Kleinster/größter Wert im Fenster ±r, erst waagerecht, dann senkrecht
+export function fenster(a, w, h, r, gross) {
+  const v = gross ? -1 : 1, lauf = (ein, n, m, sn, sm) => {
+    const aus = new Float32Array(ein.length), q = new Int32Array(n);
+    for (let j = 0; j < m; j++) {
+      const o = j * sm; let von = 0, bis = 0;
+      for (let i = 0; i < n + r; i++) {
+        if (i < n) { const x = ein[o + i * sn] * v; while (bis > von && ein[o + q[bis - 1] * sn] * v >= x) bis--; q[bis++] = i; }
+        if (i >= r) { while (q[von] < i - 2 * r) von++; aus[o + (i - r) * sn] = ein[o + q[von] * sn]; }
+      }
+    }
+    return aus;
+  };
+  return lauf(lauf(a, w, h, 1, w), h, w, w, 1);
+}
+
+// Buchstaben = dünne Striche, klein und verschlungen oder in Gruppen gleicher Höhe. Gerade Trennlinien und Mauern bleiben stehen.
+export function schriftMaske(B, r = 5, weich = null) {   // weich: bekommt 1 für blasse Ränder dünner Striche, 2 für Trennlinien (schützen)
+  const { lab, w, h } = B, n = w * h, hell = new Float32Array(n), text = new Uint8Array(n);
+  for (let i = 0; i < n; i++) hell[i] = lab[i * 3];
+  for (const dunkel of [true, false]) {   // dunkle Schrift auf hellem Grund, dann umgekehrt
+    const g = fenster(fenster(hell, w, h, r, dunkel), w, h, r, !dunkel), an = new Uint8Array(n), teile = [];
+    for (let i = 0; i < n; i++) g[i] = Math.abs(g[i] - hell[i]);
+    const top = fenster(g, w, h, 4, true);   // Schwelle je Umgebung: hält eng gesetzte Buchstaben auseinander
+    for (let i = 0; i < n; i++) an[i] = g[i] > 16 && g[i] > top[i] * 0.55 ? 1 : 0;
+    const d = abstand(an, 0, w, h);
+    for (let s = 0; s < n; s++) {
+      if (an[s] !== 1) continue;
+      const px = [s]; an[s] = 2; let x0 = w, x1 = 0, y0 = h, y1 = 0, dm = 0, rand = 0, gleich = 0;
+      for (let k = 0; k < px.length; k++) {
+        const p = px[k], x = p % w, y = (p / w) | 0;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (d[p] > dm) dm = d[p];
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = p + b * w + a; if (x + a < 0 || x + a >= w || q < 0 || q >= n) continue; if (an[q] === 1) { an[q] = 2; px.push(q); } else if (!an[q]) { rand++; if (Math.abs(hell[q] - hell[p]) < 4) gleich++; } }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, gr = Math.max(bw, bh), dia = Math.hypot(bw, bh);
+      if (px.length < 6 || gr > 220 || px.length > 5000) continue;
+      if (gleich > rand * 0.12) continue;   // Zwischenraum, der in die Fläche übergeht, kein Buchstabe
+      let lo = 1e9, hi = -1e9;   // Insel: rundherum nur eine Farbe
+      if (gr <= 45) for (let j = y0 - 4; j <= y1 + 4; j++) for (let i = x0 - 4; i <= x1 + 4; i++) if ((j === y0 - 4 || j === y1 + 4 || i === x0 - 4 || i === x1 + 4) && i >= 0 && j >= 0 && i < w && j < h) { const v = hell[j * w + i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      teile.push({ insel: hi - lo < 10 && hi >= lo, px, x: (x0 + x1) / 2, y: (y0 + y1) / 2, gr, wirr: px.length / (Math.max(1, 2 * dm - 1) * dia) });
+    }
+    const klein = teile.filter(t => t.gr <= 45);
+    teile.forEach(t => {
+      const nah = klein.filter(u => u !== t && Math.hypot(u.x - t.x, u.y - t.y) < Math.max(t.gr, u.gr) * 1.7 + 4 && u.gr > t.gr * 0.45 && u.gr < t.gr * 2.2).length;
+      t.text = t.insel || (t.gr <= 45 ? nah >= 2 || nah && t.wirr > 1.3 : t.wirr > 2.2);
+    });
+    if (weich) for (let i = 0; i < n; i++) if (g[i] > 7 && !weich[i]) weich[i] = 1;
+    const sicher = teile.filter(t => t.text);
+    teile.forEach(t => {   // i-Punkte, Bindestriche, einzelne Buchstaben neben erkannter Schrift
+      if (t.text || t.gr <= 20 && sicher.some(u => Math.hypot(u.x - t.x, u.y - t.y) < u.gr * 0.6 + 12)) t.px.forEach(p => { text[p] = 1; });
+      else if (weich && t.gr > 30 && t.wirr < 1.2) t.px.forEach(p => { weich[p] = 2; });
+    });
+  }
+  return text;
+}
+
+// Bild ohne Schrift: Buchstaben (+ weicher Rand) von außen her mit der Farbe daneben zumalen
+export function ohneSchrift(B) {
+  const { w, h } = B, n = w * h, weich = new Uint8Array(n), d = abstand(schriftMaske(B, 5, weich), 1, w, h), lab = B.lab.slice(), offen = new Uint8Array(n);
+  for (let i = 0; i < n; i++) offen[i] = d[i] < 1 || weich[i] !== 2 && d[i] <= (weich[i] ? 4.5 : 2.5) ? 1 : 0;
+  const reihe = []; for (let i = 0; i < n; i++) if (!offen[i]) { const x = i % w; if (x && offen[i - 1] || x < w - 1 && offen[i + 1] || offen[i - w] || offen[i + w]) reihe.push(i); }
+  for (let k = 0; k < reihe.length; k++) {
+    const p = reihe[k], x = p % w;
+    for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < n && offen[q]) { offen[q] = 0; for (let c = 0; c < 3; c++) lab[q * 3 + c] = lab[p * 3 + c]; reihe.push(q); }
+  }
+  return { ...B, lab };
+}
+
+// ---------- Mauern abtrennen ----------
+// Wand und Außenmauer in derselben Farbe: lange, dünne Streifen fallen weg, Ecken und kurze Spitzen der Wand bleiben
+export function mauernWeg(m, w, h, sx, sy) {
+  let p = sy * w + sx;
+  for (const L of [4, 7, 11]) {
+    const d = abstand(m, 0, w, h); let dick = 0;   // Dicke der Wand am Tipp: den Abstand bergauf laufen
+    for (let q = p, weiter = true; weiter;) { weiter = false; dick = d[q]; const x = q % w, y = (q / w) | 0; let b = q;
+      for (let j = Math.max(0, y - 3); j <= Math.min(h - 1, y + 3); j++) for (let i = Math.max(0, x - 3); i <= Math.min(w - 1, x + 3); i++) if (d[j * w + i] > d[b]) b = j * w + i;
+      if (b !== q) { q = b; weiter = true; } }
+    if (L > dick * 0.6) break;
+    const kern = new Uint8Array(m.length); for (let i = 0; i < m.length; i++) kern[i] = d[i] > L ? 1 : 0;
+    const dk = abstand(kern, 1, w, h), rest = new Uint8Array(m.length); let weg = 0;
+    for (let i = 0; i < m.length; i++) rest[i] = m[i] && dk[i] > L + 1.5 ? 1 : 0;
+    const frei = m.slice();
+    for (let s = 0; s < rest.length; s++) {
+      if (rest[s] !== 1) continue;
+      const px = [s]; rest[s] = 2; let dm = 1;
+      for (let k = 0; k < px.length; k++) { const q = px[k], x = q % w; if (d[q] > dm) dm = d[q]; for (const u of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (u >= 0 && rest[u] === 1) { rest[u] = 2; px.push(u); } }
+      if (px.length > 6 * (2 * dm) ** 2) { px.forEach(q => { frei[q] = 0; }); weg += px.length; }
+    }
+    if (!weg || !frei[p]) continue;
+    m = fuellen(frei, p, w, h).m;
+  }
+  return m;
+}
+
 // Fläche zu einer Toleranz: füllen, Engstellen < 2·leck kappen, Text schließen (schliessen = Radius)
-export function flaeche(B, S, tol, leck, schliessen) {
+export function flaeche(B, S, tol, leck, schliessen, mauern) {
   const { w, h } = B, erlaubt = new Uint8Array(w * h);
   for (let i = 0; i < erlaubt.length; i++) erlaubt[i] = S.dist[i] <= tol ? 1 : 0;
   erlaubt[S.start] = 1;
@@ -88,7 +183,7 @@ export function flaeche(B, S, tol, leck, schliessen) {
   x0 = Math.max(0, x0 - Rd); y0 = Math.max(0, y0 - Rd); x1 = Math.min(w - 1, x1 + Rd); y1 = Math.min(h - 1, y1 + Rd);
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1, a = new Uint8Array(bw * bh);
   for (let y = 0; y < bh; y++) a.set(voll.subarray((y + y0) * w + x0, (y + y0) * w + x0 + bw), y * bw);
-  const r = putzen(a, bw, bh, S.start % w - x0, ((S.start / w) | 0) - y0, leck, schliessen), m = new Uint8Array(w * h);
+  const sx = S.start % w - x0, sy = ((S.start / w) | 0) - y0, r = putzen(mauern ? mauernWeg(a, bw, bh, sx, sy) : a, bw, bh, sx, sy, leck, schliessen), m = new Uint8Array(w * h);
   for (let y = 0; y < bh; y++) m.set(r.m.subarray(y * bw, (y + 1) * bw), (y + y0) * w + x0);
   return { m, n: r.n, dick: r.dick };
 }
@@ -191,17 +286,24 @@ export function maske(B, x, y, opt = {}) {
   const { leck = 2, schliessen = 3, tol = null } = opt, { w, h } = B;
   x = Math.max(0, Math.min(w - 1, Math.round(x))); y = Math.max(0, Math.min(h - 1, Math.round(y)));
   const rechne = S => { abstaende(B, S); return tol == null ? automatisch(B, S, leck, schliessen) : { t: tol, ...flaeche(B, S, tol, leck, schliessen) }; };
-  const F = rechne(saat(B, x, y, 7));
+  const S0 = saat(B, x, y, 7), F = { ...rechne(S0), farbe: S0.farbe };
   // Buchstabe getroffen (klein und dünn)? Dann die kleinste Fläche einer Nachbarfarbe nehmen, die den Tipp umschließt
+  const fertig = (K, S) => opt.mauern && K.farbe[0] < 35 ? { t: K.t, farbe: K.farbe, ...flaeche(B, abstaende(B, { ...S, farbe: K.farbe }), K.t, leck, schliessen, true) } : K;
   if (F.n < 1000 || F.n < 2500 && F.dick < 7) {
     let best = null; 
     for (const f of saat(B, x, y, 26).farben) {
-      const K = rechne(saat(B, x, y, 26, f));
+      const S = saat(B, x, y, 26, f), K = { ...rechne(S), farbe: f, S };
       if (K.m[y * w + x] && K.n > F.n * 2 && K.n < w * h * 0.25 && K.dick >= 7 && (!best || K.n < best.n)) best = K;
     }
-    if (best) return best;
+    if (best) return fertig(best, best.S);
   }
-  return F;
+  return fertig(F, S0);
+}
+
+// Mit ausgeblendeter Schrift; kommt dabei nur ein kleiner Fleck heraus (Tipp auf Schriftreste), zählt das Originalbild
+export function maskeOhneSchrift(B, blank, x, y, opt) {
+  const F = maske(blank, x, y, opt); if (F.n > 6000 || F.farbe[0] < 35) return F;
+  const O = maske(B, x, y, opt); return O.n > F.n * 2 && O.n < B.w * B.h * 0.1 ? O : F;
 }
 
 // Mehrere Tipps = eine Form (Schraffur, Schattierung, Teilflächen); schmale Fugen dazwischen (< 2·fuge) werden überbrückt
@@ -218,20 +320,20 @@ export function ecken(B, m, genau = 1) {
 }
 
 export function zauberstab(B, x, y, opt = {}) {
-  const F = maske(B, x, y, opt);
+  const F = opt.blank ? maskeOhneSchrift(B, opt.blank, x, y, opt) : maske(B, x, y, opt);
   return { punkte: ecken(B, F.m, opt.genau), tol: F.t, anteil: F.n / (B.w * B.h) };
 }
 
 // ---------- Worker ----------
-let BILD = null; const speicher = new Map();   // Masken der letzten Tipps: beim Regler „Weniger Ecken“ nicht neu rechnen
+let BILD = null, BLANK = null; const speicher = new Map();   // Masken der letzten Tipps: beim Regler „Weniger Ecken“ nicht neu rechnen
 function gemerkt(t) {
   const k = JSON.stringify(t); let m = speicher.get(k);
-  if (!m) { m = maske(BILD, t.x, t.y, { tol: t.tol, leck: t.leck }); if (speicher.size > 15) speicher.delete(speicher.keys().next().value); speicher.set(k, m); }
+  if (!m) { const o = { tol: t.tol, leck: t.leck, mauern: t.mauern }; m = t.schrift ? maskeOhneSchrift(BILD, BLANK ||= ohneSchrift(BILD), t.x, t.y, o) : maske(BILD, t.x, t.y, o); if (speicher.size > 15) speicher.delete(speicher.keys().next().value); speicher.set(k, m); }
   return m;
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = ({ data: d }) => {
-    if (d.typ === 'bild') { BILD = { w: d.w, h: d.h, f: d.f, lab: labBild(new Uint8ClampedArray(d.rgba), d.w * d.h) }; speicher.clear(); return; }
+    if (d.typ === 'bild') { BILD = { w: d.w, h: d.h, f: d.f, lab: labBild(new Uint8ClampedArray(d.rgba), d.w * d.h) }; BLANK = null; speicher.clear(); return; }
     let punkte = [];
     try { punkte = ecken(BILD, vereinen(BILD, d.tipps.map(gemerkt)), d.genau); } catch (err) { console.warn('Zauberstab:', err); }
     self.postMessage({ id: d.id, punkte });
