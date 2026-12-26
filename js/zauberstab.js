@@ -77,7 +77,7 @@ export function zsTipp(cx, cy) {
   if (ZS.laeuft) { ZS.wartet.push([cx, cy]); return; }   // schnell hintereinander getippt: der Reihe nach
   if (!ZS.dazu || !builderDraft) { zsUebernehmen(); ZS.tipps = []; }
   closeBuilderPanel();
-  ZS.tipps.push({ x: p[0], y: p[1], tol: ZS.tol, leck: ZS.leck, schrift: ZS.schrift, mauern: ZS.mauern });
+  ZS.tipps.push({ x: p[0], y: p[1], tol: ZS.tol, leck: ZS.leck, schrift: ZS.schrift, mauern: ZS.mauern, art: ZS.art });
   zsRechnen([m.x, m.y]);
 }
 
@@ -147,13 +147,16 @@ export function zsUebernehmen() {
 
 // ---------- Bedienung (kleine Karte über der Bauleiste) ----------
 export function zsArt(art, matte) {
+  const neu = art !== ZS.art;
   ZS.art = art;
   if (matte) assignBuilderMatType(matte);
   if (builderDraft?.wand) builderDraft.kind = art;
+  ZS.tipps.forEach(t => { t.art = art; });
   renderBuilderUI();
+  if (neu && ZS.mauern && builderDraft?.wand) zsRechnen();   // Matten werden nicht nach Namen geteilt
 }
 export function zsDazu() { ZS.dazu = !ZS.dazu; renderBuilderUI(); }
-// „Schrift ignorieren“ / „Mauern abtrennen“: gilt für den ganzen Vorschlag und für alle folgenden
+// „Schrift ignorieren“ / „Wände trennen“: gilt für den ganzen Vorschlag und für alle folgenden
 export function zsSchalter(name) {
   ZS[name] = !ZS[name];
   ZS.tipps.forEach(t => { t[name] = ZS[name]; });
@@ -176,7 +179,7 @@ export function zsKarteHtml() {
   return `${bmArtHtml(ZS.art, 'zsArt')}
     ${builderDraft?.wand ? regler('leck', 'Engstellen trennen', 0, 14, ZS.leck) + regler('genau', 'Weniger Ecken', 5, 40, ZS.genau)
       + regler('tol', `Farbtoleranz <b id="zs-tol-wert" class="text-slate-400">${ZS.tol < 3 ? 'Auto' : ZS.tol}</b>`, 2, 50, ZS.tol)
-      + `<div class="flex gap-1.5">${chip(ZS.schrift, "zsSchalter('schrift')", `${ZS.schrift ? '✓ ' : ''}Schrift ignorieren`)}${chip(ZS.mauern, "zsSchalter('mauern')", `${ZS.mauern ? '✓ ' : ''}Mauern abtrennen`)}</div>`
+      + `<div class="flex gap-1.5">${chip(ZS.schrift, "zsSchalter('schrift')", `${ZS.schrift ? '✓ ' : ''}Schrift ignorieren`)}${chip(ZS.mauern, "zsSchalter('mauern')", `${ZS.mauern ? '✓ ' : ''}Wände trennen`)}</div>`
       + `<div class="flex">${chip(ZS.dazu, 'zsDazu()', ZS.dazu ? '✓ Nächster Tipp gehört dazu' : '+ Weitere Fläche dazunehmen')}</div>`
       : '<p class="text-[11px] text-slate-400">Tippe im Plan auf eine Wand oder Matte.</p>'}`;
 }
