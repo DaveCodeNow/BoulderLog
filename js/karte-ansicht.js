@@ -290,11 +290,15 @@ export function applyMapTransform() {
 
   const detailed = mapPinsDetailed(s);
   if (detailed !== mapLastDetailed && !mapAnimating) {
-    assignMapLastDetailed(detailed);
-    mapPinMorphStart(detailed);   // weicher Übergang statt plötzlichem Umspringen
-    if (!kcTausch(detailed)) renderMapPins(getMapGymName());   // Canvas: vorgebaute Punkte einsetzen statt neu bauen
+    mapPinsWechseln(detailed);
   }
   updateMapPinTapMode();
+}
+
+export function mapPinsWechseln(detailed) {
+  assignMapLastDetailed(detailed);
+  mapPinMorphStart(detailed);   // weicher Übergang statt plötzlichem Umspringen
+  if (!kcTausch(detailed)) renderMapPins(getMapGymName());   // Canvas: vorgebaute Punkte einsetzen statt neu bauen
 }
 
 // Bildschirmgröße der Routenpunkte je Fenster-Zoom (1 = Standard): wachsen etwas mit, ab s = 1/0,65 nicht mehr
@@ -384,7 +388,8 @@ export function setWin(s, tx, ty) {
 // stärker gezoomten Ansicht (beim Sektor dessen Mitte): Er gleitet gleichmäßig auf gerader Linie, während
 // der Zoom logarithmisch (gleichmäßig empfunden) wächst. Würde man stattdessen die Verschiebung linear
 // mitlaufen lassen, schösse der Punkt zum Ende hin hinein (der Maßstab wächst dort am schnellsten).
-// Die Routenpunkte wechseln (klein ↔ groß) erst nach der Fahrt (mapAnimating), damit nichts ruckelt.
+// Die Routenpunkte wechseln groß erst nach der Fahrt (mapAnimating), damit nichts ruckelt. Klein werden sie dagegen gleich zu
+// Beginn, während die Kamera noch langsam anfährt – sonst liegt beim Herauszoomen die ganze Karte voll großer Punkte (Nutzer*in 26.12.2026).
 export const MAP_EASE = {
   out: t => 1 - Math.pow(1 - t, 3),
   inOut: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
@@ -407,6 +412,8 @@ export function animateWin(s, tx, ty, ms = 460, ease = 'inOut') {
   const fn = MAP_EASE[ease] || MAP_EASE.inOut;
   const t0 = performance.now();
   assignMapAnimating(true);
+  mapFahrtKlein = !mapPinsDetailed(to.s);
+  if (mapFahrtKlein && mapLastDetailed) mapPinsWechseln(false);
   const step = (now) => {
     const t = Math.min(1, (now - t0) / ms);
     if (t >= 1) { assignMapAnimating(false); assignMapAnimId(null); assignMapWin(to); applyMapTransform(); return; }
@@ -832,7 +839,9 @@ export function applyPinSizeVar(isDetailed) {
 // Große Punkte ab der Schwelle, zurück zu kleinen erst etwas darunter – kein Hin und Her, wenn man genau an der
 // Schwelle zoomt (Nutzer*in 22.12.2026). Überall statt „mapZoomScale >= getPinZoomThreshold()“ benutzen.
 export const MAP_PIN_HYST = 0.94;
+export let mapFahrtKlein = false;   // laufende Kamerafahrt endet in der Übersicht: Punkte sind unterwegs schon klein
 export function mapPinsDetailed(s = mapZoomScale) {
+  if (mapAnimating && mapFahrtKlein) return false;
   const th = getPinZoomThreshold();
   return mapLastDetailed ? s >= th * MAP_PIN_HYST : s >= th;
 }

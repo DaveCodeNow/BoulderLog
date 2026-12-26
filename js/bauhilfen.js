@@ -5,15 +5,18 @@ import './schneiden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sch
 import { polygonBBox, polygonCentroid } from './helfer.js';
 import { BASE_LEVEL, assignBuilderDraft, assignBuilderLayout, assignBuilderRoot, assignBuilderSel,
   assignBuilderSelVertex, assignBuilderTool, builderActive, builderDraft, builderLayout, builderLevelId,
-  builderOriginal, builderRoot, currentAuthUser, gymLevels, mapGesture, mapLayouts, mapRoutes, mapStageSize, mapView,
-  routeLevel, scales } from './kern.js';
+  builderOriginal, builderRoot, currentAuthUser, gymHasLevels, gymLevels, levelLayoutOf, mapGesture, mapLayouts,
+  mapLevelName, mapRoutes, mapStageSize, mapView, routeLevel, scales } from './kern.js';
 import { setMapLevel } from './navigation.js';
 import { applyMapTransform, applyPinSizeVar, getMapGymName, getVisibleArea, mapPinApparent, mapPinsDetailed,
   refreshMapFrame } from './karte-ansicht.js';
-import { builderLevelLayout, builderSelectedPolygon, builderSnapshot, refreshBuilderAll } from './karte-bau.js';
+import { builderFinishDraft, builderLevelLayout, builderSave, builderSelectedPolygon, builderSnapshot,
+  refreshBuilderAll, setBuilderTool } from './karte-bau.js';
 import { ZS } from './zauberstab.js';
-import { bnNachVerlauf } from './benennen.js';
+import { bnNachVerlauf, bnStart, bnWaehlen } from './benennen.js';
 import { BM, closeBuilderPanel, renderBuilderContext } from './baumenue.js';
+import { escapeHtmlText } from './routen.js';
+import { bTutWerkzeug } from './startseite.js';
 // ---------- Ende Importe ----------
 
 // ---------- Rückgängig / Wiederholen ----------
@@ -100,19 +103,25 @@ export function bvKnoepfe() {
 // intern/tools/bau-ansicht). Vorher 160 % und Namen immer: große Punkte lagen übereinander, Namen verdeckten die Wände.
 export const BAU_ANSICHT = { pinZoom: 3, labelZoom: 2 };
 
+export const BA_ROUTEN = 15;   // so viele Routen braucht es, um aus ihren Abständen Punktgrößen zu berechnen
+export function baRouten() {
+  const gym = getMapGymName();
+  return mapRoutes.filter(r => r.gymName === gym && !r.archived && routeLevel(r) === builderLevelId && Number.isFinite(+r.posX) && Number.isFinite(+r.posY));
+}
 export function baVorschlag() {
-  const L = builderLayout, gym = getMapGymName(), W = mapStageSize.w * mapView.k, H = mapStageSize.h * mapView.k;
+  const L = builderLayout, W = mapStageSize.w * mapView.k, H = mapStageSize.h * mapView.k;
   const out = { ...BAU_ANSICHT, pinSizeSmall: null, pinSizeLarge: null };
   if (!L || !W || !H) return out;
+  let dicht = null;
   const mitte = a => [...a].sort((x, y) => x - y)[a.length >> 1];
   // Große Punkte: ab dem Zoom, bei dem höchstens die Hälfte der Zahlen vom Nachbarn angeschnitten ist (2 bis 4)
-  const punkte = mapRoutes.filter(r => r.gymName === gym && !r.archived && routeLevel(r) === builderLevelId && Number.isFinite(+r.posX) && Number.isFinite(+r.posY))
-    .map(r => [r.posX / 100 * W, r.posY / 100 * H]);
-  if (punkte.length >= 15) {
+  const punkte = baRouten().map(r => [r.posX / 100 * W, r.posY / 100 * H]);
+  if (punkte.length >= BA_ROUTEN) {
     const nah = punkte.map((a, i) => punkte.reduce((d, b, j) => i === j ? d : Math.min(d, Math.hypot(a[0] - b[0], a[1] - b[1])), 1e9));
     let s = 2;
     while (s < 3.95 && nah.filter(d => d * s < 0.6 * 28 * mapPinApparent(s)).length > nah.length / 2) s += 0.1;
     out.pinZoom = s;
+    dicht = f => nah.filter(d => d * out.pinZoom < 0.6 * 28 * f * mapPinApparent(out.pinZoom)).length > nah.length / 2;
     const klein = Math.round(Math.min(1.6, Math.max(1, mitte(nah) * 0.16)) * 10) / 10;   // kleine Punkte so groß, dass Nachbarn getrennt bleiben
     out.pinSizeSmall = klein > 1 ? klein : null;
   }
@@ -123,6 +132,8 @@ export function baVorschlag() {
     out.pinZoom = Math.min(out.pinZoom, Math.max(1.6, tipp));
   }
   out.pinZoom = Math.round(out.pinZoom * 10) / 10;
+  // Reicht der Zoom allein nicht (sehr dicht gesetzt), die großen Punkte etwas verkleinern. Nie vergrößern: 100 % sind schon gut zu treffen
+  if (dicht) { let f = 1; while (f > 0.8 && dicht(f)) f = Math.round((f - 0.05) * 100) / 100; out.pinSizeLarge = f < 1 ? f : null; }
   // Namen: ab dem Zoom, bei dem sie sich kaum noch berühren; immer nur bei wenigen, die nichts verdecken
   const g = document.createElement('canvas').getContext('2d');
   g.font = `600 ${builderRoot.labelSize === 'large' ? 20 : 14}px ${getComputedStyle(document.body).fontFamily}`;
@@ -178,4 +189,43 @@ export async function bsAnbieten() {
   if (!gymLevels(gym).some(l => l.id === stand.level)) Object.assign(stand, { level: BASE_LEVEL, entwurf: '' });
   BV.zurueck.push(BV.jetzt);
   bvHerstellen(stand);
+}
+
+// ---------- Kurze Prüfung bei „Fertig“ ----------
+// Werkzeug 'pruefen' in der Arbeitskarte: was fehlt, mit Sprung dorthin, sonst „Trotzdem speichern“. Gemeldet wird nur, was seit dem
+// Öffnen dazugekommen ist – wer Wände bewusst ohne Namen oder Matte lässt, wird nicht bei jedem Speichern wieder gefragt.
+export function bpOffen() {
+  const gym = getMapGymName(), alt = JSON.parse(builderOriginal), out = [], namen = new Map(), alteNamen = new Map();
+  const ebenen = gymLevels(gym).map(l => ({ id: l.id, neu: levelLayoutOf(builderRoot, l.id), alt: levelLayoutOf(alt, l.id) || { mats: [], sectors: [] } })).filter(e => e.neu);
+  ebenen.forEach(e => e.alt.sectors.forEach(s => { if (s.name) alteNamen.set(s.name, (alteNamen.get(s.name) || 0) + 1); }));
+  ebenen.forEach(({ id, neu, alt: a }) => {
+    const warOffen = new Set(a.sectors.filter(s => !s.name).map(s => s.id)), ohne = neu.sectors.filter(s => !s.name);
+    if (ohne.some(s => !warOffen.has(s.id))) out.push({ art: 'namen', id, n: ohne.length });
+    if (neu.sectors.length && !neu.mats.length && (a.mats.length || !a.sectors.length)) out.push({ art: 'matten', id });
+    neu.sectors.forEach(s => { if (s.name) namen.set(s.name, [...(namen.get(s.name) || []), { id, sektor: s.id }]); });
+  });
+  namen.forEach((x, name) => { if (x.length > 1 && x.length > (alteNamen.get(name) || 0)) out.push({ art: 'doppelt', id: x.at(-1).id, sektor: x.at(-1).sektor, name }); });
+  return out;
+}
+export function bpFertig() {
+  if (!builderActive) return;
+  if (builderDraft && builderDraft.kind !== 'cut' && builderDraft.points.length >= 3) builderFinishDraft(true);   // angefangene Form zählt mit
+  if (bpOffen().length) setBuilderTool('pruefen'); else builderSave();
+}
+export function bpSprung(art, ebene, sektor) {
+  if (ebene !== builderLevelId) setMapLevel(ebene);
+  if (art === 'namen') bnStart();
+  else if (art === 'matten') bTutWerkzeug('mat');
+  else { setBuilderTool('namen'); bnWaehlen(builderLayout.sectors.find(s => s.id === sektor) || null); }
+}
+export function bpKarteHtml() {
+  const gym = getMapGymName(), offen = bpOffen();
+  const zeile = o => {
+    const text = o.art === 'namen' ? `<span>${o.n === 1 ? '1 Wand ohne Namen' : `${o.n} Wände ohne Namen`}</span>`
+      : o.art === 'matten' ? '<span>Noch keine Matten</span>' : `<span>Name doppelt:</span> <span data-i18n-skip>${escapeHtmlText(o.name)}</span>`;
+    const ort = gymHasLevels(gym) ? `<span class="bau-unter" data-i18n-skip>${escapeHtmlText(mapLevelName(gym, o.id))}</span>` : '';
+    return `<button type="button" class="bau-auswahl" data-art="${o.art}" data-ebene="${escapeHtmlText(o.id)}" data-sektor="${escapeHtmlText(o.sektor || '')}" data-on-click="bpSprung(this.dataset.art, this.dataset.ebene, this.dataset.sektor)"><span class="min-w-0">${text}${ort}</span><span class="bau-mehr">${{ namen: 'Benennen ›', matten: 'Zeichnen ›', doppelt: 'Ändern ›' }[o.art]}</span></button>`;
+  };
+  return `${offen.length ? offen.map(zeile).join('') : '<p class="text-xs text-slate-300">Alles vollständig.</p>'}
+    <button type="button" data-on-click="builderSave()" class="bau-knopf voll w-full">${offen.length ? 'Trotzdem speichern' : 'Speichern'}</button>`;
 }

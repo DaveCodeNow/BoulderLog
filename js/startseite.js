@@ -818,7 +818,7 @@ export function bTutEnd() {
 }
 export function bTutToggle() { if (bTut) { bTut.collapsed = !bTut.collapsed; bTutRender(); } }
 export function bTutContent() {
-  if (builderActive && (builderPanelOpen || builderTool === 'namen')) return null;   // Seitenleiste offen: der Hinweis zum Benennen steht dort
+  if (builderActive && (builderPanelOpen || builderTool === 'namen' || builderTool === 'pruefen')) return null;   // Seitenleiste offen: der Hinweis zum Benennen steht dort
   const L = builderLayout, nSec = L ? L.sectors.length - (bTut.sec0 || 0) : 0, nMat = L ? L.mats.length - (bTut.mat0 || 0) : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
   const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;

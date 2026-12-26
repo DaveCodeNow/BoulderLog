@@ -12,7 +12,7 @@ import { builderDisplaySettingsHtml, builderInclinePickerHtml, builderMatTypeBut
   refreshBuilderAll, setBuilderTool } from './karte-bau.js';
 import { zsKarteHtml } from './zauberstab.js';
 import { snKarteHtml, snPlan } from './schneiden.js';
-import { bvMerken } from './bauhilfen.js';
+import { bpKarteHtml, bvMerken } from './bauhilfen.js';
 import { bnFuellen, bnKarteHtml } from './benennen.js';
 import { escapeHtmlText } from './routen.js';
 import { bTut, bTutRender } from './startseite.js';
@@ -120,7 +120,7 @@ export function renderBuilderMini() {
   const show = !!(builderActive && currentTab === 'map' && !builderPanelOpen);
   mini.classList.toggle('hidden', !show);
   if (!show) return;
-  const titel = { viewport: 'Ausschnitt', view: 'Punkte und Wandnamen', namen: 'Wände benennen' }[builderTool] || '';
+  const titel = { viewport: 'Ausschnitt', view: 'Punkte und Wandnamen', namen: 'Wände benennen', pruefen: 'Fehlt noch etwas?' }[builderTool] || '';
   document.getElementById('bld-mini-kopf').classList.toggle('hidden', !titel);
   document.getElementById('bld-mini-tool').textContent = titel;
   const hint = document.getElementById('bld-hint'), text = bmHinweis();
@@ -129,7 +129,7 @@ export function renderBuilderMini() {
 
   const extra = document.getElementById('bld-mini-extra');
   const html = builderTool === 'wand' ? zsKarteHtml() : builderTool === 'cut' ? snKarteHtml()
-    : builderTool === 'namen' ? bnKarteHtml() : builderTool === 'view' ? builderDisplaySettingsHtml() : builderTool === 'viewport' ? bmAusschnittHtml()
+    : builderTool === 'pruefen' ? bpKarteHtml() : builderTool === 'namen' ? bnKarteHtml() : builderTool === 'view' ? builderDisplaySettingsHtml() : builderTool === 'viewport' ? bmAusschnittHtml()
     : builderTool === 'mat' || builderTool === 'sector' ? bmArtHtml(builderTool, 'bmZeichnen')
     : builderTool === 'edit' ? bmAuswahlHtml() : '';
   extra.classList.toggle('hidden', !html);
@@ -179,7 +179,7 @@ export function bmListeHtml() {
   const offen = bmOhneNamen().length;
   return `<button type="button" id="bau-tutorial" data-on-click="bTutMenue()" class="bau-auswahl"><span class="bau-symbol">📖</span>Tutorial-Modus<span class="bau-mehr">${bTut ? 'Neu starten' : 'Starten'} ›</span></button>
     ${offen ? `<button type="button" class="bau-auswahl mt-2" data-on-click="bnStart()"><span id="bau-offen">${offen}</span>Wände ohne Namen<span class="bau-mehr">Benennen ›</span></button>` : ''}
-    ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Größe und ab welchem Zoom', 'view')}</div>
+    ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Punktgrößen und ab welchem Zoom', 'view')}</div>
     ${bmTitel('Beim Zeichnen')}<div class="zeilen">${schalter('Magnet', 'Ecken rasten ein, gemeinsame Ecken wandern mit', builderSnap, builderSnap ? 'builderSetSnap(false)' : 'builderSetSnap(true)')}${
       activeLevelPlan(getMapGymName()) ? schalter('Plan als Vorlage', 'Hallenplan unter der Zeichnung zeigen', builderShowPlan, builderShowPlan ? 'builderTogglePlan(false)' : 'builderTogglePlan(true)') : ''}</div>
     ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Zeichnen“.')}</div>
@@ -243,7 +243,7 @@ export function renderBuilderPanel() {
   const weiter = f && bmOhneNamen().some(s => s.id !== f.id);
   document.getElementById('bau-fuss').innerHTML = f
     ? `${BM.direkt && !weiter ? '<button type="button" data-on-click="bvZurueck()" class="bau-knopf">↶ Form ändern</button>' : ''}${weiter ? '<button type="button" data-on-click="bmNaechsterOhneNamen()" class="bau-knopf">Nächster ohne Namen</button>' : ''}<button type="button" data-on-click="closeBuilderPanel()" class="bau-knopf voll">Zur Karte</button>`
-    : '<button type="button" data-on-click="builderCancel()" class="bau-knopf">Abbrechen</button><button type="button" data-on-click="builderSave()" class="bau-knopf voll">Fertig</button>';
+    : '<button type="button" data-on-click="builderCancel()" class="bau-knopf">Abbrechen</button><button type="button" data-on-click="bpFertig()" class="bau-knopf voll">Fertig</button>';
 }
 // Läuft nach jeder Änderung – hier merkt sich auch „Rückgängig“ den Stand (bauhilfen.js)
 export function renderBuilderContext() { bvMerken(); renderBuilderPanel(); renderBuilderMini(); }

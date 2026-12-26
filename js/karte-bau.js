@@ -26,7 +26,7 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { ZS, zsEnde, zsUebernehmen } from './zauberstab.js';
 import { snAusfuehren, snLinie, snOverlay } from './schneiden.js';
-import { BAU_ANSICHT, bsAnbieten, bsLoeschen, bvEnde, bvMerken, bvStart } from './bauhilfen.js';
+import { BAU_ANSICHT, BA_ROUTEN, baRouten, bsAnbieten, bsLoeschen, bvEnde, bvMerken, bvStart } from './bauhilfen.js';
 import { BM, bmNachZeichnen, closeBuilderPanel, renderBuilderContext, renderBuilderPanel,
   updateBuilderPanelUI } from './baumenue.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
@@ -257,7 +257,7 @@ export function setBuilderTool(tool) {
   assignBuilderTool(tool);
   if (tool === 'mat' || tool === 'sector') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   if (tool === 'viewport') { assignBuilderSel(null); assignBuilderSelVertex(null); resetMapZoom(); }
-  if (tool === 'view' || tool === 'namen') { assignBuilderSel(null); assignBuilderSelVertex(null); }   // Ansicht: Zoom bleibt, wie er ist
+  if (tool === 'view' || tool === 'namen' || tool === 'pruefen') { assignBuilderSel(null); assignBuilderSelVertex(null); }   // Ansicht: Zoom bleibt, wie er ist
   assignBuilderPanelOpen(false);   // Werkzeug gewählt: Zeichenfläche frei
   updateBuilderPanelUI();
   renderMapVector();
@@ -792,8 +792,10 @@ export function builderDisplaySettingsHtml() {
   };
 
   const kopf = `<button type="button" data-on-click="baAnwenden()" class="bau-knopf voll w-full">🪄 Passend zur Halle einstellen</button>
-          <div class="flex items-center justify-between gap-3 text-[11px]"><span class="text-slate-300"><span>Zahlen ab</span> <b class="text-emerald-400">${pct(th)}</b> · <span>Namen</span> ${lth ? `<span>ab</span> <b class="text-emerald-400">${pct(lth)}</b>` : '<b class="text-emerald-400">immer</b>'}</span>
-            <button type="button" data-on-click="baFein()" aria-expanded="${!!BM.fein}" class="bau-knopf klein">${BM.fein ? 'Weniger' : 'Selbst einstellen'}</button></div>`;
+          ${baRouten().length < BA_ROUTEN ? '<p class="text-[11px] text-slate-400">Punktgrößen berechnet die App, sobald hier 15 Routen hängen.</p>' : ''}
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-slate-300">${[['Kleine Punkte', pct(getPinSize('small'))], ['Große Punkte', pct(getPinSize('large'))], ['Große Punkte ab', pct(th)], ['Wandnamen ab', lth ? pct(lth) : 'immer']]
+    .map(([l, v]) => `<span class="flex justify-between gap-2"><span>${l}</span><b class="text-emerald-400">${v}</b></span>`).join('')}</div>
+          <button type="button" data-on-click="baFein()" aria-expanded="${!!BM.fein}" class="bau-knopf klein w-full">${BM.fein ? 'Regler ausblenden' : 'Punktgrößen und Zoom selbst einstellen'}</button>`;
   if (!BM.fein) return `<div class="space-y-3">${kopf}</div>`;
   return `<div class="space-y-3">${kopf}
           <p class="text-[11px] text-slate-400">Zoom jetzt <b id="bld-view-zoom" class="text-emerald-400">${pct(mapWin.s)}</b></p>
