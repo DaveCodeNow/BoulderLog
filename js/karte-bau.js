@@ -22,9 +22,9 @@ import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPop
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
   getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen,
-  pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, round1,
-  stopMapAnim, updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets,
-  viewportIsDefault } from './karte-ansicht.js';
+  pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
+  updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
+import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
   routeBetaList, routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -108,6 +108,7 @@ export function builderSnapshot() {
 }
 
 export function exitMapBuilder() {
+  lupeWeg();
   assignBuilderActive(false);
   assignBuilderLayout(null);
   assignBuilderRoot(null);
@@ -258,8 +259,13 @@ export function builderSetSnap(v) { assignBuilderSnap(!!v); }
 export function builderTogglePlan(v) { assignBuilderShowPlan(!!v); renderMapView(); }
 
 // ---------- Zeichnen: Punkte setzen / Linien ziehen ----------
+// Feines Raster (0,01 % der Karte): 0,1 % waren stark herangezoomt mehrere Pixel, feine Wandknicke ließen sich nicht treffen
+export const bldRund = v => Math.round(v * 100) / 100;
+
+// opts.exclude = [{ poly, idx }]: die gerade bewegten Ecken. Ergebnis mit snap = 'ecke' | 'kante' | 'achse', wenn eingerastet.
 export function builderSnapPoint(pt, opts = {}) {
-  if (!builderSnap) return { x: round1(pt.x), y: round1(pt.y) };
+  if (!builderSnap) return { x: bldRund(pt.x), y: bldRund(pt.y) };
+  const bewegt = (poly, i) => (opts.exclude || []).some(m => m.poly === poly && m.idx === i);
   const k = mapView.k * mapWin.s, { w: Sw, h: Sh } = mapStageSize;
   const scr = p => ({ x: p[0] / 100 * Sw * k, y: p[1] / 100 * Sh * k });
   const me = scr([pt.x, pt.y]);
@@ -270,39 +276,66 @@ export function builderSnapPoint(pt, opts = {}) {
   // 1. Ecken anderer Polygone (so verbinden sich Formen exakt)
   let bestV = null;
   polys.forEach(poly => poly.points.forEach((q, i) => {
-    if (poly === opts.excludePoly && i === opts.excludeIdx) return;
+    if (bewegt(poly, i)) return;
     const s = scr(q);
     const d = Math.hypot(s.x - me.x, s.y - me.y);
     if (d <= 12 && (!bestV || d < bestV.d)) bestV = { d, q };
   }));
-  if (bestV) return { x: bestV.q[0], y: bestV.q[1] };
+  if (bestV) return { x: bestV.q[0], y: bestV.q[1], snap: 'ecke' };
 
   // 2. Kanten anderer Polygone
   let bestE = null;
   polys.forEach(poly => {
     for (let i = 0; i < poly.points.length; i++) {
-      if (poly === opts.excludePoly && (i === opts.excludeIdx || (i + 1) % poly.points.length === opts.excludeIdx)) continue;
+      if (bewegt(poly, i) || bewegt(poly, (i + 1) % poly.points.length)) continue;
       const q = closestOnSegment(pt, poly.points[i], poly.points[(i + 1) % poly.points.length]);
       if (q.d * k <= 8 && (!bestE || q.d < bestE.d)) bestE = q;
     }
   });
-  if (bestE) return { x: round1(bestE.x), y: round1(bestE.y) };
+  if (bestE) return { x: bldRund(bestE.x), y: bldRund(bestE.y), snap: 'kante' };
 
   // 3. Waagerecht/senkrecht zum vorherigen Punkt
-  let x = pt.x, y = pt.y;
+  let x = pt.x, y = pt.y, snap;
   if (opts.prev) {
     const ps = scr(opts.prev);
-    if (Math.abs(me.x - ps.x) <= 8) x = opts.prev[0];
-    if (Math.abs(me.y - ps.y) <= 8) y = opts.prev[1];
+    if (Math.abs(me.x - ps.x) <= 8) { x = opts.prev[0]; snap = 'achse'; }
+    if (Math.abs(me.y - ps.y) <= 8) { y = opts.prev[1]; snap = 'achse'; }
   }
-  return { x: round1(x), y: round1(y) };
+  return { x: bldRund(x), y: bldRund(y), snap };
+}
+
+// Wohin der nächste Punkt beim Zeichnen käme – Vorschau, Lupe und Setzen rechnen gleich. zu = schließt die Form
+export function builderDrawTarget(cx, cy) {
+  const pts = builderDraft ? builderDraft.points : [];
+  if (pts.length >= 3) {
+    const f = mapToScreen(pts[0][0], pts[0][1]), l = clientToLocal(cx, cy);
+    if (Math.hypot(f.x - l.x, f.y - l.y) * mapWin.s < 16) return { x: pts[0][0], y: pts[0][1], snap: 'ecke', zu: true };
+  }
+  return builderSnapPoint(clampPt(clientToMap(cx, cy)), { prev: pts[pts.length - 1] });
+}
+
+// Finger liegt beim Zeichnen auf der Karte: Lupe auch ohne Bewegung zeigen (die Maus verdeckt nichts, dort keine Lupe)
+export function builderDrawHold(e) {
+  const g = mapGesture;
+  if (e.pointerType === 'mouse') return;
+  g.finger = true;
+  lupeNachHalten(() => {
+    const p = mapPointers.get(g.id);
+    if (mapGesture !== g || !p) return;
+    g.gehalten = true;
+    builderUpdatePreview(p.x, p.y);
+  });
 }
 
 export function builderUpdatePreview(cx, cy) {
-  if (!builderDraft || !builderDraft.points.length) return;
-  const last = builderDraft.points[builderDraft.points.length - 1];
-  const pt = builderSnapPoint(clampPt(clientToMap(cx, cy)), { prev: last });
-  builderDraft.preview = [pt.x, pt.y];
+  const g = mapGesture;
+  const lupe = !!(g && g.type === 'draw' && g.finger && (g.moved || g.gehalten));
+  const draft = builderDraft && builderDraft.points.length ? builderDraft : null;
+  if (!lupe && !draft) return;
+  const pt = builderDrawTarget(cx, cy);
+  if (lupe) lupeZeigen(cx, cy, pt, draft ? [...draft.points, [pt.x, pt.y]] : null, false);
+  if (!draft) return;
+  draft.preview = [pt.x, pt.y];
   scheduleBuilderRender();
 }
 
@@ -317,18 +350,12 @@ export function builderPlacePoint(cx, cy) {
     assignBuilderDraft({ kind, points: [], preview: null });
     if (builderSel) { assignBuilderSel(null); assignBuilderSelVertex(null); renderMapVector(); }   // neue Form beginnt: vorherige Auswahl lösen
   }
-  const raw = clampPt(clientToMap(cx, cy));
+  const pt = builderDrawTarget(cx, cy);
+  if (pt.zu) { builderFinishDraft(); return; }   // Tippen/Loslassen nahe am ersten Punkt schließt die Form
 
-  // Tippen/Loslassen nahe am ersten Punkt schließt die Form
-  if (builderDraft.points.length >= 3) {
-    const f = mapToScreen(builderDraft.points[0][0], builderDraft.points[0][1]);
-    const l = clientToLocal(cx, cy);
-    if (Math.hypot(f.x - l.x, f.y - l.y) * mapWin.s < 16) { builderFinishDraft(); return; }
-  }
-
-  const last = builderDraft.points[builderDraft.points.length - 1];
-  const pt = builderSnapPoint(raw, { prev: last });
-  if (builderDraft.points.some(q => Math.abs(q[0] - pt.x) < 0.2 && Math.abs(q[1] - pt.y) < 0.2)) return;
+  // Doppeltipp auf dieselbe Stelle: kein zweiter Punkt (Abstand am Bildschirm, damit feine Knicke herangezoomt gehen)
+  const ziel = mapToScreen(pt.x, pt.y);
+  if (builderDraft.points.some(q => { const s = mapToScreen(q[0], q[1]); return Math.hypot(s.x - ziel.x, s.y - ziel.y) * mapWin.s < 4; })) return;
   builderDraft.points.push([pt.x, pt.y]);
   builderDraft.preview = null;
   renderBuilderOverlay();
@@ -409,6 +436,34 @@ export function builderEditTap(cx, cy) {
   refreshBuilderAll();
 }
 
+// Gemeinsame Ecken: Ecken anderer Formen an derselben Stelle. Sie wandern mit, sonst entstünde eine Lücke zur Nachbarform.
+// Ohne Magnet wird nur die gewählte Form bewegt (so lassen sich verbundene Formen trennen).
+export function builderPartnerEcken(poly, idx) {
+  if (!builderSnap) return [];
+  const [x, y] = poly.points[idx], out = [];
+  [...builderLayout.mats, ...builderLayout.sectors].forEach(p => {
+    if (p === poly) return;
+    const i = p.points.findIndex(q => Math.abs(q[0] - x) < 0.05 && Math.abs(q[1] - y) < 0.05);
+    if (i >= 0) out.push({ poly: p, idx: i });
+  });
+  return out;
+}
+
+// Neue Ecke auf einer Kante, die eine andere Form genauso hat: dort ebenfalls einfügen. Liefert die mitwandernden Ecken.
+export function builderKanteTeilen(poly, edge, neu) {
+  const a = builderPartnerEcken(poly, edge), b = builderPartnerEcken(poly, (edge + 1) % poly.points.length);
+  const out = [];
+  a.forEach(({ poly: p, idx: i }) => {
+    const j = b.find(m => m.poly === p)?.idx, n = p.points.length;
+    if (j == null) return;
+    const at = (i + 1) % n === j ? i + 1 : (j + 1) % n === i ? j + 1 : null;
+    if (at == null) return;
+    p.points.splice(at, 0, [neu[0], neu[1]]);
+    out.push({ poly: p, idx: at });
+  });
+  return out;
+}
+
 export function onBuilderHandleDown(e) {
   const t = e.target.closest('[data-h]');
   if (!t || !builderActive) return;
@@ -423,8 +478,17 @@ export function onBuilderHandleDown(e) {
   mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   // Kantenmitte: Die neue Ecke entsteht erst, wenn wirklich gezogen wird (builderDragVertex) – Antippen allein ändert nichts
   const insert = t.dataset.h === 'm';
-  assignMapGesture({ type: 'vertex', id: e.pointerId, poly, idx: insert ? null : idx, edge: insert ? idx : null, startX: e.clientX, startY: e.clientY, moved: false });
+  const n = poly.points.length, a = poly.points[idx], b = poly.points[(idx + 1) % n];
+  const pos = insert ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
+  // Versatz Finger → Ecke merken: Die Ecke springt beim Greifen nicht unter den Finger
+  const s = mapToScreen(pos[0], pos[1]), l = clientToLocal(e.clientX, e.clientY);
+  const g = { type: 'vertex', id: e.pointerId, poly, idx: insert ? null : idx, edge: insert ? idx : null, startX: e.clientX, startY: e.clientY, moved: false,
+    offX: (s.x - l.x) * mapWin.s, offY: (s.y - l.y) * mapWin.s, partner: insert ? [] : builderPartnerEcken(poly, idx) };
+  assignMapGesture(g);
   if (!insert) { assignBuilderSelVertex(idx); refreshBuilderAll(); }
+  lupeNachHalten(() => {
+    if (mapGesture === g && !g.moved) lupeZeigen(e.clientX, e.clientY, { x: pos[0], y: pos[1] }, poly.points, true);
+  });
 }
 
 export function builderDragVertex(e) {
@@ -432,14 +496,18 @@ export function builderDragVertex(e) {
   if (!g || g.type !== 'vertex' || !g.moved) return;   // erst nach ein paar Pixeln Weg: Antippen verschiebt die Ecke nicht
   if (g.idx == null) {
     const a = g.poly.points[g.edge], b = g.poly.points[(g.edge + 1) % g.poly.points.length];
-    g.poly.points.splice(g.edge + 1, 0, [round1((a[0] + b[0]) / 2), round1((a[1] + b[1]) / 2)]);
+    const neu = [bldRund((a[0] + b[0]) / 2), bldRund((a[1] + b[1]) / 2)];
+    g.partner = builderKanteTeilen(g.poly, g.edge, neu);
+    g.poly.points.splice(g.edge + 1, 0, neu);
     g.idx = g.edge + 1;
     assignBuilderSelVertex(g.idx);
   }
   const n = g.poly.points.length;
   const prev = g.poly.points[(g.idx - 1 + n) % n];
-  const pt = builderSnapPoint(clampPt(clientToMap(e.clientX, e.clientY)), { prev, excludePoly: g.poly, excludeIdx: g.idx });
-  g.poly.points[g.idx] = [pt.x, pt.y];
+  const bewegt = [{ poly: g.poly, idx: g.idx }, ...g.partner];
+  const pt = builderSnapPoint(clampPt(clientToMap(e.clientX + g.offX, e.clientY + g.offY)), { prev, exclude: bewegt });
+  bewegt.forEach(m => { m.poly.points[m.idx] = [pt.x, pt.y]; });
+  lupeZeigen(e.clientX, e.clientY, pt, g.poly.points, true);
   scheduleBuilderRender();
 }
 
@@ -452,6 +520,13 @@ export function builderDeleteVertex() {
   const poly = builderSelectedPolygon();
   if (!poly || builderSelVertex == null) return;
   if (poly.points.length <= 3) { alert('Ein Polygon braucht mindestens 3 Ecken.'); return; }
+  // Gegenstück zu builderKanteTeilen: ein Knick in einer gemeinsamen Kante verschwindet auch in der Nachbarform
+  const n = poly.points.length, vor = builderPartnerEcken(poly, (builderSelVertex - 1 + n) % n), nach = builderPartnerEcken(poly, (builderSelVertex + 1) % n);
+  builderPartnerEcken(poly, builderSelVertex).forEach(({ poly: p, idx: i }) => {
+    const m = p.points.length, neben = [(i - 1 + m) % m, (i + 1) % m];
+    const v = vor.find(x => x.poly === p)?.idx, w = nach.find(x => x.poly === p)?.idx;
+    if (m > 3 && v !== w && neben.includes(v) && neben.includes(w)) p.points.splice(i, 1);
+  });
   poly.points.splice(builderSelVertex, 1);
   assignBuilderSelVertex(null);
   refreshBuilderAll();
@@ -660,7 +735,7 @@ export function renderBuilderUI() {
   const hints = {
     mat: builderDraft ? 'Weiter Ecken setzen oder Linien ziehen. Zum Schließen den ersten Punkt antippen oder „Abschließen“.' : (builderSel ? 'Mattenbereich fertig – zeichne direkt den nächsten oder ändere unten die Farbe. Verschieben: zwei Finger, rechte Maustaste oder Leertaste.' : 'Mattenbereich: Tippe die Ecken an oder ziehe Linien. Du kannst beliebig viele Mattenbereiche zeichnen.'),
     sector: builderDraft ? 'Weiter Ecken setzen. Punkte rasten an vorhandenen Ecken & Kanten ein. Dann „Abschließen“.' : (builderSel ? 'Sektor fertig – unten benennen oder direkt den nächsten Sektor zeichnen.' : 'Wandsektor: Zeichne die Form eines Wandbereichs nach – wie beim Mattenbereich.'),
-    edit: 'Form antippen = auswählen · Ecke ziehen = verschieben · ○ auf der Kante ziehen = neue Ecke · Ecke antippen, dann ✕ = löschen.',
+    edit: 'Form antippen = auswählen · Ecke ziehen = verschieben, gemeinsame Ecken wandern mit (Magnet aus: nur diese Form) · ○ auf der Kante ziehen = neue Ecke · Ecke antippen, dann ✕ = löschen.',
     viewport: 'Ziehe die blauen Griffe an den Fensterkanten: Das Fenster beschneidet die Karte nur, der Inhalt behält seine Größe.',
     view: 'Zoome auf die Größe, die du prüfen willst – Änderungen wirken sofort. ⌖ übernimmt den aktuellen Zoom.'
   };

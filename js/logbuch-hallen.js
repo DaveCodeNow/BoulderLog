@@ -683,7 +683,7 @@ export function removeGymLevelRow(i) {
 export function handleLevelPlanUpload(e, i) {
   const file = e.target.files[0];
   if (!file || !csExtraLevels[i]) return;
-  compressImageFile(file, 1200, 0.8, (base64) => { csExtraLevels[i].plan = base64; renderGymLevelRows(); });
+  compressPlanFile(file, (base64) => { csExtraLevels[i].plan = base64; renderGymLevelRows(); });
 }
 export function readGymLevelsForm() {
   if (!csExtraLevels.length) return null;
@@ -1093,7 +1093,7 @@ export function removeProjectImage() {
 export function handlePlanUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
-  compressImageFile(file, 1200, 0.8, (base64) => {
+  compressPlanFile(file, (base64) => {
     assignCurrentUploadedPlan(base64);
     updatePlanPreview();
   });
@@ -1114,6 +1114,30 @@ export function updatePlanPreview() {
 export function removeGymPlan() {
   assignCurrentUploadedPlan(null);
   updatePlanPreview();
+}
+
+// Hallenpläne so scharf wie möglich (zum Nachzeichnen mit der Lupe), aber mit Obergrenze: Sie liegen als Text in der
+// Datenbank und werden bei jedem Start geladen. Ohne Konto liegen sie im knappen Browser-Speicher → kleinere Grenze.
+export const PLAN_STUFEN = [[2400, 0.8], [2400, 0.65], [1800, 0.75], [1200, 0.8]];
+export function compressPlanFile(file, callback) {
+  const grenze = currentAuthUser ? 550000 : 300000, url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    let out = '';
+    for (const [max, qualitaet] of PLAN_STUFEN) {
+      const f = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // durchsichtige PNGs: weißer statt schwarzer Grund
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', qualitaet);
+      if (out.length <= grenze) break;
+    }
+    URL.revokeObjectURL(url);
+    callback(out);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('Dieses Bild konnte nicht gelesen werden. Nimm am besten ein JPG oder PNG.'); };
+  img.src = url;
 }
 
 // type 'image/png' behält Transparenz (z. B. für Hallenlogos)

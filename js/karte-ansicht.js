@@ -18,10 +18,11 @@ import { currentTab, updateFilterResetFabUI, updateMapEditModeUI, updateMapLevel
   updateMapPartnerLogo } from './navigation.js';
 import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcTausch,
   kcZeichnenBald } from './karte-canvas.js';
-import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderEditTap,
-  builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon, builderUpdatePreview,
-  onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins, scheduleBuilderRender,
-  updateMapPinTapMode } from './karte-bau.js';
+import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderDrawHold,
+  builderEditTap, builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon,
+  builderUpdatePreview, onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins,
+  scheduleBuilderRender, updateMapPinTapMode } from './karte-bau.js';
+import { lupeWeg } from './lupe.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
@@ -534,6 +535,7 @@ export function onMapPointerDown(e) {
       mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2
     });
     builderClearPreview();
+    lupeWeg();
     clearTimeout(mapLongPressTimer);
     assignMapGestureMoved(true);
     return;
@@ -548,6 +550,7 @@ export function onMapPointerDown(e) {
     tx0: mapWin.tx, ty0: mapWin.ty, moved: false
   });
   if (e.button === 1) e.preventDefault();
+  if (mapGesture.type === 'draw') builderDrawHold(e);
 
   // Baumodus: langes Drücken auf einen Sektor -> alle Routen dieses Sektors löschen
   clearTimeout(mapLongPressTimer);
@@ -616,6 +619,7 @@ export function onMapPointerUp(e) {
   clearTimeout(mapLongPressTimer);
   if (!mapPointers.has(e.pointerId)) return;
   mapPointers.delete(e.pointerId);
+  lupeWeg();
   const g = mapGesture;
 
   if (g && g.type === 'pinch') {
@@ -633,6 +637,7 @@ export function onMapPointerUp(e) {
   assignMapGesture(null);
 
   if (g.type === 'vertex') { builderEndVertexDrag(g); return; }
+  if (g.type === 'draw' && e.type === 'pointercancel') { builderClearPreview(); return; }   // vom System abgebrochen: kein Punkt
   if (g.type === 'draw') { builderPlacePoint(e.clientX, e.clientY); return; }
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'edit') { builderEditTap(e.clientX, e.clientY); }
 }
