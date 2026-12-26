@@ -188,7 +188,7 @@ export async function builderSave() {
   const saved = await persistMapLayoutToDb(gym);
   if (saved && changed && scales[gym]?.isCommunity) logCommunityActivity(gym, 'community_build').then(() => loadCommunityFeed());
   if (!tutPausing) {   // Pausieren im Tutorial speichert nur
-    const inTut = !!(bTut && (bTut.stage === 'sectors' || bTut.stage === 'mats'));   // im Tutorial folgt ein eigener Schritt
+    const inTut = !!(bTut && !bTut.frei && (bTut.stage === 'sectors' || bTut.stage === 'mats'));   // im Tutorial folgt ein eigener Schritt
     if (firstBuild && layoutHasShapes(mapLayouts[gym]) && canEditPartnerGym(gym) && !inTut) onbAfterFirstBuild(gym);
     bTutAfterSave();
   }

@@ -3,20 +3,20 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
 import { supabaseClient } from './supabase-start.js';
-import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, archivedRoutes, assignCurrentUploadedPlan,
-  assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending,
-  assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout,
-  builderOriginal, builderSel, builderTool, currentAuthUser, currentUploadedPlan, expOpen, freshAuthUser,
-  getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum, goals, gymLevels, holdColorBg, holdColorIsLight,
-  homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView,
-  myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, replaceOnboardingState,
-  routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
-  todayLocalIso } from './kern.js';
+import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, archivedRoutes,
+  assignCurrentUploadedPlan, assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew,
+  assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
+  builderDraft, builderLayout, builderOriginal, builderPanelOpen, builderShowPlan, builderTool, currentAuthUser,
+  currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
+  goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView,
+  mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
+  privacySettings, projects, replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras,
+  saveStorage, scales, sessions, todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
-import { builderSave, builderSelectedPolygon, builderSnapshot, exitMapBuilder, openMapBuilder,
-  setBuilderTool } from './karte-bau.js';
+import { builderSave, builderSnapshot, exitMapBuilder, openMapBuilder, setBuilderTool } from './karte-bau.js';
+import { zsArt } from './zauberstab.js';
 import { celebrateWithConfetti, escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml } from './freunde.js';
@@ -686,7 +686,7 @@ export function csTutFinished(gym) {
   if (!gym || !scales[gym]) return;
   onbGoToGym(gym);
   openMapBuilder();
-  if (builderActive) { setBuilderTool('sector'); bTutStart(); }
+  if (builderActive) bTutStart();
 }
 
 // ---------- Tutorial pausieren & fortsetzen ----------
@@ -716,7 +716,7 @@ export function tutSnapshot(withPlan) {
     tutSave({ phase: 'profile', step: csTut.step, form: {
       name: document.getElementById('cs-gym-name')?.value || '',
       levels, plan: withPlan ? (currentUploadedPlan || null) : (prev?.form?.plan || null) } });
-  } else if (bTut) {
+  } else if (bTut && !bTut.frei) {
     tutSave({ phase: 'build', stage: bTut.stage, gym: bTut.gym || getMapGymName(), cornersSeen: !!bTut.cornersSeen });
   }
 }
@@ -738,9 +738,10 @@ export async function tutPause() {
   updateMapOnboarding();
 }
 export function tutQuit() {
+  const frei = bTut?.frei;   // aus dem Baumenü gestartet: ein pausiertes Einführungs-Tutorial bleibt erhalten
   csTutEnd();
   bTutEnd();
-  tutClear();
+  if (!frei) tutClear();
   renderHomeOnboarding();
   updateMapOnboarding();
 }
@@ -752,7 +753,7 @@ export function tutResume() {
   if (rec.stage === 'sectors' || rec.stage === 'mats') {
     openMapBuilder();
     if (!builderActive) return;
-    setBuilderTool(rec.stage === 'mats' ? 'mat' : 'sector');
+    bTutWerkzeug(rec.stage === 'mats' ? 'mat' : 'sector');
   }
   bTut = { stage: rec.stage, collapsed: false, gym: rec.gym, cornersSeen: !!rec.cornersSeen };
   bTutRender();
@@ -784,10 +785,27 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------- TUTORIAL „Halle digitalisieren“, Teil 2: Hallenkarte nachbauen & erste Route ----------
 // Blase oben auf der Karte (das Baumenü sitzt unten). Stufen: sectors → mats → route → done.
 // Innerhalb einer Stufe ergibt sich der Text aus dem Stand (zeichnet gerade, Sektor unbenannt, schon Sektoren da …).
-export let bTut = null;   // { stage, collapsed }
+// frei = über „Tutorial-Modus“ im Baumenü gestartet: jederzeit, auch mit fertiger Karte; endet im Baumodus, ohne Pausieren und erste Route.
+// sec0/mat0 = Formen beim Start, damit nur neu gezeichnete den nächsten Schritt auslösen.
+export let bTut = null;   // { stage, collapsed, frei, sec0, mat0, ohneMatten }
+export const bTutMitPlan = () => builderShowPlan && !!activeLevelPlan(getMapGymName());
+// Mit Hallenplan der Zauberstab, sonst selbst zeichnen
+export function bTutWerkzeug(art) {
+  if (!bTutMitPlan()) { setBuilderTool(art); return; }
+  setBuilderTool('wand');
+  if (art === 'mat') zsArt('mat', 'boulder'); else zsArt('sector');
+}
+export function bTutMenue() {
+  if (!builderActive) return;
+  setBuilderTool(builderTool);   // offenen Vorschlag übernehmen, Seitenleiste zu
+  const start = { stage: 'sectors', collapsed: false, gym: getMapGymName(), sec0: builderLayout.sectors.length, mat0: builderLayout.mats.length };
+  bTut = bTut && !bTut.frei ? start : { ...start, frei: true };
+  bTutWerkzeug('sector');
+  updateMapOnboarding();
+}
 export function bTutStart() {
   bTut = { stage: 'sectors', collapsed: false, gym: getMapGymName() };
-  if (builderActive && builderTool !== 'sector') setBuilderTool('sector');
+  if (builderActive) bTutWerkzeug('sector');
   bTutRender();
   updateMapOnboarding();
 }
@@ -800,24 +818,31 @@ export function bTutEnd() {
 }
 export function bTutToggle() { if (bTut) { bTut.collapsed = !bTut.collapsed; bTutRender(); } }
 export function bTutContent() {
-  const L = builderLayout, nSec = L ? L.sectors.length : 0, nMat = L ? L.mats.length : 0;
+  if (builderActive && builderPanelOpen) return null;   // Seitenleiste offen: der Hinweis zum Benennen steht dort
+  const L = builderLayout, nSec = L ? L.sectors.length - (bTut.sec0 || 0) : 0, nMat = L ? L.mats.length - (bTut.mat0 || 0) : 0;
   const drawing = !!(builderDraft && builderDraft.points.length);
-  const sel = builderActive ? builderSelectedPolygon() : null;
   const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
+  const plan = builderActive && bTutMitPlan(), wand = builderTool === 'wand', frei = bTut.frei;
+  const pruefen = 'Passt die Form? Dann „Übernehmen“. Sonst helfen die Regler.', weiter = 'Weiter Ecken antippen, dann „Form schließen“.';
   if (bTut.stage === 'sectors' && builderActive) {
-    if (sel && builderSel.kind === 'sector' && !sel.name) return { n: 1, title: 'Sektor benennen', text: 'Gib dem Sektor in der Seitenleiste einen Namen – am besten so, wie er in deiner Halle heißt. Danach zeichnest du direkt den nächsten.' };
-    if (drawing) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Tippe weiter die Ecken des Sektors auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
-    if (!nSec) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Ein Sektor ist ein Wandbereich deiner Halle. Tippe nacheinander die Ecken des Sektors auf dem Hallenplan an – der Plan liegt als Vorlage darunter. Zum Schließen tippst du den ersten Punkt erneut an oder auf den Haken.' };
-    return { n: 1, title: 'Weitere Sektoren', text: 'Super! Zeichne die übrigen Wandbereiche genauso nach. Wenn alle Sektoren drin sind, geht es mit den Mattenbereichen weiter.', actions: btn('bTutToMats()', 'Weiter zu den Mattenbereichen', true) };
+    const matten = l => btn('bTutToMats()', l, nSec > 0);
+    if (builderTool === 'cut') return { n: 1, title: 'Wände trennen', text: 'Zeichne eine Linie von Rand zu Rand, dann „Jetzt schneiden“.', actions: btn("bTutWerkzeug('sector')", 'Zurück', false) + (nSec > 0 ? matten('Weiter zu den Matten') : '') };
+    if (drawing) return { n: 1, title: 'Wände nachzeichnen', text: wand ? pruefen : weiter };
+    if (nSec > 0) return { n: 1, title: 'Weitere Wände', text: 'Weiter so. Hängen mehrere Wände zusammen, trennst du sie mit „Schneiden“. Namen gehen auch später im Menü.', actions: matten('Weiter zu den Matten') };
+    const skip = frei ? matten('Überspringen') : '';
+    if (wand) return { n: 1, title: 'Wände antippen', text: 'Tippe im Plan auf eine Wand. Die App schlägt die Form vor, sie wird ein Sektor deiner Halle.', actions: btn("setBuilderTool('sector')", 'Selbst zeichnen', false) + skip };
+    return { n: 1, title: 'Wände nachzeichnen', text: builderTool === 'sector' ? 'Tippe die Ecken einer Wand nacheinander an, dann „Form schließen“. Sie wird ein Sektor deiner Halle.' : 'Wähle unten „Sektor“ und zeichne eine Wand nach.', actions: (plan ? btn("bTutWerkzeug('sector')", 'Zauberstab nehmen', false) : '') + skip };
   }
   if (bTut.stage === 'mats' && builderActive) {
-    if (drawing) return { n: 2, title: 'Mattenbereiche nachzeichnen', text: 'Tippe weiter die Ecken der Matte auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
-    if (!nMat) return { n: 2, title: 'Mattenbereiche nachzeichnen', text: 'Zeichne jetzt die Mattenflächen nach: Tippe die Ecken der Matte auf dem Hallenplan an und schließe die Form. Unten wählst du, ob es eine Boulder- oder eine Klettermatte ist.', actions: btn('bTutSave()', 'Ohne Matten speichern', false) };
-    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles 100 % perfekt?', text: 'Kein Problem: Mit dem Werkzeug „Ecken“ unten bearbeitest du Sektoren und Matten nachträglich. Tippe eine Form an und verschiebe ihre Ecken, ziehe am Kreis auf einer Kante, um eine Ecke einzufügen, oder tippe eine Ecke an und lösche sie über das Kreuz.',
-      actions: btn('bTutCornersTry()', 'Ecken ausprobieren', false) + btn('bTutCornersSeen()', 'Verstanden', true) };
-    return { n: 2, title: 'Mattenbereiche', text: 'Zeichne weitere Mattenbereiche ein oder schließe deine Hallenkarte ab.', actions: btn('bTutSave()', 'Hallenkarte speichern', true) };
+    if (drawing) return { n: 2, title: 'Matten einzeichnen', text: wand ? pruefen : weiter };
+    if (nMat <= 0 && !bTut.ohneMatten) return { n: 2, title: 'Matten einzeichnen', text: wand ? 'Tippe im Plan auf eine Mattenfläche. Unten wählst du Boulder- oder Klettermatte.' : 'Zeichne die Mattenflächen genauso nach. Unten wählst du, ob dort gebouldert oder geklettert wird.',
+      actions: frei ? btn('bTutOhneMatten()', 'Überspringen', false) : btn('bTutSave()', 'Ohne Matten speichern', false) };
+    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles perfekt?', text: 'Kein Problem: Wähle unten „Ecken“, tippe eine Form an und ziehe ihre Ecken zurecht.',
+      actions: (builderTool === 'edit' ? '' : btn('bTutCornersTry()', 'Ausprobieren', false)) + btn('bTutCornersSeen()', 'Verstanden', true) };
+    if (frei) return { n: 2, title: 'Das war alles!', text: '„Fertig“ speichert deine Karte. Nur geübt? „Abbrechen“ im Menü verwirft alles, was du seit dem Öffnen geändert hast.', actions: btn('tutQuit()', 'Alles klar', true), last: true };
+    return { n: 2, title: 'Weitere Matten', text: 'Zeichne weitere Matten ein oder speichere deine Hallenkarte.', actions: btn('bTutSave()', 'Hallenkarte speichern', true) };
   }
-  if (bTut.stage === 'built' && !builderActive) return { n: 2, title: 'Deine Hallenkarte steht!', text: 'Alle Werkzeuge, die du gerade genutzt hast, findest du jederzeit im Baumodus: Hallenkarte › Bearbeiten › Hallenkarte bauen. Ist deine Halle noch nicht 100 % geworden, kannst du sie dort nachbearbeiten – oder unter Einstellungen › Hallenprofil eine neue Version anlegen.',
+  if (bTut.stage === 'built' && !builderActive) return { n: 2, title: 'Deine Hallenkarte steht!', text: 'Nachbessern kannst du jederzeit: Stift unten rechts, dann „Hallenkarte bauen“.',
     actions: btn('bTutToRoute()', 'Weiter zur ersten Route', true) };
   if (bTut.stage === 'route' && !builderActive) {
     if (mapEditMode) return { n: 3, title: 'Erste Route setzen', text: 'Tippe auf der Karte an die Stelle, an der deine Route hängt.' };
@@ -844,7 +869,7 @@ export function bTutRender() {
     document.body.appendChild(box);
   }
   box.style.top = `calc(${builderActive ? '4rem' : '0.75rem'} + env(safe-area-inset-top, 0px))`;   // Baumodus: unter „Menü“ und „Fertig“
-  const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von 3`;
+  const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von ${bTut.frei ? 2 : 3}`;
   box.innerHTML = bTut.collapsed
     ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">
             <span style="color: var(--accent)">Tutorial · ${stepLbl}</span><span class="text-slate-400">${onbIcon('chevron', 14)}</span></button></div>`
@@ -857,7 +882,7 @@ export function bTutRender() {
             <p class="text-xs text-slate-300 leading-relaxed">${c.text}</p>
             <div class="flex items-center justify-between gap-2 pt-1.5">
               ${c.last ? '<span></span>' : `<span class="flex items-center gap-3">
-                <button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>
+                ${bTut.frei ? '' : '<button type="button" data-on-click="tutPause()" class="text-[11px] font-semibold text-slate-300 hover:text-slate-100 transition">Pausieren</button>'}
                 <button type="button" data-on-click="tutQuit()" class="text-[11px] text-slate-500 hover:text-slate-300 transition">Tutorial beenden</button>
               </span>`}
               <div class="flex flex-wrap justify-end gap-2">${c.actions || ''}</div>
@@ -868,14 +893,15 @@ export function bTutToMats() {
   if (!bTut) return;
   bTut.stage = 'mats';
   bTut.collapsed = false;
-  setBuilderTool('mat');
+  bTutWerkzeug('mat');
 }
+export function bTutOhneMatten() { if (bTut) { bTut.ohneMatten = true; bTutRender(); } }
 export function bTutSave() { if (builderActive) builderSave(); }
 export function bTutCornersTry() { if (builderActive) setBuilderTool('edit'); }
 export function bTutCornersSeen() {
   if (!bTut) return;
   bTut.cornersSeen = true;
-  if (builderActive && builderTool !== 'mat') setBuilderTool('mat'); else bTutRender();
+  if (builderActive && !bTut.frei && builderTool === 'edit') bTutWerkzeug('mat'); else bTutRender();
 }
 export function bTutToRoute() {
   if (!bTut) return;
@@ -887,6 +913,7 @@ export function bTutToRoute() {
 // Baumodus gespeichert: weiter mit der ersten Route (die Gratulation „Deine Halle steht!“ bietet sie auch an)
 export function bTutAfterSave() {
   if (!bTut || (bTut.stage !== 'sectors' && bTut.stage !== 'mats')) return;
+  if (bTut.frei) { bTutEnd(); return; }
   bTut.stage = 'built';
   bTut.collapsed = false;
   bTutRender();

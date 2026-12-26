@@ -12,6 +12,7 @@ import { builderDisplaySettingsHtml, builderInclinePickerHtml, builderMatTypeBut
 import { zsKarteHtml } from './zauberstab.js';
 import { snKarteHtml, snPlan } from './schneiden.js';
 import { escapeHtmlText } from './routen.js';
+import { bTut, bTutRender } from './startseite.js';
 // ---------- Ende Importe ----------
 
 // Seite der Seitenleiste: 'liste' oder 'form' (gewählte Form bearbeiten).
@@ -70,6 +71,7 @@ export function updateBuilderPanelUI(tab) {
   document.getElementById('map-builder-backdrop')?.classList.toggle('hidden', !auf);
   renderBuilderPanel();
   renderBuilderMini();
+  if (bTut) bTutRender();   // Tutorial-Blase weicht der offenen Seitenleiste
 }
 
 // ---------- Arbeitskarte über der Werkzeugleiste ----------
@@ -152,7 +154,8 @@ export function bmListeHtml() {
   const weg = (symbol, titel, text, tool) => `<button type="button" class="zeile" data-tool="${tool}" data-on-click="bmWerkzeug(this.dataset.tool)"><span class="bau-symbol">${symbol}</span><span class="min-w-0"><span class="block">${titel}</span><span class="bau-unter">${text}</span></span><span class="bau-mehr">›</span></button>`;
   const schalter = (titel, text, an, handler) => `<div class="zeile"><span class="min-w-0"><span class="block">${titel}</span><span class="bau-unter">${text}</span></span>
     <button type="button" role="switch" aria-checked="${an}" aria-label="${titel}" data-on-click="${handler}" class="tro-tgl ml-auto${an ? ' on' : ''}"></button></div>`;
-  return `${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Sektor“.')}</div>
+  return `<button type="button" id="bau-tutorial" data-on-click="bTutMenue()" class="bau-auswahl"><span class="bau-symbol">📖</span>Tutorial-Modus<span class="bau-mehr">${bTut ? 'Neu starten' : 'Starten'} ›</span></button>
+    ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Sektor“.')}</div>
     ${bmTitel('Mattenbereiche', L.mats.length)}<div class="zeilen">${L.mats.map(m => zeile(m, 'mat')).join('') || leer('Noch keine Matten.')}</div>
     ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Größe und ab welchem Zoom', 'view')}</div>
     ${bmTitel('Beim Zeichnen')}<div class="zeilen">${schalter('Magnet', 'Ecken rasten ein, gemeinsame Ecken wandern mit', builderSnap, builderSnap ? 'builderSetSnap(false)' : 'builderSetSnap(true)')}${
@@ -181,7 +184,8 @@ export function bmFormHtml(f) {
   const used = new Set([builderRoot, ...Object.values(builderRoot.levelLayouts || {})].flatMap(x => x.sectors || []).filter(s => s.id !== f.id).map(s => s.name).filter(Boolean));
   const neu = BM.neuerName || !zones.length;
   const options = `<option value="">– kein Name –</option>` + zones.map(z => `<option value="${escapeHtmlText(z)}" ${z === f.name ? 'selected' : ''}>${escapeHtmlText(z)}${used.has(z) ? ' (schon vergeben)' : ''}</option>`).join('');
-  return `${bmVorschauHtml(f)}
+  const tut = bTut && BM.direkt && !f.name ? '<p class="bau-tut">Gib der Wand einen Namen, am besten so, wie sie in deiner Halle heißt. Danach geht es zurück zur Karte.</p>' : '';
+  return `${tut}${bmVorschauHtml(f)}
     ${bmTitel('Name')}
     ${zones.length ? `<select aria-label="Name" data-on-change="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100">${options}</select>` : ''}
     ${neu ? `<div class="flex gap-2 pt-2"><input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" aria-label="Neuer Name" data-on-keydown.enter.prevent="builderCreateSectorName()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100">
