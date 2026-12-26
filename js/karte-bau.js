@@ -13,20 +13,21 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels,
   holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId,
   mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes,
-  mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matFill, matType,
+  mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matType,
   normalizeLayout, routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
-import { assignBuilderHintOpen, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab,
-  hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems, openBuilderPanel, partnerUiRole,
-  pruneMapGoalFilter, renderBuilderMini, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
-  setMapTopFabsVisible, updateBuilderPanelUI, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
+import { closeMapEditMenu, closeMapPopovers, currentTab, hasActiveMapFilters, loadMapChallengeFilter,
+  mapChallengeFilterItems, partnerUiRole, pruneMapGoalFilter, routeMatchesMapChallenge, routeMatchesMapGoal,
+  routeOutsideLevelLock, setMapTopFabsVisible, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
   fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
   getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen,
   pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
-  updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
+  updateFrameHandlesVisibility, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { ZS, zsEnde, zsUebernehmen, zsZurueck } from './zauberstab.js';
 import { snAusfuehren, snEnde, snLinie, snOverlay } from './schneiden.js';
+import { BM, bmNachZeichnen, closeBuilderPanel, renderBuilderContext, renderBuilderPanel,
+  updateBuilderPanelUI } from './baumenue.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
   routeBetaList, routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -74,9 +75,9 @@ export function openMapBuilder() {
   assignBuilderSel(null);
   assignBuilderSelVertex(null);
   assignBuilderShowPlan(true);
-  assignBuilderTool((layout.mats.length || layout.sectors.length) ? 'edit' : 'mat');
+  assignBuilderTool((layout.mats.length || layout.sectors.length) ? 'edit' : activeLevelPlan(gym) ? 'wand' : 'sector');
 
-  assignBuilderPanelOpen(true);
+  assignBuilderPanelOpen(false);   // Karte zuerst frei, das Menü öffnet man selbst
   updateBuilderPanelUI();
   mapEl('map-gym-select').disabled = true;
   closeMapPopovers();
@@ -84,9 +85,6 @@ export function openMapBuilder() {
   const fab = mapEl('map-fab-group');
   fab.classList.add('hidden'); fab.classList.remove('flex');
   mapEl('map-container').classList.add('ring-2', 'ring-sky-500');
-  const planCb = mapEl('bld-plan');
-  if (planCb) planCb.checked = true;
-  mapEl('bld-plan-wrap').classList.toggle('hidden', !activeLevelPlan(gym));
 
   renderMapView();
   fitMapView();
@@ -252,18 +250,15 @@ export function setBuilderTool(tool) {
   if (tool === 'mat' || tool === 'sector') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   if (tool === 'viewport') { assignBuilderSel(null); assignBuilderSelVertex(null); resetMapZoom(); }
   if (tool === 'view') { assignBuilderSel(null); assignBuilderSelVertex(null); }   // Ansicht: Zoom bleibt, wie er ist
-  assignBuilderHintOpen(false);
-  // Werkzeug gewählt: Menü einklappen, Zeichenfläche frei – außer bei „Ansicht“,
-  // deren Schieberegler im Menü selbst liegen
-  assignBuilderPanelOpen(tool === 'view');
+  assignBuilderPanelOpen(false);   // Werkzeug gewählt: Zeichenfläche frei
   updateBuilderPanelUI();
   renderMapVector();
   renderBuilderOverlay();
   renderBuilderUI();
 }
 
-export function builderSetSnap(v) { assignBuilderSnap(!!v); }
-export function builderTogglePlan(v) { assignBuilderShowPlan(!!v); renderMapView(); }
+export function builderSetSnap(v) { assignBuilderSnap(!!v); renderBuilderPanel(); }
+export function builderTogglePlan(v) { assignBuilderShowPlan(!!v); renderMapView(); renderBuilderPanel(); }
 
 // ---------- Zeichnen: Punkte setzen / Linien ziehen ----------
 // Feines Raster (0,01 % der Karte): 0,1 % waren stark herangezoomt mehrere Pixel, feine Wandknicke ließen sich nicht treffen
@@ -407,7 +402,7 @@ export function builderFinishDraft(still) {
     const sec = { id: newSectorId(), name: '', points: pts, fill: DEFAULT_SECTOR_FILL };
     builderLayout.sectors.push(sec);
     assignBuilderSel({ kind: 'sector', id: sec.id });
-    if (!still) openBuilderPanel();   // direkt zum Benennen anbieten
+    if (!still) bmNachZeichnen();   // direkt zum Benennen anbieten
   }
   if (d.wand) { ZS.tipps = []; ZS.dazu = false; }
   if (still) assignBuilderSel(null);
@@ -579,7 +574,7 @@ export function builderSetSectorName(name) {
   const poly = builderSelectedPolygon();
   if (!poly || builderSel.kind !== 'sector') return;
   poly.name = name || '';
-  if (name && (builderTool === 'sector' || builderTool === 'wand')) { builderFinishSectorNaming(); return; }
+  if (name && BM.direkt) { builderFinishSectorNaming(); return; }
   renderMapVector();
   renderBuilderContext();
 }
@@ -605,7 +600,8 @@ export async function builderCreateSectorName() {
   await addZoneToGym(gym, name);
   poly.name = name;
   input.value = '';
-  if (builderTool === 'sector' || builderTool === 'wand') { builderFinishSectorNaming(); return; }
+  BM.neuerName = false;
+  if (BM.direkt) { builderFinishSectorNaming(); return; }
   renderMapVector();
   renderBuilderContext();
 }
@@ -631,7 +627,7 @@ export function builderMatTypeButtons(current) {
   const on = 'bg-emerald-600 text-white', off = 'bg-slate-700 text-slate-300 hover:bg-slate-600';
   return `<div class="flex gap-1.5">
         <button data-on-click="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
-        <button data-on-click="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? 'bg-sky-600 text-white' : off}">🧗 Klettern</button>
+        <button data-on-click="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? on : off}">🧗 Klettern</button>
       </div>`;
 }
 export function builderSetMatType(t) {
@@ -761,36 +757,10 @@ export function renderBuilderOverlay() {
 
 export function renderBuilderUI() {
   if (!builderActive) return;
-  const tools = { mat: 'bld-tool-mat', sector: 'bld-tool-sector', wand: 'bld-tool-wand', cut: 'bld-tool-cut', edit: 'bld-tool-edit', viewport: 'bld-tool-viewport', view: 'bld-tool-view' };
-  const on = 'bg-sky-600 text-white py-2 rounded-lg';
-  const off = 'bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700 py-2 rounded-lg';
-  Object.entries(tools).forEach(([t, id]) => { const b = mapEl(id); if (b) b.className = (t === builderTool ? on : off) + ' transition'; });
-
-  const hints = {
-    mat: builderDraft ? 'Weiter Ecken setzen oder Linien ziehen. Zum Schließen den ersten Punkt antippen oder „Abschließen“.' : (builderSel ? 'Mattenbereich fertig – zeichne direkt den nächsten oder ändere unten die Farbe. Verschieben: zwei Finger, rechte Maustaste oder Leertaste.' : 'Mattenbereich: Tippe die Ecken an oder ziehe Linien. Du kannst beliebig viele Mattenbereiche zeichnen.'),
-    sector: builderDraft ? 'Weiter Ecken setzen. Punkte rasten an vorhandenen Ecken & Kanten ein. Dann „Abschließen“.' : (builderSel ? 'Sektor fertig – unten benennen oder direkt den nächsten Sektor zeichnen.' : 'Wandsektor: Zeichne die Form eines Wandbereichs nach – wie beim Mattenbereich.'),
-    wand: 'Fläche im Plan antippen – die App schlägt die Form vor. Nächste Fläche antippen oder ✓ = übernehmen. Passt etwas nicht, hilft ein Regler oder danach „Ecken“.',
-    cut: 'Trennt eine Form in mehrere, die verbunden bleiben. Schnittlinie von Rand zu Rand zeichnen, auch mit Knicken, dann „Jetzt schneiden“. Neue Teile benennst du mit „Ecken“.',
-    edit: 'Form antippen = auswählen · Ecke ziehen = verschieben, gemeinsame Ecken wandern mit (Magnet aus: nur diese Form) · ○ auf der Kante ziehen = neue Ecke · Ecke antippen, dann ✕ = löschen.',
-    viewport: 'Ziehe die blauen Griffe an den Fensterkanten: Das Fenster beschneidet die Karte nur, der Inhalt behält seine Größe.',
-    view: 'Zoome auf die Größe, die du prüfen willst – Änderungen wirken sofort. ⌖ übernimmt den aktuellen Zoom.'
-  };
-  const hint = mapEl('bld-hint');
-  if (hint) hint.innerText = hints[builderTool];
-  renderBuilderMini();
-
-  const draftBar = mapEl('bld-draft-actions');
-  if (draftBar) {
-    const show = !!(builderDraft && builderDraft.points.length);
-    draftBar.classList.toggle('hidden', !show);
-    draftBar.classList.toggle('flex', show);
-  }
   const c = mapEl('map-container');
   if (c) c.style.cursor = ['mat', 'sector', 'wand', 'cut'].includes(builderTool) ? 'crosshair' : '';
   updateFrameHandlesVisibility();
   updateZoomBoxVisibility();
-  const snapCb = mapEl('bld-snap');
-  if (snapCb) snapCb.checked = builderSnap;
 
   renderBuilderContext();
   bTutRender();
@@ -804,9 +774,9 @@ export function builderDisplaySettingsHtml() {
   const lth = getLabelZoomThreshold();
   const large = L.labelSize === 'large';
   const near = (a, v) => Math.abs(a - v) < 0.001;
-  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
-  const slider = (attrs) => `<input type="range" ${attrs} class="flex-1 min-w-0 accent-sky-500">`;
-  const head = (label, valId, val) => `<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-300">${label}</span><span id="${valId}" class="font-mono text-[11px] text-sky-300">${val}</span></div>`;
+  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
+  const slider = (attrs) => `<input type="range" ${attrs} class="flex-1 min-w-0 accent-emerald-500">`;
+  const head = (label, valId, val) => `<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-300">${label}</span><span id="${valId}" class="font-mono text-[11px] text-emerald-400">${val}</span></div>`;
   const takeZoom = (onclick) => `<button type="button" data-on-click="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
   const row = (inner) => `<div class="flex items-center gap-1.5">${inner}</div>`;
   const pct = v => Math.round(v * 100) + ' %';
@@ -820,12 +790,8 @@ export function builderDisplaySettingsHtml() {
         </div>`;
   };
 
-  return `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-bold text-slate-200">Ansicht</p>
-          <span class="text-[11px] text-slate-400">Zoom jetzt <b id="bld-view-zoom" class="font-mono text-sky-300">${pct(mapWin.s)}</b></span>
-        </div>
-        <div class="space-y-3">
+  return `<div class="space-y-3">
+          <p class="text-[11px] text-slate-400">Zoom jetzt <b id="bld-view-zoom" class="text-emerald-400">${pct(mapWin.s)}</b></p>
           <div class="space-y-1">
             ${head('Große Punkte ab Zoom', 'bld-pinzoom-val', pct(th))}
             ${row(chip(near(th, MAP_PIN_ZOOM_PRESETS.early), 'Stufe 1', `builderSetPinZoom(${MAP_PIN_ZOOM_PRESETS.early})`) +
@@ -846,8 +812,6 @@ export function builderDisplaySettingsHtml() {
             <span class="text-[11px] text-slate-300">Schrift Wandnamen</span>
             ${row(chip(!large, 'Normal', "builderSetLabelSize('normal')") + chip(large, 'Groß', "builderSetLabelSize('large')"))}
           </div>
-          <p class="hidden sm:block text-[10px] text-slate-500 leading-snug">⌖ übernimmt den aktuellen Zoom der Karte. Die Punktgröße wirkt auf die Punktart, die gerade zu sehen ist – zum Prüfen der anderen Größe kurz hinein- bzw. herauszoomen.</p>
-        </div>
       </div>`;
 }
 
@@ -887,88 +851,6 @@ export function builderSetLabelSize(sz) {
   renderBuilderContext();
 }
 
-export function renderBuilderContext() {
-  const box = mapEl('bld-context');
-  if (!box) return;
-  if (builderTool === 'view') {
-    box.innerHTML = builderDisplaySettingsHtml();
-    return;
-  }
-  if (builderTool === 'viewport') {
-    box.innerHTML = `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-slate-200">Kartenfenster</p>
-            <span id="bld-frame-info" class="text-[11px] font-mono text-sky-300"></span>
-          </div>
-          <label class="flex items-center gap-2 text-[11px] text-slate-400">Breite
-            <input id="bld-frame-w" type="range" min="40" max="300" step="1" data-on-input="builderSetFrameSize('w', this.value)" class="flex-1 accent-sky-500"></label>
-          <label class="flex items-center gap-2 text-[11px] text-slate-400">Höhe
-            <input id="bld-frame-h" type="range" min="30" max="300" step="1" data-on-input="builderSetFrameSize('h', this.value)" class="flex-1 accent-sky-500"></label>
-          <button data-on-click="builderResetFrame()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">↺ Standardgröße</button>
-        </div>`;
-    updateFrameInfo();
-    return;
-  }
-  const poly = builderSelectedPolygon();
-  const ctxTool = builderTool === 'edit' || builderTool === 'wand' || builderTool === 'sector' || builderTool === 'mat';
-  if (!poly || builderDraft || !ctxTool) {
-    if (builderTool === 'mat' && !builderDraft && !poly) {
-      box.innerHTML = `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-2">
-            <p class="text-xs font-bold text-slate-200">Neue Matte ist …</p>${builderMatTypeButtons(builderMatType)}
-            <p class="hidden sm:block text-[11px] text-slate-500">Klettermatten erhalten einen blauen, gestrichelten Rand. Sektoren werden danach automatisch dem Bereich zugeordnet, in dem sie mehrheitlich liegen.</p></div>`;
-      return;
-    }
-    box.innerHTML = builderTool === 'edit' && !builderDraft
-      ? `<p class="hidden sm:block text-[11px] text-slate-500 bg-slate-900/60 border border-slate-700/60 rounded-lg px-3 py-2">Tippe auf einen Mattenbereich oder Sektor, um Name, Farbe und Ecken zu bearbeiten.</p>` : '';
-    return;
-  }
-
-  const vertexBtn = builderTool !== 'edit' ? '' : `<button data-on-click="builderDeleteVertex()" class="${builderSelVertex == null ? 'opacity-40 pointer-events-none ' : ''}bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold">✕ Ecke löschen</button>`;
-  const btn = 'bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold';
-
-  if (builderSel.kind === 'mat') {
-    box.innerHTML = `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-2.5">
-          <p class="text-xs font-bold text-slate-200">Mattenbereich</p>
-          <div class="space-y-1"><span class="block text-[11px] text-slate-400">Art der Mattenfläche</span>${builderMatTypeButtons(matType(poly))}</div>
-          <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <label class="flex items-center gap-2">Farbe <input type="color" value="${builderSel.kind === 'mat' ? matFill(poly) : (poly.fill || DEFAULT_SECTOR_FILL)}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-            <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
-          </div>
-          <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Mattenbereich löschen</button></div>
-        </div>`;
-    return;
-  }
-
-  const gym = getMapGymName();
-  const zones = scales[gym]?.zones || [];
-  const used = new Set([builderRoot, ...Object.values(builderRoot.levelLayouts || {})].flatMap(x => x.sectors || []).filter(s => s.id !== poly.id).map(s => s.name).filter(Boolean));
-  const options = `<option value="">– kein Name –</option>` + zones.map(z => `<option value="${escapeHtmlText(z)}" ${z === poly.name ? 'selected' : ''}>${escapeHtmlText(z)}${used.has(z) ? ' (schon vergeben)' : ''}</option>`).join('');
-  box.innerHTML = `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-3">
-        <p class="text-xs font-bold text-slate-200">Wandsektor${poly.name ? ': ' + escapeHtmlText(poly.name) : ''}</p>
-        <p class="text-[11px] rounded-lg px-2.5 py-1.5 border ${sectorDiscipline(builderLayout, poly) === 'climb' ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-300'}">${sectorDiscipline(builderLayout, poly) === 'climb' ? '🧗 Kletterbereich' : '🪨 Boulderbereich'} <span class="text-slate-500">· automatisch nach Mattenfläche</span></p>
-        <div class="space-y-1.5">
-          <label class="block text-[11px] text-slate-400">Name aus dem Hallenprofil</label>
-          <select data-on-change="builderSetSectorName(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">${options}</select>
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-[11px] text-slate-400">… oder neuen Sektor anlegen (wird im Hallenprofil ergänzt)</label>
-          <div class="flex gap-2">
-            <input id="bld-new-name" type="text" placeholder="z. B. Boulderhöhle" data-on-keydown.enter.prevent="builderCreateSectorName()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-100">
-            <button data-on-click="builderCreateSectorName()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 rounded-lg text-xs font-bold">Anlegen</button>
-          </div>
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-[11px] text-slate-400">Wandneigung <span class="text-slate-500">· wird Routen in diesem Sektor automatisch zugewiesen (beim Anlegen änderbar)</span></label>
-          ${builderInclinePickerHtml(poly.incline)}
-        </div>
-        <div class="flex items-center gap-2 text-[11px] text-slate-400">
-          <label class="flex items-center gap-2">Farbe <input type="color" value="${poly.fill || DEFAULT_SECTOR_FILL}" data-on-input="builderSetFill(this.value)" class="w-8 h-6 rounded bg-transparent border border-slate-600 cursor-pointer"></label>
-          <button data-on-click="builderResetFill()" class="${btn}">Standard</button>
-          <button data-on-click="builderFillAllSectors()" class="${btn}">Für alle Sektoren</button>
-        </div>
-        <div class="flex flex-wrap gap-2">${vertexBtn}<button data-on-click="builderDeleteSelected()" class="${btn} hover:text-red-400">🗑 Sektor löschen</button></div>
-      </div>`;
-}
 
 export function parseLevelNumber(lvlStr) {
   if (!lvlStr) return 0;

@@ -9,9 +9,9 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   assignMapAnimId, assignMapAnimating, assignMapFocusedSectorId, assignMapFrameDrag, assignMapGesture,
   assignMapGestureMoved, assignMapLastDetailed, assignMapLongPressTimer, assignMapRouteDrag, assignMapSpaceDown,
   assignMapStageSize, assignMapView, assignMapViewGym, assignMapWin, assignMapZoomScale, builderActive, builderDraft,
-  builderLayout, builderOverlayZoom, builderSel, builderShowPlan, builderTool, currentAuthUser, freshAuthUser,
-  getMapSettingsLayout, levelLayoutOf, loadStorage, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag, mapGesture,
-  mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
+  builderLayout, builderOverlayZoom, builderPanelOpen, builderSel, builderShowPlan, builderTool, currentAuthUser,
+  freshAuthUser, getMapSettingsLayout, levelLayoutOf, loadStorage, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag,
+  mapGesture, mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
   mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
   themedFill } from './kern.js';
 import { currentTab, updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI,
@@ -20,10 +20,11 @@ import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcTausch,
   kcZeichnenBald } from './karte-canvas.js';
 import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDragVertex, builderDrawHold,
   builderEditTap, builderEndVertexDrag, builderFinishDraft, builderPlacePoint, builderSelectedPolygon,
-  builderUpdatePreview, onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins,
-  scheduleBuilderRender, updateMapPinTapMode } from './karte-bau.js';
+  builderUpdatePreview, onBuilderHandleDown, renderBuilderOverlay, renderMapPins, scheduleBuilderRender,
+  updateMapPinTapMode } from './karte-bau.js';
 import { lupeWeg } from './lupe.js';
 import { zsTipp } from './zauberstab.js';
+import { closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
@@ -31,6 +32,7 @@ import { getSectorStatus } from './hallenplan.js';
 import { statTok } from './statistik-basis.js';
 import { socOnMapView } from './social.js';
 import { pinListMarkHtml, rlOnMapView } from './listen.js';
+import { zurueckSichtbar } from './zurueck.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -509,8 +511,9 @@ export function onMapKeyDown(e) {
   const tag = (e.target && e.target.tagName) || '';
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if (e.code === 'Space' && !typing && builderActive) { assignMapSpaceDown(true); e.preventDefault(); }
-  if (!builderActive || typing) return;
-  if (e.key === 'Escape') { builderCancelDraft(); }
+  if (!builderActive || typing || zurueckSichtbar(document.getElementById('app-dialog'))) return;   // Enter schließt sonst das Fenster und löst es gleich wieder aus
+  if (e.key === 'Escape') { if (builderPanelOpen) closeBuilderPanel(); else builderCancelDraft(); }
+  else if (builderPanelOpen) return;   // Tasten gelten der Seitenleiste
   else if (e.key === 'Enter') { builderFinishDraft(); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { builderDeleteVertex(); e.preventDefault(); }
 }

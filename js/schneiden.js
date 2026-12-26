@@ -185,6 +185,5 @@ export function snKarteHtml() {
   }
   if (linie.points.length < 2) return text('Setze den nächsten Punkt der Schnittlinie.');
   const bereit = snPlan(linie.points).length > 0;
-  return text(bereit ? 'Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.' : snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT)
-    + `<div class="flex"><button type="button" data-on-click="snAusfuehren()" ${bereit ? '' : 'disabled'} class="${bereit ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-400 opacity-60'} flex-1 px-2 py-2 rounded-lg text-xs font-bold">✂ Jetzt schneiden</button></div>`;
+  return text(bereit ? 'Punkte kannst du noch ziehen, am ○ neue einfügen. Antippen und ✕ löscht einen Punkt.' : snKreuztSich(linie.points) ? SN_KREUZT : SN_TRENNT_NICHT);
 }

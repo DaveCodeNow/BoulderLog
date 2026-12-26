@@ -805,15 +805,15 @@ export function bTutContent() {
   const sel = builderActive ? builderSelectedPolygon() : null;
   const btn = (onclick, label, primary) => `<button type="button" data-on-click="${onclick}" class="${primary ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold' : 'bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold'} px-3 py-1.5 rounded-lg text-xs transition">${label}</button>`;
   if (bTut.stage === 'sectors' && builderActive) {
-    if (sel && builderSel.kind === 'sector' && !sel.name) return { n: 1, title: 'Sektor benennen', text: 'Gib dem Sektor im Menü unten einen Namen – am besten so, wie er in deiner Halle heißt. Danach zeichnest du direkt den nächsten.' };
+    if (sel && builderSel.kind === 'sector' && !sel.name) return { n: 1, title: 'Sektor benennen', text: 'Gib dem Sektor in der Seitenleiste einen Namen – am besten so, wie er in deiner Halle heißt. Danach zeichnest du direkt den nächsten.' };
     if (drawing) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Tippe weiter die Ecken des Sektors auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
     if (!nSec) return { n: 1, title: 'Sektoren nachzeichnen', text: 'Ein Sektor ist ein Wandbereich deiner Halle. Tippe nacheinander die Ecken des Sektors auf dem Hallenplan an – der Plan liegt als Vorlage darunter. Zum Schließen tippst du den ersten Punkt erneut an oder auf den Haken.' };
     return { n: 1, title: 'Weitere Sektoren', text: 'Super! Zeichne die übrigen Wandbereiche genauso nach. Wenn alle Sektoren drin sind, geht es mit den Mattenbereichen weiter.', actions: btn('bTutToMats()', 'Weiter zu den Mattenbereichen', true) };
   }
   if (bTut.stage === 'mats' && builderActive) {
     if (drawing) return { n: 2, title: 'Mattenbereiche nachzeichnen', text: 'Tippe weiter die Ecken der Matte auf dem Hallenplan an. Zum Schließen den ersten Punkt erneut antippen oder auf den Haken.' };
-    if (!nMat) return { n: 2, title: 'Mattenbereiche nachzeichnen', text: 'Zeichne jetzt die Mattenflächen nach: Tippe die Ecken der Matte auf dem Hallenplan an und schließe die Form. Im Baumenü wählst du, ob es eine Boulder- oder eine Klettermatte ist.', actions: btn('bTutSave()', 'Ohne Matten speichern', false) };
-    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles 100 % perfekt?', text: 'Kein Problem: Mit dem Werkzeug „Ecken“ im Baumenü bearbeitest du Sektoren und Matten nachträglich. Tippe eine Form an und verschiebe ihre Ecken, ziehe am Kreis auf einer Kante, um eine Ecke einzufügen, oder tippe eine Ecke an und lösche sie über das Kreuz.',
+    if (!nMat) return { n: 2, title: 'Mattenbereiche nachzeichnen', text: 'Zeichne jetzt die Mattenflächen nach: Tippe die Ecken der Matte auf dem Hallenplan an und schließe die Form. Unten wählst du, ob es eine Boulder- oder eine Klettermatte ist.', actions: btn('bTutSave()', 'Ohne Matten speichern', false) };
+    if (!bTut.cornersSeen) return { n: 2, title: 'Nicht alles 100 % perfekt?', text: 'Kein Problem: Mit dem Werkzeug „Ecken“ unten bearbeitest du Sektoren und Matten nachträglich. Tippe eine Form an und verschiebe ihre Ecken, ziehe am Kreis auf einer Kante, um eine Ecke einzufügen, oder tippe eine Ecke an und lösche sie über das Kreuz.',
       actions: btn('bTutCornersTry()', 'Ecken ausprobieren', false) + btn('bTutCornersSeen()', 'Verstanden', true) };
     return { n: 2, title: 'Mattenbereiche', text: 'Zeichne weitere Mattenbereiche ein oder schließe deine Hallenkarte ab.', actions: btn('bTutSave()', 'Hallenkarte speichern', true) };
   }
@@ -843,6 +843,7 @@ export function bTutRender() {
     box.setAttribute('data-map-ui', '');
     document.body.appendChild(box);
   }
+  box.style.top = `calc(${builderActive ? '4rem' : '0.75rem'} + env(safe-area-inset-top, 0px))`;   // Baumodus: unter „Menü“ und „Fertig“
   const stepLbl = c.last ? 'Tutorial' : `Schritt ${c.n} von 3`;
   box.innerHTML = bTut.collapsed
     ? `<div class="flex justify-center"><button type="button" data-on-click="bTutToggle()" class="flex items-center gap-2 rounded-full bg-slate-800 border px-3.5 py-2 text-xs font-semibold text-slate-100 shadow-xl" style="border-color: rgb(var(--ac-500) / .5);">

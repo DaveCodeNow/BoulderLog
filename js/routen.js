@@ -1,7 +1,7 @@
 /* Boulderlytics – Routenliste, Tags & Crux, Routen markieren/löschen, Bewertungen, Beta-Videos, Konfetti, Wiederholungen.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './schneiden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schneiden.js
+import './baumenue.js'; // Ladereihenfolge: dieses Modul läuft direkt nach baumenue.js
 import { supabaseClient } from './supabase-start.js';
 import { applySectorInclines, findRouteSector, focusMapSector, hitSector, sectorInclineOf, snapRoutePosition,
   tagArr } from './helfer.js';

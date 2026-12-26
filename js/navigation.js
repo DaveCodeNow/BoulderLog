@@ -5,20 +5,20 @@ import './sync.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sync.js
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
 import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
-  assignBuilderLevelId, assignBuilderPanelOpen, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter,
-  assignMapEditMode, assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft,
-  builderLayout, builderPanelOpen, builderTool, currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals,
-  gymHasLevels, gymHoldColors, gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter,
-  mapEditMode, mapFilters, mapGymManual, mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView,
-  pendingMapGym, refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym,
-  scales } from './kern.js';
+  assignBuilderLevelId, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter, assignMapEditMode,
+  assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft, builderLayout,
+  currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gymHasLevels, gymHoldColors, gymLevels,
+  gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode, mapFilters, mapGymManual,
+  mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym, refreshColorPickers,
+  rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapViewBeimWechsel, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
 import { kcModusPruefen } from './karte-canvas.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
-import { zsKarteHtml, zsUebernehmen } from './zauberstab.js';
-import { snEnde, snKarteHtml } from './schneiden.js';
+import { zsUebernehmen } from './zauberstab.js';
+import { snEnde } from './schneiden.js';
+import { updateBuilderPanelUI } from './baumenue.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { AD, renderActivityData, renderPrivacySettingsUI } from './konto.js';
@@ -127,6 +127,7 @@ export function switchView(viewName) {
     fabGroup.classList.toggle('flex', showFab);
   }
   setMapTopFabsVisible(tab === 'map' && !builderActive);
+  updateBuilderPanelUI(tab);
   updateMapSessionViewUI(tab);
   socRenderViewUi(tab);
   if (!visibleViews.includes('home')) renderPartnerRoleUi();   // Startseite: macht renderHome unten ohnehin
@@ -934,7 +935,6 @@ export function setMapLevel(levelId) {
     assignBuilderLevelId(levelId);
     assignBuilderLayout(builderLevelLayout(levelId));
     if (!builderLayout.aspect && !activeLevelPlan(gym)) builderLayout.aspect = 0.75;   // mit Plan: beim Laden des Bildes
-    mapEl('bld-plan-wrap').classList.toggle('hidden', !activeLevelPlan(gym));
   }
   mapActiveLevels[gym] = levelId;
   saveStorage('boulder_map_levels', mapActiveLevels);
@@ -945,66 +945,6 @@ export function setMapLevel(levelId) {
   if (builderActive) { fitMapView(); renderBuilderUI(); }
   if (mapSessionView) setTimeout(fitMapSessionRoutes, 60);
   if (SOC.view) setTimeout(socFitView, 60);
-}
-
-export function toggleBuilderPanel() {
-  assignBuilderPanelOpen(!builderPanelOpen);
-  updateBuilderPanelUI();
-}
-
-// Baumenü einklappen, damit die Zeichenfläche frei bleibt
-export function closeBuilderPanel() {
-  if (!builderPanelOpen) return;
-  assignBuilderPanelOpen(false);
-  updateBuilderPanelUI();
-}
-export function openBuilderPanel() {
-  if (builderPanelOpen) return;
-  assignBuilderPanelOpen(true);
-  updateBuilderPanelUI();
-}
-
-// Info-Text zum Werkzeug (mobil hinter dem i-Icon)
-export let builderHintOpen = false;
-export function toggleBuilderHint() {
-  builderHintOpen = !builderHintOpen;
-  renderBuilderMini();
-}
-
-export const BUILDER_TOOL_LABELS = { mat: '▭ Matte', sector: '◩ Sektor', wand: '🪄 Zauberstab', cut: '✂ Schneiden', edit: '✎ Ecken', viewport: '⤢ Fenster', view: '👀 Ansicht' };
-export function renderBuilderMini() {
-  const mini = document.getElementById('map-builder-mini');
-  const panel = document.getElementById('map-builder-panel');
-  const show = !!(builderActive && !builderPanelOpen);
-  if (mini) { mini.classList.toggle('hidden', !show); mini.classList.toggle('flex', show); }
-  // Info-Text im Panel (mobil nur auf Wunsch sichtbar, ab sm immer)
-  const hint = document.getElementById('bld-hint');
-  if (hint) hint.classList.toggle('!block', builderHintOpen);
-  if (!show) return;
-  const t = document.getElementById('bld-mini-tool');
-  if (t) t.innerText = BUILDER_TOOL_LABELS[builderTool] || '';
-  const mh = document.getElementById('bld-mini-hint');
-  if (mh) { mh.classList.toggle('hidden', !builderHintOpen); if (builderHintOpen && hint) mh.innerText = hint.innerText; }
-  // Zauberstab und Schneiden: Bedienung direkt über der Leiste (nicht neu aufbauen, während ein Regler gezogen wird)
-  const extra = document.getElementById('bld-mini-extra');
-  if (extra) {
-    const html = builderTool === 'wand' ? zsKarteHtml() : builderTool === 'cut' ? snKarteHtml() : '';
-    extra.classList.toggle('hidden', !html);
-    if (!(html && extra.contains(document.activeElement) && document.activeElement.type === 'range' && builderDraft)) extra.innerHTML = html;
-  }
-  const dr = document.getElementById('bld-mini-draft');
-  const hasDraft = !!(builderDraft && builderDraft.points.length);
-  if (dr) { dr.classList.toggle('hidden', !hasDraft); dr.classList.toggle('flex', hasDraft); }
-}
-
-export function updateBuilderPanelUI() {
-  const panel = document.getElementById('map-builder-panel');
-  const fab = document.getElementById('map-builder-fab');
-  const icon = document.getElementById('map-builder-fab-icon');
-  if (panel) panel.classList.toggle('hidden', !(builderActive && builderPanelOpen));
-  if (fab) { fab.classList.toggle('hidden', !builderActive); fab.classList.toggle('flex', builderActive); }
-  if (icon) icon.innerText = builderPanelOpen ? '✕' : '🏗️';
-  renderBuilderMini();
 }
 
 export function closeMapEditMenu() {
@@ -1060,5 +1000,4 @@ export function updateMapEditModeUI() {
 }
 
 // ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
-export function assignBuilderHintOpen(v) { builderHintOpen = v; }
 export function assignPartnerUiRole(v) { partnerUiRole = v; }

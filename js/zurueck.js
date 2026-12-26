@@ -12,9 +12,10 @@
 import './website.js'; // Ladereihenfolge: dieses Modul läuft direkt nach website.js
 import { CH, assignMapEditMode, builderActive, builderPanelOpen, mapEditMode, mapHeatView, mapSessionDetailId,
   mapSessionView, mapStatMode } from './kern.js';
-import { MAP_POPOVERS, closeBuilderPanel, closeMapEditMenu, closeMapPopovers, currentTab, lastSubView, switchSubView,
-  switchView, toggleMapFilterDrawer, updateMapEditModeUI } from './navigation.js';
+import { MAP_POPOVERS, closeMapEditMenu, closeMapPopovers, currentTab, lastSubView, switchSubView, switchView,
+  toggleMapFilterDrawer, updateMapEditModeUI } from './navigation.js';
 import { builderCancel } from './karte-bau.js';
+import { closeBuilderPanel } from './baumenue.js';
 import { endMapBackfill, endMapSessionView, mapBackfill, showMapSessionDetail } from './projekte-sessions.js';
 import { quickClose } from './schnell.js';
 import { chEndMapPick } from './challenges.js';

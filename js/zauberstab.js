@@ -4,10 +4,10 @@
 import './lupe.js'; // Ladereihenfolge: dieses Modul läuft direkt nach lupe.js
 import { assignBuilderDraft, assignBuilderMatType, assignBuilderSel, builderActive, builderDraft, builderLayout,
   builderMatType, builderSel, builderSnap, builderTool, mapStageSize } from './kern.js';
-import { closeBuilderPanel } from './navigation.js';
 import { clampPt, clientToMap, mapEl } from './karte-ansicht.js';
 import { bldRund, builderFinishDraft, refreshBuilderAll, renderBuilderOverlay,
   renderBuilderUI } from './karte-bau.js';
+import { closeBuilderPanel } from './baumenue.js';
 // ---------- Ende Importe ----------
 
 // Gerechnet wird in js/zauberstab-rechner.js (Web Worker, kein Teil der Modul-Liste), damit die Karte dabei flüssig bleibt.
@@ -169,7 +169,7 @@ export function zsRegler(name, wert) {
 export function zsKarteHtml() {
   const chip = (an, fn, text) => `<button type="button" data-on-click="${fn}" aria-pressed="${an}" class="${an ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
   const regler = (name, text, min, max, wert) => `<label class="flex items-center gap-2 text-[11px] text-slate-300"><span class="w-28 flex-none">${text}</span>
-    <input type="range" min="${min}" max="${max}" step="1" value="${wert}" data-regler="${name}" data-on-input="zsRegler(this.dataset.regler, this.value)" class="flex-1 min-w-0 accent-sky-500"></label>`;
+    <input type="range" min="${min}" max="${max}" step="1" value="${wert}" data-regler="${name}" data-on-input="zsRegler(this.dataset.regler, this.value)" class="flex-1 min-w-0 accent-emerald-500"></label>`;
   const matte = ZS.art === 'mat';
   return `<div class="flex gap-1.5">${chip(!matte, "zsArt('sector')", 'Sektor')}${chip(matte && builderMatType !== 'climb', "zsArt('mat', 'boulder')", 'Bouldermatte')}${chip(matte && builderMatType === 'climb', "zsArt('mat', 'climb')", 'Klettermatte')}</div>
     ${builderDraft?.wand ? regler('leck', 'Engstellen trennen', 0, 14, ZS.leck) + regler('genau', 'Weniger Ecken', 5, 40, ZS.genau)
