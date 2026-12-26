@@ -17,6 +17,8 @@ import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapVie
 import { kcModusPruefen } from './karte-canvas.js';
 import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
   renderMapPins } from './karte-bau.js';
+import { zsKarteHtml, zsUebernehmen } from './zauberstab.js';
+import { snEnde, snKarteHtml } from './schneiden.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
   updateMapSelectionUI } from './routen.js';
 import { AD, renderActivityData, renderPrivacySettingsUI } from './konto.js';
@@ -927,6 +929,7 @@ export function setMapLevel(levelId) {
   if (!gymLevels(gym).some(l => l.id === levelId) || levelId === activeMapLevel(gym)) return;
   if (builderActive) {
     if (builderDraft && builderDraft.points.length >= 3) builderFinishDraft();
+    zsUebernehmen(); snEnde();
     assignBuilderDraft(null); assignBuilderSel(null); assignBuilderSelVertex(null);
     assignBuilderLevelId(levelId);
     assignBuilderLayout(builderLevelLayout(levelId));
@@ -968,7 +971,7 @@ export function toggleBuilderHint() {
   renderBuilderMini();
 }
 
-export const BUILDER_TOOL_LABELS = { mat: '▭ Matte', sector: '◩ Sektor', edit: '✎ Ecken', viewport: '⤢ Fenster', view: '👀 Ansicht' };
+export const BUILDER_TOOL_LABELS = { mat: '▭ Matte', sector: '◩ Sektor', wand: '🪄 Zauberstab', cut: '✂ Schneiden', edit: '✎ Ecken', viewport: '⤢ Fenster', view: '👀 Ansicht' };
 export function renderBuilderMini() {
   const mini = document.getElementById('map-builder-mini');
   const panel = document.getElementById('map-builder-panel');
@@ -982,6 +985,13 @@ export function renderBuilderMini() {
   if (t) t.innerText = BUILDER_TOOL_LABELS[builderTool] || '';
   const mh = document.getElementById('bld-mini-hint');
   if (mh) { mh.classList.toggle('hidden', !builderHintOpen); if (builderHintOpen && hint) mh.innerText = hint.innerText; }
+  // Zauberstab und Schneiden: Bedienung direkt über der Leiste (nicht neu aufbauen, während ein Regler gezogen wird)
+  const extra = document.getElementById('bld-mini-extra');
+  if (extra) {
+    const html = builderTool === 'wand' ? zsKarteHtml() : builderTool === 'cut' ? snKarteHtml() : '';
+    extra.classList.toggle('hidden', !html);
+    if (!(html && extra.contains(document.activeElement) && document.activeElement.type === 'range' && builderDraft)) extra.innerHTML = html;
+  }
   const dr = document.getElementById('bld-mini-draft');
   const hasDraft = !!(builderDraft && builderDraft.points.length);
   if (dr) { dr.classList.toggle('hidden', !hasDraft); dr.classList.toggle('flex', hasDraft); }

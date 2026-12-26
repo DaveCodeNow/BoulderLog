@@ -62,6 +62,8 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     hand:'<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     rect:'<rect width="20" height="12" x="2" y="6" rx="2"/>',
     panel:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    scissors:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+    wand:'<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
     undo:'<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
     check:'<path d="M20 6 9 17l-5-5"/>',
     circlecheck:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
@@ -120,7 +122,7 @@ import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruh
     '🗑️':'trash','🗑':'trash','🏗️':'hardhat','▶':'right','⏵':'play','⏸':'pause','⏹':'stop','▼':'down','🧗':'mountain','🪨':'rock','↺':'reset','🌸':'flower','🎉':'sparkles','📅':'calendar','🔧':'wrench','🗓':'calendar',
     '✉️':'mail','📧':'mail','🔥':'flame','🧭':'compass','🔒':'lock','🚩':'flag','🛑':'octagon','🙈':'eyeoff','🔓':'lockopen','🎨':'palette','📷':'camera','🚀':'rocket','📋':'clip','🗺️':'map','🧹':'eraser',
     '🎛️':'sliders','📊':'trend','📈':'trend','⚠️':'alert','⏰':'alarm','🕒':'clock','📝':'notepen','🎬':'video','👀':'eye','🐾':'paw','✋':'hand','▭':'rect','◩':'panel',
-    '↶':'undo','✓':'check','✅':'circlecheck','→':'arrowr','↑':'arrowu','↓':'arrowd','↔':'arrowlr','⇅':'arrowud','🏠':'home','⚙️':'settings','👍':'thumb',
+    '✂':'scissors','🪄':'wand','↶':'undo','✓':'check','✅':'circlecheck','→':'arrowr','↑':'arrowu','↓':'arrowd','↔':'arrowlr','⇅':'arrowud','🏠':'home','⚙️':'settings','👍':'thumb',
     '😐':'meh','🔍':'search','🚫':'ban','👤':'user','👋':'userplus','🌱':'sprout','💪':'dumbbell','📌':'pin','👑':'crown','🏁':'flag','🎲':'dice','🔁':'repeat','○':'circle0','🪵':'circle0','🗂':'history','😴':'bed','🌍':'orbit','☑':'listchecks',
     '📱':'phone','🏛':'landmark','📣':'megaphone','✨':'sparkles','📦':'box','🔑':'key','📩':'mail','🕘':'history','🎭':'mask','♻':'reset','ℹ':'info','👁':'eye','🖼':'image',
     '🛟':'lifebuoy','⛰':'mountain','🏔':'mountain','📏':'ruler','🪜':'ladder','↗':'arrowur'

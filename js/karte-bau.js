@@ -25,6 +25,8 @@ import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar,
   pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
   updateFrameHandlesVisibility, updateFrameInfo, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
+import { ZS, zsEnde, zsUebernehmen, zsZurueck } from './zauberstab.js';
+import { snAbbrechen, snBewegen, snEnde, snOverlay } from './schneiden.js';
 import { STATUS_LABELS, escapeHtmlText, inRouteBuildMode, mriSavedStatus, openMapInteractionModal, openMapRouteModal,
   routeBetaList, routeFilterRating, routeTagsPlain, toggleRouteSelected, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -109,6 +111,8 @@ export function builderSnapshot() {
 
 export function exitMapBuilder() {
   lupeWeg();
+  zsEnde();
+  snEnde();
   assignBuilderActive(false);
   assignBuilderLayout(null);
   assignBuilderRoot(null);
@@ -240,6 +244,9 @@ export function ingestDbMapLayout(gymName, dbLayout) {
 }
 
 export function setBuilderTool(tool) {
+  zsUebernehmen();   // offener Vorschlag des Zauberstabs geht beim Werkzeugwechsel nicht verloren
+  if (tool !== builderTool) { snEnde(); ZS.tipps = []; ZS.dazu = false; ZS.laeuft = null; ZS.wartet = []; ZS.job++; }
+  if (tool === 'wand' || tool === 'cut') { assignBuilderSel(null); assignBuilderSelVertex(null); }
   assignBuilderDraft(null);
   assignBuilderTool(tool);
   if (tool === 'mat' || tool === 'sector') { assignBuilderSel(null); assignBuilderSelVertex(null); }
@@ -328,6 +335,7 @@ export function builderDrawHold(e) {
 }
 
 export function builderUpdatePreview(cx, cy) {
+  if (builderTool === 'cut') { snBewegen(cx, cy); return; }
   const g = mapGesture;
   const lupe = !!(g && g.type === 'draw' && g.finger && (g.moved || g.gehalten));
   const draft = builderDraft && builderDraft.points.length ? builderDraft : null;
@@ -340,6 +348,7 @@ export function builderUpdatePreview(cx, cy) {
 }
 
 export function builderClearPreview() {
+  if (builderTool === 'cut') { snAbbrechen(false); return; }
   if (builderDraft) { builderDraft.preview = null; scheduleBuilderRender(); }
 }
 
@@ -364,6 +373,7 @@ export function builderPlacePoint(cx, cy) {
 
 export function builderUndoPoint() {
   if (!builderDraft) return;
+  if (builderDraft.wand) { zsZurueck(); return; }
   builderDraft.points.pop();
   builderDraft.preview = null;
   if (!builderDraft.points.length) assignBuilderDraft(null);
@@ -372,13 +382,16 @@ export function builderUndoPoint() {
 }
 
 export function builderCancelDraft() {
+  if (builderTool === 'cut') { snAbbrechen(true); return; }
   if (!builderDraft) return;
+  if (builderDraft.wand) { ZS.tipps = []; ZS.laeuft = null; ZS.job++; }
   assignBuilderDraft(null);
   renderBuilderOverlay();
   renderBuilderUI();
 }
 
-export function builderFinishDraft() {
+// still = ohne Auswahl und Benennen (Zauberstab: gleich weiter zur nächsten Fläche)
+export function builderFinishDraft(still) {
   const d = builderDraft;
   if (!d) return;
   if (d.points.length < 3) { alert('Eine Form braucht mindestens 3 Ecken.'); return; }
@@ -392,8 +405,10 @@ export function builderFinishDraft() {
     const sec = { id: newSectorId(), name: '', points: pts, fill: DEFAULT_SECTOR_FILL };
     builderLayout.sectors.push(sec);
     assignBuilderSel({ kind: 'sector', id: sec.id });
-    openBuilderPanel();   // direkt zum Benennen anbieten
+    if (!still) openBuilderPanel();   // direkt zum Benennen anbieten
   }
+  if (d.wand) { ZS.tipps = []; ZS.dazu = false; }
+  if (still) assignBuilderSel(null);
   assignBuilderDraft(null);
   assignBuilderSelVertex(null);
   renderMapVector();
@@ -551,7 +566,7 @@ export function builderSetSectorName(name) {
   const poly = builderSelectedPolygon();
   if (!poly || builderSel.kind !== 'sector') return;
   poly.name = name || '';
-  if (name && builderTool === 'sector') { builderFinishSectorNaming(); return; }
+  if (name && (builderTool === 'sector' || builderTool === 'wand')) { builderFinishSectorNaming(); return; }
   renderMapVector();
   renderBuilderContext();
 }
@@ -577,7 +592,7 @@ export async function builderCreateSectorName() {
   await addZoneToGym(gym, name);
   poly.name = name;
   input.value = '';
-  if (builderTool === 'sector') { builderFinishSectorNaming(); return; }
+  if (builderTool === 'sector' || builderTool === 'wand') { builderFinishSectorNaming(); return; }
   renderMapVector();
   renderBuilderContext();
 }
@@ -673,6 +688,8 @@ export function refreshBuilderAll() {
   renderBuilderUI();
 }
 
+// Linien des Entwurfs beim Heranzoomen gleich dünn halten (non-scaling-stroke kennt den Zoom des Kartenfensters nicht)
+export const bldStrich = () => 1 / Math.max(1, mapWin.s);
 export function renderBuilderOverlay() {
   const svg = mapEl('map-builder-svg');
   const handles = mapEl('map-builder-handles');
@@ -686,10 +703,11 @@ export function renderBuilderOverlay() {
   if (builderDraft && builderDraft.points.length) {
     const arr = builderDraft.points.slice();
     if (builderDraft.preview) arr.push(builderDraft.preview);
-    s += `<polyline points="${pts(arr)}" fill="${arr.length >= 3 ? 'rgba(56,189,248,0.14)' : 'none'}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    if (builderDraft.wand) arr.push(arr[0]);
+    s += `<polyline points="${pts(arr)}" fill="${arr.length >= 3 ? 'rgba(56,189,248,0.14)' : 'none'}" stroke="#38bdf8" stroke-width="${2 * bldStrich()}" stroke-dasharray="${6 * bldStrich()} ${4 * bldStrich()}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
     builderDraft.points.forEach((q, i) => {
-      const closable = i === 0 && builderDraft.points.length >= 3;
-      h += dot(q[0], q[1], { size: closable ? 16 : 10, hit: 24, bg: closable ? 'rgba(56,189,248,0.35)' : '#38bdf8', border: closable ? '2px solid #38bdf8' : '2px solid #fff', events: 'none' });
+      const closable = !builderDraft.wand && i === 0 && builderDraft.points.length >= 3;
+      h += dot(q[0], q[1], { size: closable ? 16 : builderDraft.wand ? 7 : 10, hit: 24, bg: closable ? 'rgba(56,189,248,0.35)' : '#38bdf8', border: closable ? '2px solid #38bdf8' : '2px solid #fff', events: 'none' });
     });
   }
 
@@ -721,13 +739,16 @@ export function renderBuilderOverlay() {
         + `<span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;background:${statTok('--s-900', 0.9)};color:${statTok('--ac-400')};font-size:16px;font-weight:700;border:2px solid ${statTok('--ac-500')};box-shadow:0 2px 8px rgba(0,0,0,0.45);">✕</span></button></div>`;
     }
   }
+  const cut = snOverlay(dot);
+  s += cut.s; h += cut.h;
+  if (ZS.laeuft && ZS.laeuft.length) h += `<div style="position:absolute;left:${ZS.laeuft[0]}%;top:${ZS.laeuft[1]}%;width:0;height:0;transform:scale(var(--lab-s,1));"><span class="zs-punkt"></span></div>`;
   svg.innerHTML = s;
   handles.innerHTML = h;
 }
 
 export function renderBuilderUI() {
   if (!builderActive) return;
-  const tools = { mat: 'bld-tool-mat', sector: 'bld-tool-sector', edit: 'bld-tool-edit', viewport: 'bld-tool-viewport', view: 'bld-tool-view' };
+  const tools = { mat: 'bld-tool-mat', sector: 'bld-tool-sector', wand: 'bld-tool-wand', cut: 'bld-tool-cut', edit: 'bld-tool-edit', viewport: 'bld-tool-viewport', view: 'bld-tool-view' };
   const on = 'bg-sky-600 text-white py-2 rounded-lg';
   const off = 'bg-slate-900 text-slate-300 hover:bg-slate-700 border border-slate-700 py-2 rounded-lg';
   Object.entries(tools).forEach(([t, id]) => { const b = mapEl(id); if (b) b.className = (t === builderTool ? on : off) + ' transition'; });
@@ -735,6 +756,8 @@ export function renderBuilderUI() {
   const hints = {
     mat: builderDraft ? 'Weiter Ecken setzen oder Linien ziehen. Zum Schließen den ersten Punkt antippen oder „Abschließen“.' : (builderSel ? 'Mattenbereich fertig – zeichne direkt den nächsten oder ändere unten die Farbe. Verschieben: zwei Finger, rechte Maustaste oder Leertaste.' : 'Mattenbereich: Tippe die Ecken an oder ziehe Linien. Du kannst beliebig viele Mattenbereiche zeichnen.'),
     sector: builderDraft ? 'Weiter Ecken setzen. Punkte rasten an vorhandenen Ecken & Kanten ein. Dann „Abschließen“.' : (builderSel ? 'Sektor fertig – unten benennen oder direkt den nächsten Sektor zeichnen.' : 'Wandsektor: Zeichne die Form eines Wandbereichs nach – wie beim Mattenbereich.'),
+    wand: 'Fläche im Plan antippen – die App schlägt die Form vor. Nächste Fläche antippen oder ✓ = übernehmen. Passt etwas nicht, hilft ein Regler oder danach „Ecken“.',
+    cut: 'Trennt eine Form in mehrere, die verbunden bleiben: Linie quer darüber ziehen oder Anfang und Ende antippen. Neue Teile benennst du mit „Ecken“.',
     edit: 'Form antippen = auswählen · Ecke ziehen = verschieben, gemeinsame Ecken wandern mit (Magnet aus: nur diese Form) · ○ auf der Kante ziehen = neue Ecke · Ecke antippen, dann ✕ = löschen.',
     viewport: 'Ziehe die blauen Griffe an den Fensterkanten: Das Fenster beschneidet die Karte nur, der Inhalt behält seine Größe.',
     view: 'Zoome auf die Größe, die du prüfen willst – Änderungen wirken sofort. ⌖ übernimmt den aktuellen Zoom.'
@@ -750,7 +773,7 @@ export function renderBuilderUI() {
     draftBar.classList.toggle('flex', show);
   }
   const c = mapEl('map-container');
-  if (c) c.style.cursor = (builderTool === 'mat' || builderTool === 'sector') ? 'crosshair' : '';
+  if (c) c.style.cursor = ['mat', 'sector', 'wand', 'cut'].includes(builderTool) ? 'crosshair' : '';
   updateFrameHandlesVisibility();
   updateZoomBoxVisibility();
   const snapCb = mapEl('bld-snap');
@@ -874,7 +897,7 @@ export function renderBuilderContext() {
     return;
   }
   const poly = builderSelectedPolygon();
-  const ctxTool = builderTool === 'edit' || builderTool === 'sector' || builderTool === 'mat';
+  const ctxTool = builderTool === 'edit' || builderTool === 'wand' || builderTool === 'sector' || builderTool === 'mat';
   if (!poly || builderDraft || !ctxTool) {
     if (builderTool === 'mat' && !builderDraft && !poly) {
       box.innerHTML = `<div class="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3 space-y-2">

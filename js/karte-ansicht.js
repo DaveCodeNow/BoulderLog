@@ -23,6 +23,8 @@ import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDr
   builderUpdatePreview, onBuilderHandleDown, renderBuilderContext, renderBuilderOverlay, renderMapPins,
   scheduleBuilderRender, updateMapPinTapMode } from './karte-bau.js';
 import { lupeWeg } from './lupe.js';
+import { zsTipp } from './zauberstab.js';
+import { SN, snLoslassen } from './schneiden.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
@@ -281,7 +283,7 @@ export function applyMapTransform() {
   if (display && display.textContent !== zt) display.textContent = zt;
 
   // Ecken-Werkzeug: Griffe hängen von der Bildschirmgröße der Kanten ab (○ erst bei langen Kanten)
-  if (builderActive && builderTool === 'edit' && builderSel && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
+  if (builderActive && ((builderTool === 'edit' && builderSel) || builderDraft || SN.a) && builderOverlayZoom !== total) { assignBuilderOverlayZoom(total); scheduleBuilderRender(); }
 
   const detailed = mapPinsDetailed(s);
   if (detailed !== mapLastDetailed && !mapAnimating) {
@@ -543,7 +545,7 @@ export function onMapPointerDown(e) {
   if (mapPointers.size > 2) return;
 
   const panByButton = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || mapSpaceDown);
-  const drawTool = builderActive && (builderTool === 'mat' || builderTool === 'sector');
+  const drawTool = builderActive && (builderTool === 'mat' || builderTool === 'sector' || builderTool === 'cut');
   assignMapGesture({
     type: (drawTool && !panByButton) ? 'draw' : 'pan',
     id: e.pointerId, startX: e.clientX, startY: e.clientY,
@@ -575,7 +577,7 @@ export function onMapPointerMove(e) {
   const p = mapPointers.get(e.pointerId);
   if (!p) {
     // Maus schwebt über der Karte: Vorschau der nächsten Linie im Zeichenmodus
-    if (builderActive && builderDraft && e.pointerType === 'mouse' && e.target.closest && e.target.closest('#map-container')) {
+    if (builderActive && ((builderDraft && !builderDraft.wand) || SN.a) && e.pointerType === 'mouse' && e.target.closest && e.target.closest('#map-container')) {
       builderUpdatePreview(e.clientX, e.clientY);
     }
     return;
@@ -638,8 +640,10 @@ export function onMapPointerUp(e) {
 
   if (g.type === 'vertex') { builderEndVertexDrag(g); return; }
   if (g.type === 'draw' && e.type === 'pointercancel') { builderClearPreview(); return; }   // vom System abgebrochen: kein Punkt
+  if (g.type === 'draw' && builderTool === 'cut') { snLoslassen(g, e.clientX, e.clientY); return; }
   if (g.type === 'draw') { builderPlacePoint(e.clientX, e.clientY); return; }
   if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'edit') { builderEditTap(e.clientX, e.clientY); }
+  if (g.type === 'pan' && !g.moved && builderActive && builderTool === 'wand' && e.type !== 'pointercancel') zsTipp(e.clientX, e.clientY);
 }
 
 // ---------- Routen per Drag & Drop verschieben (Routen-Setzen-Modus) ----------
@@ -868,7 +872,8 @@ export function renderMapVector() {
   const pts = p => p.map(q => `${q[0]},${q[1]}`).join(' ');
   // Ecken nachbearbeiten: die gewählte Form nur leicht getönt wie beim Zeichnen, alle anderen blass – der Plan darunter bleibt sichtbar
   const editFocus = builderActive && builderTool === 'edit' && !builderDraft && !!builderSelectedPolygon();
-  const fillOf = (color, sel) => editFocus ? (sel ? `fill="rgb(var(--ac-500) / .14)"` : `fill="${themedFill(color)}" fill-opacity=".3"`) : `fill="${themedFill(color)}"`;
+  const blass = editFocus || (builderActive && (builderTool === 'wand' || builderTool === 'cut'));   // Beschriftung im Plan muss lesbar bleiben
+  const fillOf = (color, sel) => blass ? (sel ? `fill="rgb(var(--ac-500) / .14)"` : `fill="${themedFill(color)}" fill-opacity=".3"`) : `fill="${themedFill(color)}"`;
   let s = '';
   (layout.mats || []).forEach(mat => {
     const sel = builderActive && builderSel && builderSel.kind === 'mat' && builderSel.id === mat.id;

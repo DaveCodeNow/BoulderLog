@@ -1376,3 +1376,7 @@ html[data-theme="light"] .chal-farbe { --ac-300: 184 90 20; --ac-400: 214 95 0; 
 :is(#map-fab-group, #map-select-fab) button.rounded-full:has(> span.text-lg):not(.hidden) { display: flex; align-items: center; }
 :is(#map-fab-group, #map-select-fab) button.rounded-full:has(> span.text-lg) > span.text-lg { display: flex; line-height: 1; }
 #cm-body > .zeilen + .gym-card { margin-top: 0; }   /* oben und unten gleich viel Luft zur Linie */
+
+/* Zauberstab rechnet: pulsierender Punkt an der angetippten Stelle */
+.zs-punkt { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 9999px; border: 3px solid #38bdf8; background: rgb(56 189 248 / .25); animation: zs-puls .8s ease-in-out infinite alternate; }
+@keyframes zs-puls { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.25); opacity: .5; } }
