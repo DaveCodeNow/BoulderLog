@@ -128,7 +128,7 @@ export const ROBO_TIPPS = [
   { id: 'progression', thema: 'stats', name: 'Progressionsverlauf', btn: 'Hinspringen', run: roboStat('#gs-progress-body'),
     text: ['Hier siehst du, wie sich deine schwersten Tops über die Zeit entwickeln. Eine Rakete heißt: neuer höchster Grad.'] },
   { id: 'status', thema: 'stats', name: 'Routenstatus', btn: 'Hinspringen', run: roboStat('#gs-status-kopf'),
-    text: ['Der linke Ring zeigt, was du geschafft, versucht oder noch offen hast. Der rechte zeigt, wie viele Durchstiege Flashes waren.'] },
+    text: ['Der Ring zeigt, was du geschafft, versucht oder noch offen hast. Daneben stehen dein höchster Grad, dein bester Flash und wie viele Durchstiege Flashes waren.'] },
   { id: 'kalender', thema: 'stats', name: 'Aktivitäts-Kalender', btn: 'Hinspringen', run: roboStat('#gs-part-heatmap'),
     text: ['Jedes Feld ist ein Tag: je kräftiger die Farbe, desto mehr war los. Tippe auf ein Feld für Details.'] },
   { id: 'volumen', thema: 'stats', name: 'Tops je Session', btn: 'Hinspringen', run: roboStat('#gs-part-volume'),
@@ -196,8 +196,9 @@ export function renderRobo() {
 export function setRoboOn(on) { roboSave({ off: !on }); if (!on) roboGrussEnde(); renderRobo(); }
 
 // ---------- Gruß (Nutzer*in 25.12.2026): einmal am Tag sagt Robo kurz etwas zur letzten Session ----------
-// Sprechblase über „Guten Morgen, Name“ (#robo-gruss), tippt sich, steht 5 s und macht der Begrüßung wieder Platz. Ohne Session kein Gruß.
-export const roboGruss = { plan: null, tippen: null, ende: null, versuche: 0 };
+// Sprechblase über dem Session-Knopf (#robo-gruss in #home-buehne); bleibt, bis man sie antippt oder die Startseite verlässt (27.12.2026,
+// vorher 5 s – so springt nichts von allein). Ohne Session kein Gruß, dann ist die Bühne flacher.
+export const roboGruss = { plan: null, tippen: null, versuche: 0 };
 export const roboGrussFaellig = () => !!currentAuthUser && roboReady() && !roboNacht() && roboState().g !== todayLocalIso();
 export function roboGrussPlanen(ms = 1200) {   // jedes Neuzeichnen schiebt ihn auf: erst grüßen, wenn Sessions und Routen da sind
   clearTimeout(roboGruss.plan);
@@ -205,28 +206,28 @@ export function roboGrussPlanen(ms = 1200) {   // jedes Neuzeichnen schiebt ihn 
 }
 export function roboGruessen() {
   if (!roboGrussFaellig() || currentTab !== 'home' || document.hidden) return;
-  const text = homeSessionLine(), box = document.getElementById('robo-gruss');
+  const text = homeSessionLine(), box = document.getElementById('robo-gruss'), buehne = document.getElementById('home-buehne');
   if (!text || !box) return;
   // Fenster offen, Meldung oben im Bild oder nach unten gescrollt: später noch einmal versuchen
   const offen = [...document.querySelectorAll('#app-dialog, #robo-fenster, [id$="-modal"]')].some(m => m.getClientRects().length) || !!document.querySelector('#app-toast.show');
-  if (offen || box.parentElement.getBoundingClientRect().top < 0) { if (roboGruss.versuche++ < 60) roboGrussPlanen(1500); return; }
+  if (offen || buehne.getBoundingClientRect().top < 0) { if (roboGruss.versuche++ < 60) roboGrussPlanen(1500); return; }
   roboSave({ g: todayLocalIso() });
   if (roboUi.pose !== 'winken') { roboUi.pose = 'winken'; roboZeichnen(); }   // schmal, damit die Blase Platz hat
   const btn = document.getElementById('robo-btn'), full = window.t(text), [da, rest] = box.querySelectorAll('span');
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
   box.setAttribute('aria-label', full);
-  box.parentElement.classList.add('robo-spricht');
+  buehne.classList.add('robo-spricht');
   const zeig = n => { da.textContent = full.slice(0, n); rest.textContent = full.slice(n); };   // Rest unsichtbar: Blase wächst nicht
-  const fertig = () => { clearInterval(roboGruss.tippen); btn.classList.remove('redet'); zeig(full.length); roboGruss.ende = setTimeout(roboGrussEnde, 5000); };
+  const fertig = () => { clearInterval(roboGruss.tippen); btn.classList.remove('redet'); zeig(full.length); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fertig(); return; }
   let n = 0;
   zeig(0); btn.classList.add('redet');
   roboGruss.tippen = setInterval(() => { zeig(++n); if (n >= full.length) fertig(); }, 28);
 }
 export function roboGrussEnde() {
-  clearTimeout(roboGruss.plan); clearInterval(roboGruss.tippen); clearTimeout(roboGruss.ende);
+  clearTimeout(roboGruss.plan); clearInterval(roboGruss.tippen);
   document.getElementById('robo-btn')?.classList.remove('redet');
-  document.getElementById('robo-gruss')?.parentElement.classList.remove('robo-spricht');
+  document.getElementById('home-buehne')?.classList.remove('robo-spricht');
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderRobo(); });   // App am nächsten Tag wieder nach vorn geholt
 

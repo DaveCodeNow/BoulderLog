@@ -116,141 +116,63 @@ export function renderHomeGreeting() {
   if (!greetingEl) return;
   const sublineEl = document.getElementById('home-subline');
   const avatarEl = document.getElementById('home-avatar');
-  document.getElementById('home-stats').classList.toggle('hidden', !currentAuthUser);   // Gäste haben hier nichts zu sehen
   greetingEl.disabled = !currentAuthUser;   // Name antippen = Konto-Fenster (openAccountModal)
-  const daytimeEl = document.getElementById('home-daytime');
-  daytimeEl.classList.toggle('hidden', !currentAuthUser);
   // Spruch zur letzten Session sagt Robo (roboGruessen, js/robo.js); nur Gäste sehen den Hinweis zum Anmelden
   sublineEl.classList.toggle('hidden', !!currentAuthUser);
   greetingEl.classList.toggle('truncate', !!currentAuthUser);   // Name in einer Zeile, Gast-Begrüßung darf umbrechen
 
   if (!currentAuthUser) {
-    greetingEl.innerText = 'Willkommen bei Boulderlytics!';
+    greetingEl.innerText = window.t('Willkommen!');
     greetingEl.removeAttribute('title');
-    greetingEl.classList.remove('lang');
     sublineEl.innerText = 'Melde dich an, um deine Fortschritte zu speichern und Freunde zu finden.';
     avatarEl.innerHTML = '🧗';
     return;
   }
 
   const name = getActiveUserName();
-  const hour = new Date().getHours();
-  const daytime = hour < 11 ? 'Guten Morgen' : (hour < 18 ? 'Hey' : 'Guten Abend');
-  daytimeEl.innerText = `${daytime},`;
-  greetingEl.innerText = greetingEl.title = name;
-  greetingEl.classList.toggle('lang', name.length > 9);   // neben Profilbild und Robo ist wenig Platz
+  greetingEl.innerText = `Hey, ${name}`;
+  greetingEl.title = name;
   avatarEl.innerHTML = avatarInnerHtml(myAvatarUrl, name, currentAuthUser.id);
   const hallen = Object.keys(scales).length;
   document.getElementById('gyms-count-display').innerText = hallen;
   document.getElementById('gyms-count-label').innerText = hallen === 1 ? 'Halle' : 'Hallen';
 }
 
-export function homeRouteChip(r, ts) {
-  const colorHex = holdColorBg(r.holdColor);
-  const isLight = holdColorIsLight(r.holdColor);
-  const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
-  const label = ownProjectName(r) || routeDisplayName(r);   // eigener Projektname (privat), sonst Routenname
-  const sector = r.sectorName ? String(r.sectorName) : '';   // Wandbereich: unterscheidet gleich benannte Routen („Level 7 Weiß“)
-  // Bei wenig Platz wird zuerst der Wandbereich gekürzt (flex-shrink 100), der Routenname bleibt möglichst ganz
-  const tip = [label, ownProjectName(r) ? routeDisplayName(r) : '', sector].filter(Boolean).join(' · ');
-  return `<button data-on-click="openMapInteractionModal('${r.id}')" class="flex items-center gap-2 bg-slate-900/70 hover:bg-slate-700/70 border border-slate-700/60 rounded-full pl-1 pr-3 py-1 text-xs transition max-w-full min-w-0" title="${escapeHtmlText(tip)}">
-        <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center font-bold text-[10px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>
-        <span class="min-w-0 flex items-baseline gap-1">
-          <span class="text-slate-200 truncate min-w-0" style="flex: 0 1 auto">${escapeHtmlText(label)}</span>
-          ${sector ? `<span class="text-slate-400 truncate min-w-0" style="flex: 0 100 auto; max-width: 14rem"><span class="text-slate-600" aria-hidden="true">·</span> ${escapeHtmlText(sector)}</span>` : ''}
-        </span>
-        ${ts ? `<span class="text-[10px] text-slate-500 flex-shrink-0">${formatRelativeTime(ts)}</span>` : ''}
-      </button>`;
-}
-
-// Routenpunkt der Startseite: Grifffarbe mit Grad (gross = in Projektzeilen)
+// Routenpunkt der Startseite: Grifffarbe mit Grad (gross = in der Projekt-Kachel)
 export function homePunktHtml(r, gross) {
   const light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff', g = String(chCleanGrade(r.grade));
   return `<span class="home-punkt${gross ? ' gross' : ''}" style="background:${holdColorBg(r.holdColor)};border-color:${ink};color:${ink}${g.length > 2 ? ';font-size:9px' : ''}">${escapeHtmlText(g)}</span>`;
 }
 
-export function renderHomeActivity() {
-  const container = document.getElementById('home-activity');
-  if (!container) return;
-
-  const withTime = (status) => mapRoutes
-    .filter(r => (Array.isArray(status) ? status.includes(r.interaction?.status) : r.interaction?.status === status))
-    .map(r => ({ r, ts: getRouteStatusTimestamp(r) }))
-    .sort((a, b) => b.ts - a.ts)
-    .slice(0, 3);
-
-  const topped = withTime(['topped', 'flashed']);
-  const newProjects = withTime('project');
-
-  // Letzte Session
-  let sessionHtml = `<span class="text-xs text-slate-500 italic">Noch keine Session eingetragen.</span>`;
-  if (sessions.length > 0) {
-    const last = sessions.slice().sort((a, b) => new Date(`${b.date}T${b.time || '00:00'}`) - new Date(`${a.date}T${a.time || '00:00'}`))[0];
-    const parts = [formatRelativeTime(new Date(last.date).getTime())];
-    if (last.gym) parts.push(escapeHtmlText(last.gym));
-    if (last.durationMinutes) parts.push(`${parseInt(last.durationMinutes)} Min`);
-    sessionHtml = `<span class="text-xs text-slate-200">${parts.join(' · ')}</span>`;
-  }
-
-  const row = (icon, title, body) => `
-        <div class="flex items-start gap-3 px-4 py-3">
-          <span class="text-lg leading-none mt-1">${icon}</span>
-          <div class="flex-1 min-w-0 space-y-1.5">
-            <p class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">${title}</p>
-            ${body}
-          </div>
-        </div>`;
-
-  container.innerHTML =
-    row('🏆', 'Zuletzt durchstiegen',
-      topped.length ? `<div class="flex flex-wrap gap-1.5">${topped.map(x => homeRouteChip(x.r, x.ts)).join('')}</div>`
-                    : `<span class="text-xs text-slate-500 italic">Noch kein Durchstieg – der erste kommt bestimmt! 💪</span>`) +
-    row('<span class="proj-farbe">🎯</span>', 'Neu als Projekt angelegt',
-      newProjects.length ? `<div class="flex flex-wrap gap-1.5">${newProjects.map(x => homeRouteChip(x.r, x.ts)).join('')}</div>`
-                         : `<span class="text-xs text-slate-500 italic">Markiere auf der Hallenkarte eine Route als Projekt.</span>`) +
-    row('📅', 'Letzte Session', sessionHtml);
+// ---------- Kacheln (27.12.2026): Projekte, nächstes Ziel, Trophäen (js/trophaeen.js), Challenge ----------
+// Feste Knöpfe in index.html, hier nur der Inhalt: Symbol + Titel, darunter groß der Stand, klein was fehlt
+export function homeKachel(el, { ico, farbe, titel, gross, sub, subFarbe, neon, fremd }) {
+  el.className = 'home-kachel kasten-flaeche';
+  el.innerHTML = `<span class="hk-kopf"><span class="hk-ico ico-cur${neon ? ' neon-ico' : ''}" style="color:${farbe}">${ico}</span><b${fremd ? ' data-i18n-skip' : ''}>${escapeHtmlText(titel)}</b><span class="hk-pfeil">›</span></span>
+      <span class="hk-gross">${gross}</span>
+      <span class="hk-sub"${subFarbe ? ` style="color:${subFarbe}"` : ''}>${escapeHtmlText(sub || '')}</span>`;
 }
+// Ohne Anmeldung oder ohne Halle gibt es noch nichts zu zeigen (dann steht „Los geht's“ an dieser Stelle)
+export const homeKachelnAn = () => !!currentAuthUser && partnerUiRole === 'user' && Object.keys(scales).length > 0;
 
 export function renderHomeActiveProjects() {
-  const container = document.getElementById('home-active-projects');
-  if (!container) return;
-
+  const el = document.getElementById('home-projekte');
+  if (!el) return;
+  if (!homeKachelnAn()) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const active = mapRoutes
     .filter(r => r.interaction?.status === 'project')
     .map(r => ({ r, ts: getRouteStatusTimestamp(r), d: r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null }))
     .sort((a, b) => (a.d ?? 999) - (b.d ?? 999) || b.ts - a.ts);
-
-  const alle = document.getElementById('home-projects-all');
-  alle.classList.toggle('hidden', !active.length);
-  alle.textContent = active.length > 3 ? `Alle ${active.length} ›` : 'Alle ›';
-
-  if (active.length === 0) {
-    container.innerHTML = `<div class="py-3 space-y-3">
-            <p class="text-xs text-slate-400 leading-snug">Gerade keine offenen Projekte. Such dir auf der Hallenkarte eine Route aus, die dich reizt, und markiere sie als „🎯 Projekt“ – hier hast du sie dann immer im Blick.</p>
-            <button type="button" data-on-click="switchView('map')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg text-xs transition">🗺️ Zur Hallenkarte</button>
-          </div>`;
-    return;
-  }
-
-  // Die drei, die zuerst verschwinden, je eine Zeile (Startseite ohne Kästen, 24.12.2026); der Rest steht im Logbuch
-  container.innerHTML = active.slice(0, 3).map(({ r }) => {
-    const own = ownProjectName(r);
-    const where = [own ? routeDisplayName(r) : '', r.sectorName || r.gymName].filter(Boolean).join(' · ');
-    return `<button type="button" data-on-click="openMapInteractionModal('${r.id}')" class="zeile">
-        ${homePunktHtml(r, true)}
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm text-slate-100 leading-snug truncate">${escapeHtmlText(own || routeDisplayName(r))}</span>
-          <span class="block text-[11px] text-slate-400 truncate">${escapeHtmlText(where)}</span>
-        </span>
-        ${homeRestHtml(r)}
-      </button>`;
-  }).join('');
+  el.dataset.anzahl = active.length;
+  if (!active.length) { homeKachel(el, { ico: '🎯', farbe: 'var(--proj)', titel: 'Projekte', gross: '–', sub: 'Route auf der Karte wählen' }); return; }
+  // Die drei, die zuerst verschwinden; darunter die Restzeit der ersten
+  const d = active[0].d, mehr = active.length - 3;
+  homeKachel(el, { ico: '🎯', farbe: 'var(--proj)', titel: 'Projekte',
+    gross: `<span class="hk-punkte">${active.slice(0, 3).map(({ r }) => homePunktHtml(r, true)).join('')}${mehr > 0 ? `<small>+${mehr}</small>` : ''}</span>`,
+    sub: d == null ? '' : d < 0 ? 'überfällig' : d === 0 ? 'heute letzter Tag' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`, subFarbe: d != null && d <= 7 ? 'var(--chal)' : '' });
 }
-// Restzeit bis zum Umschrauben, knapp („16 Tage“); in der letzten Woche in der Projektfarbe
-export function homeRestHtml(r) {
-  const d = r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
-  if (d == null) return '<span class="text-slate-500">›</span>';
-  return `<span class="home-zeit"${d <= 7 ? ' style="color:var(--proj)"' : ''}>${d < 0 ? 'überfällig' : d === 0 ? 'heute' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`}</span>`;
+export function homeProjekteKlick() {
+  if (Number(document.getElementById('home-projekte')?.dataset.anzahl)) openLogbook('projects'); else switchView('map');
 }
 
 // ---------- ERSTE SCHRITTE: „Los geht's“ & Einrichtungs-Checkliste ----------
@@ -842,7 +764,7 @@ export function bTutContent() {
     if (frei) return { n: 2, title: 'Das war alles!', text: '„Fertig“ speichert deine Karte. Nur geübt? „Abbrechen“ im Menü verwirft alles, was du seit dem Öffnen geändert hast.', actions: btn('tutQuit()', 'Alles klar', true), last: true };
     return { n: 2, title: 'Weitere Matten', text: 'Zeichne weitere Matten ein oder speichere deine Hallenkarte.', actions: btn('bTutSave()', 'Hallenkarte speichern', true) };
   }
-  if (bTut.stage === 'built' && !builderActive) return { n: 2, title: 'Deine Hallenkarte steht!', text: 'Nachbessern kannst du jederzeit: Stift unten rechts, dann „Hallenkarte bauen“.',
+  if (bTut.stage === 'built' && !builderActive) return { n: 2, title: 'Deine Hallenkarte steht!', text: 'Nachbessern kannst du jederzeit: Stift unten rechts gedrückt halten.',
     actions: btn('bTutToRoute()', 'Weiter zur ersten Route', true) };
   if (bTut.stage === 'route' && !builderActive) {
     if (mapEditMode) return { n: 3, title: 'Erste Route setzen', text: 'Tippe auf der Karte an die Stelle, an der deine Route hängt.' };
@@ -1314,11 +1236,11 @@ export function homeSessionLine() {
   const days = Math.round((Date.parse(todayLocalIso() + 'T12:00:00') - Date.parse(day + 'T12:00:00')) / 864e5);
   const tops = mapRoutes.concat(archivedRoutes).filter(r => goalIsTop(r.interaction?.status) && r.interaction?.toppedAt && isoLocalDate(r.interaction.toppedAt) === day);
   const fl = tops.filter(r => r.interaction.status === 'flashed').length;
-  const topTxt = tops.length ? `${tops.length} ${tops.length === 1 ? 'Top' : 'Tops'}${fl ? `, davon ${fl} ${fl === 1 ? 'Flash' : 'Flashes'}` : ''}` : '';
+  const topTxt = tops.length ? `${tops.length} ${tops.length === 1 ? 'Top' : 'Tops'}${fl ? `, ${fl} ${fl === 1 ? 'Flash' : 'Flashes'}` : ''}` : '';
   if (days <= 0) return tops.length ? `Starke Session heute: ${topTxt}.` : 'Heute schon an der Wand gewesen. Stark!';
   if (days === 1) return tops.length ? `Gute Session gestern: ${topTxt}.` : 'Gestern klettern gewesen. Stabil!';
   // Kein „schön, dass …“ (klingt nach Mutter am Sonntag, Nutzer*in 26.12.2026). Nie die Zeit seit der letzten Session nennen: klingt nach Vorwurf (Nutzer*in 25.12.2026)
-  return tops.length && days < 14 ? `Deine letzte Session: ${topTxt}.` : 'Bereit, wenn du es bist.';
+  return tops.length && days < 14 ? `Letztes Mal: ${topTxt}. Bereit für mehr?` : 'Bereit, wenn du es bist.';
 }
 
 // ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------
@@ -1399,36 +1321,36 @@ export function homeHighlightItems() {
   return { items: items.sort((a, b) => b.ts - a.ts), sends };
 }
 export function renderHomeHighlights() {
-  const box = document.getElementById('home-highlights');
-  if (!box) return;
-  if (!currentAuthUser || partnerUiRole !== 'user') { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const box = document.getElementById('home-highlights'), zahlen = document.getElementById('home-wochen');
+  if (!box || !zahlen) return;
+  if (!homeKachelnAn()) { [box, zahlen].forEach(b => { b.classList.add('hidden'); b.innerHTML = ''; }); return; }
   homeHlLoadChallenges();
   const { items, sends } = homeHighlightItems();
   const since = Date.now() - HOME_HL_DAYS * 864e5;
   const sess = goalSessionsBetween(since, Date.now()).length;
   box.classList.remove('hidden');
-  const head = `<div class="home-kopf">
-        <h3 class="home-titel">Deine letzten Schritte 🐾</h3>
-        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Alle ›</button>
-      </div>`;
-  if (!items.length && !sess) {
-    box.innerHTML = head + `<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>`;
-    return;
-  }
-  const fl = sends.filter(r => r.interaction.status === 'flashed').length;
-  const num = (n, l) => `<span><b class="text-emerald-400">${n}</b> ${l}</span>`;
-  const summary = `<p class="text-[13px] text-slate-300 pb-1">${[num(sends.length, sends.length === 1 ? 'Top' : 'Tops'), fl ? num(fl, fl === 1 ? 'Flash' : 'Flashes') : '', num(sess, sess === 1 ? 'Session' : 'Sessions')].filter(Boolean).join(' <span class="text-slate-500">·</span> ')} <span class="text-slate-500">in 2 Wochen</span></p>`;
-  // eine Zeile je Schritt: Symbol (Art des Erfolgs), Route bzw. Text, Wand grau, Zeit rechts
+  zahlen.classList.toggle('hidden', !sends.length && !sess);
+  // eine Zeile je Schritt: Symbol (Art des Erfolgs), Punkt, Wand bzw. Text, Zeit rechts
   const rows = items.slice(0, 3).map(x => {
-    const name = x.route ? ownProjectName(x.route) || routeDisplayName(x.route) : x.label;
-    const grau = x.route ? x.sub : [x.text, x.sub].filter(Boolean).join(' · ');
+    const name = x.route ? ownProjectName(x.route) || x.route.sectorName || routeDisplayName(x.route) : x.label;
+    const grau = x.route ? '' : [x.text, x.sub].filter(Boolean).join(' · ');
     const inner = `<span class="hl-ico ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}" title="${escapeHtmlText(x.label)}">${x.icon}</span>
         ${x.route ? homePunktHtml(x.route) : ''}
-        <span class="flex-1 min-w-0 flex items-baseline gap-1.5 text-sm"><span class="text-slate-100 truncate" style="flex: 0 ${x.route || !grau ? 1 : 0} auto">${escapeHtmlText(name)}</span>${grau ? `<span class="text-xs text-slate-500 truncate min-w-0" style="flex: 0 100 auto">${escapeHtmlText(grau)}</span>` : ''}</span>
+        <span class="flex-1 min-w-0 flex items-baseline gap-1.5 text-sm"><span class="text-slate-100 font-semibold truncate" style="flex: 0 ${x.route || !grau ? 1 : 0} auto">${escapeHtmlText(name)}</span>${grau ? `<span class="text-xs text-slate-500 truncate min-w-0" style="flex: 0 100 auto">${escapeHtmlText(grau)}</span>` : ''}</span>
         <span class="home-zeit">${escapeHtmlText(formatRelativeTime(x.ts))}</span>`;
     return x.open ? `<button type="button" data-on-click="${x.open}" class="zeile">${inner}</button>` : `<div class="zeile">${inner}</div>`;
   }).join('');
-  box.innerHTML = head + summary + `<div class="zeilen">${rows}</div>`;
+  box.innerHTML = `<div class="home-kopf">
+        <h3 class="home-titel">Letzte Schritte</h3>
+        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Alle ›</button>
+      </div>${rows ? `<div class="home-schritte">${rows}</div>` : '<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>'}`;
+  const fl = sends.filter(r => r.interaction.status === 'flashed').length;
+  const zahl = (n, l) => `<span><b>${n}</b><small>${l}</small></span>`;
+  zahlen.innerHTML = `<div class="home-kopf">
+        <h3 class="home-titel">Letzte 2 Wochen</h3>
+        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Logbuch ›</button>
+      </div>
+      <div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions')}</div>`;
 }
 
 // Fortschrittsring (SVG): frac 0…1 oder null (ohne Bogen), Farbe als CSS-Wert; neon = Verlauf wie Next Level
@@ -1442,14 +1364,14 @@ export function homeRingHtml(frac, color, label, neon, idx, faint) {
     <span class="hf-ring-lbl">${label}</span></span>`;
 }
 
-// Kandidaten für „Dein Fokus“: aktive Ziele und laufende Challenges mit Anteil geschafft (frac) – ohne festes Ziel frac = null
+// Kandidaten für die Kacheln „Nächstes Ziel“ und „Challenge“: aktive Ziele und laufende Challenges mit Anteil geschafft (frac) – ohne festes Ziel frac = null
 export function homeFocusItems() {
   const out = [];
   for (const g of goalsActiveSorted()) {
     if (goalNotStarted(g)) continue;
     const ev = goalEval(g);
     const col = goalColor(g), neon = goalNeon(g);
-    const base = { kind: 'goal', id: String(g.id), title: goalTitle(g), color: col, neon, end: Infinity, gym: g.gym || '' };
+    const base = { kind: 'goal', type: g.type, id: String(g.id), title: goalTitle(g), grade: g.grade || '', color: col, neon, end: Infinity, gym: g.gym || '' };
     const need = (pct, total, done) => Math.max(0, Math.ceil(pct / 100 * total - 1e-9) - done);
     if (g.type === 'any_percent' || g.type === 'flash') {
       if (!ev.total || ev.met) continue;
@@ -1492,16 +1414,13 @@ export function homeFocusItems() {
   }
   return out;
 }
-// Die drei, die am nächsten dran sind (Nutzer*in 23.12.2026); bei Gleichstand endet früher zuerst.
-// Ohne festes Ziel (Serie, Challenge ohne Zielwert) nur als Auffüller – oder in den letzten 3 Tagen einer Challenge.
-export function homeFocusPick() {
-  const all = homeFocusItems();
+// Je Art das, was am nächsten dran ist (Nutzer*in 23.12.2026); bei Gleichstand endet früher zuerst.
+// Ohne festes Ziel (Serie, Challenge ohne Zielwert) nur, wenn sonst nichts da ist – oder in den letzten 3 Tagen einer Challenge.
+export function homeFocusBest(kind) {
   const soon = x => x.end - Date.now() < 3 * 864e5;
-  const ranked = all.filter(x => x.frac != null || soon(x))
-    .sort((a, b) => (b.frac ?? 0.95) - (a.frac ?? 0.95) || a.end - b.end);
-  const rest = all.filter(x => !ranked.includes(x)).sort((a, b) => a.end - b.end);
-  const pick = ranked.concat(rest).slice(0, 3);
-  return { pick, more: all.length - pick.length };
+  // „Regular“ steht schon in der Woche mit der Flamme
+  const all = homeFocusItems().filter(x => x.kind === kind && x.type !== 'regular');
+  return all.sort((a, b) => ((b.frac != null || soon(b)) - (a.frac != null || soon(a))) || (b.frac ?? 0.95) - (a.frac ?? 0.95) || a.end - b.end)[0] || null;
 }
 export function homeFocusOpen(kind, id) {
   if (kind === 'challenge') {
@@ -1542,29 +1461,25 @@ export async function zeileZeigen(liste, zeile, feld, id) {
   setTimeout(() => el.classList.remove('robo-ziel'), 2600);
 }
 export function renderHomeFocus() {
-  const box = document.getElementById('home-focus');
-  if (!box) return;
-  const { pick } = currentAuthUser && partnerUiRole === 'user' ? homeFocusPick() : { pick: [] };
-  box.classList.toggle('hidden', !pick.length);
-  if (!pick.length) { box.innerHTML = ''; return; }
-  const cards = pick.map((x, i) => {
-    const hot = x.frac != null && !x.noArc && x.frac >= 0.85;
-    const right = [hot ? '<span class="hf-pill">fast!</span>' : '', x.kind === 'challenge' ? `<span class="home-zeit">${escapeHtmlText(x.left)}</span>` : hot ? '' : '<span class="text-slate-500">›</span>'].join(' ');
-    return `<button type="button" data-on-click="homeFocusOpen(${jsAttrArg(x.kind)}, ${jsAttrArg(x.id)})" class="zeile${x.neon ? ' hf-neon' : ''}" style="--gc:${x.color}">
-        ${homeRingHtml(x.noArc ? 1 : x.frac, x.color, x.noArc ? x.ring : escapeHtmlText(x.ring), x.neon, i, x.noArc)}
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm text-slate-100 leading-snug truncate">${escapeHtmlText(x.title)}</span>
-          <span class="block text-xs text-slate-400 truncate"><b class="hf-need${x.neon ? ' neon-text' : ''}">${escapeHtmlText(x.need)}</b>${x.sub ? ` · ${escapeHtmlText(x.sub)}` : ''}</span>
-        </span>
-        <span class="flex-shrink-0 text-right text-[11px]">${right}</span>
-      </button>`;
-  }).join('');
-  box.innerHTML = `<div class="home-kopf">
-        <h3 class="home-titel">Fokus 🧭</h3>
-        <button type="button" data-on-click="openLogbook('goals')" class="home-alle">Alle Ziele ›</button>
-      </div>
-      <div class="zeilen">${cards}</div>`;
+  const ziel = document.getElementById('home-ziel'), chal = document.getElementById('home-chal');
+  if (!ziel || !chal) return;
+  if (!homeKachelnAn()) { [ziel, chal].forEach(el => { el.className = 'hidden'; el.innerHTML = ''; }); return; }
+  const g = homeFocusBest('goal'), c = homeFocusBest('challenge');
+  ziel.dataset.id = g ? g.id : '';
+  ziel.title = g ? g.title : '';
+  if (!g) homeKachel(ziel, { ico: '📈', farbe: 'rgb(var(--s-100))', titel: 'Nächstes Ziel', gross: '–', sub: 'Ziel setzen', subFarbe: 'var(--accent)' });
+  else homeKachel(ziel, { ico: GOAL_TYPES[g.type]?.icon || '📈', farbe: g.color, neon: g.neon, titel: 'Nächstes Ziel', gross: g.type === 'next_level' ? `Level ${escapeHtmlText(chCleanGrade(g.grade))}` : g.ring, sub: g.need });
+  // Ohne laufende Challenge keine Kachel (die übrigen füllen die Breite)
+  if (!c) { chal.className = 'hidden'; chal.innerHTML = ''; return; }
+  chal.dataset.id = c.id;
+  chal.title = c.title;
+  homeKachel(chal, { ico: '⚡', farbe: 'var(--chal)', titel: c.title, fremd: true, gross: escapeHtmlText(c.ring), sub: c.left });
 }
+export function homeZielKlick() {
+  const id = document.getElementById('home-ziel').dataset.id;
+  if (id) homeFocusOpen('goal', id); else openGoalModal();
+}
+export function homeChalKlick() { homeFocusOpen('challenge', document.getElementById('home-chal').dataset.id); }
 
 // Halle für „Heute in deiner Halle“: Stammhalle, sonst die Halle der letzten Session
 export function homeTodayGym() {
@@ -1588,6 +1503,7 @@ export function homeTodayOpen(what) {
   openMapFiltered(gym, what === 'projects' ? 'projects' : 'open');
 }
 export function renderHomeToday() {
+  document.getElementById('home-stats')?.classList.toggle('hidden', !homeKachelnAn());   // zuletzt: data-user-home-only blendet die Zeile sonst wieder ein
   const box = document.getElementById('home-today');
   if (!box) return;
   const gym = currentAuthUser && partnerUiRole === 'user' ? homeTodayGym() : '';
@@ -1644,7 +1560,7 @@ export function renderHomeToday() {
   }
   box.classList.toggle('hidden', !rows.length);   // nichts Neues: kein leerer Abschnitt
   box.innerHTML = rows.length ? `<div class="home-kopf">
-        <h3 class="home-titel flex-shrink-0">Hallen- &amp; Routenbau 🏗️</h3><span class="text-xs text-slate-500 truncate">${escapeHtmlText(gym)}</span>
+        <h3 class="home-titel flex-shrink-0">Hallen- &amp; Routenbau</h3><span class="text-xs text-slate-500 truncate">${escapeHtmlText(gym)}</span>
       </div>
       <div class="zeilen">${rows.join('')}</div>` : '';
 }
@@ -1653,19 +1569,11 @@ export function renderHome() {
   renderHomeGreeting();
   renderHomeStreak();
   // Onboarding, Höhepunkte, Fokus und Heute baut renderPartnerRoleUi unten (je nach Ansicht) – hier nicht noch einmal
-  renderHomeActivity();
   renderHomeActiveProjects();
   trophyCheck();   // Pille neben der Flamme + neue Trophäen feiern (js/trophaeen.js)
   renderPartnerRoleUi();
   renderRobo();   // Robo neben der Begrüßung (js/robo.js)
 }
-
-export const PARTNER_ROLE_LABELS = {
-  user: 'Nutzeransicht',
-  hall_admin: 'Hallenadmin-Ansicht',
-  routesetter: 'Routesetter-Ansicht',
-  counter_staff: 'Thekenansicht'
-};
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
 export function expTipClose() { expTip = false; expTipRender(); }

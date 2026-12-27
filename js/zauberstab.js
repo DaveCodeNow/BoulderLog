@@ -175,7 +175,7 @@ export function zsRegler(name, wert) {
   if (builderDraft?.wand) ZS.timer = setTimeout(() => zsRechnen(), 120);
 }
 export function zsKarteHtml() {
-  const chip = (an, fn, text) => `<button type="button" data-on-click="${fn}" aria-pressed="${an}" class="${an ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
+  const chip = (an, fn, text) => `<button type="button" data-on-click="${fn}" aria-pressed="${an}" class="${an ? 'seg-an' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
   const regler = (name, text, min, max, wert) => `<label class="flex items-center gap-2 text-[11px] text-slate-300"><span class="w-28 flex-none">${text}</span>
     <input type="range" min="${min}" max="${max}" step="1" value="${wert}" data-regler="${name}" data-on-input="zsRegler(this.dataset.regler, this.value)" class="flex-1 min-w-0 accent-emerald-500"></label>`;
   return `${bmArtHtml(ZS.art, 'zsArt')}

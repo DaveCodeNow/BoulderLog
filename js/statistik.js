@@ -18,13 +18,12 @@ import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHome } from './startseite.js';
 import { renderPartnerAdminStats } from './hallenstatistik.js';
 import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
-  sessionRouteRowHtml } from './projekte-sessions.js';
+  sessionPunktHtml } from './projekte-sessions.js';
 import { uiInfoBtnHtml } from './logbuch-hallen.js';
-import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_AMBER, STAT_EMERALD, STAT_EMERALD_SOFT, STAT_GRID,
-  STAT_OPEN, STAT_SKY, buildActiveIndex, destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart,
-  routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats,
-  statChartBox, statEmpty, statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes,
-  tsInRange } from './statistik-basis.js';
+import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_EMERALD, STAT_GRID, STAT_SKY, buildActiveIndex,
+  destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart, routeBeforeCommunityJoin, routeCountsInStats,
+  routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats, statChartBox, statCharts, statEmpty,
+  statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes, tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
 import { gsRenderSpots } from './heatmap.js';
 // ---------- Ende Importe ----------
@@ -261,7 +260,7 @@ export function gsApplyCollapse() {
   const body = document.getElementById('gs-body');
   if (!body) return;
   body.classList.toggle('hidden', !!gStats.collapsed);
-  document.getElementById('gs-chevron').style.transform = gStats.collapsed ? 'rotate(-90deg)' : '';
+  document.getElementById('gs-chevron').classList.toggle('an', !gStats.collapsed);
   document.getElementById('gs-head').setAttribute('aria-expanded', String(!gStats.collapsed));
 }
 
@@ -273,11 +272,11 @@ export function gsUpdateSummary() {
 export function gsSummaryText() {
   const lvl = document.getElementById('gs-level-label');
   return [
-    gStats.disc === 'climb' ? '🧗 Klettern' : '🪨 Bouldern',
+    gStats.disc === 'climb' ? 'Klettern' : 'Bouldern',
     gStats.gym === 'ALL' ? 'Alle Hallen' : gStats.gym,
-    gStats.mode === 'live' ? 'Live' : 'Historisch',
+    gStats.mode === 'live' ? null : 'Historisch',   // Standardwerte (Live, alle Level) nicht nennen
     gStats.mode === 'live' ? null : gsPeriodText(),
-    lvl ? lvl.textContent : null   // textContent: innerText erzwänge mitten im Aufbau eine Layout-Berechnung
+    lvl && !/^Alle /.test(lvl.textContent) ? lvl.textContent : null   // textContent: innerText erzwänge mitten im Aufbau eine Layout-Berechnung
   ].filter(Boolean).join(' · ');
 }
 
@@ -289,11 +288,10 @@ export function gsRenderPanel() {
   sel.innerHTML = `<option value="ALL">Alle Hallen</option>` + gymOptionsHtml();
   sel.value = gStats.gym;
 
-  const on = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold';
+  const on = 'px-3 py-1.5 rounded-lg seg-an font-semibold';
   const off = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 font-semibold';
   document.getElementById('gs-disc-seg').innerHTML = [['boulder', '🪨 Bouldern'], ['climb', '🧗 Klettern']].map(([k, l]) =>
-    `<button type="button" data-on-click="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
-  document.getElementById('gs-disc-label').innerText = gStats.disc === 'climb' ? 'nur Kletterrouten (Seil)' : 'nur Boulder';
+    `<button type="button" data-on-click="gsSetDisc('${k}')" aria-pressed="${gStats.disc === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${gStats.disc === k ? 'seg-an' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-mode-live').className = gStats.mode === 'live' ? on : off;
   document.getElementById('gs-mode-hist').className = gStats.mode === 'hist' ? on : off;
   document.getElementById('gs-mode-live').setAttribute('aria-pressed', gStats.mode === 'live');
@@ -304,7 +302,7 @@ export function gsRenderPanel() {
   document.getElementById('gs-period-label').innerText = gsPeriodText();
   document.getElementById('gs-period-chips').innerHTML = GS_PERIODS.map(([k, short, long]) => {
     const active = gStats.period === k;
-    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-emerald-600 text-white' : 'bg-slate-900 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
+    return `<button type="button" data-on-click="gsSetPeriod('${k}')" title="${long}" aria-pressed="${active}" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'seg-an' : 'bg-slate-900 border border-slate-700/60 text-slate-400 hover:text-slate-200'}">${short}</button>`;
   }).join('');
   const custom = document.getElementById('gs-custom-dates');
   const isCustom = gStats.period === 'CUSTOM';
@@ -318,13 +316,9 @@ export function gsRenderPanel() {
   const scaleItems = isClimbMode ? [['uiaa', 'UIAA'], ['fr', 'Französisch']] : GS_SCALES;
   const scaleActive = isClimbMode ? gStats.cscale : gStats.scale;
   document.getElementById('gs-scale-seg').innerHTML = scaleItems.map(([k, l]) =>
-    `<button type="button" data-on-click="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
+    `<button type="button" data-on-click="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'seg-an' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-scale-hint').innerText = (isClimbMode || gsScaleHasData(scInfo)) ? ''
     : `Im Hallenprofil ist keine ${gStats.scale === 'fb' ? 'Fb' : 'V'}-Umrechnung hinterlegt – es werden Level angezeigt.`;
-
-  document.getElementById('gs-hint').innerText = gStats.mode === 'live'
-    ? `Live: nur ${gsN('Boulder', 'Kletterrouten')}, die aktuell in der Halle hängen, und aktive Projekte (der Zeitraum wird ignoriert).`
-    : `Historisch: alle jemals geloggten ${gsN('Boulder', 'Kletterrouten')} und archivierten Projekte · ${gsPeriodText()}.`;
 
   gsRenderSlider(true);   // aktualisiert auch die Kurzfassung
   gsApplyCollapse();
@@ -414,22 +408,6 @@ export function gsPickHighest(list) {
   return best;
 }
 
-export function gsFbOf(r) {
-  const m = scales[r.gymName] && scales[r.gymName].mapping && scales[r.gymName].mapping[r.grade];
-  return m ? String(m).replace(/\s*[-–—]\s*/, ' – ') : '';
-}
-
-export function gsTile(icon, label, value, sub, badge) {
-  return `<div class="kasten-flaeche p-3.5 min-w-0">
-        <span class="block text-[10px] uppercase tracking-wide font-semibold text-slate-500 truncate">${icon} ${label}</span>
-        <span class="block text-2xl font-bold text-emerald-400 leading-tight mt-1 truncate">${value}</span>
-        <div class="flex items-center gap-1.5 mt-1 min-h-[20px] min-w-0">
-          ${badge ? `<span class="flex-shrink-0 text-[10px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-2 py-0.5">${badge}</span>` : ''}
-          <span class="text-[11px] text-slate-500 truncate">${sub || ''}</span>
-        </div>
-      </div>`;
-}
-
 // Ganze Prozent, die zusammen genau 100 ergeben (größter Rest); Anteile unter 1 % heißen „< 1 %“ und bekommen
 // beim Ausgleich nichts ab (sonst würde aus 1 von 142 Routen „1 %“)
 export function gsPercents(counts) {
@@ -444,33 +422,33 @@ export function gsPercents(counts) {
 }
 
 // Ring als SVG (Umfang 100 → stroke-dasharray = Prozent); segs: [{ n, color }], color ist eine CSS-Farbe.
-// Flash-Gold fest als Neon-Gold wie das Abzeichen im Light Mode (--gold wäre dort ein blasses Senfgelb)
-export function gsDonutSvg(segs, big, small) {
-  const sum = segs.reduce((a, s) => a + s.n, 0);
+export function gsDonutSvg(segs, big, small, sum) {
   let at = 0;
   const arcs = sum ? segs.filter(s => s.n > 0).map(s => {
     const len = Math.max(s.n / sum * 100, 0.8);   // winzige Anteile bleiben als Strich sichtbar
-    const html = `<circle cx="21" cy="21" r="15.915" fill="none" stroke-width="5" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - at}" style="stroke:${s.color}"></circle>`;
+    const html = `<circle cx="21" cy="21" r="15.915" fill="none" stroke-width="4.4" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - at}" style="stroke:${s.color}"></circle>`;
     at += s.n / sum * 100;
     return html;
   }).join('') : '';
-  return `<div class="relative w-28 h-28 mx-auto">
-        <svg viewBox="0 0 42 42" class="w-full h-full" aria-hidden="true">
-          <circle cx="21" cy="21" r="15.915" fill="none" stroke-width="5" stroke="currentColor" class="text-slate-700/60"></circle>${arcs}
+  return `<div class="gs-ring">
+        <svg viewBox="2.5 2.5 37 37" aria-hidden="true">
+          <circle cx="21" cy="21" r="15.915" fill="none" stroke-width="4.4" class="gs-spur"></circle>${arcs}
         </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center text-center leading-tight">
-          <span class="text-xl font-bold text-slate-100">${big}</span>
-          <span class="text-[10px] text-slate-400">${small}</span>
-        </div>
+        <div><b>${big}</b><span>${small}</span><i class="gc-chevron" aria-hidden="true">›</i></div>
       </div>`;
 }
 
-// Kennzahlen-Karte: Status aller Routen + Flash-Anteil der Tops als Ringe, darunter Höchster Grad / Beste Flash-Begehung
-// klein als Zusatzinfo (ersetzt die Kacheln Top-Anteil/Flash-Anteil, Nutzer*in 20.12.2026). Jede Route zählt genau
-// einmal, Flash gehört zu „Durchstiegen“. Verlauf: Status zählt, wenn er im Zeitraum gesetzt wurde, sonst „Offen“.
+// Kennzahl mit Symbol: kleine Beschriftung, großer Wert (Überblick, Kalender)
+export function gsWertHtml(icon, farbe, label, value) {
+  return `<div class="gs-wert"><span class="ico-cur gs-wert-ico"${farbe ? ` style="color:${farbe}"` : ''}>${icon}</span><div class="min-w-0">
+          <span class="gs-wert-l">${label}</span><b class="gs-wert-z">${value}</b></div></div>`;
+}
+
+// Überblick (27.12.2026, Entwurf D der Design-Erkundung): ein Ring mit dem Status aller Routen, daneben Höchster Grad,
+// Bester Flash und Flash-Anteil als Zahlen. Jede Route zählt genau einmal, Flash gehört zu „Durchstiegen“.
+// Verlauf: Status zählt, wenn er im Zeitraum gesetzt wurde, sonst „Offen“.
 export function gsKpiHtml(sc) {
   const info = sc.info;
-  const word = gsN('Bouldern', 'Routen');
   const inRangeOf = st => r => routeStatusOf(r) === st && tsInRange(getRouteStatusTimestamp(r), sc.range);
   const attempted = sc.graded.filter(inRangeOf('attempted'));
   const ids = new Set(sc.routes.map(r => String(r.id)));
@@ -483,54 +461,29 @@ export function gsKpiHtml(sc) {
   const nOpen = base.length - nTop - nProj - nAtt;
   const total = sc.tops.length, flashes = sc.flashes.length;
 
-  const OPEN_C = 'rgb(100 116 139)';
   const pS = gsPercents([nTop, nAtt, nProj, nOpen]);
   const pF = gsPercents([flashes, total - flashes]);
-  const openMark = `<span class="inline-block w-4 h-4 rounded-full border-2 border-slate-500 flex-shrink-0" aria-hidden="true"></span>`;
-  const row = (mark, label, pct) => `<div class="flex items-center gap-2 text-xs min-w-0">${mark}<span class="text-slate-300 truncate">${label}</span><span class="ml-auto font-semibold text-slate-100 flex-shrink-0">${pct}</span></div>`;
   const M = PIN_STATUS_MARKS;
-  const statusRing = gsDonutSvg([{ n: nTop, color: M.topped.color }, { n: nAtt, color: M.attempted.color }, { n: nProj, color: M.project.color }, { n: nOpen, color: OPEN_C }],
-    base.length ? pS[0] : '–', 'getoppt');
-  const flashRing = gsDonutSvg([{ n: flashes, color: 'rgb(250 214 61)' }, { n: total - flashes, color: M.topped.color }],
-    total ? pF[0] : '–', total ? 'Flash' : 'noch keine Tops');
-
-  const extra = (icon, label, p) => {
-    const sub = p ? (gStats.disc === 'climb' ? ((gStats.cscale === 'fr' ? info.labels.get(p.n) : info.fb.get(p.n)) || '') : (gStats.scale === 'level' ? gsFbOf(p.r) : gsLevelName(info, p.n))) : '';
-    return `<div class="flex items-baseline gap-2 text-xs min-w-0">
-          <span class="text-slate-400 flex-shrink-0">${icon} ${label}</span>
-          ${p ? `<span class="font-bold text-emerald-400 flex-shrink-0">${escapeHtmlText(gsLabel(info, p.n))}</span>
-          <span class="text-slate-500 truncate">${escapeHtmlText([sub, gsFmtDate(p.ts)].filter(Boolean).join(' · '))}</span>` : '<span class="text-slate-500">noch keiner</span>'}
-        </div>`;
-  };
-  const head = base.length ? `${base.length} ${word}${sc.live ? ' in der Halle' : ''}` : `keine ${word} im Filter`;
-  const infoTxt = `Links: Status aller gezählten ${word} – jede zählt genau einmal, Flash-Begehungen gehören zu „Durchstiegen“.`
-    + (sc.live ? '' : ' Ein Status zählt, wenn du ihn im Zeitraum gesetzt hast; alle übrigen sind „Offen“.')
-    + ' Rechts: Anteil der Flash-Begehungen an deinen Durchstiegen. Anteile unter 1&nbsp;% stehen als „&lt;&nbsp;1&nbsp;%“.';
-  return gsUCard('Routenstatus', infoTxt, `<span id="gs-status-kopf" class="text-[11px] text-slate-500">${head}</span>`, `<div class="space-y-3">
-        <div class="grid grid-cols-2 gap-4">
-          <div class="space-y-2 min-w-0">
-            ${statusRing}
-            <div class="space-y-1">
-              ${row(pinStatusMarkHtml('topped', 'is-legend'), 'Durchstiegen', pS[0])}
-              ${row(pinStatusMarkHtml('attempted', 'is-legend'), 'Versucht', pS[1])}
-              ${row(pinStatusMarkHtml('project', 'is-legend'), 'Projekt', pS[2])}
-              ${row(openMark, 'Offen', pS[3])}
-            </div>
-          </div>
-          <div class="space-y-2 min-w-0">
-            ${flashRing}
-            <div class="space-y-1">
-              ${row(pinStatusMarkHtml('flashed', 'is-legend'), 'Flash', pF[0])}
-              ${row(pinStatusMarkHtml('topped', 'is-legend'), 'ab 2. Versuch', pF[1])}
-              <p class="text-[11px] text-slate-500 pt-0.5">${total ? `${flashes} von ${total} Tops` : 'noch keine Durchstiege'}</p>
-            </div>
-          </div>
-        </div>
-        <div class="border-t border-slate-700/50 pt-2.5 space-y-1.5">
-          ${extra('🚀', 'Höchster Grad', gsPickHighest(sc.tops))}
-          ${extra('⚡', 'Beste Flash-Begehung', gsPickHighest(sc.flashes))}
-        </div>
-      </div>`);
+  const ring = gsDonutSvg([{ n: nTop, color: 'var(--geschafft)' }, { n: nAtt, color: M.attempted.color }, { n: nProj, color: M.project.color }],
+    base.length ? pS[0] : '–', 'geschafft', base.length);
+  const rest = (mark, label, pct) => `<span class="inline-flex items-center gap-1.5">${mark}<span>${label}</span> <b>${pct}</b></span>`;
+  const best = (icon, farbe, label, p) => gsWertHtml(icon, farbe, label, p ? escapeHtmlText(gsLabel(info, p.n)) : '–');   // nur die gewählte Skala, keine Umrechnung
+  const GOLD = 'rgb(var(--gold))';
+  // Tippen auf den Ring zeigt die übrigen Anteile (Pfeil im Ring als Hinweis)
+  return `<section id="gs-status-kopf" class="kasten-flaeche p-4" aria-label="Routenstatus">
+        <div class="gs-ueberblick"><button type="button" class="gs-ring-knopf" data-on-click="gsToggleStatus(this)" aria-expanded="${gsStatusOpen}" aria-controls="gs-rest" title="Alle Anteile anzeigen">${ring}</button><div class="gs-werte">
+          ${best('🏆', 'var(--geschafft)', 'Höchster Grad', gsPickHighest(sc.tops))}
+          ${best('⚡', GOLD, 'Bester Flash', gsPickHighest(sc.flashes))}
+          ${gsWertHtml('⚡', GOLD, 'Flash-Anteil', total ? pF[0] : '–')}
+        </div></div>
+        <p id="gs-rest" class="gs-rest${gsStatusOpen ? '' : ' hidden'}">${rest(pinStatusMarkHtml('attempted', 'is-legend'), 'Versucht', pS[1])}${rest(pinStatusMarkHtml('project', 'is-legend'), 'Projekt', pS[2])}${rest('<span class="gs-offen" aria-hidden="true"></span>', 'Offen', pS[3])}</p>
+      </section>`;
+}
+export let gsStatusOpen = false;   // Anteile unter dem Ring auf/zu, nur für diesen Besuch
+export function gsToggleStatus(btn) {
+  gsStatusOpen = !gsStatusOpen;
+  btn.setAttribute('aria-expanded', String(gsStatusOpen));
+  document.getElementById('gs-rest')?.classList.toggle('hidden', !gsStatusOpen);
 }
 
 // ---------- Sektion 1B: Progressionsverlauf (Granularität folgt dem globalen Zeitraum) ----------
@@ -573,11 +526,10 @@ export function gsProgressionData(sc) {
   const info = sc.info;
   const all = sc.tops.map(r => ({ r, n: gsNum(r), ts: getRouteStatusTimestamp(r) }));
   const dated = all.filter(p => p.ts > 0);
-  const undated = all.length - dated.length;
   const first = dated.length ? Math.min(...dated.map(p => p.ts)) : null;
   const startTs = sc.range.start != null ? sc.range.start : first;
   const endTs = sc.range.end != null ? sc.range.end : Date.now();
-  if (!dated.length || startTs == null) return { info, bins: [], undated, gran: 'month' };
+  if (!dated.length || startTs == null) return { info, bins: [], gran: 'month' };
 
   const gran = gsGranFor(Math.max(1, (endTs - startTs) / 86400000));
   const bins = [], idx = new Map();
@@ -598,38 +550,34 @@ export function gsProgressionData(sc) {
     const prevMax = before.length ? Math.max(...before.map(p => p.n)) : null;
     b.newBest = b.high != null && prevMax != null && b.high > prevMax ? b.high : null;
   });
-  return { info, bins, undated, gran };
+  return { info, bins, gran };
 }
 
-export function gsProgressionShell(gran) {
-  return `<section class="kasten-flaeche p-4 space-y-3">
-        <div class="flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">Progressionsverlauf</h4>${gsInfoBtn()}</div>
-        ${gsInfoText(`Ø deiner ${GS_AVG_TOP} schwersten Tops je ${GS_GRAN_TXT[gran]} (ein Punkt steht für das Zeitfenster ab dem genannten Datum) · Ø erst ab ${GS_AVG_MIN} Durchstiegen je ${GS_GRAN_TXT[gran]} · 🚀 = erstmals ein neuer höchster Grad · folgt den Filtern oben · Tippe auf einen Punkt, um die Routen dahinter zu sehen`)}
-        <div id="gs-progress-body"></div>
-      </section>`;
+export function gsProgressionShell(pd) {
+  const btn = pd.bins.some(b => b.items.length) ? '<button type="button" id="gs-progress-btn" data-on-click="gsProgressToggle()" aria-expanded="false" class="gs-schalter ico-cur">📋 Routen</button>' : '';
+  return gsUCard('Progressionsverlauf', btn, '<div id="gs-progress-body"></div>');
 }
 
 export function gsDrawProgression(pd) {
   const body = document.getElementById('gs-progress-body');
   if (!body) return;
-  const { info, bins, undated } = pd;
+  const { info, bins } = pd;
   if (!bins.length) {
     body.innerHTML = statEmpty('Noch keine datierten Durchstiege im gewählten Filter. Sobald du Routen auf der Hallenkarte durchsteigst, entsteht hier dein Verlauf. 📈');
     return;
   }
-  const note = undated > 0 ? `<p class="text-[10px] text-slate-500 mt-2">${undated} Durchstieg${undated === 1 ? '' : 'e'} ohne Datum ${undated === 1 ? 'ist' : 'sind'} im Verlauf nicht enthalten.</p>` : '';
   const fmtLvl = v => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
-  const rockets = bins.filter(b => b.newBest != null);
 
   if (typeof Chart === 'undefined') {
     body.innerHTML = '<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js) – es wird die Textansicht gezeigt.</p>' +
-      `<div class="space-y-1.5 mt-2">${bins.filter(b => b.items.length).map(b => `<div class="flex justify-between text-xs"><span class="text-slate-300">${b.newBest != null ? '🚀 ' : ''}${escapeHtmlText(b.label)}</span><span class="text-slate-400">${b.avg != null ? `Ø schwerste Tops <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.avg))}</b> · ` : ''}höchster <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.high))}</b></span></div>`).join('')}</div>` + note;
+      `<div class="space-y-1.5 mt-2">${bins.filter(b => b.items.length).map(b => `<div class="flex justify-between text-xs"><span class="text-slate-300">${b.newBest != null ? '🚀 ' : ''}${escapeHtmlText(b.label)}</span><span class="text-slate-400">${b.avg != null ? `Ø schwerste Tops <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.avg))}</b> · ` : ''}höchster <b class="text-slate-100">${escapeHtmlText(fmtLvl(b.high))}</b></span></div>`).join('')}</div>`;
     return;
   }
 
   gsProgPd = pd;
-  const rocketNote = rockets.length ? `<p class="text-[10px] text-slate-500 mt-1">🚀 = erstmals ein neuer höchster Grad</p>` : '';
-  body.innerHTML = statChartBox('gs-chart-progress', 270) + rocketNote + note + `<div id="gs-progress-detail" class="mt-3 empty:hidden">${GS_PROG_HINT}</div>`;
+  const neu = bins.some(b => b.newBest != null);
+  body.innerHTML = statChartBox('gs-chart-progress', 270) + `<p class="gs-legende"><span><i></i><span>Ø ${GS_AVG_TOP} schwerste Tops pro ${GS_GRAN_TXT[pd.gran] || 'Woche'}</span></span>${neu ? '<span class="ico-cur">🚀 <span>neuer Bestwert</span></span>' : ''}</p>`
+    + '<div id="gs-progress-detail" class="empty:hidden"></div>';
 
   const dataVals = bins.filter(b => b.items.length);
   // Y-Achse: nur Level, die es im Hallenprofil gibt – eine Stufe Luft nach unten/oben, aber nie darüber hinaus
@@ -670,6 +618,15 @@ export function gsDrawProgression(pd) {
     }
   };
 
+  // Gewählter Zeitabschnitt der Routenliste: senkrechte Linie hinter dem Verlauf
+  const wahlPlugin = {
+    id: 'gsWahl',
+    beforeDatasetsDraw(chart) {
+      const i = gsProgIndex(); if (i < 0) return;
+      const { ctx, chartArea: a, scales: { x } } = chart, cx = x.getPixelForValue(i);
+      ctx.save(); ctx.strokeStyle = statTok('--s-400', .7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, a.top); ctx.lineTo(cx, a.bottom); ctx.stroke(); ctx.restore();
+    }
+  };
   makeStatChart('gs-chart-progress', {
     type: 'line',
     data: {
@@ -683,13 +640,13 @@ export function gsDrawProgression(pd) {
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: 'index', intersect: false },
-      // Tipp irgendwo auf die Höhe eines Zeitfensters: darunter dessen Routen (auch bei Zeitfenstern ohne Ø-Punkt)
+      // Tipp in den Verlauf: Routen des nächstgelegenen Zeitfensters mit Tops; nochmal auf dasselbe = schließen
       onClick: (evt, els, chart) => {
         const i = Math.round(chart.scales.x.getValueForPixel(evt.x));
-        if (Number.isFinite(i) && i >= 0 && i < bins.length) gsProgressPick(i);
+        if (Number.isFinite(i)) gsProgressPick(gsProgNaechster(i), true);
       },
       plugins: {
-        legend: { position: 'bottom' },
+        legend: { display: false },   // eigene Legende darunter (.gs-legende)
         tooltip: { enabled: false }   // keine Detail-Popups: stören beim Scrollen
       },
       scales: {
@@ -699,44 +656,61 @@ export function gsDrawProgression(pd) {
              ticks: { color: statTok('--s-500'), autoSkipPadding: 6, callback: v => axLv.includes(v) ? gsLabel(info, v) : '' } }
       }
     },
-    plugins: [rocketPlugin]
+    plugins: [wahlPlugin, rocketPlugin]
   });
+  // Nach dem Neuzeichnen (Filter, Zeitraum) offen lassen: gleicher Abschnitt, sonst der letzte
+  if (gsProgWahl != null) gsProgressPick(gsProgIndex() >= 0 ? gsProgIndex() : gsProgNaechster(bins.length));
 }
 
-// Routen hinter einem Punkt des Verlaufs – Darstellung wie die zugeordneten Routen einer Session (sessionRouteRowHtml).
-// Die GS_AVG_TOP schwersten bilden die Ø-Linie, die übrigen werden abgeblendet.
-export const GS_PROG_HINT = '';   // Erklärung steht im ⓘ der Karte
+// Routenliste zum Verlauf (27.12.2026): Schalter „Routen“ oben rechts oder Tipp in den Verlauf; Pfeile blättern durch die
+// Zeitabschnitte mit Tops. Schließen: Schalter, „Schließen“ unter der Liste oder nochmal auf denselben Abschnitt tippen.
+// Die GS_AVG_TOP schwersten bilden die Ø-Linie.
 export let gsProgPd = null;
-export function gsProgressClose() { const box = document.getElementById('gs-progress-detail'); if (box) box.innerHTML = GS_PROG_HINT; }
-export function gsProgressPick(i) {
-  const box = document.getElementById('gs-progress-detail');
+export let gsProgWahl = null;   // Schlüssel (k) des gewählten Zeitabschnitts, null = Liste zu
+export const gsProgIndex = () => gsProgWahl == null || !gsProgPd ? -1 : gsProgPd.bins.findIndex(b => b.k === gsProgWahl && b.items.length);
+// Abschnitt mit Tops, der i am nächsten liegt (bei Gleichstand der spätere)
+export function gsProgNaechster(i) {
+  let best = -1;
+  gsProgPd.bins.forEach((b, k) => { if (b.items.length && (best < 0 || Math.abs(k - i) <= Math.abs(best - i))) best = k; });
+  return best;
+}
+export function gsProgressToggle() {
+  if (gsProgWahl != null) gsProgressClose(); else gsProgressPick(gsProgNaechster(gsProgPd.bins.length));
+}
+export let gsProgAlle = false;   // Liste ganz ausgeklappt (sonst nur die schwersten)
+export function gsProgressAlle() { gsProgAlle = !gsProgAlle; gsProgressZeichnen(); }
+export function gsProgressClose() { gsProgWahl = null; gsProgAlle = false; gsProgressZeichnen(); }
+export function gsProgressPick(i, umschalten = false) {
   const b = gsProgPd && gsProgPd.bins[i];
-  if (!box || !b) return;
-  const close = `<button type="button" data-on-click="gsProgressClose()" aria-label="Schließen" class="flex-shrink-0 text-slate-500 hover:text-slate-200 text-sm px-1">✕</button>`;
-  if (!b.items.length) {
-    box.innerHTML = `<div class="flex items-start justify-between gap-2"><p class="text-[11px] text-slate-400"><b class="text-slate-100">${escapeHtmlText(b.title)}</b><span class="block">keine Tops eingetragen</span></p>${close}</div>`;
-    return;
-  }
-  const info = gsProgPd.info;
-  const fmt = v => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
+  gsProgWahl = !b || (umschalten && b.k === gsProgWahl) ? null : b.k;
+  gsProgressZeichnen();
+}
+export function gsProgressSchritt(d) {
+  const { bins } = gsProgPd;
+  let i = gsProgIndex() + d;
+  while (bins[i] && !bins[i].items.length) i += d;
+  if (bins[i]) gsProgressPick(i);
+}
+export function gsProgressZeichnen() {
+  const box = document.getElementById('gs-progress-detail'), btn = document.getElementById('gs-progress-btn');
+  if (!box) return;
+  const i = gsProgIndex(), b = gsProgPd?.bins[i];
+  if (btn) { btn.classList.toggle('an', !!b); btn.setAttribute('aria-expanded', String(!!b)); }
+  statCharts['gs-chart-progress']?.draw();
+  if (!b) { box.innerHTML = ''; return; }
+  const info = gsProgPd.info, da = d => gsProgPd.bins.some((x, k) => x.items.length && (d < 0 ? k < i : k > i));
   const items = b.items.slice().sort((x, y) => y.n - x.n || x.ts - y.ts);
-  const counted = b.avg != null ? Math.min(GS_AVG_TOP, items.length) : 0;
-  const head = [`${items.length} ${items.length === 1 ? 'Top' : 'Tops'}`,
-    b.avg != null ? `Ø schwerste Tops ${fmt(b.avg)}` : `Ø erst ab ${GS_AVG_MIN} Tops`,
-    b.newBest != null ? `🚀 neuer höchster Grad: ${fmt(b.newBest)}` : `höchster ${fmt(b.high)}`];
-  const rows = items.map((p, k) => {
-    const day = new Date(p.ts).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
-    const res = (routeStatusOf(p.r) === 'flashed' ? '<span class="text-amber-300">⚡ Flash</span>' : '<span class="text-emerald-400">🏆 Top</span>')
-      + `<span class="block text-[10px] font-normal text-slate-500">${escapeHtmlText(day)}</span>`;
-    return `<div class="${counted && k >= counted ? 'opacity-50' : ''}">${sessionRouteRowHtml(p.r, res, true)}</div>`;
-  }).join('');
-  box.innerHTML = `<div class="space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <p class="text-[11px] text-slate-400"><b class="text-slate-100">${escapeHtmlText(b.title)}</b><span class="block">${head.map(escapeHtmlText).join(' · ')}</span></p>${close}
-          </div>
-          ${counted && counted < items.length ? `<p class="text-[10px] text-slate-500">Die ${counted} schwersten bilden den Ø, die übrigen sind abgeblendet.</p>` : ''}
-          <div class="zeilen">${rows}</div>
-        </div>`;
+  const head = [`${items.length} ${items.length === 1 ? 'Top' : 'Tops'}`, b.avg != null ? `Ø ${gsFmtLvl(info, b.avg)}` : ''].filter(Boolean).join(' · ');
+  // Nur Routenpunkte wie im Logbuch (Nutzer*in 27.12.2026), schwerste zuerst; mehr als zwei Reihen hinter „+ n“
+  const platz = 2 * Math.max(4, Math.floor((box.parentElement.clientWidth + 10) / 44));
+  const passt = items.length <= platz, sicht = passt || gsProgAlle ? items : items.slice(0, platz - 1);
+  const mehr = gsProgAlle ? 'Weniger anzeigen' : 'Alle Routen anzeigen';
+  const punkte = sicht.map(p => sessionPunktHtml({ route: p.r, acts: [] }, routeStatusOf(p.r) === 'flashed' ? 'flashed' : 'topped')).join('')
+    + (passt ? '' : `<button type="button" data-on-click="gsProgressAlle()" class="lb-punkt" title="${mehr}" aria-label="${mehr}" aria-expanded="${gsProgAlle}"><span class="home-punkt gross mehr-punkt">${gsProgAlle ? '−' : '+' + (items.length - sicht.length)}</span></button>`);
+  const pfeil = (d, label, pfad) => `<button type="button" data-on-click="gsProgressSchritt(${d})" aria-label="${label}" class="gs-pfeil"${da(d) ? '' : ' disabled'}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pfad}"/></svg></button>`;
+  box.innerHTML = `<div class="gs-blaettern">${pfeil(-1, 'Früher', 'M15 5l-7 7 7 7')}
+      <p aria-live="polite"><b>${escapeHtmlText(b.title)}</b><span>${escapeHtmlText(head)}</span></p>${pfeil(1, 'Später', 'M9 5l7 7-7 7')}</div>
+    <div class="lb-punkte mitte">${punkte}</div>`;
 }
 
 // ---------- Gemeinsame Bausteine der Sektionen ----------
@@ -749,33 +723,22 @@ export function gsSectionHead(num, title, sub) {
 export function gsCard(title, sub, right, body) {
   return `<section class="kasten-flaeche p-4 space-y-3">
         <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}</div>
+          <div class="min-w-0"><h4 class="gs-titel">${title}</h4>${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}</div>
           ${right ? `<div class="flex-shrink-0">${right}</div>` : ''}
         </div>${body}</section>`;
 }
-// Nutzer*innen-Ansicht: Erklärtext liegt hinter einem i-Symbol und wird erst auf Tippen eingeblendet
-export function gsInfoBtn() {
-  return `<button type="button" data-on-click="gsToggleInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>`;
-}
-export function gsInfoText(sub) {
-  return `<p class="gs-info hidden text-[11px] text-slate-400">${sub}</p>`;
-}
-export function gsToggleInfo(btn) {
-  const p = btn.closest('section') && btn.closest('section').querySelector('.gs-info');
-  if (!p) return;
-  const open = p.classList.toggle('hidden') === false;
-  btn.setAttribute('aria-expanded', String(open));
-}
-export function gsUCard(title, sub, right, body) {
+// Karte der persönlichen Statistik: nur Titel, optional Legende/Schalter rechts, Inhalt. Bewusst ohne ⓘ und Unterzeilen
+// (Nutzer*in 27.12.2026) – Erklärungen stehen gesammelt in Einstellungen › Anleitung › „Statistik verstehen“.
+export function gsUCard(title, right, body) {
   return `<section class="kasten-flaeche p-4 space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0 flex items-center gap-1.5"><h4 class="text-sm font-bold text-slate-100">${title}</h4>${sub ? gsInfoBtn() : ''}</div>
+        <div class="flex items-center justify-between gap-3">
+          <h4 class="gs-titel min-w-0">${title}</h4>
           ${right ? `<div class="flex-shrink-0">${right}</div>` : ''}
-        </div>${sub ? gsInfoText(sub) : ''}${body}</section>`;
+        </div>${body}</section>`;
 }
 export function gsSeg(items, active, fn, full) {
   return `<div class="bg-slate-900 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-[11px] ${full ? 'w-full' : ''}">${items.map(([k, l]) =>
-    `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button type="button" data-on-click="${fn}('${k}')" aria-pressed="${active === k}" class="${full ? 'flex-1 ' : ''}px-2.5 py-1.5 rounded-lg font-semibold ${active === k ? 'seg-an' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 }
 export const gsFmtLvl = (info, v) => Number.isInteger(v) ? gsLabel(info, v) : gsFmtFrac(info, v);
 export const gsFmtOff = v => (v > 0.005 ? '+' : v < -0.005 ? '−' : '±') + Math.abs(v).toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -806,115 +769,33 @@ export function gsSetCruxForce(on) { gStats.cruxForce = !!on; gsSave(); gsRerend
 // stecken hinter einem i-Symbol (Nutzer*in, 19.12.2026: der Kasten war zu sperrig)
 export function gsCruxBasisHtml(list) {
   const cov = gsCruxCoverage(list);
-  const share = `Crux bei ${cov.n} von ${cov.total} ${gsN('Bouldern', 'Routen')}`;
-  if (cov.ok) return '';   // Hinweis nur, solange Cruxe fehlen – die Regel steht im ⓘ
-  const link = 'font-semibold underline underline-offset-2';
-  const why = gsN('Grifftyp & Stil beruhen allein auf der Crux der Boulder. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Boulder eine Crux haben.',
-    'Grifftyp & Stil beruhen allein auf der Crux der Routen. Mit so wenigen Angaben wäre die Auswertung nicht aussagekräftig – sie erscheint automatisch, sobald mindestens 75 % und 20 Routen eine Crux haben.');
-  const info = cov.shown
-    ? `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(false)" class="${link} text-amber-300 hover:text-amber-200 mt-1">Wieder ausblenden</button>`
-    : `<span class="block">${why}</span><button type="button" data-on-click="gsSetCruxForce(true)" class="${link} text-emerald-400 hover:text-emerald-300 mt-1">Trotzdem anzeigen</button>`;
-  return `<div class="gs-crux space-y-1">
-          <p class="flex items-center gap-1.5 text-[10px] ${cov.shown ? 'text-amber-300' : 'text-slate-500'}">
-            <span>${cov.shown ? '⚠️ Grifftyp & Stil möglicherweise nicht repräsentativ' : '🔥 Grifftyp & Stil ausgeblendet'} · ${share} (${cov.pct} %)</span>
-            <button type="button" data-on-click="gsToggleCruxInfo(this)" aria-label="Info anzeigen" aria-expanded="false" class="flex-shrink-0 w-4 h-4 rounded-full border border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-400 text-[10px] font-bold italic leading-none inline-flex items-center justify-center" style="font-family:Georgia,serif">i</button>
-          </p>
-          <p class="gs-crux-info hidden text-[11px] text-slate-400">${info}</p>
-        </div>`;
+  if (cov.ok) return '';
+  return `<div class="flex items-center justify-between gap-3 text-xs text-slate-400"><span>${cov.shown ? 'Griffe und Stile: noch wenig Daten' : 'Griffe und Stile: zu wenig Crux-Angaben'}</span>
+          <button type="button" data-on-click="gsSetCruxForce(${!cov.shown})" class="gs-weiter flex-shrink-0">${cov.shown ? 'Ausblenden' : 'Trotzdem anzeigen'}</button></div>`;
 }
 
 // ---------- Sektion 2A: Gradpyramide ----------
-// Statistik-Analyse 19.12.2026: Die frühere Hallenstatistik „Was gerade hängt“ steckt jetzt hier – jeder Balken zeigt
-// alle gezählten Boulder des Grads (grün = geschafft, grau = noch offen; laufende Projekte zählen als noch offen).
-// Am Balkenende die Abschlussquote, ganz rechts als eigene Spalte „geschafft/gesamt“ je Grad (z. B. 0/5; seit
-// 20.12.2026, vorher nur die Anzahl). Schwerster Grad immer oben (kein Umschalter mehr).
-// Seit 22.12.2026 sind alle Balken gleich lang (100 % = alle Boulder des Grads, unabhängig von der Anzahl); die
-// absolute Anzahl steht nur noch rechts als geschafft/gesamt.
-// Im Live-Modus mit einer gewählten Halle ist das der Ist-Stand der Halle. Nur Level, von denen Boulder hängen
-// (19.12.2026: leere Level des Hallenprofils nicht als 0-Zeile zeigen).
+// Seit 27.12.2026 (Entwurf D der Design-Erkundung) als HTML-Zeilen: Balkenlänge = Anzahl der Routen im Grad, darin
+// Flash (gold), Top (grün), offen (grau; laufende Projekte zählen als offen), rechts geschafft/gesamt. Vorher waren alle
+// Balken gleich lang mit Prozentwert (22.12.2026). Schwerster Grad oben; nur Grade, von denen Routen hängen.
 export function gsPyramidRows(sc) {
   const by = new Map();
-  const row = n => { if (!by.has(n)) by.set(n, { n, exist: 0, tops: 0 }); return by.get(n); };
+  const row = n => { if (!by.has(n)) by.set(n, { n, exist: 0, tops: 0, flashes: 0 }); return by.get(n); };
   sc.routes.forEach(r => { row(gsNum(r)).exist++; });
   sc.tops.forEach(r => { row(gsNum(r)).tops++; });
+  sc.flashes.forEach(r => { row(gsNum(r)).flashes++; });
   return Array.from(by.values()).map(o => ({ ...o, open: Math.max(0, o.exist - o.tops) })).sort((a, b) => b.n - a.n);   // schwerster Grad oben
 }
 
 export function gsRenderPyramid(sc) {
   const rows = gsPyramidRows(sc);
   const word = gsN('Boulder', 'Routen');
-  const basis = sc.live ? `${word} in der Halle` : sc.range.mode !== 'ALL' ? `${word}, die im Zeitraum hingen,` : `alle bekannten ${word}`;
-  const sub = `Je Grad: geschafft (grün) und noch offen (grau) – jeder Balken = 100 % der ${basis.replace(/,$/, '')} des Grads · Prozentwert = Abschlussquote · ganz rechts = geschafft/gesamt je Grad`
-    + (sc.live && gStats.gym === 'ALL' ? ' · für den Stand einer einzelnen Halle oben eine Halle wählen' : '')
-    + (sc.range.mode !== 'ALL' ? ' · geschafft nur im Zeitraum' : '');
-  const total = rows.reduce((t, r) => t + r.exist, 0), tops = rows.reduce((t, r) => t + r.tops, 0);
-  const head = rows.length ? `<p class="text-xs text-slate-300"><b class="text-slate-100">${total}</b> ${word} · <b class="text-emerald-400">${tops}</b> geschafft</p>` : '';
-  if (!rows.some(r => r.exist)) return { html: gsUCard('Gradpyramide', sub, '', statEmpty(`Keine ${word} im gewählten Filter.`)) };
-  const pct = r => r.exist ? Math.round(r.tops / r.exist * 100) : 0;
-  if (typeof Chart === 'undefined') {
-    return { html: gsUCard('Gradpyramide', sub, '', head +
-      `<div class="space-y-1.5">${rows.map(r => `<div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtmlText(gsLabel(sc.info, r.n))}</span><span class="text-slate-400">${pct(r)} % · <b class="text-slate-100">${r.tops}/${r.exist}</b></span></div>`).join('')}</div>`) };
-  }
-  const h = Math.max(190, rows.length * 30 + 80);
-  return { html: gsUCard('Gradpyramide', sub, '', head + statChartBox('gs-chart-pyramid', h)), draw: () => gsDrawPyramid(rows, sc, pct) };
-}
-
-export function gsDrawPyramid(rows, sc, pct) {
-  const info = sc.info;
-  const clearance = {
-    id: 'gsClearance',
-    afterDatasetsDraw(chart) {
-      const { ctx, scales: { x, y } } = chart;
-      ctx.save();
-      ctx.font = '700 11px ' + Chart.defaults.font.family;
-      ctx.textBaseline = 'middle';
-      rows.forEach((r, i) => {
-        if (!r.exist) return;   // Level ohne Boulder: kein Prozentwert
-        // Prozentwert am Ende des grünen Balkens (geschafft); liegt er auf dem grauen „offen“-Teil, hell mit Schatten
-        const p = pct(r);
-        const onGrey = p < 100;
-        ctx.shadowColor = onGrey ? 'rgba(0,0,0,.55)' : 'transparent';
-        ctx.shadowBlur = onGrey ? 3 : 0;
-        ctx.fillStyle = p === 100 ? STAT_EMERALD : statTok('--s-100');
-        ctx.fillText(p + ' %', x.getPixelForValue(r.tops / r.exist * 100) + (onGrey ? 5 : 7), y.getPixelForValue(i));
-      });
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-      // geschafft/gesamt je Grad als rechtsbündige Spalte am rechten Rand
-      ctx.textAlign = 'right';
-      ctx.font = '700 11px ' + Chart.defaults.font.family;
-      rows.forEach((r, i) => {
-        ctx.fillStyle = r.exist ? statTok('--s-100') : statTok('--s-500');
-        ctx.fillText(`${r.tops}/${r.exist}`, chart.width - 4, y.getPixelForValue(i));
-      });
-      ctx.restore();
-    }
-  };
-  makeStatChart('gs-chart-pyramid', {
-    type: 'bar',
-    data: {
-      labels: rows.map(r => gsLabel(info, r.n)),
-      datasets: [
-        { label: 'Geschafft', data: rows.map(r => r.exist ? r.tops / r.exist * 100 : 0), backgroundColor: STAT_EMERALD, borderRadius: 4, borderSkipped: false },
-        { label: 'Noch offen', data: rows.map(r => r.exist ? r.open / r.exist * 100 : 0), backgroundColor: STAT_OPEN, borderRadius: 4, borderSkipped: false }
-      ]
-    },
-    options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-      layout: { padding: { right: 84 } },
-      interaction: { mode: 'index', intersect: false, axis: 'y' },
-      plugins: {
-        legend: { position: 'bottom' },
-        tooltip: { enabled: false }
-      },
-      scales: {
-        x: { stacked: true, beginAtZero: true, max: 100, border: { display: false }, grid: { color: STAT_GRID },
-             ticks: { stepSize: 25, color: statTok('--s-500'), callback: v => v + ' %' }, title: { display: true, text: gsN('Anteil der Boulder je Grad', 'Anteil der Routen je Grad'), color: statTok('--s-500') } },
-        y: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { color: ctx => rows[ctx.index]?.exist ? statTok('--s-300') : statTok('--s-500') } }
-      }
-    },
-    plugins: [clearance]
-  });
+  if (!rows.some(r => r.exist)) return { html: gsUCard('Gradpyramide', '', statEmpty(`Keine ${word} im gewählten Filter.`)) };
+  const max = Math.max(...rows.map(r => Math.max(r.exist, r.tops)));
+  const teil = (cls, n) => n > 0 ? `<i class="${cls}" style="width:${(n / max * 100).toFixed(2)}%"></i>` : '';
+  const legende = `<span class="gs-legende">${[['fl', 'Flash'], ['top', 'Top'], ['off', 'Offen']].map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</span>`;
+  const zeilen = rows.map(r => `<span class="g">${escapeHtmlText(gsLabel(sc.info, r.n)).replace(/^Level\s+/, '')}</span><span class="b">${teil('fl', r.flashes)}${teil('top', r.tops - r.flashes)}${teil('off', r.open)}</span><span class="z">${r.tops}/${r.exist}</span>`).join('');
+  return { html: gsUCard('Gradpyramide', legende, `<div id="gs-chart-pyramid" class="gs-pyr">${zeilen}</div>`) };
 }
 
 // ---------- Leistung gegenüber der Erwartung (Stärken & Schwächen: Radar + Liste) ----------
@@ -928,7 +809,8 @@ export function gsDrawPyramid(rows, sc, pct) {
 // gestrichen – zu wenige Daten bzw. freiwillige Versuchsangaben. Eine Kategorie braucht mind. GS_FEW Routen,
 // um im Radar zu erscheinen (vorher 5: ein einziger Top verschob den Wert dann um 20 Punkte).
 export const GS_FEW = 10;            // darunter: „wenig Daten“ (grau, nicht im Radar)
-export const GS_RADAR_MIN_CATS = 3;  // Radar erst ab so vielen Kategorien mit genug Daten
+export const GS_PERF_MIN_CATS = 3;   // Balken erst ab so vielen Kategorien mit genug Daten
+export const GS_PERF_SHOW = 4;       // höchstens so viele stärkste und schwächste Kategorien
 export function gsExpBase(sc) {
   const topIds = new Set(sc.tops.map(r => String(r.id)));
   const topNums = sc.tops.map(gsNum).filter(n => n > 0);
@@ -956,11 +838,6 @@ export function gsExpStats(kind, base) {
   }));
   return Array.from(map.values()).map(o => ({ ...o, dev: (o.act - o.exp) / o.n * 100, few: o.n < GS_FEW }));
 }
-export const gsFmtPts = v => { const r = Math.round(v); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + ' Pkt.'; };
-// Hinweis unter der Karte: ab wann offene Routen zählen, Crux-Basis
-// Stärken & Schwächen ohne Fließtext (19.12.2026): die Untergrenze für offene Boulder steht in der Info hinter dem i
-export const gsExpFloorText = (sc, base) => base.floor != null ? `Offene ${gsN('Boulder', 'Routen')} zählen ab ${escapeHtmlText(gsLabel(sc.info, base.floor))} (dein Ø-Top-Grad)` : '';
-export function gsExpBasisHtml(sc, base) { return gsCruxBasisHtml(base.counted); }
 export const gsInclineRank = name => (GS_INCLINE_ORDER.indexOf(name) + 99) % 99;
 
 // Kategorien je Gruppe (Liste: alle; Radar: nur mit genug Daten, Grifftyp/Stil höchstens 7 je Gruppe)
@@ -994,79 +871,39 @@ export function gsPerfListHtml(pd) {
   const total = pd.groups.reduce((t, g) => t + g.rows.length, 0);
   const row = o => {
     const clr = Math.round(o.act / o.n * 100);
-    const devCls = o.few ? 'text-slate-500' : Math.round(o.dev) > 0 ? 'text-emerald-400' : Math.round(o.dev) < 0 ? 'text-amber-300' : 'text-slate-300';
     return `<div class="py-2 border-t border-slate-700/40 first:border-t-0 space-y-1${o.few ? ' opacity-70' : ''}">
             <div class="flex items-baseline justify-between gap-2">
               <span class="text-xs font-semibold text-slate-100 truncate">${escapeHtmlText(o.name)}${o.few ? ' <span class="text-[10px] font-normal text-slate-500">· wenig Daten</span>' : ''}</span>
-              <span class="text-[11px] text-slate-400 flex-shrink-0"><b class="${devCls}">${gsFmtPts(o.dev)}</b> · <b class="text-slate-200">${clr} %</b> · ${o.act}/${o.n}</span>
+              <span class="text-[11px] text-slate-400 flex-shrink-0">${o.act}/${o.n}</span>
             </div>
             <div class="h-1.5 rounded-full bg-slate-700/60 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:${clr}%"></div></div>
           </div>`;
   };
   return `<details class="border-t konto-linie" ${gsPerfListOpen ? 'open' : ''} data-on-toggle="setGsPerfListOpen(this.open)">
-          <summary class="flex items-center justify-between list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none pt-3 text-xs text-slate-300"><span>Alle Kategorien im Detail (${total})</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
+          <summary class="flex items-center justify-between list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none pt-3 text-xs text-slate-300"><span>Alle Kategorien (${total})</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
           <div class="pt-3 space-y-3">
-            <p class="text-[10px] text-slate-500">Je Kategorie: Abweichung von der Erwartung · Abschlussquote · durchstiegen/gezählt</p>
             ${pd.groups.map(g => `<div><p class="text-[10px] uppercase tracking-wide font-semibold text-slate-500 mb-0.5">${escapeHtmlText(g.title)}</p>${g.rows.map(row).join('')}</div>`).join('')}
           </div>
         </details>`;
 }
 
 // ---------- Sektion 2B: Stärken & Schwächen ----------
-// Nullring = „wie erwartet“; Ausschlag = Prozentpunkte über/unter der Erwartung je Kategorie
+// Seit 27.12.2026 Balken um eine Mittellinie statt Netzdiagramm (brauchte zu viel Erklärung): Mitte = so oft getoppt, wie es deine
+// Quote im jeweiligen Grad erwarten lässt; rechts liegt dir, links fällt dir schwerer. Rechenweg unverändert (gsExpStats).
 export function gsRenderPerf(sc) {
   const title = 'Stärken & Schwächen';
-  const word = gsN('Boulder', 'Routen');
-  let sub = `Wie oft du je Kategorie toppst – verglichen mit deiner Abschlussquote im jeweiligen Grad (Nullring = wie erwartet) · Grifftyp und Stil nach der Crux der Route · im Radar nur Kategorien mit mindestens ${GS_FEW} ${word}, die Liste darunter zeigt alle`;
   const pd = gsPerfData(sc);
-  if (!pd) return { html: gsUCard(title, sub, '', statEmpty(`Noch keine durchstiegenen ${word} im gewählten Filter.`)) };
-  const floor = gsExpFloorText(sc, pd.base);
-  if (floor) sub += ` · ${floor}`;
-  const list = gsPerfListHtml(pd);
-  const basis = gsExpBasisHtml(sc, pd.base);
-  if (pd.cats.length < GS_RADAR_MIN_CATS) {
-    const note = `<div class="space-y-1 text-[11px] text-slate-400">
-            <p class="font-bold text-slate-200">📊 Noch zu wenig Daten für das Radar</p>
-            <p>${`Es braucht mindestens ${GS_RADAR_MIN_CATS} Kategorien mit je ${GS_FEW} ${word} (aktuell ${pd.cats.length}). Mit weniger wären die Ausschläge vor allem Zufall.`}</p>
-            <p>Trage beim Setzen die Neigung und die 🔥 Crux ein.</p>
-          </div>`;
-    return { html: gsUCard(title, sub, '', note + list + basis) };
-  }
-  if (typeof Chart === 'undefined') {
-    return { html: gsUCard(title, sub, '', `<div class="space-y-1.5">${pd.cats.map(c => `<div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtmlText(c.name)} (${c.n})</span><b class="text-slate-100">${gsFmtPts(c.dev)}</b></div>`).join('')}</div>${list}${basis}`) };
-  }
-  return { html: gsUCard(title, sub, '', statChartBox('gs-chart-radar', 300) + list + basis), draw: () => gsDrawRadar(pd.cats) };
-}
-
-export function gsDrawRadar(cats) {
-  // Skala in 10er-Schritten, mindestens ±20 Punkte
-  const m = Math.max(20, Math.ceil(Math.max(...cats.map(c => Math.abs(c.dev))) / 10) * 10);
-  const zero = ctx => !!(ctx.tick && ctx.tick.value === 0);
-  makeStatChart('gs-chart-radar', {
-    type: 'radar',
-    data: {
-      labels: cats.map(c => window.tStrict ? tStrict(c.name) : c.name),   // Canvas: Übersetzung hier
-      datasets: [{
-        label: 'Über/unter der Erwartung', data: cats.map(c => +c.dev.toFixed(1)),
-        borderColor: STAT_EMERALD, backgroundColor: STAT_EMERALD_SOFT, borderWidth: 2, pointRadius: 3.5,
-        pointBackgroundColor: cats.map(c => c.few ? statTok('--s-500') : c.dev >= 0 ? STAT_EMERALD : STAT_AMBER), pointBorderColor: statTok('--s-900')
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { enabled: false }
-      },
-      scales: { r: {
-        min: -m, max: m,
-        ticks: { stepSize: m <= 40 ? 10 : 20, backdropColor: 'transparent', color: statTok('--s-500'), callback: v => v === 0 ? (window.getLang && getLang() === 'en' ? 'expected' : 'erwartet') : (v > 0 ? '+' : '−') + Math.abs(v) },
-        grid: { color: ctx => zero(ctx) ? statTok('--s-400', 0.6) : STAT_GRID, lineWidth: ctx => zero(ctx) ? 1.6 : 1 },
-        angleLines: { color: STAT_GRID },
-        pointLabels: { color: ctx => cats[ctx.index]?.few ? statTok('--s-500') : statTok('--s-300'), font: { size: 11 } }
-      } }
-    }
-  });
+  if (!pd) return { html: gsUCard(title, '', statEmpty(`Noch keine durchstiegenen ${gsN('Boulder', 'Routen')} im gewählten Filter.`)) };
+  const unten = gsPerfListHtml(pd) + gsCruxBasisHtml(pd.base.counted);
+  if (pd.cats.length < GS_PERF_MIN_CATS) return { html: gsUCard(title, '', statEmpty('Noch zu wenig Daten. Trage beim Setzen die Neigung und die 🔥 Crux ein.') + unten) };
+  const sorted = pd.cats.slice().sort((a, b) => b.dev - a.dev || a.name.localeCompare(b.name, 'de'));
+  const cats = sorted.length > GS_PERF_SHOW * 2 ? sorted.slice(0, GS_PERF_SHOW).concat(sorted.slice(-GS_PERF_SHOW)) : sorted;
+  const max = Math.max(20, ...cats.map(c => Math.abs(c.dev)));
+  const zeile = c => {
+    const w = (Math.abs(c.dev) / max * 50).toFixed(1), plus = c.dev >= 0;
+    return `<span class="n">${escapeHtmlText(c.name)}</span><span class="b"><i class="${c.few ? 'few' : plus ? 'plus' : 'minus'}" style="width:${w}%;${plus ? 'left' : 'right'}:50%"></i></span>`;
+  };
+  return { html: gsUCard(title, '', `<div class="gs-stark"><span></span><span class="k"><span>fällt dir schwerer</span><span>liegt dir</span></span>${cats.map(zeile).join('')}</div>${unten}`) };
 }
 
 // ---------- Sektion 3: Sessions & Training ----------
@@ -1223,16 +1060,14 @@ export function gsRenderHeatmap(list, sc) {
   const { grid, activeDays } = heatGrid(gsHeatDays, first, end, HEAT_SCALES[mode], 'gsHeatPick', gsHeatCell);
 
   const yearChips = years.length > 1 ? `<div class="flex flex-wrap gap-1.5">${[['last', 'Letzte 12 Mon.'], ...years.map(y => [String(y), String(y)])].map(([k, l]) =>
-    `<button type="button" data-on-click="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'bg-emerald-600 text-white border-emerald-500' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
+    `<button type="button" data-on-click="gsSetHeatYear('${k}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${String(gStats.heatYear) === k ? 'seg-an border-transparent' : 'text-slate-400 border-slate-700/60 hover:text-slate-200'}">${l}</button>`).join('')}</div>` : '';
   const body = !list.length
     ? statEmpty('Noch keine Sessions im gewählten Filter. Trage mit „+ Session“ deine erste Einheit ein. 🧗')
     : `${yearChips}<div id="gs-heat-scroll" class="overflow-x-auto pb-1">${grid}</div>
-          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} im Zeitraum</p>
+          <p id="gs-heat-info" class="text-[11px] text-slate-400 min-h-[16px]">${activeDays} Klettertag${activeDays === 1 ? '' : 'e'} </p>
           ${gsTrainingLines(list)}`;
-  const sub = (mode === 'tops' ? 'Farbintensität nach Tops je Tag (aus deinen Sessions) · Tippe auf einen Tag für Tops und Dauer' : 'Farbintensität nach Session-Dauer je Tag · Tippe auf einen Tag für Tops und Dauer')
-    + ` · Regeneration = Median der Ruhetage zwischen zwei Klettertagen (Pausen über ${GS_REST_MAX_GAP} Tage wie Urlaub zählen nicht)`;
   const right = list.length ? gsSeg([['dur', 'Dauer'], ['tops', 'Tops']], mode, 'gsSetHeatMode') : '';
-  return { html: gsUCard('Aktivitäts-Kalender', sub, right, body),
+  return { html: gsUCard('Aktivitäts-Kalender', right, body),
     draw: () => {
       const s = document.getElementById('gs-heat-scroll');
       if (!s) return;
@@ -1269,12 +1104,11 @@ window.addEventListener('resize', () => {
 // beruhten auf freiwilligen Versuchsangaben und waren systematisch zu niedrig
 export function gsRenderVolume(list) {
   const shown = list.slice(-GS_SESS_CAP);
-  const cap = list.length > shown.length ? `<p class="text-[10px] text-slate-500">Angezeigt: die letzten ${GS_SESS_CAP} von ${list.length} Sessions.</p>` : '';
   const body = !shown.length ? statEmpty('Noch keine Sessions im gewählten Filter.')
     : (typeof Chart === 'undefined'
       ? '<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js).</p>'
-      : statChartBox('gs-chart-volume', 290) + cap);
-  return { html: gsUCard('Tops je Session', 'Säulen: Durchstiege je Session · Linie: Session-Dauer in Minuten', '', body),
+      : statChartBox('gs-chart-volume', 290));
+  return { html: gsUCard('Tops je Session', '', body),
     draw: () => gsDrawVolume(shown) };
 }
 export function gsDrawVolume(shown) {
@@ -1326,17 +1160,9 @@ export function gsTrainingFigures(list) {
 }
 export function gsTrainingLines(list) {
   const f = gsTrainingFigures(list);
-  const line = (icon, label, value, sub) => `<div class="flex items-baseline gap-2 text-xs min-w-0">
-          <span class="text-slate-400 flex-shrink-0">${icon} ${label}</span>
-          ${value ? `<span class="font-bold text-emerald-400 flex-shrink-0">${value}</span>` : ''}
-          <span class="text-slate-500 truncate">${sub}</span>
-        </div>`;
-  const restSub = f.rest != null
-    ? `Median zwischen ${f.days} Klettertagen${f.skipped ? ` · ${f.skipped} ${f.skipped === 1 ? 'Pause' : 'Pausen'} über ${GS_REST_MAX_GAP} Tage nicht gezählt` : ''}`
-    : (f.gaps ? `nur Pausen über ${GS_REST_MAX_GAP} Tage` : 'mind. 2 Klettertage nötig');
-  return `<div class="border-t border-slate-700/50 pt-2.5 space-y-1.5">
-          ${line('😴', 'Regeneration', f.rest != null ? `${gsDe1(f.rest)} ${Math.abs(f.rest - 1) < 0.05 ? 'Tag' : 'Tage'}` : '', restSub)}
-          ${line('⏱', 'Ø Session-Dauer', f.avgDur != null ? gsFmtDur(f.avgDur) : '', f.avgDur != null ? `über ${f.durCount} Session${f.durCount === 1 ? '' : 's'}` : 'noch keine Session mit Dauer')}
+  return `<div class="gs-werte zwei">
+          ${gsWertHtml('😴', '', 'Regeneration', f.rest != null ? `${gsDe1(f.rest)} ${Math.abs(f.rest - 1) < 0.05 ? 'Tag' : 'Tage'}` : '–')}
+          ${gsWertHtml('⏱', '', 'Ø Session-Dauer', f.avgDur != null ? gsFmtDur(f.avgDur) : '–')}
         </div>`;
 }
 
@@ -1354,8 +1180,8 @@ export function gsScaleMixHint(sc) {
 }
 
 // Alle Karten in einer Liste, ohne Bereichsüberschriften (19.12.2026) – Reihenfolge vom Überblick ins Detail:
-// Ziele · Kennzahlen · Progressionsverlauf · Gradpyramide · Aktivitäts-Kalender · Tops je Session ·
-// Stärken & Schwächen (Projekt-Konversion entfernt 20.12.2026; Regeneration/Ø Session-Dauer stehen im Kalender). Jede Karte wird für sich abgesichert:
+// Überblick · Gradpyramide · Wo du kletterst · Ziele · Progressionsverlauf · Aktivitäts-Kalender · Tops je Session ·
+// Stärken & Schwächen (27.12.2026, Entwurf D: das Wichtigste zuerst). Jede Karte wird für sich abgesichert:
 // scheitert eine, bleiben die anderen sichtbar.
 export function gsRenderCards(sc) {
   const el = document.getElementById('gs-cards');
@@ -1370,14 +1196,14 @@ export function gsRenderCards(sc) {
   const getSess = () => sess || (sess = gsSessionData(sc));
   const parts = [
     safe('Überblick', () => ({ html: gsScaleMixHint(sc)
-      + '<section id="stats-goals" class="kasten-flaeche"></section>'   // eigene Ziele (renderStatsGoals)
-      + gsKpiHtml(sc), draw: () => renderStatsGoals() })),
-    safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd.gran), draw: () => gsDrawProgression(pd) }; }),
+      + gsKpiHtml(sc) })),
     safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
+    safe('Wo du kletterst', () => gsPart('gs-part-spots', gsRenderSpots(sc))),
+    safe('Ziele', () => ({ html: '<section id="stats-goals" class="kasten-flaeche p-4 space-y-3"></section>', draw: () => renderStatsGoals() })),   // eigene Ziele
+    safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd), draw: () => gsDrawProgression(pd) }; }),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
     safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess()))),
-    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc))),
-    safe('Wo du kletterst', () => gsPart('gs-part-spots', gsRenderSpots(sc)))
+    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
   ];
   el.innerHTML = parts.map(p => p.html).join('');
   parts.forEach(p => { try { if (p.draw) p.draw(); } catch (e) { console.error('Statistik-Diagramm fehlgeschlagen', e); } });
@@ -1398,9 +1224,9 @@ export function gsRenderClimbPanel(sc) {
   if (gStats.disc !== 'climb') { el.innerHTML = ''; el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   const head = '';   // keine Bereichsüberschrift mehr (19.12.2026)
-  const tops = sc.tops, info = sc.info;
+  const tops = sc.tops;
   if (!tops.length) {
-    el.innerHTML = head + gsUCard('Seil-Kennzahlen', '', '', statEmpty('Noch keine durchstiegenen Kletterrouten im gewählten Filter.'));
+    el.innerHTML = head + gsUCard('Seil-Kennzahlen', '', statEmpty('Noch keine durchstiegenen Kletterrouten im gewählten Filter.'));
     return;
   }
   const cl = r => r.climb || {};
@@ -1409,38 +1235,33 @@ export function gsRenderClimbPanel(sc) {
   // ohne Angabe zur Sicherungsart zählt eine Route nicht mehr als Toprope, sondern als „ohne Angabe“
   const belayOf = r => ['toprope', 'lead', 'autobelay'].includes(cl(r).belay) ? cl(r).belay : 'none';
   const withH = tops.filter(r => pos(cl(r).height) != null);
-  const leads = tops.filter(r => belayOf(r) === 'lead');
   const avgH = withH.length ? gsMean(withH.map(r => pos(cl(r).height))) : null;
   const sumH = withH.reduce((a, r) => a + pos(cl(r).height), 0);
   const maxH = withH.reduce((b, r) => (!b || pos(cl(r).height) > pos(cl(b).height)) ? r : b, null);
   const fmtM = v => v == null ? '–' : `${gsDe1(v)} m`;
-  const grid = `<div class="grid grid-cols-2 gap-3">
-        <div class="col-span-2">${gsTile('⛰', 'Höhenmeter gesamt', withH.length ? `${Math.round(sumH).toLocaleString(uiLocale())} m` : '–', withH.length ? `${withH.length} durchstiegene Route${withH.length === 1 ? '' : 'n'} · jede einmal gezählt` : 'keine Höhen erfasst', '')}</div>
-        ${gsTile('📏', 'Ø Wandhöhe', fmtM(avgH), withH.length ? `Ø über ${withH.length} Route${withH.length === 1 ? '' : 'n'}` : 'keine Höhen erfasst', '')}
-        ${gsTile('🪜', 'Höchste Wand', maxH ? fmtM(pos(cl(maxH).height)) : '–', maxH ? escapeHtmlText(routeLabel(maxH)) : '', '')}
-      </div>`;
+  // ohne erfasste Höhen keine leeren Kacheln
+  const grid = withH.length ? gsUCard('Höhenmeter', '', `<div class="gs-werte drei">
+        ${gsWertHtml('⛰', '', 'Gesamt', `${Math.round(sumH).toLocaleString(uiLocale())} m`)}
+        ${gsWertHtml('📏', '', 'Ø Wand', fmtM(avgH))}
+        ${gsWertHtml('🪜', '', 'Höchste', fmtM(pos(cl(maxH).height)))}
+      </div>`) : '';
 
   // Sicherungsarten (Routen ohne Angabe als eigene Zeile, nur wenn es welche gibt)
-  const belayKinds = GS_BELAY.concat(tops.some(r => belayOf(r) === 'none') ? [['none', 'Ohne Angabe', '#64748b']] : []);
+  const belayKinds = GS_BELAY.filter(([k]) => sc.routes.some(r => belayOf(r) === k)).concat(tops.some(r => belayOf(r) === 'none') ? [['none', 'Ohne Angabe', '#64748b']] : []);
   const maxBelay = Math.max(1, ...belayKinds.map(([k]) => tops.filter(r => belayOf(r) === k).length));
   const belayRows = belayKinds.map(([k, label, color]) => {
     const t = tops.filter(r => belayOf(r) === k);
     const ex = sc.routes.filter(r => belayOf(r) === k).length;
-    const ranks = t.map(r => gsNum(r)).filter(n => n > 0);
-    const fl = t.filter(r => routeStatusOf(r) === 'flashed').length;
-    const extra = [ranks.length ? `Ø ${escapeHtmlText(gsFmtLvl(info, +gsMean(ranks).toFixed(1)))}` : null, t.length ? `⚡ ${Math.round(fl / t.length * 100)} %` : null].filter(Boolean).join(' · ');
-    return gsBarRow(label, t.length, maxBelay, `<b class="text-slate-100">${t.length}</b> von ${ex}${extra ? ' · ' + extra : ''}`, color);
+    return gsBarRow(label, t.length, maxBelay, `${t.length}/${ex}`, color);
   }).join('');
-  const belayKnown = tops.filter(r => belayOf(r) !== 'none').length;
-  const leadShare = belayKnown ? Math.round(leads.length / belayKnown * 100) + ' %' : '–';
-  const belayCard = gsUCard('Sicherungsart', `Durchstiege je Sicherungsart (durchstiegen von vorhanden) · Ø Grad · Flash-Anteil · Vorstieg-Anteil: ${leadShare}${belayKnown < tops.length ? ' (von Routen mit Angabe)' : ''}`, '', `<div class="space-y-3">${belayRows}</div>`);
+  const belayCard = belayKinds.some(([k]) => k !== 'none') ? gsUCard('Sicherungsart', '', `<div class="space-y-3">${belayRows}</div>`) : '';
 
   // Wandhöhen
   const B = [[0, 10, 'unter 10 m'], [10, 15, '10–15 m'], [15, 20, '15–20 m'], [20, 25, '20–25 m'], [25, Infinity, 'ab 25 m']];
   const hb = B.map(([lo, hi, label]) => ({ label, n: withH.filter(r => { const h = pos(cl(r).height); return h >= lo && h < hi; }).length }));
   const maxHb = Math.max(1, ...hb.map(x => x.n));
   const heightCard = withH.length
-    ? gsUCard('Wandhöhen', 'Durchstiegene Routen nach Wandhöhe', '', `<div class="space-y-3">${hb.map(x => gsBarRow(x.label, x.n, maxHb, `<b class="text-slate-100">${x.n}</b>`)).join('')}</div>`)
+    ? gsUCard('Wandhöhen', '', `<div class="space-y-3">${hb.map(x => gsBarRow(x.label, x.n, maxHb, `<b class="text-slate-100">${x.n}</b>`)).join('')}</div>`)
     : '';
 
   el.innerHTML = head + grid + belayCard + heightCard;
@@ -1488,7 +1309,7 @@ export function renderStatsOverview() {
 // Zugeklappt ganz unten; folgt allen Filtern oben. Auf/zu wird nur für diesen Besuch gemerkt.
 export let gsBasisOpen = false;
 // Lucide „database“ (ISC-Lizenz), inline in der Akzentfarbe
-export const DATABASE_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>';
+export const DATABASE_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>';
 export function gsRenderBasis() {
   const box = document.getElementById('gs-section-basis');
   if (!box) return;
@@ -1555,7 +1376,7 @@ export function gsRenderBasis() {
               <span class="flex-1 text-slate-300">Gesamt</span><span class="${bar.replace(' h-1.5 rounded-full bg-slate-700/70 overflow-hidden', '')}"></span>
               <span class="${cell} text-slate-100">${fmt(total.routes)}</span>
               <span class="${split} text-slate-400">${fmt(total.current)} / ${fmt(total.archived)}</span>
-              <span class="${cell} text-emerald-400">${fmt(total.tops)}</span>
+              <span class="${cell} text-slate-100">${fmt(total.tops)}</span>
             </div>` : ''}
           </div>` : `<p class="text-slate-500">Keine ${word} im gewählten Filter.</p>`}
           ${excluded.length ? `<p class="text-[11px] text-slate-500">Nicht berücksichtigt: ${excluded.join(' · ')}</p>` : ''}
@@ -1602,7 +1423,7 @@ export function communityStatsFold(key, title, sub, body) {
           data-on-toggle="setCommunityStatsOpen(this.dataset.key, this.open)">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
           <div class="min-w-0">
-            <h4 class="text-sm font-bold text-slate-100">${title}</h4>
+            <h4 class="gs-titel">${title}</h4>
             ${sub ? `<p class="text-[11px] text-slate-400 mt-0.5">${sub}</p>` : ''}
           </div>
           <span class="flex-shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden="true">›</span>
@@ -1713,9 +1534,9 @@ export function getProjectRecords(range, allGyms = false) {
 // Timer: wann ein aktives Projekt voraussichtlich abläuft (Umschraubzyklus der Halle)
 export function projectTimerBadge(r) {
   const days = r && r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
-  if (days === null) return '<span class="block text-[10px] text-slate-600"><span class="proj-farbe">⏳</span> Schraubdatum fehlt</span>';
+  if (days === null) return '';
   const cls = days <= 0 ? 'text-slate-400' : days <= 3 ? 'text-red-400' : days <= PROJECT_COUNTDOWN_DAYS ? 'proj-farbe' : 'text-slate-300';
-  return `<span class="block text-[11px] font-bold ${cls}"><span class="proj-farbe">⏳</span> ${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
+  return `<span class="block text-xs font-bold mt-0.5 ${cls}">${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
 }
 // Eigener Projektname (nur für dich sichtbar). Bewusst nur in eigenen Ansichten verwenden – nie in Feed, Challenges oder geteilten Daten.
 export function ownProjectName(r) { return (r && privateRouteNames[String(r.id)]) || ''; }
@@ -1726,39 +1547,34 @@ export function projectRowHtml(x) {
   const colorHex = holdColorBg(x.r.holdColor);
   const isLight = holdColorIsLight(x.r.holdColor);
   const cleanGrade = x.r.grade ? String(x.r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
-  const where = [x.r.gymName, x.r.sectorName].filter(Boolean).join(' • ');
-  const daysTxt = x.days != null ? (x.kind === 'active' ? `seit ${x.days} Tag(en)` : `${x.days} Tag(e)`) : '';
+  const hallen = new Set(mapRoutes.map(r => r.gymName)).size > 1;
+  const n = parseInt(x.attempts, 10);
+  const info = [x.r.sectorName || '', hallen ? x.r.gymName : ''].filter(Boolean).map(t => `<span data-i18n-skip>${escapeHtmlText(t)}</span>`)
+    .concat(n > 0 ? [`<span>${n} ${n === 1 ? 'Versuch' : 'Versuche'}</span>`] : [], x.kind === 'done' && x.days != null ? [`<span>${x.days} ${x.days === 1 ? 'Tag' : 'Tage'}</span>`] : []).join(' · ');
   const own = ownProjectName(x.r);
   const id = escapeHtmlText(String(x.r.id));
-  const dot = `<span class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-[11px] flex-shrink-0" style="background:${colorHex};border-color:${isLight ? '#1c1c1e' : '#ffffff'};color:${isLight ? '#1c1c1e' : '#ffffff'}">${escapeHtmlText(cleanGrade)}</span>`;
+  const ink = isLight ? '#1c1c1e' : '#ffffff';
+  const dot = `<span class="home-punkt gross" style="background:${colorHex};border-color:${ink};color:${ink}${cleanGrade.length > 2 ? ';font-size:10px' : ''}">${escapeHtmlText(cleanGrade)}</span>`;
   if (projectNameEditId === String(x.r.id)) {
-    return `<div class="space-y-1">
-            <div class="flex items-center gap-2 bg-slate-900/50 border border-emerald-500/50 rounded-xl px-3 py-2">
+    return `<div class="flex items-center gap-2 py-2.5">
               ${dot}
-              <input id="pn-input" type="text" maxlength="60" value="${escapeHtmlText(own)}" placeholder="${escapeHtmlText(routeLabel(x.r))}"
+              <input id="pn-input" type="text" maxlength="60" value="${escapeHtmlText(own)}" placeholder="Nur für dich sichtbar"
                 data-on-keydown="projectNameKey(event, '${id}')"
-                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-              <button type="button" data-on-click="saveProjectName('${id}')" class="flex-shrink-0 w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold" title="Speichern" aria-label="Speichern">✓</button>
-              <button type="button" data-on-click="cancelProjectName()" class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm" title="Abbrechen" aria-label="Abbrechen">✕</button>
-            </div>
-            <p class="text-[10px] text-slate-500 px-1">🔒 Nur für dich sichtbar</p>
-          </div>`;
+                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-base text-slate-100 focus:outline-none focus:border-slate-500">
+              <button type="button" data-on-click="saveProjectName('${id}')" class="rund-knopf" title="Speichern" aria-label="Speichern">✓</button>
+              <button type="button" data-on-click="cancelProjectName()" class="rund-knopf" title="Abbrechen" aria-label="Abbrechen">✕</button>
+            </div>`;
   }
-  return `<div class="flex items-stretch gap-1.5">
-          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 hover:bg-slate-700/30 py-2.5 text-left transition">
+  return `<div class="flex items-center gap-1">
+          <button data-on-click="openMapInteractionModal('${x.r.id}')" class="flex-1 min-w-0 flex items-center gap-3 py-3 text-left">
             ${dot}
             <span class="flex-1 min-w-0">
-              <span class="block text-xs font-semibold text-slate-200 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeLabel(x.r))}</span>
-              <span class="block text-[10px] text-slate-500 truncate">${escapeHtmlText([own ? routeLabel(x.r) : '', where].filter(Boolean).join(' · '))}</span>
-              <!-- Status, Dauer und Countdown unter dem Namen, damit der Name die volle Breite bekommt -->
-              <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-0.5">
-                <span class="text-[11px] ${x.kind === 'done' ? 'text-emerald-400' : 'proj-farbe'} font-semibold">${x.kind === 'done' ? '🏆 Durchstiegen' : '🎯 Aktiv'}</span>
-                ${[daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).length ? `<span class="text-[10px] text-slate-500">${[daysTxt, x.attempts != null ? `${x.attempts} Versuch(e)` : ''].filter(Boolean).join(' · ')}</span>` : ''}
-                ${x.kind === 'active' ? projectTimerBadge(x.r) : ''}
-              </span>
+              <b class="block text-sm text-slate-100 leading-snug [overflow-wrap:anywhere]">${escapeHtmlText(own || routeLabel(x.r))}</b>
+              <span class="block text-xs text-slate-400 leading-snug mt-0.5">${info}</span>
+              ${x.kind === 'active' ? projectTimerBadge(x.r) : ''}
             </span>
           </button>
-          <button type="button" data-on-click="editProjectName('${id}')" class="flex-shrink-0 w-10 h-10 self-center rounded-lg hover:bg-slate-700/50 border border-slate-700 text-slate-400 hover:text-slate-200 text-xs transition" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
+          <button type="button" data-on-click="editProjectName('${id}')" class="rund-knopf leise" title="Eigenen Namen vergeben" aria-label="Eigenen Namen vergeben">✏️</button>
         </div>`;
 }
 export function editProjectName(id) {
@@ -1799,7 +1615,7 @@ export async function setPrivateRouteName(id, raw) {
   if (!currentAuthUser) saveStorage('boulder_route_names', privateRouteNames);
   return true;
 }
-// Routen-Popup: Kopf = Grad + Grifffarbe (+ eigener Name groß) mit dezentem Stift zum Umbenennen;
+// Routen-Popup: Kopf = Grad (+ eigener Name) auf der Grifffarbe, Stift oben rechts zum Umbenennen;
 // der offizielle Name steht dann im Info-Kasten
 export const MRI_PENCIL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
 export function mriRenderOwnName(route) {
@@ -1807,15 +1623,16 @@ export function mriRenderOwnName(route) {
   const own = ownProjectName(route), id = escapeHtmlText(String(route.id));
   const colorName = holdColorLabel(route.holdColor);
   const title = document.getElementById('mri-title');
+  title?.classList.toggle('lang', routeIsClimb(route) && climbGradeShort(route).length > 9);
   if (title) title.innerHTML = `<span>${escapeHtmlText(routeIsClimb(route) ? climbGradeShort(route) : route.grade)}</span>`
-    + `<span class="inline-block h-3 w-12 flex-shrink-0 rounded-full border border-slate-600/70" style="background:${holdColorBg(route.holdColor, '#64748b')}" role="img" title="${escapeHtmlText(colorName)}" aria-label="Grifffarbe ${escapeHtmlText(colorName)}"></span>`
-    + (own ? `<span class="min-w-0 [overflow-wrap:anywhere]">${escapeHtmlText(own)}</span>` : '')
-    + `<button type="button" data-on-click="editOwnRouteName('${id}')" class="flex-shrink-0 -m-1 p-1 rounded-md text-slate-500 hover:text-emerald-400 hover:bg-slate-700/60 transition" title="${own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)'}" aria-label="${own ? 'Eigenen Namen ändern' : 'Eigenen Namen vergeben'}">${MRI_PENCIL_SVG}</button>`;
+    + `<span class="sr-only">Grifffarbe ${escapeHtmlText(colorName)}</span>` + (own ? `<small>${escapeHtmlText(own)}</small>` : '');
+  const text = own ? 'Eigenen Namen ändern (nur für dich sichtbar)' : 'Eigenen Namen vergeben (nur für dich sichtbar)';
+  const stift = document.getElementById('mri-name-btn');
+  if (stift) stift.innerHTML = `<button type="button" data-on-click="editOwnRouteName('${id}')" class="rk-knopf" title="${text}" aria-label="${text}">${MRI_PENCIL_SVG}</button>`;
   const box = document.getElementById('mri-own-name');
   if (!box) return;
   box.innerHTML = own
-    ? `<p class="text-slate-400 [overflow-wrap:anywhere]">Offizieller Name: <b class="text-slate-200">${escapeHtmlText(routeDisplayName(route))}</b></p>
-          <p class="text-[10px] text-slate-500">🔒 Dein Name ist nur für dich sichtbar.</p>`
+    ? `<p class="text-slate-400 [overflow-wrap:anywhere]">Offizieller Name: <b class="text-slate-200">${escapeHtmlText(routeDisplayName(route))}</b></p>`
     : (route.name ? `<p class="font-semibold text-slate-200 [overflow-wrap:anywhere]">"${escapeHtmlText(route.name)}"</p>` : '');
   const details = document.getElementById('mri-details-box');
   if (details) details.classList.toggle('hidden', !details.textContent.trim());
@@ -1917,11 +1734,6 @@ export function countCombinedStyle(items) {
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
-export function gsToggleCruxInfo(btn) {
-  const b = btn.closest('.gs-crux').querySelector('.gs-crux-info');
-  b.classList.toggle('hidden');
-  btn.setAttribute('aria-expanded', String(!b.classList.contains('hidden')));
-}
 export function setGsPerfListOpen(open) { gsPerfListOpen = open; }
 export function setGsBasisOpen(open) { gsBasisOpen = open; }
 export function setCommunityStatsOpen(key, open) { if (open) communityStatsOpen.add(key); else communityStatsOpen.delete(key); }

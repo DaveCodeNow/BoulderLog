@@ -44,6 +44,8 @@ export const demoBereit = DEMO_AKTIV
   ? fetch('demo/daten.json', { cache: 'no-store' }).then(r => r.json()).then(j => {
       demoDb = demoDatumAufloesen(j, Date.now());
       demoDb.tabellen = demoDb.tabellen || {};
+      // eigener Challenge-Stand steht nicht in den Daten → aus den Durchstiegen rechnen
+      for (const p of demoZeilen('challenge_participants', x => x.user_id === demoIch() && x.status === 'accepted')) demoRpcFunktionen.refresh_challenge_progress({ p_challenge_id: p.challenge_id });
       return demoDb;
     })
   : Promise.resolve(null);

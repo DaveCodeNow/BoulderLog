@@ -6,7 +6,7 @@ import { archivedRoutes, currentAuthUser, freshAuthUser, goalIsTop, goals, homeG
   localFriendsList, mapRoutes, saveStorage, scales, sessions } from './kern.js';
 import { celebrateWithConfetti, cssColorHex, escapeHtmlText } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
-import { seenFlag, setSeenFlag } from './startseite.js';
+import { homeKachel, homeKachelnAn, seenFlag, setSeenFlag } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { chFetchParticipations, chState } from './challenges.js';
@@ -304,11 +304,10 @@ export function troEarnedTotals() {
 export function renderHomeTrophies() {
   const el = document.getElementById('home-trophies');
   if (!el) return;
-  if (!currentAuthUser || !troPrefs.on || !troReady) { el.className = 'hidden'; el.innerHTML = ''; return; }
+  if (!homeKachelnAn() || !troPrefs.on || !troReady) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const t = troEarnedTotals();
-  el.className = 'home-stat home-stat-tro';
   el.title = 'Trophäenkammer öffnen';
-  el.innerHTML = `<span class="hs-n">${troIcon('trophy')}<b>${t.got}</b>${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}</span><span class="hs-l">Trophäen</span>`;
+  homeKachel(el, { ico: troIcon('trophy'), farbe: 'var(--tro-gold)', titel: 'Trophäen', gross: `${t.got}${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}`, sub: 'gesammelt' });
 }
 export function openTrophies(scope) {
   if (!troPrefs.on) return;

@@ -3,11 +3,11 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './listen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach listen.js
 import { activeMapLevel, assignMapEditMode, assignMapHeatView, assignMapHighlightRouteId, assignMapLastDetailed,
-  builderActive, holdColorBg, holdColorIsLight, mapActiveLevels, mapEditMode, mapHeatView, mapRoutes,
-  mapSelectedRoutes, mapSessionView, mapStageSize, routeActivities, routeIsClimb, routeLevel, saveStorage, scales,
-  uiLocale } from './kern.js';
+  builderActive, gymLevelLayouts, holdColorBg, holdColorIsLight, mapActiveLevels, mapEditMode, mapHeatView, mapRoutes,
+  mapSelectedRoutes, mapSessionView, mapStageSize, parseHoldColor, routeActivities, routeIsClimb, routeLevel,
+  saveStorage, scales, uiLocale } from './kern.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
-import { applyPinSizeVar, getMapGymName, mapEl, mapPinsDetailed, renderMapView,
+import { applyPinSizeVar, getMapGymName, getPlanAspect, mapEl, mapOrt, mapPinsDetailed, pinOrt, renderMapView,
   resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg, updateMapRouteList, updateMapSelectionUI } from './routen.js';
@@ -16,7 +16,7 @@ import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { DAY_MS } from './hallenstatistik.js';
 import { endMapSessionView, mapSessionPinEl, routeByIdAny } from './projekte-sessions.js';
 import { gsRerenderPart } from './statistik-basis.js';
-import { gStats, gsBarRow, gsScope, gsSeg, gsUCard } from './statistik.js';
+import { gStats, gsScope, gsSeg, gsUCard } from './statistik.js';
 import { SOC, socEndView } from './social.js';
 // ---------- Ende Importe ----------
 
@@ -113,7 +113,7 @@ export function renderMapHeatPins(gymName, layer) {
     heat.classList.remove('hidden');
     let cv = heat.querySelector('canvas');
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'absolute inset-0 w-full h-full'; heat.appendChild(cv); }
-    heatKdeDraw(cv, here.map(g => ({ x: Number(g.route.posX), y: Number(g.route.posY), w: g.n })));
+    heatKdeDraw(cv, here.map(g => { const [x, y] = mapOrt(Number(g.route.posX), Number(g.route.posY)); return { x, y, w: g.n }; }));
   }
   mapRoutes.filter(r => r.gymName === gymName && !ids.has(String(r.id)) && !routeHiddenBySectorStatus(r, gymName) && routeLevel(r) === cur)
     .forEach(r => layer.appendChild(mapSessionPinEl(r, isDetailed, {})));
@@ -224,16 +224,17 @@ export function heatAccentRgb() {
 export function heatPinEl(route, n, gone, detailed) {
   const pin = document.createElement('div');
   const isLight = holdColorIsLight(route.holdColor);
+  pinOrt(pin, route.posX, route.posY);
   if (!detailed) {
     pin.className = 'absolute rounded-full pointer-events-none';
-    Object.assign(pin.style, { left: `${route.posX}%`, top: `${route.posY}%`, width: '6px', height: '6px', marginLeft: '-3px', marginTop: '-3px',
+    Object.assign(pin.style, { width: '6px', height: '6px', marginLeft: '-3px', marginTop: '-3px',
       background: holdColorBg(route.holdColor), boxShadow: '0 0 0 1px rgba(255,255,255,.85)', transform: 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))', zIndex: '4' });
     if (gone) pin.style.opacity = '0.55';
     return pin;
   }
   pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px] pointer-events-none';
   if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');
-  Object.assign(pin.style, { left: `${route.posX}%`, top: `${route.posY}%`, background: holdColorBg(route.holdColor), color: isLight ? '#1c1c1e' : '#ffffff',
+  Object.assign(pin.style, { background: holdColorBg(route.holdColor), color: isLight ? '#1c1c1e' : '#ffffff',
     transform: 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))', boxShadow: '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)', zIndex: '4' });
   if (gone) pin.style.opacity = '0.55';   // abgeschraubt: leicht transparent an der alten Stelle
   const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
@@ -305,13 +306,28 @@ export function heatStatGym() {
   Object.keys(scales).forEach(g => { const n = heatTotal(heatGroups(g, heatStatDays)); if (n > bestN) { best = g; bestN = n; } });
   return best;
 }
+// Kleine Hallenübersicht neben der Liste (27.12.2026, Entwurf D): Formen der Ebene mit den meisten Routen, Routen als
+// Punkte in Grifffarbe. Ohne gezeichnete Halle leer, dann nutzt die Liste die ganze Breite.
+export function heatMiniKarteHtml(gym, climb) {
+  const routes = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && routeIsClimb(r) === climb && Number.isFinite(Number(r.posX)));
+  const ebene = gymLevelLayouts(gym).filter(x => (x.layout.sectors || []).length)
+    .map(x => ({ layout: x.layout, list: routes.filter(r => routeLevel(r) === x.id) })).sort((a, b) => b.list.length - a.list.length)[0];
+  if (!ebene) return '';
+  const f = ebene.layout.aspect || getPlanAspect(gym) || 1;
+  const formen = [...(ebene.layout.mats || []).map(m => ['m', m]), ...ebene.layout.sectors.map(s => ['s', s])].filter(([, x]) => (x.points || []).length > 2);
+  const xs = formen.flatMap(([, x]) => x.points.map(p => p[0] * f)), ys = formen.flatMap(([, x]) => x.points.map(p => p[1]));
+  if (!xs.length) return '';
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, r = Math.max(w, h) / 85;
+  return `<svg class="gs-mini" viewBox="${[x0 - r * 2, y0 - r * 2, w + r * 4, h + r * 4].map(v => v.toFixed(2)).join(' ')}" aria-hidden="true">${
+    formen.map(([k, x]) => `<polygon class="${k}" points="${x.points.map(p => `${(p[0] * f).toFixed(2)},${Number(p[1]).toFixed(2)}`).join(' ')}"/>`).join('')}${
+    ebene.list.map(q => `<circle cx="${(q.posX * f).toFixed(2)}" cy="${Number(q.posY).toFixed(2)}" r="${r.toFixed(2)}" fill="${(parseHoldColor(q.holdColor) || ['#3b82f6'])[0]}"/>`).join('')}</svg>`;
+}
 export function gsRenderSpots() {
   const days = heatStatDays, gym = heatStatGym();
   const climb = gStats.disc === 'climb';
   const groups = gym ? heatGroups(gym, days).filter(g => routeIsClimb(g.route) === climb) : [];
   const total = heatTotal(groups);
   const seg = gsSeg(HEAT_DAYS.map(d => [String(d), `${d} T`]), String(days), 'setHeatStatDays');
-  const info = 'Jeder Top, Flash und jede Wiederholung zählt als Begehung – auch an Routen, die inzwischen abgeschraubt sind. Wandbereich = Sektor der Route auf der Hallenkarte.';
   let body;
   if (!gym || !total) {
     body = `<p class="text-xs text-slate-500">${gym ? `In den letzten ${days} Tagen hast du in „${escapeHtmlText(gym)}“ nichts eingetragen.` : `In den letzten ${days} Tagen gibt es keine Begehungen aus der Hallenkarte.`}</p>`;
@@ -319,17 +335,12 @@ export function gsRenderSpots() {
     const bySector = new Map();
     groups.forEach(g => { const k = g.route.sectorName || 'Ohne Wandbereich'; bySector.set(k, (bySector.get(k) || 0) + g.n); });
     const rows = [...bySector.entries()].sort((a, b) => b[1] - a[1]);
-    const max = rows[0][1];
     const shown = rows.slice(0, 5);
-    // Kaum besucht: Wandbereiche dieser Halle mit hängenden Routen, aber höchstens einer Begehung
-    const sectorsHere = new Set(mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && routeIsClimb(r) === climb && r.sectorName).map(r => r.sectorName));
-    const quiet = [...sectorsHere].filter(s => (bySector.get(s) || 0) <= 1 && !shown.some(([k]) => k === s)).slice(0, 3);
-    const pct = n => Math.round(n / total * 100);
-    body = `<p class="text-xs text-slate-300"><b class="text-slate-100">${total}</b> ${total === 1 ? 'Begehung' : 'Begehungen'} an ${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}${gStats.gym === 'ALL' ? ` · in <b class="text-slate-100">${escapeHtmlText(gym)}</b>` : ''}</p>
-      <div class="space-y-2">${shown.map(([k, n], i) => gsBarRow(`${i === 0 ? '<span class="ico-cur text-emerald-400">🔥</span> ' : ''}${escapeHtmlText(k)}`, n, max, `${n} · ${pct(n)} %`)).join('')}</div>
-      ${rows.length > 5 ? `<p class="text-[11px] text-slate-500">+ ${rows.length - 5} weitere Wandbereiche</p>` : ''}
-      ${quiet.length ? `<p class="text-[11px] text-slate-400">Kaum besucht: ${quiet.map(escapeHtmlText).join(', ')}</p>` : ''}`;
+    body = `${gStats.gym === 'ALL' && Object.keys(scales).length > 1 ? `<p class="gs-neben">${escapeHtmlText(gym)}</p>` : ''}
+      <div class="gs-orte">${shown.map(([k, n]) => `<div><span>${escapeHtmlText(k)}</span><b>${n}</b></div>`).join('')}</div>`;
   }
-  const btn = gym ? `<button type="button" data-on-click="openHeatmapOnMap(${jsAttrArg(gym)}, ${days})" class="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-700 hover:border-emerald-500/60 bg-slate-900/60 py-2.5 text-sm font-semibold text-slate-200 transition"><span class="ico-cur text-emerald-400">🗺️</span> Heatmap auf der Karte ansehen</button>` : '';
-  return { html: gsUCard('Wo du kletterst', info, seg, `<div class="space-y-3">${body}${btn}</div>`) };
+  const karte = gym ? heatMiniKarteHtml(gym, climb) : '';
+  const oeffnen = gym ? `openHeatmapOnMap(${jsAttrArg(gym)}, ${days})` : '';
+  const btn = gym ? `<button type="button" data-on-click="${oeffnen}" class="gs-weiter">Heatmap ansehen ›</button>` : '';
+  return { html: gsUCard('Wo du kletterst', seg, `<div class="gs-spots"><div class="min-w-0 flex-1">${body}${btn}</div>${karte ? `<button type="button" data-on-click="${oeffnen}" class="gs-mini-knopf" aria-label="Heatmap auf der Karte ansehen">${karte}</button>` : ''}</div>`) };
 }

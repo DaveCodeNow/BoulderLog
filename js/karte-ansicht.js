@@ -12,8 +12,8 @@ import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MA
   builderLayout, builderOverlayZoom, builderPanelOpen, builderSel, builderShowPlan, builderTool, currentAuthUser,
   freshAuthUser, getMapSettingsLayout, levelLayoutOf, loadStorage, mapAnimId, mapAnimating, mapEditMode, mapFrameDrag,
   mapGesture, mapLastDetailed, mapLayouts, mapLongPressTimer, mapPointers, mapRouteDrag, mapRoutes, mapSelectedRoutes,
-  mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, saveStorage, scales, sectorDiscipline,
-  themedFill } from './kern.js';
+  mapSpaceDown, mapStageSize, mapView, mapWin, mapZoomScale, matFill, routeLevel, saveStorage, scales,
+  sectorDiscipline, themedFill } from './kern.js';
 import { currentTab, updateFilterResetFabUI, updateMapEditModeUI, updateMapLevelUI,
   updateMapPartnerLogo } from './navigation.js';
 import { KC, kcBasis, kcDomSpaeter, kcInit, kcModusPruefen, kcMorph, kcTausch,
@@ -31,8 +31,8 @@ import { closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
   vibrateShort } from './routen.js';
 import { updateMapEmptyState, updateMapOnboarding } from './startseite.js';
-import { getSectorStatus } from './hallenplan.js';
-import { statTok } from './statistik-basis.js';
+import { getSectorStatus, routeHiddenBySectorStatus } from './hallenplan.js';
+import { isTopStatus, statTok } from './statistik-basis.js';
 import { socOnMapView } from './social.js';
 import { pinListMarkHtml, rlOnMapView } from './listen.js';
 import { zurueckSichtbar } from './zurueck.js';
@@ -64,15 +64,50 @@ export function getPlanAspect(gym) {
   return 0.75;
 }
 
-export function getStageAspect(gym) {
+export function getRawAspect(gym) {   // Breite : Höhe, wie gezeichnet
   if (builderActive && builderLayout && builderLayout.aspect) return builderLayout.aspect;
   const saved = getMapLayout(gym);
   if (saved && saved.aspect) return saved.aspect;
   return getPlanAspect(gym);
 }
+export function getStageAspect(gym) { const a = getRawAspect(gym); return mapDreh ? 1 / a : a; }
 
-// Standard-Fenstergröße (unabhängig von einer eigenen Zuschnitt-Größe): schmal genug für freie Ränder links/rechts
+// ---------- Breite Hallen im Hochformat um 90° gedreht zeigen (27.12.2026) ----------
+// Nur die Anzeige: gespeicherte Koordinaten bleiben, der Baumodus zeigt die Halle immer wie gezeichnet, Schrift bleibt gerade.
+// Karten-Prozent → Bühne: mapOrt; zurück: clientToMap. Alles, was etwas auf die Bühne legt, geht über mapOrt/pinOrt.
+export let mapDreh = false;
+export let mapMehr = 1;   // so viel größer als im früheren Kartenfenster steht die Halle jetzt da (Zoomschwellen, getPinZoomThreshold)
+export const mapOrt = (x, y) => mapDreh ? [100 - y, x] : [x, y];
+export function pinOrt(el, x, y) { const [l, t] = mapOrt(Number(x), Number(y)); el.style.left = l + '%'; el.style.top = t + '%'; }
+// Was eingepasst wird (Anteile der Bühne): außerhalb des Baumodus nur die gezeichneten Wände und Matten, ohne leeren Rand.
+// Schneidet der gespeicherte Zuschnitt (viewport.c) Teile der Halle weg, gilt weiter er.
+export let mapBox = { x0: 0, x1: 1, y0: 0, y1: 1, frei: false };
+export function mapDrehPruefen(gym) {
+  mapDreh = false; mapMehr = 1; mapBox = { x0: 0, x1: 1, y0: 0, y1: 1, frei: false };
+  const L = getMapLayout(gym);
+  if (builderActive || !layoutHasShapes(L)) return;
+  const pts = [...(L.mats || []), ...(L.sectors || [])].flatMap(f => f.points);
+  const xs = pts.map(p => p[0] / 100), ys = pts.map(p => p[1] / 100);
+  const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, c = L.viewport?.c;
+  const frei = b.x1 - b.x0 > .02 && b.y1 - b.y0 > .02 && !(Array.isArray(c) && (c[0] > b.x0 + .01 || c[1] < b.x1 - .01 || c[2] > b.y0 + .01 || c[3] < b.y1 - .01));
+  const D = getDefaultMapWin(), alt = getBuilderMapWin(), roh = getRawAspect(gym);
+  const w = frei ? (b.x1 - b.x0) * roh : roh, h = frei ? b.y1 - b.y0 : 1;   // Maße in „Hallenhöhen“
+  // Nur drehen, wenn es sich deutlich lohnt
+  mapDreh = w > h && D.h > D.w && Math.min(D.w / h, D.h / w) > Math.min(D.w / w, D.h / h) * 1.35;
+  mapMehr = Math.max(1, (mapDreh ? Math.min(D.w / h, D.h / w) : Math.min(D.w / w, D.h / h)) / Math.min(alt.h, alt.w / roh));
+  if (frei) mapBox = mapDreh ? { x0: 1 - b.y1, x1: 1 - b.y0, y0: b.x0, y1: b.x1, frei } : { ...b, frei };
+}
+
+// Standard-Fenstergröße (unabhängig von einer eigenen Zuschnitt-Größe): alles zwischen oberer Leiste und unteren Knöpfen.
+// Im Baumodus wie früher kleiner (freie Ränder zum Schieben, Platz für die Werkzeuge)
+export const MAP_OBEN = 68, MAP_UNTEN = 80;
 export function getDefaultMapWin() {
+  if (builderActive) return getBuilderMapWin();
+  const wrap = mapEl('map-container-wrap');
+  const P = wrap ? wrap.clientWidth : 0;
+  return { w: Math.max(P, 200), h: Math.max(Math.round(getVisibleArea().h - MAP_OBEN - MAP_UNTEN), 260), P };
+}
+export function getBuilderMapWin() {
   const wrap = mapEl('map-container-wrap');
   const P = wrap ? wrap.clientWidth : 0;
   const w = Math.round(Math.min(Math.max(P - 2 * MAP_SIDE_MARGIN, 200), 420));
@@ -97,11 +132,13 @@ export function getMapFrameInsets(gym) {
   const D = getDefaultMapWin();
   const L = getMapLayout(gym);
   const v = (L && L.viewport) || {};
+  if (mapBox.frei) return { l: 0, r: 0, t: 0, b: 0 };
   if (Array.isArray(v.c) && v.c.length === 4 && D.w) {
-    const C = mapContentBox(D, gym);
-    const left = C.x + v.c[0] * C.w, right = C.x + v.c[1] * C.w, top = C.y + v.c[2] * C.h, bottom = C.y + v.c[3] * C.h;
+    const C = mapContentBox(D, gym), c = mapDreh ? [1 - v.c[3], 1 - v.c[2], v.c[0], v.c[1]] : v.c;
+    const left = C.x + c[0] * C.w, right = C.x + c[1] * C.w, top = C.y + c[2] * C.h, bottom = C.y + c[3] * C.h;
     return clampFrameInsets({ l: -left, r: right - D.w, t: -top, b: bottom - D.h }, D);
   }
+  if (!builderActive) return { l: 0, r: 0, t: 0, b: 0 };   // alter Zuschnitt, relativ zum früheren Fenster: nur noch im Baumodus
   return { l: (v.l || 0) * D.w, r: (v.r || 0) * D.w, t: (v.t || 0) * D.h, b: (v.b || 0) * D.h };
 }
 
@@ -165,7 +202,7 @@ export function applyMapFrame() {
   const visH = getVisibleArea().h;
   const top = builderActive
     ? Math.max(0, (visH - D.h) / 2 - wrapTop) - f.t
-    : Math.max(0, (visH - H) / 2 - wrapTop);
+    : Math.max(0, MAP_OBEN + (visH - MAP_OBEN - MAP_UNTEN - H) / 2 - wrapTop);
   c.style.marginTop = Math.round(top) + 'px';
   return true;
 }
@@ -180,6 +217,7 @@ export function refreshMapFrame() {
 
 export function layoutMapStage() {
   const stage = mapEl('map-transform-layer');
+  mapDrehPruefen(getMapGymName());
   if (!applyMapFrame()) return false;
   const D = getDefaultMapWin();
   const w = D.w;
@@ -202,6 +240,10 @@ export function getMapFit() {
   const f = getMapFrameInsets();
   const { w: Sw, h: Sh } = mapStageSize;
   if (!Sw || !Sh) return { k0: 1, x0: 0, y0: 0 };
+  if (mapBox.frei) {
+    const bw = (mapBox.x1 - mapBox.x0) * Sw, bh = (mapBox.y1 - mapBox.y0) * Sh, k = Math.min((D.w - 4) / bw, (D.h - 4) / bh);
+    return { k0: k, x0: D.w / 2 - k * (mapBox.x0 * Sw + bw / 2), y0: D.h / 2 - k * (mapBox.y0 * Sh + bh / 2) };
+  }
   const k0 = Math.min(D.w / Sw, D.h / Sh);
   return { k0, x0: f.l + (D.w - Sw * k0) / 2, y0: f.t + (D.h - Sh * k0) / 2 };
 }
@@ -244,6 +286,8 @@ export function applyMapTransform() {
   const { s, tx, ty } = mapWin;
   // ---- schreiben ----
   mapStil(stage, 'transform', `translate(${x}px, ${y}px) scale(${k})`);
+  // Wandlinien bleiben beim Zoomen dünn (in groben Stufen, damit Chrome nicht je Bild neu rechnet)
+  mapStil(mapEl('map-vector-svg'), '--lw', Math.pow(1.25, -Math.round(Math.log(s) / Math.log(1.25))).toFixed(3));
   mapStil(container, 'transformOrigin', '0 0');
   mapStil(container, 'transform', (s === 1 && tx === 0 && ty === 0) ? '' : `translate(${tx}px, ${ty}px) scale(${s})`);
   KC.prev = { tx, ty };
@@ -294,6 +338,7 @@ export function applyMapTransform() {
     mapPinsWechseln(detailed);
   }
   updateMapPinTapMode();
+  namenSpaeter();
 }
 
 export function mapPinsWechseln(detailed) {
@@ -474,11 +519,13 @@ export function clientToMap(cx, cy) {
   const l = clientToLocal(cx, cy);
   const px = (l.x - mapView.x) / mapView.k;
   const py = (l.y - mapView.y) / mapView.k;
-  return { x: px / mapStageSize.w * 100, y: py / mapStageSize.h * 100 };
+  const u = px / mapStageSize.w * 100, v = py / mapStageSize.h * 100;
+  return mapDreh ? { x: v, y: 100 - u } : { x: u, y: v };
 }
 
 // Karten-Prozent -> Pixel im Container (ohne Fensterskalierung)
-export function mapToScreen(x, y) {
+export function mapToScreen(mx, my) {
+  const [x, y] = mapOrt(mx, my);
   return { x: mapView.x + x / 100 * mapStageSize.w * mapView.k, y: mapView.y + y / 100 * mapStageSize.h * mapView.k };
 }
 
@@ -511,7 +558,9 @@ export function setupMapZoomAndPan() {
   window.addEventListener('resize', () => {
     if (!container.offsetWidth) return;
     layoutMapStage();
+    const dreh = mapDreh;
     fitMapView();
+    if (dreh !== mapDreh) { assignMapWin({ s: 1, tx: 0, ty: 0 }); renderMapView(); }   // Handy gedreht: andere Ausrichtung der Halle
     setWin(mapWin.s, mapWin.tx, mapWin.ty);
     updateFrameInfo();
   });
@@ -706,8 +755,7 @@ export function moveRouteDrag(e) {
   const pos = clampPt(clientToMap(e.clientX, e.clientY));
   const s = snapRoutePosition(pos, getMapLayout(getMapGymName()));
   d.pending = { x: round1(s.x), y: round1(s.y), sector: s.sector };
-  d.el.style.left = d.pending.x + '%';
-  d.el.style.top = d.pending.y + '%';
+  pinOrt(d.el, d.pending.x, d.pending.y);
 }
 
 export async function endRouteDrag(e, cancelled) {
@@ -833,9 +881,11 @@ export function getPinSize(kind) {
   return v > 0 ? Math.min(c.max, Math.max(c.min, v)) : 1;
 }
 // Faktor für die gerade gezeigte Punktart als CSS-Variable – Regler wirken live, ohne Pins neu zu zeichnen
+// Grundgröße (27.12.2026): große Punkte 33 px statt 43 (überdecken sich weniger, gut mit dem Daumen zu treffen), kleine kräftiger, weil die Halle größer steht
+export const pinFaktor = kind => kind === 'large' ? 0.77 * getPinSize('large') : Math.min(2.2, 1.5 * getPinSize('small'));
 export function applyPinSizeVar(isDetailed) {
   const layer = document.getElementById('map-pins-layer');
-  if (layer) layer.style.setProperty('--pin-f', String(getPinSize(isDetailed ? 'large' : 'small')));
+  if (layer) layer.style.setProperty('--pin-f', pinFaktor(isDetailed ? 'large' : 'small').toFixed(3));
 }
 // Große Punkte ab der Schwelle, zurück zu kleinen erst etwas darunter – kein Hin und Her, wenn man genau an der
 // Schwelle zoomt (Nutzer*in 22.12.2026). Überall statt „mapZoomScale >= getPinZoomThreshold()“ benutzen.
@@ -853,7 +903,7 @@ export let mapPinMorphTimer = 0;
 export function mapPinMorphStart(grow) {
   const layer = mapEl('map-pins-layer');
   if (!layer) return;
-  const r = (28 * getPinSize('large')) / (5 * getPinSize('small'));   // großer Punkt 28 px, kleiner 5 px (je mit Größenfaktor)
+  const r = (28 * pinFaktor('large')) / (5 * pinFaktor('small'));   // großer Punkt 28 px, kleiner 5 px (je mit Größenfaktor)
   kcMorph(grow ? 1 / r : r);   // Canvas (karte-canvas.js): gleicher Übergang
   if (KC.an) return;   // HTML-Punkte unsichtbar: kein CSS-Übergang (Variable + Neustart kosteten eine Stilrechnung aller Punkte)
   layer.style.setProperty('--pin-morph', String(grow ? 1 / r : r));
@@ -866,14 +916,14 @@ export function mapPinMorphStart(grow) {
 export function getPinZoomThreshold() {
   const L = getMapSettingsLayout();
   const v = L ? Number(L.pinZoom) : 0;
-  return v > 0 ? v : MAP_ZOOM_THRESHOLD;
+  return Math.max(1.1, (v > 0 ? v : MAP_ZOOM_THRESHOLD) / mapMehr);   // Halle steht außerhalb des Baumodus größer: dieselbe Wand ist früher groß genug
 }
 
-// Ab welchem Fenster-Zoom die Wandnamen eingeblendet werden (pro Halle einstellbar, 0 = immer sichtbar)
+// Wandnamen im Baumodus erst ab dieser Zoomstufe voll einblenden (berechnet mit „Passend zur Halle einstellen“). Auf der normalen
+// Karte immer an: dort suchen sie sich selbst freien Platz (namenOrdnen)
 export const MAP_LABEL_FADE_BAND = 1.25;   // Einblenden beginnt bei Schwelle / 1.25 und ist an der Schwelle abgeschlossen
 export function getLabelZoomThreshold() {
-  const L = getMapSettingsLayout();
-  const v = L ? Number(L.labelZoom) : 0;
+  const v = builderActive ? Number(getMapSettingsLayout()?.labelZoom) : 0;
   return v > 0 ? v : 0;
 }
 
@@ -892,33 +942,102 @@ export function renderMapVector() {
   let s = '';
   (layout.mats || []).forEach(mat => {
     const sel = builderActive && builderSel && builderSel.kind === 'mat' && builderSel.id === mat.id;
-    s += `<polygon points="${pts(mat.points)}" ${fillOf(matFill(mat), sel)} stroke="${sel ? statTok('--ac-500') : statTok('--s-600')}" stroke-width="${sel ? 2.5 : 1.2}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    s += `<polygon points="${pts(mat.points)}" ${fillOf(matFill(mat), sel)} stroke="${sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : '#6b7078'}" style="stroke-width:calc(${sel ? 2.5 : 1}px * var(--lw, 1))" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
   (layout.sectors || []).forEach(sec => {
     const sel = builderActive && builderSel && builderSel.kind === 'sector' && builderSel.id === sec.id;
-    const secStroke = sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : statTok('--s-500');   // Light: dunkler Rand
-    s += `<polygon points="${pts(sec.points)}"${sel && builderTool === 'namen' ? ' class="bn-leuchtet"' : ''} ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" stroke-width="${sel ? 2.5 : 1}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    const secStroke = sel ? statTok('--ac-500') : document.documentElement.getAttribute('data-theme') === 'light' ? LIGHT_SECTOR_STROKE : '#6b7078';   // Light: weiße Trennlinien
+    s += `<polygon points="${pts(sec.points)}"${sel && builderTool === 'namen' ? ' class="bn-leuchtet"' : ''} ${fillOf(sec.fill || DEFAULT_SECTOR_FILL, sel)} stroke="${secStroke}" style="stroke-width:calc(${sel ? 2.5 : 1}px * var(--lw, 1))" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
   // Partner-/Community-Hallen: Sektorstatus als Überlagerung (Umbau = gelb gestrichelt, neu = Akzentrand, veraltet = grau gepunktet)
   const statusGym = builderActive ? null : getMapGymName();
   const statusOf = sec => (statusGym && sec.name) ? getSectorStatus(statusGym, sec.name) : null;
   (layout.sectors || []).forEach(sec => {
     const st = statusOf(sec);
-    if (st === 'resetting') s += `<polygon points="${pts(sec.points)}" fill="rgb(245 158 11 / .22)" stroke="rgb(251 191 36)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-    else if (st === 'new') s += `<polygon points="${pts(sec.points)}" fill="rgb(var(--ac-500) / .14)" stroke="rgb(var(--ac-400))" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-    else if (st === 'outdated') s += `<polygon points="${pts(sec.points)}" fill="rgb(100 116 139 / .28)" stroke="rgb(148 163 184)" stroke-width="2.5" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    if (st === 'resetting') s += `<polygon points="${pts(sec.points)}" fill="rgb(245 158 11 / .22)" stroke="rgb(251 191 36)" style="stroke-width:calc(2.5px * var(--lw, 1))" stroke-dasharray="6 4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    else if (st === 'new') s += `<polygon points="${pts(sec.points)}" fill="rgb(var(--ac-500) / .14)" stroke="rgb(var(--ac-400))" style="stroke-width:calc(2.5px * var(--lw, 1))" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    else if (st === 'outdated') s += `<polygon points="${pts(sec.points)}" fill="rgb(100 116 139 / .28)" stroke="rgb(148 163 184)" style="stroke-width:calc(2.5px * var(--lw, 1))" stroke-dasharray="2 4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   });
-  svg.innerHTML = s;
+  svg.innerHTML = mapDreh ? `<g transform="matrix(0 1 -1 0 100 0)">${s}</g>` : s;   // wie mapOrt
 
-  // Sektor-Namen als abgerundetes Kästchen mit leuchtendem Smaragd-Akzent; durch --lab-s immer gleich groß
-  const labelPx = (getMapSettingsLayout() || layout).labelSize === 'large' ? 20 : 14;
+  // Wandnamen: kleines dunkles Schild (hell wie dunkel), durch --lab-s immer gleich groß. Innen verschiebt namenOrdnen es an eine freie Stelle
+  const labelPx = (getMapSettingsLayout() || layout).labelSize === 'large' ? 16 : 12;
   labels.innerHTML = (layout.sectors || []).filter(sec => sec.name).map(sec => {
-    const c = polygonCentroid(sec.points);
-    const cl = sectorDiscipline(layout, sec) === 'climb', bc = cl ? 'rgb(56 189 248 / .6)' : 'rgb(var(--ac-400) / .6)', gl = cl ? 'rgb(56 189 248 / .4)' : 'rgb(var(--ac-400) / .4)', gc = cl ? 'rgb(14 165 233 / .12)' : 'rgb(var(--ac-500) / .12)';
+    const c = polygonCentroid(sec.points), [l, t] = mapOrt(c.x, c.y);
     const st = statusOf(sec);
-    const badge = st ? `<span style="display:block;margin-top:2px;font-size:.68em;font-weight:700;color:${st === 'resetting' ? '#fcd34d' : st === 'outdated' ? 'rgb(203 213 225)' : 'rgb(var(--ac-300))'};">${SECTOR_STATUS_LABELS[st]}</span>` : '';
-    return `<div style="position:absolute;left:${c.x}%;top:${c.y}%;transform:translate(-50%,-50%) scale(var(--lab-s,1));white-space:nowrap;text-align:center;padding:4px 12px;border-radius:9px;background:${statTok('--s-900', 0.88)};border:1px solid ${st === 'resetting' ? 'rgb(251 191 36 / .8)' : st === 'outdated' ? 'rgb(148 163 184 / .8)' : bc};box-shadow:0 0 0 1px ${gc},0 0 12px ${gl},0 2px 6px rgba(0,0,0,0.45);color:${statTok('--s-100')};font-size:${labelPx}px;font-weight:600;letter-spacing:.02em;line-height:1.25;pointer-events:none;">${escapeHtmlText(sec.name)}${badge}</div>`;
+    const farbe = st === 'resetting' ? '#fcd34d' : st === 'outdated' ? '#cbd5e1' : st ? '#34d399' : '';
+    const rand = farbe || (sectorDiscipline(layout, sec) === 'climb' ? 'rgb(56 189 248 / .7)' : 'transparent');
+    return `<div class="wand-name" data-wand="${escapeHtmlText(sec.name)}" style="left:${l}%;top:${t}%;font-size:${labelPx}px"><span style="border-color:${rand}"><b data-i18n-skip>${escapeHtmlText(sec.name)}</b><em></em>${st ? `<small style="color:${farbe}">${SECTOR_STATUS_LABELS[st]}</small>` : ''}</span></div>`;
   }).join('');
+  namenZaehlen();
+}
+
+// ---------- Wandnamen: geschafft/gesamt und freier Platz (27.12.2026) ----------
+// Namen überdecken keine Routen: Nach jeder Bewegung sucht jeder Name die nächste freie Stelle um seine Wand. Findet er keine, ist er
+// ausgeblendet und erscheint beim Heranzoomen, sobald Platz ist. Im Baumodus stehen sie fest in der Mitte der Wand.
+export function namenZaehlen() {
+  const gym = getMapGymName(), ebene = activeMapLevel(gym), n = {};
+  if (!builderActive) mapRoutes.forEach(r => {
+    if (r.gymName !== gym || r.archivedAt || !r.sectorName || routeLevel(r) !== ebene || routeHiddenBySectorStatus(r, gym)) return;
+    const z = n[r.sectorName] || (n[r.sectorName] = [0, 0]);
+    z[1]++;
+    if (isTopStatus(r.interaction?.status || 'open')) z[0]++;
+  });
+  document.querySelectorAll('#map-labels-layer > .wand-name').forEach(el => {
+    const z = n[el.dataset.wand], txt = z ? `${z[0]}/${z[1]}` : '', em = el.querySelector('em');
+    if (em.textContent !== txt) em.textContent = txt;
+  });
+  namenSpaeter();
+}
+export let namenTimer = 0;
+export function namenSpaeter() {
+  clearTimeout(namenTimer);
+  namenTimer = setTimeout(namenOrdnen, 140);
+}
+export function namenOrdnen() {
+  const layer = mapEl('map-labels-layer'), pins = mapEl('map-pins-layer');
+  if (!layer || !pins || !layer.childElementCount || !layer.offsetWidth) return;
+  if (mapPointers.size || mapAnimating) { namenSpaeter(); return; }   // Geste oder Kamerafahrt läuft noch
+  const alle = [...layer.children];
+  if (builderActive) { alle.forEach(el => { el.firstElementChild.style.cssText = `border-color:${el.firstElementChild.style.borderColor}`; }); return; }
+  // ---- lesen ---- (alles in Bildschirm-px)
+  const base = getWinBase(), V = getVisibleArea(), { s, tx, ty } = mapWin, { k, x, y } = mapView, { w: Sw, h: Sh } = mapStageSize;
+  const clip = mapEl('map-clip'), bl = clip?.clientLeft || 0, bt = clip?.clientTop || 0;
+  const sx = p => base.x + tx + s * (bl + x + k * Sw * p / 100), sy = p => base.y + ty + s * (bt + y + k * Sh * p / 100);
+  const klein = !mapPinsDetailed(), rp = mapPinApparent(s) * pinFaktor(klein ? 'small' : 'large') * (klein ? 2.5 : 14) + (klein ? 2 : 4);
+  const punkte = [...pins.children].filter(e => e.style.left).map(e => [sx(parseFloat(e.style.left)), sy(parseFloat(e.style.top))])
+    .filter(p => p[0] > -60 && p[1] > -60 && p[0] < V.w + 60 && p[1] < V.h + 60);
+  const layout = getMapLayout(), wand = Object.fromEntries((layout?.sectors || []).map(f => [f.name, f]));
+  const belegt = [];
+  const frei = r => !belegt.some(b => r[0] < b[2] + 3 && r[2] > b[0] - 3 && r[1] < b[3] + 3 && r[3] > b[1] - 3)
+    && !punkte.some(p => { const dx = Math.max(r[0] - p[0], 0, p[0] - r[2]), dy = Math.max(r[1] - p[1], 0, p[1] - r[3]); return dx * dx + dy * dy < rp * rp; });
+  const weit = Math.min(170, 110 * Math.max(1, s)), RI = [[1, 0], [-1, 0], [0, 1], [0, -1], [.8, .7], [-.8, .7], [.8, -.7], [-.8, -.7]];
+  const erg = alle.map(el => {
+    const innen = el.firstElementChild, w = innen.offsetWidth, h = innen.offsetHeight;
+    const mx = sx(parseFloat(el.style.left)), my = sy(parseFloat(el.style.top));
+    const imBild = mx > 0 && mx < V.w && my > 0 && my < V.h;
+    if (!imBild) return { innen, dx: 0, dy: 0, an: frei([mx - w / 2, my - h / 2, mx + w / 2, my + h / 2]) };
+    // Stellen nach Entfernung; über einer fremden Wand nur, wenn sonst nichts Näheres frei ist
+    const stellen = [[0, 0]];
+    for (let d = 8; d <= weit; d += 8) RI.forEach(([a, b]) => stellen.push([a * (d + w / 2 * Math.abs(a) * .55), b * d]));
+    const kosten = ([dx, dy]) => {
+      const u = (mx + dx - sx(0)) / (sx(100) - sx(0)) * 100, v = (my + dy - sy(0)) / (sy(100) - sy(0)) * 100;
+      const f = hitSector(mapDreh ? { x: v, y: 100 - u } : { x: u, y: v }, layout);
+      return Math.hypot(dx, dy) + (f && f !== wand[el.dataset.wand] ? 45 : 0);
+    };
+    for (const [dx, dy] of stellen.map(p => [p, kosten(p)]).sort((a, b) => a[1] - b[1]).map(p => p[0])) {
+      const r = [mx + dx - w / 2, my + dy - h / 2, mx + dx + w / 2, my + dy + h / 2];
+      if (r[0] < 6 || r[2] > V.w - 6 || r[1] < MAP_OBEN - 4 || r[3] > V.h - 6 || (r[3] > V.h - MAP_UNTEN + 8 && r[2] > V.w - 130) || !frei(r)) continue;
+      belegt.push(r);
+      return { innen, dx, dy, an: true };
+    }
+    return { innen, dx: 0, dy: 0, an: false };
+  });
+  // ---- schreiben ----
+  erg.forEach(({ innen, dx, dy, an }) => {
+    innen.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
+    innen.style.opacity = an ? '1' : '0';
+  });
 }
 
 export function renderMapView() {
@@ -972,6 +1091,7 @@ export function renderMapView() {
   renderMapVector();
   renderBuilderOverlay();
   renderMapPins(selectedGym);
+  mapEl('map-fab-gym-name').textContent = selectedGym || window.t('Halle wählen');
   updateMapPartnerLogo();
   updateMapLevelUI();
   updateMapOnboarding();
@@ -1011,7 +1131,7 @@ export const MAP_PREFS_KEY = 'boulder_map_prefs';
 // selbst bleiben sie beim Zoomen scharf – Safari zeichnet SVG in der skalierten Kartenebene erst unscharf und lädt nach.
 export const PIN_STATUS_MARKS = {
   project:   { color: '#a78bfa', label: 'Projekt', parts: 3 },
-  attempted: { color: '#38bdf8', label: 'Versucht', parts: 1 },
+  attempted: { color: '#38bdf8', label: 'Versucht', parts: 2 },
   topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
   flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }
 };

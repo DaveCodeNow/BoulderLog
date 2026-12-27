@@ -5,7 +5,8 @@ import './supabase-start.js'; // Ladereihenfolge: dieses Modul läuft direkt nac
 import { BASE_LEVEL, MAP_WIN_MAX, MAP_WIN_MIN, assignMapFocusedSectorId, gymAllSectors, levelLayoutOf,
   mapFocusedSectorId, mapLayouts, mapRoutes, mapStageSize, mapView, mapWin, routeExtras,
   routeLevel } from './kern.js';
-import { animateWin, getVisibleArea, getWinBase, mapEl, resetMapZoom, round1 } from './karte-ansicht.js';
+import { MAP_OBEN, animateWin, getVisibleArea, getWinBase, mapDreh, mapEl, mapOrt, resetMapZoom,
+  round1 } from './karte-ansicht.js';
 // ---------- Ende Importe ----------
 
 // ---------- Geometrie ----------
@@ -36,7 +37,7 @@ export function polygonCentroid(pts) {
 
 // Nächster Punkt auf einer Strecke – Abstand in Bühnen-Pixeln (Prozent sind in x/y unterschiedlich lang)
 export function closestOnSegment(pt, a, b) {
-  const { w: Sw, h: Sh } = mapStageSize;
+  const { w, h } = mapStageSize, [Sw, Sh] = mapDreh ? [h, w] : [w, h];   // Seiten der Halle wie gezeichnet
   const P = [pt.x * Sw / 100, pt.y * Sh / 100], A = [a[0] * Sw / 100, a[1] * Sh / 100], B = [b[0] * Sw / 100, b[1] * Sh / 100];
   const abx = B[0] - A[0], aby = B[1] - A[1];
   const len2 = abx * abx + aby * aby;
@@ -81,7 +82,7 @@ export function snapRoutePosition(pos, layout) {
 // Tipp auf einen Sektor: das ganze Kartenfenster wird so vergrößert und verschoben, dass der Sektor den sichtbaren Bereich füllt
 export function focusMapSector(sec) {
   if (mapFocusedSectorId === sec.id) { resetMapZoom(); return; }
-  const bb = polygonBBox(sec.points);
+  const bb = polygonBBox(sec.points.map(q => mapOrt(q[0], q[1])));
   const c = mapEl('map-container');
   const A = getVisibleArea();
   const { w: Sw, h: Sh } = mapStageSize;
@@ -89,9 +90,9 @@ export function focusMapSector(sec) {
   const bh = Math.max((bb.maxY - bb.minY) / 100 * Sh * mapView.k, 24);
   const lcx = mapView.x + (bb.minX + bb.maxX) / 2 / 100 * Sw * mapView.k + c.clientLeft;
   const lcy = mapView.y + (bb.minY + bb.maxY) / 2 / 100 * Sh * mapView.k + c.clientTop;
-  const s2 = Math.min(Math.max(Math.min(A.w * 0.85 / bw, A.h * 0.85 / bh), MAP_WIN_MIN), MAP_WIN_MAX);
+  const s2 = Math.min(Math.max(Math.min(A.w * 0.85 / bw, (A.h - MAP_OBEN) * 0.88 / bh), MAP_WIN_MIN), MAP_WIN_MAX);
   const base = getWinBase();
-  animateWin(s2, A.w / 2 - base.x - s2 * lcx, A.h / 2 - base.y - s2 * lcy);
+  animateWin(s2, A.w / 2 - base.x - s2 * lcx, (A.h + MAP_OBEN) / 2 - base.y - s2 * lcy);   // Mitte unter der oberen Leiste
   assignMapFocusedSectorId(sec.id);
 }
 

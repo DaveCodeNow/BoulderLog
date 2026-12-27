@@ -666,7 +666,7 @@ export const DEFAULT_MAT_FILL = '#2a2e33';   // dunkles Anthrazit
 export const DEFAULT_SECTOR_FILL = '#cfd4da';  // helles Grau
 // Light Mode: eigene Standardfarben (Matten hell, Sektoren dunkel; neutrale Grautöne nach Vorlage der Nutzer*in, 20.12.2026).
 // Selbst gewählte Farben bleiben unverändert. Sektorränder dunkel wie in der Vorlage (eine Farbe, Stärke wie im Dark Mode).
-export const LIGHT_MAT_FILL = '#bebebf', LIGHT_CLIMB_MAT_FILL = LIGHT_MAT_FILL, LIGHT_SECTOR_FILL = '#494948', LIGHT_SECTOR_STROKE = '#0b0b0c';
+export const LIGHT_MAT_FILL = '#dcdcdc', LIGHT_CLIMB_MAT_FILL = LIGHT_MAT_FILL, LIGHT_SECTOR_FILL = '#8c8f92', LIGHT_SECTOR_STROKE = '#ffffff';
 export const LIGHT_DEFAULT_SWAP = { [DEFAULT_MAT_FILL]: LIGHT_MAT_FILL, [DEFAULT_CLIMB_MAT_FILL]: LIGHT_CLIMB_MAT_FILL, [DEFAULT_SECTOR_FILL]: LIGHT_SECTOR_FILL };
 export function themedFill(color) {
   if (document.documentElement.getAttribute('data-theme') !== 'light') return color;
@@ -1092,18 +1092,8 @@ export function mrGymName() {
   const r = id ? mapRoutes.find(x => String(x.id) === id) : null;
   return r ? r.gymName : document.getElementById('map-gym-select')?.value;
 }
-export function updateMrSetHint() {
-  const el = document.getElementById('mr-set-hint');
-  const v = document.getElementById('mr-set-date')?.value;
-  if (!el) return;
-  const gym = mrGymName();
-  const weeks = scales[gym]?.cycleWeeks || 4;
-  const days = v ? getDaysUntilReset(v, gym) : null;
-  const range = v && !scales[gym]?.isPartner ? `${weekRangeLabel(v)} · ` : '';
-  el.innerText = days === null ? `Umschraubzyklus der Halle: ${weeks} Wochen` : `${range}${describeHangTime(days)} (Zyklus: ${weeks} Wochen)`;
-}
 // Schraubwoche wählen (kompakt in einer Reihe): diese / letzte Woche, ältere über „Früher …“ (bis ein Jahr zurück)
-export const MR_WEEK_CHIPS = ['Diese Woche', 'Letzte Woche'];
+export const MR_WEEK_CHIPS = ['Diese Woche', 'Letzte'];
 export function renderMrSetWeeks() {
   const box = document.getElementById('mr-set-weeks'), input = document.getElementById('mr-set-date');
   if (!box || !input) return;
@@ -1113,16 +1103,13 @@ export function renderMrSetWeeks() {
   input.classList.toggle('hidden', !partner);
   if (partner) return;
   const ago = input.value ? weeksAgoOf(input.value) : null;
-  const on = 'border-emerald-500 bg-emerald-500/15 text-slate-100';
-  const off = 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-700';
-  const chips = MR_WEEK_CHIPS.map((label, n) =>
-    `<button type="button" data-on-click="mrSetWeek(${n})" aria-pressed="${ago === n}" class="flex-shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${ago === n ? on : off}">${label}</button>`).join('');
+  const chips = MR_WEEK_CHIPS.map((label, n) => `<button type="button" data-on-click="mrSetWeek(${n})" aria-pressed="${ago === n}">${label}</button>`).join('');
   // Ältere Wochen: Auswahlliste mit Datumsspanne
   const older = [];
   for (let n = MR_WEEK_CHIPS.length; n <= 52; n++) older.push(n);
   if (ago != null && ago > 52) older.push(ago);
   const olderOn = ago != null && ago >= MR_WEEK_CHIPS.length;
-  const select = `<select data-on-change="mrSetWeekFromSelect(this.value)" aria-label="Frühere Schraubwoche" class="min-w-0 flex-1 px-2 py-1 rounded-lg border text-[11px] font-semibold bg-slate-900 ${olderOn ? 'border-emerald-500 text-slate-100' : 'border-slate-700 text-slate-300'}">
+  const select = `<select data-on-change="mrSetWeekFromSelect(this.value)" aria-label="Frühere Schraubwoche" data-an="${olderOn}">
           <option value="" ${olderOn ? '' : 'selected'}>Früher …</option>
           ${older.map(n => `<option value="${n}" ${ago === n ? 'selected' : ''}>${weekAgoPhrase(n)} · ${escapeHtmlText(weekRangeLabel(weekStartIsoAgo(n)))}</option>`).join('')}
         </select>`;
@@ -1133,7 +1120,6 @@ export function mrSetWeek(n) {
   // Liegt das bisherige Datum schon in dieser Woche, bleibt es unverändert (alte, tagesgenaue Einträge)
   if (!input.value || weeksAgoOf(input.value) !== n) input.value = weekStartIsoAgo(n);
   renderMrSetWeeks();
-  updateMrSetHint();
 }
 
 export function renderTimerBadge(setDateStr, gymName) {

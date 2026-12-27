@@ -599,17 +599,17 @@ export async function rlCopy(id) {
 export function rlSocialHtml() {
   if (!RL.loaded || String(RL.gymId) !== String(rlGym().id)) return '<p class="text-[11px] text-slate-500">Lädt …</p>';
   if (RL.missing) return '<p class="text-[11px] text-slate-500">Routenlisten brauchen noch ein Datenbank-Update (supabase_route_lists.sql).</p>';
-  const row = l => `<button type="button" data-on-click="rlOpenFromSocial(${jsAttrArg(l.id)})" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-900/70 text-left">
-      ${l.own ? '<span class="rl-tile w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"><span class="rl-ico ico-cur">☑</span></span>' : socRoboHtml(l.userId, 28)}
-      <span class="flex-1 min-w-0"><span class="block text-[12px] font-semibold text-slate-100 truncate">${escapeHtmlText(l.name)}</span>
-        <span class="block text-[10px] text-slate-400 truncate">${l.own ? (l.audience !== 'me' ? `👥 ${escapeHtmlText(rlAudienceShort(l))} · ` : '') : `von ${escapeHtmlText(l.username)} · `}${rlHanging(l)} Routen</span></span>
-      <span class="text-slate-500 text-[11px]">▶</span></button>`;
+  const row = l => `<button type="button" data-on-click="rlOpenFromSocial(${jsAttrArg(l.id)})" class="w-full flex items-center gap-3 py-3 text-left">
+      ${l.own ? '<span class="rl-tile w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"><span class="rl-ico ico-cur">☑</span></span>' : socRoboHtml(l.userId, 40)}
+      <span class="flex-1 min-w-0"><b class="block text-base leading-snug text-slate-100 truncate">${escapeHtmlText(l.name)}</b>
+        <span class="block text-xs text-slate-400 truncate">${l.own ? (l.audience !== 'me' ? `👥 ${escapeHtmlText(rlAudienceShort(l))} · ` : '') : `von ${escapeHtmlText(l.username)} · `}${rlHanging(l)} Routen</span></span>
+      <span class="text-slate-500 text-xs">▶</span></button>`;
   const lists = [...RL.mine, ...RL.shared];
-  return `${lists.length ? `<div class="space-y-0.5">${lists.slice(0, 8).map(row).join('')}</div>` : '<p class="text-[11px] text-slate-500">Eigene Listen, z. B. „Wanna do“ oder „eher soft“ – auch zum Teilen mit der Community.</p>'}
-    <div class="flex gap-2">
-      <button type="button" data-on-click="rlCreateFromSocial()" class="flex-1 rounded-xl border border-dashed border-slate-600 hover:border-slate-400 text-slate-300 py-2 text-[12px]">+ Liste erstellen</button>
-      ${lists.length ? '<button type="button" data-on-click="rlOpenFromSocial()" class="flex-1 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-300 py-2 text-[12px]">Alle Listen</button>' : ''}
-    </div>`;
+  return `<section class="space-y-2.5 pt-1">
+      <div class="leiste-abschnitt"><h4 class="gs-titel">Routenlisten</h4>${lists.length ? '<button type="button" data-on-click="rlOpenFromSocial()" class="gs-schalter" title="Alle Listen">Alle ›</button>' : ''}</div>
+      ${lists.length ? `<div class="kasten-flaeche zeilen px-4">${lists.slice(0, 8).map(row).join('')}</div>` : '<p class="text-sm text-slate-400">Eigene Listen, z. B. „Wanna do“ oder „eher soft“ – auch zum Teilen mit der Community.</p>'}
+      <button type="button" data-on-click="rlCreateFromSocial()" class="leiste-zweit">+ Liste erstellen</button>
+    </section>`;
 }
 export function rlOpenFromSocial(id = null) { socCloseDrawer(); openRouteListsModal(id); }
 export async function rlCreateFromSocial() {

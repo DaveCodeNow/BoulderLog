@@ -2,6 +2,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './statmodus.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statmodus.js
+import { loadStorage, saveStorage } from './kern.js';
 // ---------- Ende Importe ----------
 
 // --- RUHETIMER (FAB auf der Hallenkarte) ---
@@ -138,7 +139,15 @@ export function finishTimer() {
 export function setTimerSeconds(sec) {
   stopTimerTicking(); dismissTimerAlarm();
   timerDuration = sec; timerSeconds = sec; updateTimerDisplay();
+  saveStorage('boulder_timer_dauer', sec);   // zuletzt gewählte Zeit, auch für „Knopf halten“
 }
+// Ton freischalten + nach Benachrichtigungen fragen: nur aus einer Nutzer-Geste heraus
+export function timerErlaubnis() {
+  unlockTimerAudio();
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()?.catch?.(() => {}); } catch (e) {}
+}
+// Timer-Knopf halten (js/halten.js): volle Zeit von vorn, auch wenn er schon läuft
+export function timerNeuStarten() { resetTimer(); timerLaufen(); }
 export function toggleTimer() {
   dismissTimerAlarm();
   if (timerRunning) {
@@ -147,8 +156,10 @@ export function toggleTimer() {
     return;
   }
   if (timerSeconds <= 0) timerSeconds = timerDuration;
-  unlockTimerAudio();
-  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  timerErlaubnis();
+  timerLaufen();
+}
+export function timerLaufen() {
   timerEndAt = Date.now() + timerSeconds * 1000;
   timerRunning = true;
   timerInterval = setInterval(timerTick, 250);
@@ -169,4 +180,5 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !timerRunning) return;
   requestTimerWakeLock(); timerTick();
 });
+{ const s = loadStorage('boulder_timer_dauer', 120); if ([120, 180, 300].includes(s)) timerDuration = timerSeconds = s; }
 document.addEventListener('DOMContentLoaded', updateTimerDisplay);

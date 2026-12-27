@@ -401,7 +401,7 @@ export function renderFriendStats() {
 
   const subs = [['sessions', '⏱ Sessions'], ['routes', '🧭 Routen']];
   const pills = `<div class="flex gap-1 bg-slate-900/60 border border-slate-700/60 rounded-xl p-1 text-xs font-semibold">${subs.map(([k, l]) =>
-    `<button data-on-click="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
+    `<button data-on-click="setFriendStatsSub('${k}')" class="flex-1 px-2 py-1.5 rounded-lg transition ${fpStatsSub === k ? 'seg-an' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('')}</div>`;
 
   const gyms = activeFriendData.gyms || [];
   const gymSel = gyms.length > 1

@@ -16,8 +16,8 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestam
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
-import { PIN_STATUS_MARKS, animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl,
-  mapPinsDetailed, pinStatusMarkHtml, renderMapView, resetMapZoom } from './karte-ansicht.js';
+import { PIN_STATUS_MARKS, animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapOrt,
+  mapPinsDetailed, pinOrt, pinStatusMarkHtml, renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
 import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel, updateMapRouteList,
   updateMapSelectionUI } from './routen.js';
@@ -738,6 +738,7 @@ export function openSessionStart() {
   document.getElementById('ss-gym-other').value = '';
   onSessionStartGymChange();
   ssTimeBack(0);
+  document.getElementById('ss-tipp').classList.toggle('hidden', !scales[homeGym]);
   openModal('session-start-modal');
 }
 // Startzeit in einem Tipp: jetzt oder vor 15/30/60 Minuten. Von Hand geänderte Zeit: keiner der Knöpfe ist gewählt.
@@ -816,17 +817,16 @@ export function renderActiveSession() {
   // Hallenname klein in eigener Zeile: neben „Session läuft“ blieben am Handy nur drei Buchstaben übrig
   const halle = cls => a.gym ? `<span class="block truncate text-[11px] text-slate-400 ${cls}" data-i18n-skip>${escapeHtmlText(a.gym)}</span>` : '';
   if (home) home.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-3 rounded-xl text-sm shadow-lg transition">⏵ Session starten</button>`
-    : `<div class="w-full flex items-center gap-1.5 rounded-xl border ${paused ? 'border-slate-600 bg-slate-800' : 'border-emerald-500/40 bg-emerald-500/10'} pl-4 pr-1.5 py-1.5 text-sm" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
-            <span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span>
-            <span class="flex-1 min-w-0 ml-1 leading-tight"><span class="block truncate text-xs text-slate-200">${paused ? 'Pausiert' : 'Session läuft'}</span>${halle('mt-0.5')}</span>
-            <span data-as-elapsed data-i18n-skip class="font-mono font-semibold ${paused ? 'text-slate-400' : 'text-emerald-300'} mr-1">${fmtElapsed(activeSessionMs(a))}</span>
-            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-slate-700 hover:text-emerald-300" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
-            <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur w-9 h-9 text-slate-300 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
+    ? `<button type="button" data-on-click="openSessionStart()" data-halten="session" class="hb-start bg-emerald-600 hover:bg-emerald-500 text-white transition">⏵ Session starten</button>`
+    : `<div class="w-full flex items-center gap-1.5" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
+            <span class="flex-1 min-w-0 leading-tight"><span class="flex items-center gap-1.5 text-xs text-slate-300"><span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span><span class="truncate">${paused ? 'Pausiert' : 'Session läuft'}</span></span>
+              <span data-as-elapsed data-i18n-skip class="block text-2xl font-bold ${paused ? 'text-slate-400' : 'text-slate-100'}">${fmtElapsed(activeSessionMs(a))}</span>${halle('')}</span>
+            <button type="button" data-on-click="toggleActiveSessionPause()" class="${btn} ico-cur flex-shrink-0 w-11 h-11 bg-slate-700 text-slate-100 hover:bg-slate-600" title="${paused ? 'Fortsetzen' : 'Pausieren'}" aria-label="${paused ? 'Fortsetzen' : 'Pausieren'}">${paused ? '⏵' : '⏸'}</button>
+            <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur flex-shrink-0 w-11 h-11 bg-slate-700 text-slate-100 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-lg text-sm shadow-lg transition">⏵ Session starten</button>`
-    : `<div class="rounded-xl border ${paused ? 'border-slate-600 bg-slate-900' : 'border-emerald-500/40 bg-emerald-500/10'} p-3 space-y-2">
+    ? `<button type="button" data-on-click="openSessionStart()" data-halten="session" class="leiste-haupt bg-emerald-600 hover:bg-emerald-500">⏵ Session starten</button>`
+    : `<div class="kasten-flaeche p-4 space-y-3">
             <div class="flex items-baseline justify-between gap-2 text-xs">
               <span class="min-w-0"><span class="block text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}</span>${halle('mt-0.5')}</span>
               <span class="text-slate-500 flex-shrink-0">seit ${fmtClock(a.startedAt)} Uhr</span>
@@ -1376,9 +1376,8 @@ export function sessionPunkteSortiert(groups) {
   return groups.map(g => ({ g, k: routeIsClimb(g.route) ? 1 : 0, w: sessionPunktWert(g.route), s: SESSION_PUNKT_ORDNUNG.indexOf(sessionPunktStatus(g)) }))
     .sort((a, b) => a.k - b.k || b.w - a.w || a.s - b.s).map(x => x.g);
 }
-export function sessionPunktHtml(g) {
+export function sessionPunktHtml(g, st = sessionPunktStatus(g)) {
   const r = g.route, light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff';
-  const st = sessionPunktStatus(g);
   const mark = st === 'repeat' ? '<span class="pin-status-mark psm-repeat" style="--c:#34d399" aria-hidden="true">🔁</span>' : pinStatusMarkHtml(st);
   const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
   const text = [ownProjectName(r) || routeLabel(r), window.t(st === 'repeat' ? 'Wiederholt' : PIN_STATUS_MARKS[st].label), r.archivedAt ? window.t('abgebaut') : ''].filter(Boolean).join(' · ');
@@ -1388,11 +1387,11 @@ export function sessionPunktHtml(g) {
 // Höchstens zwei Reihen (Nutzer*in 25.12.2026), der letzte Platz ist dann „+ n“; aufgeklappt alle mit „−“ am Ende
 export const sessionPunkteOffen = new Set();
 export function sessionPunkteHtml(groups, id) {
-  const alle = sessionPunkteSortiert(groups), platz = 2 * Math.floor((Math.min(352, window.innerWidth) - 32 + 10) / 44);   // Logbuch höchstens 22rem breit, Punkt 44 px
-  if (alle.length <= platz) return alle.map(sessionPunktHtml).join('');
+  const alle = sessionPunkteSortiert(groups), platz = 2 * Math.floor((Math.min(416, window.innerWidth) - 66 + 10) / 44);   // Leiste höchstens 26rem breit, darin Kasten; Punkt 44 px
+  if (alle.length <= platz) return alle.map(g => sessionPunktHtml(g)).join('');
   const offen = sessionPunkteOffen.has(id), rest = alle.length - platz + 1;
   const text = offen ? 'Weniger anzeigen' : 'Alle Routen anzeigen';
-  return (offen ? alle : alle.slice(0, platz - 1)).map(sessionPunktHtml).join('')
+  return (offen ? alle : alle.slice(0, platz - 1)).map(g => sessionPunktHtml(g)).join('')
     + `<button type="button" data-on-click="sessionPunkteUmschalten('${id}')" class="lb-punkt" title="${text}" aria-label="${text}" aria-expanded="${offen}"><span class="home-punkt gross mehr-punkt">${offen ? '−' : '+' + rest}</span></button>`;
 }
 export function sessionPunkteUmschalten(id) {
@@ -1408,30 +1407,31 @@ export function sessionCardHtml(s) {
     ? d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', ...(sameYear ? {} : { year: 'numeric' }) }) : (s.date || '');
   const climb = sessionDisciplines(s).includes('climb');
   const dur = parseInt(s.durationMinutes, 10) || 0;
-  const meta = [dur ? fmtSessionDur(dur) : '', groups.length ? `${groups.length} ${groups.length === 1 ? 'Route' : 'Routen'}` : ''].filter(Boolean).join(' · ');
+  // Werte wie in der Statistik: Flash zählt zu den Tops
+  const st = groups.map(sessionPunktStatus), flashes = st.filter(x => x === 'flashed').length;
+  const tops = flashes + st.filter(x => x === 'topped' || x === 'repeat').length;
+  const wert = (label, z, farbe) => `<span class="lb-wert"${farbe ? ` style="--w:${farbe}"` : ''}><b>${z}</b><small>${label}</small></span>`;
+  const mehrereHallen = new Set(sessions.map(x => x.gym).filter(Boolean)).size > 1;
+  const zeit = s.time ? `${String(s.time).slice(0, 5)} Uhr` : '';
   return `
-        <div class="lb-session">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <span class="text-xs text-slate-400 block">${escapeHtmlText(dateTxt)}${s.time ? ` · ${escapeHtmlText(String(s.time).slice(0, 5))} Uhr` : ''}</span>
-              <h4 class="font-bold text-slate-100 text-base truncate">${escapeHtmlText(s.gym || 'Session')}</h4>
+        <article class="kasten-flaeche lb-session">
+          <div class="flex items-start gap-1">
+            <div class="flex-1 min-w-0">
+              <h4 class="lb-datum">${escapeHtmlText(dateTxt)}</h4>
+              <p class="lb-sub">${[zeit, climb ? 'Klettern' : ''].filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).concat(mehrereHallen || !zeit ? [`<span data-i18n-skip>${escapeHtmlText(s.gym || 'Session')}</span>`] : []).join(' · ')}</p>
             </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              ${gravityBadgeHtml(s.rating)}
-              <details class="punkt-menue">
-                <summary title="Mehr" aria-label="Bearbeiten oder löschen">⋯</summary>
-                <div><button type="button" data-on-click="openSessionModal('${id}')">Bearbeiten</button>
-                  <button type="button" data-on-click="deleteSession('${id}')" class="text-red-400">Löschen</button></div>
-              </details>
-            </div>
+            ${gravityBadgeHtml(s.rating)}
+            ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="rund-knopf" title="Auf der Karte" aria-label="Auf der Karte">🗺️</button>` : ''}
+            <details class="punkt-menue">
+              <summary title="Mehr" aria-label="Bearbeiten oder löschen">⋯</summary>
+              <div><button type="button" data-on-click="openSessionModal('${id}')">Bearbeiten</button>
+                <button type="button" data-on-click="deleteSession('${id}')" class="text-red-400">Löschen</button></div>
+            </details>
           </div>
-          <div class="lb-meta">
-            <span class="lb-dauer">${meta ? `⏱ ${escapeHtmlText(meta)}` : ''}${climb ? ' <span class="text-[10px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Klettern</span>' : ''}</span>
-            ${groups.length && scales[s.gym] ? `<button type="button" data-on-click="openSessionOnMap('${id}')" class="lb-karte">🗺️ Auf der Karte</button>` : ''}
-          </div>
-          ${groups.length ? `<div class="lb-punkte">${sessionPunkteHtml(groups, id)}</div>` : '<p class="text-[11px] text-slate-500 mt-1">Keine Routen zugeordnet.</p>'}
-          ${s.comment ? `<p class="text-xs text-slate-300 italic mt-2">„${escapeHtmlText(s.comment)}“</p>` : ''}
-        </div>
+          <div class="lb-werte">${groups.length ? wert('Tops', tops, 'var(--geschafft)') + wert(flashes === 1 ? 'Flash' : 'Flashes', flashes, 'rgb(var(--gold))') : ''}${dur ? wert('Dauer', `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')} h`) : ''}</div>
+          ${groups.length ? `<div class="lb-punkte">${sessionPunkteHtml(groups, id)}</div>` : '<p class="text-xs text-slate-400">Keine Routen zugeordnet.</p>'}
+          ${s.comment ? `<p class="text-sm text-slate-300 break-words">„${escapeHtmlText(s.comment)}“</p>` : ''}
+        </article>
       `;
 }
 // ---- Vergangene Session auf der Hallenkarte ----
@@ -1512,8 +1512,7 @@ export function sessionPinBadgeHtml(acts) {
 export function mapSessionPinEl(route, detailed, opt) {
   const pin = document.createElement('div');
   const colorHex = holdColorBg(route.holdColor), isLight = holdColorIsLight(route.holdColor);
-  pin.style.left = `${route.posX}%`;
-  pin.style.top = `${route.posY}%`;
+  pinOrt(pin, route.posX, route.posY);
   pin.style.background = colorHex;
   pin.dataset.routeId = route.id;
   pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
@@ -1571,19 +1570,19 @@ export function renderMapSessionPins(gymName, layer) {
 export function fitMapSessionRoutes() {
   if (!mapSessionView || currentTab !== 'map') return;
   const cur = activeMapLevel(mapSessionView.gym);
-  fitMapPoints(mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]), 84, 150);
+  fitMapPoints(mapSessionGroups().filter(g => routeLevel(g.route) === cur).map(g => [Number(g.route.posX), Number(g.route.posY)]), 140, 150);
 }
 // Karte so zoomen, dass alle Punkte (Karten-Prozent) zwischen den Leisten oben und unten liegen
 export function fitMapPoints(pts, topPad, botPad, min = 1) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!pts.length || !c || !c.offsetWidth || !Sw || !Sh) return;
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const o = pts.map(p => mapOrt(p[0], p[1])), xs = o.map(p => p[0]), ys = o.map(p => p[1]);
   const toL = (x, y) => [mapView.x + x / 100 * Sw * mapView.k + c.clientLeft, mapView.y + y / 100 * Sh * mapView.k + c.clientTop];
   const [x0, y0] = toL(Math.min(...xs), Math.min(...ys));
   const [x1, y1] = toL(Math.max(...xs), Math.max(...ys));
   const A = getVisibleArea();
-  const leftPad = 68, rightPad = 44;   // Leiste oben, Knöpfe unten/links, Plaketten rechts
+  const leftPad = 44, rightPad = 44;   // Leiste oben, Knöpfe unten, Plaketten rechts
   const availW = Math.max(120, A.w - leftPad - rightPad), availH = Math.max(120, A.h - topPad - botPad);
   const fit = Math.min(availW / Math.max(1, x1 - x0), availH / Math.max(1, y1 - y0));
   const s2 = Math.min(MAP_WIN_MAX, 3.5, Math.max(min, fit));

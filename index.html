@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7wGYa2AXM2ki1cmBMnz2oSCsl9F4YZYJlY/FtHnVqOA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WEtuXhoKSwhifIxkvEk8ryAs0MBkQb/7+uv1vl5vld4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=f973ac7599"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fb95de11c8","./js/merkmale.js":"./js/merkmale.js?v=b42c071fbd","./js/sync.js":"./js/sync.js?v=2bff999123","./js/navigation.js":"./js/navigation.js?v=6769a3aa3a","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=5183ff388c","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=9086b30f61","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=6573a95156","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=c2221aef1b","./js/baumenue.js":"./js/baumenue.js?v=172099f44b","./js/routen.js":"./js/routen.js?v=57190189e7","./js/konto.js":"./js/konto.js?v=3e0224d910","./js/anmeldung.js":"./js/anmeldung.js?v=7553addb4b","./js/freunde.js":"./js/freunde.js?v=c02370584b","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=6ee64251ae","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=047c00f199","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=89636ffb22","./js/statistik-basis.js":"./js/statistik-basis.js?v=eb28fe3bb7","./js/statistik.js":"./js/statistik.js?v=711d1e7ff5","./js/challenges.js":"./js/challenges.js?v=88d597bdfd","./js/ziele.js":"./js/ziele.js?v=6a6d8f183a","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=789a25e12f","./js/listen.js":"./js/listen.js?v=ecacd8baca","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=9a590b96bd","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=3a9a99d2a0","./js/i18n.js":"./js/i18n.js?v=b8f304cac6"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=b5029f6075","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=0562828bbd","./js/merkmale.js":"./js/merkmale.js?v=b42c071fbd","./js/sync.js":"./js/sync.js?v=2bff999123","./js/navigation.js":"./js/navigation.js?v=d4e9400911","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=65839953dd","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=c986d585e7","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=c2221aef1b","./js/baumenue.js":"./js/baumenue.js?v=2a01f128ff","./js/routen.js":"./js/routen.js?v=f6692be049","./js/konto.js":"./js/konto.js?v=7c2b9c0a87","./js/anmeldung.js":"./js/anmeldung.js?v=7553addb4b","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=3380ef97de","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f2b1c38a52","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=3ee6a1ceea","./js/statistik-basis.js":"./js/statistik-basis.js?v=a6288042f7","./js/statistik.js":"./js/statistik.js?v=bd1e4191df","./js/challenges.js":"./js/challenges.js?v=13024fbc4e","./js/ziele.js":"./js/ziele.js?v=5cedb1338a","./js/trophaeen.js":"./js/trophaeen.js?v=95afdfb209","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=b4af258f30","./js/listen.js":"./js/listen.js?v=7c924f1898","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=4b885fdf66","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=6515539b5d","./js/icons.js":"./js/icons.js?v=d17fef9161","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=184eae1479"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=870bb7d549">
+  <link rel="stylesheet" href="css/app.css?v=4a81df2b1d">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -229,52 +229,31 @@
   <main class="flex-1 p-4 md:p-8 pb-28 md:pb-28 max-w-4xl mx-auto w-full relative">
 
     <!-- UNTER-NAVIGATION: EINSTELLUNGEN -->
-    <div id="subnav-settings" class="hidden mb-6 bg-slate-800 border border-slate-700 rounded-xl p-1 gap-1 text-xs font-semibold overflow-x-auto no-scrollbar">
-      <button id="sub-settings" data-on-click="switchSubView('settings')" class="flex-1 whitespace-nowrap px-3 py-2 rounded-lg transition">🏢 Hallenprofil</button>
-      <button id="sub-privacy" data-on-click="switchSubView('privacy')" class="flex-1 whitespace-nowrap px-3 py-2 rounded-lg transition">🔒 Privatsphäre</button>
-      <button id="sub-design" data-on-click="switchSubView('design')" class="flex-1 whitespace-nowrap px-3 py-2 rounded-lg transition">🎨 Design</button>
-      <button id="sub-guide" data-on-click="switchSubView('guide')" class="flex-1 whitespace-nowrap px-3 py-2 rounded-lg transition">📖 Anleitung</button>
+    <div id="subnav-settings" class="umschalter hidden mb-6 overflow-x-auto no-scrollbar">
+      <button id="sub-settings" data-on-click="switchSubView('settings')">Hallenprofil</button>
+      <button id="sub-privacy" data-on-click="switchSubView('privacy')">Privatsphäre</button>
+      <button id="sub-design" data-on-click="switchSubView('design')">Design</button>
+      <button id="sub-guide" data-on-click="switchSubView('guide')">Anleitung</button>
     </div>
 
     <!-- VIEW HOME: Profil + Social, Feed, letzte Aktivität, aktive Projekte -->
-    <div id="view-home" class="space-y-8 mb-6">
+    <div id="view-home" class="mb-6">
 
-      <!-- FAB OBEN RECHTS: Logbuch (fährt als Seitenleiste von rechts aus) -->
-      <button id="logbook-fab" data-on-click="openLogbook()" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="fixed right-3 z-40 h-11 pl-3.5 pr-4 gap-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 shadow-lg flex items-center justify-center transition active:scale-95" title="Logbuch öffnen" aria-label="Logbuch öffnen">
-        <span class="text-lg leading-none">📝</span>
-        <span class="text-sm font-semibold">Logbuch</span>
-      </button>
-
-      <!-- KOPF: Schriftzug (Klick öffnet das Missionsstatement), davor klein das Zeichen, rechts schwebt der Logbuch-Knopf.
-           Website und Hallenkarte kopieren das Logo von hier (.gl-logo, vollständig; hier zeigt die viewBox nur das Zeichen). Sprache: Einstellungen › Design -->
-      <div class="flex items-center h-11 pr-32" style="margin-top: -.25rem">
-        <button type="button" id="home-logo-btn" data-on-click="openMissionModal()" class="wortmarke" title="Unsere Mission" aria-label="Boulderlytics – unsere Mission lesen" data-i18n-skip><svg xmlns="http://www.w3.org/2000/svg" class="gl-logo" aria-hidden="true" viewBox="108 36 376 376"><g id="Ebene_2" data-name="Ebene 2"><path d="M90.12 460.21H77.21V415.05H89.34Q95.08 415.05 97.76 417.37Q100.44 419.7 100.44 425.11V428.79Q100.44 433.76 96.89 436.28Q101.08 438.6 101.08 444.21V450.02Q101.08 455.56 98.54 457.89Q95.99 460.21 90.12 460.21ZM90.12 419.89H82.83V434.15H90.12Q92.12 434.15 93.47 432.86Q94.83 431.57 94.83 429.44V424.53Q94.83 422.08 93.7 420.99Q92.57 419.89 90.12 419.89ZM90.76 438.98H82.83V455.37H90.7Q93.15 455.37 94.31 454.24Q95.47 453.11 95.47 450.66V443.63Q95.47 441.5 94.18 440.24Q92.89 438.98 90.76 438.98Z"/><path d="M125.02 460.21H122.89Q117.28 460.21 114.6 457.76Q111.92 455.31 111.92 449.89V438.28Q111.92 432.86 114.6 430.4Q117.28 427.95 122.89 427.95H125.02Q130.63 427.95 133.31 430.4Q135.99 432.86 135.99 438.28V449.89Q135.99 455.31 133.31 457.76Q130.63 460.21 125.02 460.21ZM125.66 432.79H122.24Q119.86 432.79 118.63 433.89Q117.41 434.98 117.41 436.98V451.18Q117.41 453.18 118.63 454.27Q119.86 455.37 122.24 455.37H125.66Q128.05 455.37 129.28 454.27Q130.5 453.18 130.5 451.18V436.98Q130.5 434.98 129.28 433.89Q128.05 432.79 125.66 432.79Z"/><path d="M159.92 460.21H157.73Q152.5 460.21 149.95 457.76Q147.4 455.31 147.4 449.89V427.95H152.89V451.18Q152.89 453.11 154.02 454.24Q155.15 455.37 157.08 455.37H160.57Q162.63 455.37 163.63 454.34Q164.63 453.31 164.76 452.02V427.95H170.24V460.21H165.08V458.73Q162.95 460.21 159.92 460.21Z"/><path d="M190.24 453.76V419.89H180.76V415.05H195.73V453.44Q195.73 454.47 196.24 454.92Q196.76 455.37 197.98 455.37H206.56V460.21H195.73Q193.53 460.21 191.89 458.66Q190.24 457.11 190.24 453.76Z"/><path d="M230.11 460.21H227.47Q221.79 460.21 219.14 457.79Q216.5 455.37 216.5 449.89V438.28Q216.5 432.86 219.18 430.4Q221.85 427.95 227.47 427.95H234.95V415.05H240.43V460.21H235.27V458.73Q233.14 460.21 230.11 460.21ZM234.95 451.82V432.79H226.82Q224.43 432.79 223.21 433.89Q221.98 434.98 221.98 436.98V451.18Q221.98 453.18 223.21 454.27Q224.43 455.37 226.82 455.37H230.76Q232.89 455.37 233.92 454.24Q234.95 453.11 234.95 451.82Z"/><path d="M251.98 449.89V438.28Q251.98 432.73 254.37 430.34Q256.76 427.95 262.3 427.95H265.34Q269.92 427.95 272.27 430.5Q274.63 433.05 274.63 437.95V446.34H257.47V451.18Q257.47 453.18 258.69 454.27Q259.92 455.37 262.3 455.37H272.56V460.21H262.95Q257.27 460.21 254.63 457.79Q251.98 455.37 251.98 449.89ZM269.27 436.66Q269.27 434.98 268.18 433.89Q267.08 432.79 265.4 432.79H261.66Q259.34 432.79 258.4 433.86Q257.47 434.92 257.47 436.98V441.5H269.27Z"/><path d="M291.92 455.37V432.79H287.21V427.95H297.08V429.69Q299.21 427.95 302.24 427.95H308.88V433.11H301.59Q299.53 433.11 298.5 434.44Q297.46 435.76 297.4 437.11V455.37H304.43V460.21H287.21V455.37Z"/><path class="gl-grey" d="M329.59 453.76V419.89H320.11V415.05H335.08V453.44Q335.08 454.47 335.59 454.92Q336.11 455.37 337.33 455.37H345.92V460.21H335.08Q332.88 460.21 331.24 458.66Q329.59 457.11 329.59 453.76Z"/><path class="gl-grey" d="M365.53 463.76 366.43 460.21H365.14L354.5 427.95H360.43L368.5 454.98L375.53 427.95H381.14L371.14 463.69Q370.3 466.98 369.08 468.6Q367.85 470.21 366.33 470.69Q364.82 471.18 362.43 471.18H359.33V466.34H362.04Q363.59 466.34 364.37 465.76Q365.14 465.18 365.53 463.76Z"/><path class="gl-grey" d="M398.3 452.47V432.79H392.17V427.95H398.3V420.21H403.78V427.95H413.2V432.79H403.78V452.79Q403.78 454.21 404.49 454.79Q405.2 455.37 406.69 455.37H413.2V460.21H405.07Q401.78 460.21 400.04 458.08Q398.3 455.95 398.3 452.47Z"/><path class="gl-grey" d="M440.56 415.05V420.86H434.43V415.05ZM425.27 432.79V427.95H440.23V455.37H449.78V460.21H434.75V432.79Z"/><path class="gl-grey" d="M462.69 449.89V438.28Q462.69 432.86 465.36 430.4Q468.04 427.95 473.65 427.95H481.98V432.79H473.01Q470.62 432.79 469.4 433.89Q468.17 434.98 468.17 436.98V451.18Q468.17 453.18 469.4 454.27Q470.62 455.37 473.01 455.37H481.98V460.21H473.65Q467.98 460.21 465.33 457.79Q462.69 455.37 462.69 449.89Z"/><path class="gl-grey" d="M507.33 460.21H497.72V455.37H507.97Q509.72 455.37 510.62 454.63Q511.52 453.89 511.52 452.47V449.05Q511.52 446.15 508.75 446.15H506.36Q501.85 446.15 499.62 444.18Q497.39 442.21 497.39 437.95V436.08Q497.39 431.76 499.85 429.86Q502.3 427.95 507.07 427.95H515.72V432.79H506.43Q504.81 432.79 503.85 433.53Q502.88 434.28 502.88 435.69V438.02Q502.88 439.5 503.75 440.21Q504.62 440.92 505.97 440.92H508.17Q512.49 440.92 514.75 443.02Q517.01 445.11 517.01 449.24V452.15Q517.01 456.21 514.52 458.21Q512.04 460.21 507.33 460.21Z"/><rect class="gl-accent" x="350.86" y="145.52" width="141.24" height="4.65" transform="matrix(0.66, -0.75, 0.75, 0.66, 32.47, 367.33)"/><path class="gl-accent" d="M158.22,364.41a2.32,2.32,0,0,1-1.73-3.87l113.45-127,53.8,21.58,49.42-55.78a2.33,2.33,0,0,1,3.49,3.09l-51.6,58.23-53.81-21.59L160,363.64A2.34,2.34,0,0,1,158.22,364.41Z"/><circle class="gl-accent" cx="214.72" cy="298.86" r="12.95"/><circle class="gl-accent" cx="269.85" cy="238.59" r="12.95"/><circle class="gl-accent" cx="324.1" cy="257.39" r="12.95"/><circle class="gl-accent" cx="374.9" cy="200.94" r="12.95"/><polygon class="gl-accent" points="446.56 119.27 421.48 103.02 476.88 85.31 466.16 143.09 446.56 119.27"/><polygon points="164.54 335.96 117.34 272.3 179.73 135.73 307.82 73.41 392.87 118.02 411.37 141.38 404.07 147.16 386.8 125.35 307.67 83.84 186.81 142.64 128.08 271.17 172.02 330.42 164.54 335.96"/><polygon points="374.85 375.3 193.71 375.3 178.77 355.14 186.24 349.6 198.4 365.99 371.17 365.99 463.98 279.02 439.43 191.8 420.54 167.95 427.84 162.17 447.89 187.49 474.47 281.94 374.85 375.3"/><polygon points="130.4 275.31 124.44 268.16 240.99 171.03 303.86 76.06 311.62 81.19 248 177.31 130.4 275.31"/><polygon points="244.05 179.28 180.96 143.22 185.58 135.14 244.94 169.06 388.25 117.31 391.41 126.06 244.05 179.28"/><rect x="248.36" y="172.45" width="9.31" height="44.03" transform="translate(-55.54 113.07) rotate(-22.77)"/><polygon points="315.79 332.04 235.84 309.07 238.41 300.13 299.69 317.74 275.96 261.19 284.55 257.58 315.79 332.04"/><rect x="153.57" y="244.99" width="9.31" height="73.9" transform="translate(-156.44 356.16) rotate(-73.97)"/><polygon points="197.81 374.95 194.29 366.33 305.59 320.74 399.11 261.05 439.58 187.4 447.74 191.88 406.12 267.62 309.51 329.2 197.81 374.95"/><polygon points="374.78 374.8 305.18 328.77 310.31 321.01 369.5 360.15 399.95 259.7 470.27 275.95 468.18 285.01 406.33 270.73 374.78 374.8"/></g></svg><span>Boulder<i>lytics</i></span></button>
+      <!-- KOPFZEILE (27.12.2026): Profilbild, „Hey, Name“ (Tipp öffnet das Konto-Fenster), Postfach (nur wenn etwas offen ist), Logbuch.
+           Schriftzug: Einstellungen › Anleitung, Sprache: Einstellungen › Design -->
+      <div class="home-leiste">
+        <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="flex-shrink-0" title="Profilbild ändern" aria-label="Profilbild ändern">
+          <div id="home-avatar" class="rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
+        </button>
+        <h2 class="flex flex-1 min-w-0"><button type="button" id="home-greeting" data-on-click="openAccountModal()" disabled data-i18n-skip class="min-w-0 py-2 text-left text-xl font-bold text-slate-100 leading-tight enabled:hover:text-emerald-400 transition">Willkommen!</button></h2>
+        <button type="button" id="home-inbox-btn" data-on-click="postfachOeffnen()" class="home-rund hidden" title="Postfach" aria-label="Postfach"><span>📧</span><span data-inbox-badge class="hidden absolute -top-1 -right-1 zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">0</span></button>
+        <!-- nur für Gäste -->
+        <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
+          Anmelden
+        </button>
+        <button type="button" id="logbook-fab" data-on-click="openLogbook()" class="home-rund" title="Logbuch öffnen" aria-label="Logbuch öffnen"><span>📖</span></button>
       </div>
-
-      <!-- SPRACH-SCHALTER direkt unter dem Schriftzug (auch unter Einstellungen › Design) -->
-      <div class="relative z-10 flex" style="margin: 0 0 -1rem 2.4rem" data-i18n-skip>
-        <div class="text-xs text-slate-500 flex items-center select-none" role="group" aria-label="Language">
-          <button type="button" data-lang-btn="de" data-on-click="setLang('de')" class="hover:text-slate-200 transition px-2 py-1.5">DE</button>
-          <span class="text-slate-600">|</span>
-          <button type="button" data-lang-btn="en" data-on-click="setLang('en')" class="hover:text-slate-200 transition px-2 py-1.5">EN</button>
-        </div>
-      </div>
-
-      <!-- Testübersicht: nur für Hallenpersonal (Partnerhallen-Admins, Routesetter, Theke) oder mit ?testui=1 -->
-      <section id="partner-role-switcher" class="hidden space-y-2">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-[10px] uppercase text-slate-500">Testübersicht · Ansicht</p>
-            <p id="partner-role-label" class="text-xs text-slate-300">Nutzeransicht</p>
-          </div>
-          <div class="flex gap-1 overflow-x-auto rounded-xl border border-slate-700 bg-slate-800 p-1" role="group" aria-label="Ansicht wechseln">
-            <button type="button" data-partner-role="user" data-on-click="setPartnerUiRole('user')" class="partner-role-btn whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px]">Nutzer*in</button>
-            <button type="button" data-partner-role="hall_admin" data-on-click="setPartnerUiRole('hall_admin')" class="partner-role-btn whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px]">Hallenadmin</button>
-            <button type="button" data-partner-role="routesetter" data-on-click="setPartnerUiRole('routesetter')" class="partner-role-btn whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px]">Routesetter</button>
-            <button type="button" data-partner-role="counter_staff" data-on-click="setPartnerUiRole('counter_staff')" class="partner-role-btn whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px]">Theke</button>
-          </div>
-        </div>
-      </section>
+      <p id="home-subline" class="text-sm text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
 
       <section id="partner-home-admin" class="hidden space-y-4">
         <div>
@@ -303,7 +282,7 @@
         <div id="partner-setter-mine" class="kasten-flaeche hidden space-y-2 p-4"></div>
         <div class="kasten-flaeche space-y-2 p-4">
           <div id="partner-setter-gym-list" class="text-xs text-slate-400">Du bist noch keinem Schrauberteam zugeordnet. Öffne den Einladungslink aus der E-Mail deines Hallenadmins.</div>
-          <p class="border-t border-slate-700/60 pt-2 text-[11px] text-slate-400">In der Hallenkarte findest du über ✏️ „Routen setzen“ und „Sektorstatus“. Wände mit dem Status „wird umgeschraubt“ zeigen Nutzer*innen keine Routen an.</p>
+          <p class="border-t border-slate-700/60 pt-2 text-[11px] text-slate-400">Auf der Hallenkarte setzt du über den Stift Routen und änderst den Sektorstatus. Wände mit dem Status „wird umgeschraubt“ zeigen Nutzer*innen keine Routen an.</p>
         </div>
       </section>
 
@@ -331,71 +310,43 @@
         <button type="button" class="rounded-lg border border-slate-600 px-3 py-2 text-xs text-slate-300">QR-Code drucken</button>
       </section>
 
-      <!-- BEGRÜSSUNG ohne Kasten (24.12.2026). Abmelden und Konto stehen unter Einstellungen › Privatsphäre › Mein Konto;
-           Kopf-Karte (Wunsch Nutzer*in 24.12.2026), darunter je Bereich ein dezenter Kasten in derselben Farbe (.kasten, 25.12.2026): Name, Session, Zahlen.
-           Freunde-Fenster (#friends-list-modal): Zeile im Social Tab und unter „Mein Konto“ (freundeZeileHtml) -->
-      <section data-user-home-only class="home-karte" style="margin-top: 1rem">
-        <div class="flex items-center gap-3 min-h-[5.75rem]">
-          <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="relative flex-shrink-0 group" title="Profilbild ändern">
-            <div id="home-avatar" class="rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-2xl flex items-center justify-center">🧗</div>
-          </button>
-          <div class="flex-1 min-w-0 relative self-stretch flex flex-col justify-center">
-            <!-- Robos Gruß, einmal am Tag für einige Sekunden über der Begrüßung (roboGruessen, js/robo.js) -->
-            <button type="button" id="robo-gruss" data-on-click="roboGrussEnde()" data-i18n-skip><span></span><span></span></button>
-            <p id="home-daytime" class="hidden text-xs text-slate-400 leading-snug"></p>
-            <!-- Angemeldet: Name antippen öffnet das Konto-Fenster (#account-modal, Nutzer*in 25.12.2026, statt Zahnrad) -->
-            <h2 class="flex min-w-0"><button type="button" id="home-greeting" data-on-click="openAccountModal()" disabled class="min-w-0 -my-1.5 py-1.5 text-left text-xl font-bold text-slate-100 leading-tight enabled:hover:text-emerald-400 transition">Willkommen bei Boulderlytics!</button></h2>
-          </div>
-          <!-- Offene Anfragen/Einladungen: nur sichtbar, wenn etwas im Postfach liegt (renderSocial) -->
-          <button type="button" id="home-inbox-btn" data-on-click="postfachOeffnen()" class="hidden relative flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-xl text-emerald-400 hover:bg-slate-700/40 transition" title="Postfach" aria-label="Postfach"><span>📧</span><span data-inbox-badge class="hidden absolute top-0 right-0 zahl-punkt bg-emerald-500 text-slate-900 font-bold text-[10px]">0</span></button>
-          <button type="button" id="robo-btn" data-on-click="roboOpen()" class="hidden" aria-label="Robo ansprechen"></button>
-          <!-- nur für Gäste -->
-          <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
-            Anmelden
-          </button>
+      <!-- BÜHNE: Session starten bzw. laufende Session (renderActiveSession) + Robo. Hat er etwas zu sagen, steht die Sprechblase darüber
+           (roboGruessen, js/robo.js), sonst ist der Bereich flacher -->
+      <section data-user-home-only id="home-buehne" class="kasten-flaeche">
+        <div class="hb-links">
+          <div class="hb-platz"><div><button type="button" id="robo-gruss" data-on-click="roboGrussEnde()" data-i18n-skip><span></span><span></span></button></div></div>
+          <div id="home-active-session" class="flex"></div>
         </div>
-        <p id="home-subline" class="mt-1 text-sm text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
-
-        <!-- SESSION STARTEN / LAUFENDE SESSION (renderActiveSession) -->
-        <div id="home-active-session" class="flex mt-4"></div>
-        <!-- ZAHLEN: bis zu vier feste Spalten -->
-        <div id="home-stats" class="hidden">
-        <!-- Flamme: erfüllte Wochen des Ziels „Regular“ in Folge; ohne Ziel eine Einladung, es anzulegen (renderHomeStreak) -->
-        <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
-        <!-- Trophäen: Anzahl + Punkt für neue, öffnet die Trophäenkammer (renderHomeTrophies, js/trophaeen.js) -->
-        <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
-        <button type="button" data-on-click="switchSubView('settings')" class="home-stat" title="Hallen anzeigen">
-          <span class="hs-n"><span>🏢</span><b id="gyms-count-display">0</b></span><span id="gyms-count-label" class="hs-l">Hallen</span>
-        </button>
-        <button type="button" data-on-click="openCommunitiesModal()" class="home-stat" title="Communities anzeigen">
-          <span class="hs-n"><span class="community-icon"></span><b id="communities-count-display">0</b></span><span id="communities-count-label" class="hs-l">Communities</span>
-        </button>
-        </div>
+        <button type="button" id="robo-btn" data-on-click="roboOpen()" class="hidden" aria-label="Robo ansprechen"></button>
       </section>
 
       <!-- Eingetragene Routen ohne Session: als Session anlegen oder zuweisen? (renderHomeLoose) -->
       <section id="home-loose" class="hidden"></section>
 
-      <!-- DEINE LETZTEN SCHRITTE: was du in den letzten 2 Wochen geschafft hast (renderHomeHighlights) -->
-      <section id="home-highlights" class="hidden kasten"></section>
-
-      <!-- DEIN FOKUS: die 3 Ziele/Challenges, die am nächsten dran sind (renderHomeFocus) -->
-      <section id="home-focus" class="hidden kasten"></section>
-
       <!-- ERSTE SCHRITTE: „Los geht's“ (noch keine Halle) bzw. Einrichtungs-Checkliste der eigenen Halle -->
       <section id="home-onboarding" class="hidden"></section>   <!-- nur Nutzer*innen-Ansicht: prüft renderHomeOnboarding selbst -->
 
-      <!-- AKTIVE PROJEKTE (aus der Hallenkarte) -->
-      <section data-user-home-only class="kasten">
-        <div class="home-kopf">
-          <h3 class="home-titel">Projekte <span class="proj-farbe">🎯</span></h3>
-          <button type="button" id="home-projects-all" data-on-click="openLogbook('projects')" class="home-alle hidden"></button>
-        </div>
-        <div id="home-active-projects" class="zeilen"></div>
-      </section>
+      <!-- WOCHE + KACHELN: Flamme mit Mo–So (renderHomeStreak), Projekte, nächstes Ziel, Trophäen, Challenge. Ungerade Zahl: letzte Kachel über die volle Breite -->
+      <div data-user-home-only id="home-kacheln">
+        <button id="home-streak" type="button" data-on-click="homeStreakClick()" class="hidden"></button>
+        <button id="home-projekte" type="button" data-on-click="homeProjekteKlick()" class="hidden"></button>
+        <button id="home-ziel" type="button" data-on-click="homeZielKlick()" class="hidden"></button>
+        <button id="home-trophies" type="button" data-on-click="openTrophies()" class="hidden"></button>
+        <button id="home-chal" type="button" data-on-click="homeChalKlick()" class="hidden"></button>
+      </div>
+
+      <!-- LETZTE SCHRITTE + LETZTE 2 WOCHEN (renderHomeHighlights) -->
+      <section id="home-highlights" class="hidden kasten"></section>
+      <section id="home-wochen" class="hidden kasten"></section>
 
       <!-- HALLEN- & ROUTENBAU: neue Routen seit dem letzten Besuch, Projekte bald weg, Wandstatus (renderHomeToday) -->
       <section id="home-today" class="hidden kasten"></section>
+
+      <!-- HALLEN + COMMUNITIES: Wege zu den beiden Listen -->
+      <section data-user-home-only id="home-stats" class="hidden kasten-flaeche">
+        <button type="button" data-on-click="switchSubView('settings')"><span>🏢</span><b id="gyms-count-display">0</b><span id="gyms-count-label">Hallen</span></button>
+        <button type="button" data-on-click="openCommunitiesModal()"><span class="community-icon"></span><b id="communities-count-display">0</b><span id="communities-count-label">Communities</span></button>
+      </section>
 
       <!-- Feed der Freund*innen steht im Social Tab (Startseite ohne Feed seit 23.12.2026) -->
 
@@ -407,6 +358,13 @@
         <span class="mx-1.5">·</span>
         <button type="button" data-on-click="openTerms()" class="hover:text-slate-300 underline underline-offset-2 transition">Nutzungsregeln</button>
       </div>
+      <!-- Ansicht wechseln: nur für Hallenpersonal (Partnerhallen-Admins, Routesetter, Theke) oder mit ?testui=1 -->
+      <div id="partner-role-switcher" class="ansicht-wahl hidden" role="group" aria-label="Ansicht wechseln">
+        <button type="button" data-partner-role="user" data-on-click="setPartnerUiRole('user')">Nutzer*in</button>
+        <button type="button" data-partner-role="hall_admin" data-on-click="setPartnerUiRole('hall_admin')">Hallenadmin</button>
+        <button type="button" data-partner-role="routesetter" data-on-click="setPartnerUiRole('routesetter')">Routesetter</button>
+        <button type="button" data-partner-role="counter_staff" data-on-click="setPartnerUiRole('counter_staff')">Theke</button>
+      </div>
     </div>
 
     <!-- VIEW 0: HALLENKARTE -->
@@ -414,41 +372,49 @@
       <!-- FABs OBEN LINKS: Hallenprofil & Routenliste -->
       <!-- Logo der Partnerhalle oben rechts (nur Partnerhallen mit Logo im Hallenprofil).
            Das Logo füllt die Kachel randlos aus; die Kachel übernimmt sein Seitenverhältnis, die runden Ecken schneiden es ab. -->
-      <div id="map-partner-logo" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed right-3 z-30 pointer-events-none select-none h-10 max-w-[7.5rem] overflow-hidden rounded-xl border border-slate-600/70 shadow-lg">
+      <div id="map-partner-logo" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 z-30 pointer-events-none select-none h-10 max-w-[7.5rem] overflow-hidden rounded-xl border border-slate-600/70 shadow-lg">
         <img alt="" class="block h-full w-auto max-w-full object-cover" draggable="false">
       </div>
       <!-- Anleitungs-Hinweis unter dem Hallenlogo: beim Öffnen der Karte und nach 10 s ohne Bedienung (mapHelpHint*) -->
-      <button type="button" id="map-help-hint" data-on-click="openMapHelpModal()" style="top: calc(3.85rem + env(safe-area-inset-top, 0px));" class="map-help-hint fixed right-3 z-30 text-[11px] font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800 border border-slate-600/60 rounded-full px-2.5 py-1 shadow" aria-hidden="true" tabindex="-1">📖 Anleitung</button>
-      <div id="map-level-popover" style="top: calc(5.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 z-40 w-56 max-w-[calc(100vw-5.5rem)] bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-1.5">
+      <button type="button" id="map-help-hint" data-on-click="openMapHelpModal()" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="map-help-hint fixed right-3 z-30 text-[11px] font-semibold text-slate-300 hover:text-emerald-400 bg-slate-800 border border-slate-600/60 rounded-full px-2.5 py-1 shadow" aria-hidden="true" tabindex="-1">📖 Anleitung</button>
+      <div id="map-level-popover" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed right-3 z-40 w-56 max-w-[calc(100vw-1.5rem)] bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-1.5">
         <p class="px-2.5 pt-1 pb-1.5 text-[10px] uppercase font-semibold text-slate-500">Ebene</p>
         <div id="map-level-list" class="space-y-0.5"></div>
       </div>
-      <div id="map-fab-top" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 z-40 flex-col gap-2">
-        <button id="map-fab-gym-btn" data-on-click="toggleMapPopover('map-gym-popover')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Hallenprofil wählen">
-          <span class="flex text-base">🏢</span>
-          <span id="map-fab-gym-partner" class="partner-icon hidden absolute -top-1 -right-1 w-[18px] h-[18px] p-0.5 rounded-full bg-slate-900 border border-slate-600" aria-label="Partnerhalle"></span>
-          <span id="map-fab-gym-community" class="community-icon hidden absolute -top-1 -right-1 w-[18px] h-[18px] p-0.5 rounded-full bg-slate-900 border border-slate-600" aria-label="Community-Halle"></span>
+      <!-- Obere Leiste: Halle (öffnet die Auswahl), Ebene, Routenliste, Timer/Session, Social bzw. Challenges -->
+      <div id="map-fab-top" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 z-40 gap-2">
+        <button id="map-fab-gym-btn" data-on-click="toggleMapPopover('map-gym-popover')" class="karten-knopf breit" title="Hallenprofil wählen">
+          <span id="map-fab-gym-partner" class="partner-icon hidden" aria-label="Partnerhalle"></span>
+          <span id="map-fab-gym-community" class="community-icon hidden" aria-label="Community-Halle"></span>
+          <b id="map-fab-gym-name" data-i18n-skip></b>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <button id="map-fab-routes-btn" data-on-click="toggleMapPopover('map-route-list-panel')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Aktive Routen">
-          <span class="flex text-base">📋</span>
-          <span id="map-fab-routes-count" class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
-        </button>
-        <!-- Ebene der Halle wechseln (nur bei mehreren Ebenen im Hallenprofil; im Baumodus als einziger Knopf der Spalte) -->
-        <button id="map-level-fab" data-on-click="toggleMapPopover('map-level-popover')" class="relative hidden w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg items-center justify-center transition active:scale-95" title="Ebene wechseln" aria-label="Ebene wechseln">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-5 h-5" style="color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        <!-- Ebene der Halle wechseln (nur bei mehreren Ebenen im Hallenprofil; im Baumodus als einziger Knopf der Leiste) -->
+        <button id="map-level-fab" data-on-click="toggleMapPopover('map-level-popover')" class="relative hidden karten-knopf" title="Ebene wechseln" aria-label="Ebene wechseln">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-5 h-5"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
           <span id="map-level-fab-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold items-center justify-center" title="Gefilterte Routen in anderen Ebenen"></span>
           <span id="map-level-fab-name" class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 max-w-[4.5rem] truncate px-1.5 h-4 leading-4 rounded-full bg-slate-900 border border-slate-600 text-slate-300 text-[9px] font-semibold whitespace-nowrap"></span>
         </button>
-        <button id="map-fab-timer-btn" data-on-click="toggleMapPopover('map-timer-popover')" class="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/70 shadow-lg flex items-center justify-center transition active:scale-95" title="Ruhetimer" aria-label="Ruhetimer">
-          <span class="flex text-base">⏱</span>
+        <button id="map-fab-routes-btn" data-on-click="toggleMapPopover('map-route-list-panel')" class="karten-knopf" title="Aktive Routen" aria-label="Aktive Routen"><span class="flex">📋</span></button>
+        <button id="map-fab-timer-btn" data-halten="timer" data-on-click="toggleMapPopover('map-timer-popover')" class="karten-knopf" title="Ruhetimer" aria-label="Ruhetimer">
+          <span class="flex">⏱</span>
           <span id="map-fab-session-dot" class="hidden absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-slate-900" style="background:var(--accent)" title="Session läuft"></span>
           <span id="map-fab-quick-dot" class="hidden absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full bg-slate-900 border border-slate-600 text-[10px] flex items-center justify-center" title="Quick Mode an">⚡</span>
           <span id="map-fab-timer-badge" data-i18n-skip class="hidden absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-bold items-center justify-center whitespace-nowrap">02:00</span>
         </button>
+        <!-- Social ersetzt in Community-Hallen den Challenge-Knopf (js/social.js, socUpdateFab); grüner Punkt = neu -->
+        <button id="map-fab-social-btn" data-on-click="socOpenDrawer()" class="hidden karten-knopf" title="Social">
+          <span class="flex">👥</span>
+          <span id="map-fab-social-dot" class="hidden soc-new-dot absolute -top-0.5 -right-0.5"></span>
+        </button>
+        <button id="map-fab-challenges-btn" data-on-click="openChallengesModal()" class="karten-knopf" title="Challenges">
+          <span class="flex">🏅</span>
+          <span id="map-fab-challenges-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-slate-900 text-[10px] font-bold items-center justify-center">0</span>
+        </button>
       </div>
 
       <!-- Popover: Ruhetimer -->
-      <div id="map-timer-popover" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-72 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-4 space-y-3">
+      <div id="map-timer-popover" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 sm:right-auto sm:w-72 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-4 space-y-3">
         <!-- Session (Phase 4): starten, anhalten, beenden – die laufende Zeit ist nur hier im geöffneten Popover sichtbar -->
         <div id="map-session-box" class="space-y-2 pb-3 border-b border-slate-700/70"></div>
         <h3 class="text-[10px] text-slate-400 uppercase font-semibold">⏱ Ruhetimer</h3>
@@ -465,28 +431,29 @@
           <button id="timer-start-btn" data-on-click="toggleTimer()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-2 rounded-lg text-sm w-28">Start</button>
           <button data-on-click="resetTimer()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold px-4 py-2 rounded-lg text-sm">Zurücksetzen</button>
         </div>
+        <p class="text-center text-xs text-slate-400">Timer-Knopf halten = sofort starten</p>
         <button id="timer-clock-btn" data-on-click="openClockTimer()" class="hidden w-full bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold py-2 rounded-lg transition">📱 Zusätzlich in der Uhr-App starten</button>
       </div>
 
       <!-- Popover: Hallenprofil -->
-      <div id="map-gym-popover" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-72 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-3">
+      <div id="map-gym-popover" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 sm:right-auto sm:w-72 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-3">
         <label class="block text-[10px] text-slate-400 uppercase font-semibold mb-1">Hallenprofil</label>
         <div class="flex items-center gap-2">
           <select id="map-gym-select" data-on-change="rememberMapGym(this.value); onMapGymChange()" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-slate-100 font-semibold focus:outline-none focus:border-emerald-500"></select>
           <span id="map-gym-partner-icon" class="partner-icon hidden text-xl" title="Partnerhalle" aria-label="Partnerhalle"></span>
           <span id="map-gym-community-icon" class="community-icon hidden text-xl" title="Community-Halle" aria-label="Community-Halle"></span>
-          <span id="map-gym-pause-icon" class="hidden" title="Statistik pausiert" aria-label="Statistik pausiert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></span>
+          <span id="map-gym-pause-icon" class="hidden" title="Statistik pausiert" aria-label="Statistik pausiert"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></span>
         </div>
       </div>
 
       <!-- Einrichtungs-Checkliste der gewählten Halle: Leiste oben in der Mitte (bis Nachbauen & erste Route erledigt bzw. ausgeblendet) -->
-      <div id="map-onboarding" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-7rem)]"></div>
+      <div id="map-onboarding" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-7rem)]"></div>
       <!-- Hallenkarte mit freiem Zoom (um jeden Punkt) und Pan über die Ränder hinaus -->
       <div id="map-container-wrap" class="flex justify-center">
         <div id="map-container" class="relative flex-none select-none touch-none" style="width: 300px; height: 440px; z-index: 20;" data-on-click="handleMapClick(event)">
 
           <!-- Zuschnittmaske: beschneidet Karte & Pins am Fensterrand -->
-          <div id="map-clip" class="absolute inset-0 overflow-hidden rounded-xl border border-slate-700 shadow-2xl">
+          <div id="map-clip" class="absolute inset-0 overflow-hidden">
           <!-- Bühne: wird per translate/scale transformiert. Alle Koordinaten sind Prozent der Bühne. -->
           <div id="map-transform-layer" class="absolute left-0 top-0" style="transform-origin: 0 0;">
             <img id="map-img-display" alt="Hallenkarte" class="absolute inset-0 w-full h-full select-none block pointer-events-none" style="object-fit: contain;">
@@ -542,7 +509,7 @@
 
 
       <!-- LISTE DER AKTIVEN (SICHTBAREN) ROUTEN – Popover, geöffnet über den FAB oben links -->
-      <div id="map-route-list-panel" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-96 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl">
+      <div id="map-route-list-panel" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 sm:right-auto sm:w-96 z-40 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl">
         <div class="flex items-center justify-between gap-2 p-3">
           <button id="map-route-list-toggle" data-on-click="toggleMapRouteList()" class="flex items-center gap-2 flex-1 text-left" aria-expanded="false">
             <span id="map-route-list-chevron" class="text-slate-400 text-xs transition-transform duration-200">▶</span>
@@ -565,7 +532,7 @@
       <!-- Vergangene Session auf der Karte: Leiste oben, Details zur angetippten Route unten -->
       <!-- Routen für eine Challenge oder Routenliste auf der Karte auswählen (routeMapPickStart): Leiste oben,
            ✓ übernimmt, ✕ verwirft (Rückfrage nur, wenn sich etwas geändert hat) -->
-      <div id="ch-map-pick-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-96 z-50 items-center gap-3 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-4 pr-2 py-2">
+      <div id="ch-map-pick-bar" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 sm:right-auto sm:w-96 z-50 items-center gap-3 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-4 pr-2 py-2">
         <div class="flex-1 min-w-0">
           <p id="ch-map-pick-title" class="text-xs font-bold text-slate-100">🏅 Routen für die Challenge</p>
           <p id="ch-map-pick-count" class="text-[11px] text-slate-400 truncate">0 Routen gewählt</p>
@@ -573,50 +540,29 @@
         <button type="button" data-on-click="chEndMapPick(false)" class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold" title="Verwerfen" aria-label="Auswahl verwerfen">✕</button>
         <button type="button" data-on-click="chEndMapPick(true)" class="h-9 flex-shrink-0 flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5" title="Auswahl übernehmen" aria-label="Auswahl übernehmen">✓ Übernehmen</button>
       </div>
-      <div id="map-session-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <div id="map-session-bar" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 z-40 justify-center pointer-events-none"></div>
       <!-- Nachtragen-Modus (projekte-sessions.js updateMapBackfillUI) -->
-      <div id="map-backfill-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <div id="map-backfill-bar" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 z-40 justify-center pointer-events-none"></div>
       <!-- Statistik-Modus (js/statmodus.js): Leiste oben, Frage unten -->
-      <div id="sm-leiste" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-4 sm:right-auto sm:w-96 z-[41] items-center gap-2 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-2 pr-2 py-2">
+      <div id="sm-leiste" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 sm:right-auto sm:w-96 z-[41] items-center gap-2 bg-slate-800 border border-emerald-500/60 rounded-2xl shadow-2xl pl-2 pr-2 py-2">
         <span id="sm-robo" class="flex-shrink-0 w-11 h-11 rounded-full overflow-hidden bg-slate-700" aria-hidden="true"></span>
         <div class="flex-1 min-w-0"><p id="sm-titel" class="text-sm font-bold text-slate-100 leading-snug"></p><p id="sm-stand" class="text-xs text-slate-400 mt-0.5"></p></div>
         <button type="button" data-on-click="smAbbrechen()" class="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold" aria-label="Beenden">✕</button>
       </div>
       <div id="sm-karte" style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-96 z-[41] bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-4"></div>
-      <div id="map-heat-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-14 right-14 z-40 justify-center pointer-events-none"></div>
+      <div id="map-heat-bar" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 z-40 justify-center pointer-events-none"></div>
       <div id="map-session-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
       <!-- Social Tab: Aktivität einer Person/Kleingruppe auf der Karte (js/social.js, socRenderViewUi) -->
-      <div id="map-social-bar" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-16 right-16 z-40 justify-center pointer-events-none"></div>
+      <div id="map-social-bar" style="top: calc(4.15rem + env(safe-area-inset-top, 0px));" class="hidden fixed left-3 right-3 z-40 justify-center pointer-events-none"></div>
       <div id="map-social-detail" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-40"></div>
 
-      <!-- FLOATING ACTION BUTTONS (FABs) FÜR FILTER & BEARBEITEN -->
-      <div id="map-fab-group" style="bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed right-6 z-40 items-center gap-2">
-        <!-- Filter Zurücksetzen Button (erscheint nur wenn Filter aktiv) -->
-        <button id="map-fab-reset-filter-btn" data-on-click="resetMapFilters()" class="hidden bg-slate-800 hover:bg-slate-700 text-red-400 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl transition-all duration-200 hover:scale-105 active:scale-95" title="Filter zurücksetzen">
-          <span class="text-lg">🧹</span>
-        </button>
-
-        <!-- Social Button: ersetzt in Community-Hallen den Challenge-Knopf (js/social.js, socUpdateFab); grüner Punkt = neu -->
-        <button id="map-fab-social-btn" data-on-click="socOpenDrawer()" class="hidden relative bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl items-center transition-all duration-200 hover:scale-105 active:scale-95" title="Social">
-          <span class="text-lg">👥</span>
-          <span id="map-fab-social-dot" class="hidden soc-new-dot absolute -top-0.5 -right-0.5"></span>
-        </button>
-
-        <!-- Challenges Button -->
-        <button id="map-fab-challenges-btn" data-on-click="openChallengesModal()" class="relative bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl flex items-center transition-all duration-200 hover:scale-105 active:scale-95" title="Challenges">
-          <span class="text-lg">🏅</span>
-          <span id="map-fab-challenges-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-slate-900 text-[10px] font-bold items-center justify-center">0</span>
-        </button>
-
-        <!-- Filter Menü Button -->
-        <button id="map-fab-filter-btn" data-on-click="toggleMapFilterDrawer()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl flex items-center transition-all duration-200 hover:scale-105 active:scale-95" title="Filter öffnen">
-          <span class="text-lg">🎛️</span>
-        </button>
-
-        <!-- Bearbeitungsmodus Button -->
-        <button id="map-fab-edit-btn" data-on-click="toggleMapEditModeFAB()" title="Bearbeiten" aria-label="Bearbeiten" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl flex items-center transition-all duration-200 hover:scale-105 active:scale-95">
-          <span id="map-fab-icon" class="text-lg">✏️</span>
-        </button>
+      <!-- UNTEN RECHTS: Bearbeiten, Filter (halten = zurücksetzen; außen, am besten mit dem Daumen zu treffen) -->
+      <div id="map-fab-group" style="bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed right-3 z-40 items-center gap-2">
+        <!-- nur im Routen-Modus; auch antippbar (Tastatur, Screenreader) -->
+        <button type="button" id="map-bau-hinweis" data-on-click="openMapBuilder()" class="hidden halte-hinweis">Stift halten:<br>Halle bauen</button>
+        <button id="map-fab-status-btn" data-on-click="openSectorStatusModal()" class="hidden karten-knopf gross" title="Sektorstatus" aria-label="Sektorstatus"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg></button>
+        <button id="map-fab-edit-btn" data-on-click="toggleMapEditModeFAB()" data-halten="bau" title="Routen setzen" aria-label="Routen setzen" class="karten-knopf gross"><span id="map-fab-icon" class="text-lg flex">✏️</span></button>
+        <button id="map-fab-filter-btn" data-halten="filter" data-on-click="toggleMapFilterDrawer()" class="karten-knopf gross" title="Filter öffnen" aria-label="Filter öffnen"><span class="text-lg flex">🎛️</span></button>
       </div>
 
       <!-- FAB: Auswahl löschen (nur im Baumodus, sobald Routen markiert sind) -->
@@ -628,18 +574,6 @@
         </button>
       </div>
 
-      <!-- Auswahlmenü unter "Bearbeiten" -->
-      <div id="map-edit-menu" style="bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed right-6 z-40 w-60 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-1.5 space-y-1">
-        <button data-on-click="startRouteEditMode()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-700 transition">
-          <span class="block text-sm font-semibold text-slate-100">📍 Routen setzen</span>
-        </button>
-        <button id="map-edit-menu-sector-status" data-on-click="openSectorStatusModal()" class="hidden w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-700 transition">
-          <span class="block text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/></svg> Sektorstatus</span>
-        </button>
-        <button id="map-edit-menu-builder" data-on-click="openMapBuilder()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-700 transition">
-          <span class="block text-sm font-semibold text-slate-100">🏗️ Hallenkarte bauen</span>
-        </button>
-      </div>
     </div>
 
     <!-- STATISTIK (eine Seite, drei Sektionen; alle steuert das globale Filter-Panel) -->
@@ -660,20 +594,18 @@
       </section>
 
       <!-- GLOBALE FILTER: kleben oben und steuern alle Sektionen -->
-      <section id="gs-panel" class="sticky z-30 rounded-2xl border border-emerald-500/30 bg-slate-800 shadow-lg shadow-black/30" style="top: calc(0.5rem + env(safe-area-inset-top, 0px));">
-        <button id="gs-head" type="button" data-on-click="gsToggleCollapse()" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left" aria-controls="gs-body">
-          <svg class="flex-shrink-0" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      <section id="gs-panel" class="sticky z-30">
+        <button id="gs-head" type="button" data-on-click="gsToggleCollapse()" class="w-full flex items-center gap-3 text-left" aria-controls="gs-body" title="Filter">
           <span class="flex-1 min-w-0">
-            <span class="block text-[11px] font-bold uppercase tracking-wide text-emerald-400">Filter</span>
-            <span id="gs-summary" class="block text-[11px] text-slate-400 truncate"></span>
+            <span class="gs-kopf-titel">Statistik</span>
+            <span id="gs-summary" class="block text-[13px] text-slate-400 truncate"></span>
           </span>
-          <span id="gs-chevron" class="text-slate-400 text-xs transition-transform" aria-hidden="true">▾</span>
+          <span id="gs-chevron" class="gs-filter-knopf" aria-hidden="true">🎛️</span>
         </button>
-        <div id="gs-body" class="px-4 pb-4 pt-3 space-y-4 border-t border-slate-700/50 max-h-[65vh] overflow-y-auto">
+        <div id="gs-body" class="kasten-flaeche mt-3 p-4 space-y-4 max-h-[65vh] overflow-y-auto shadow-lg shadow-black/30">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-semibold text-slate-300">Disziplin</span>
-              <span id="gs-disc-label" class="font-bold text-emerald-400"></span>
             </div>
             <div id="gs-disc-seg" class="bg-slate-900 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-xs w-full" role="group" aria-label="Disziplin: Bouldern oder Klettern"></div>
           </div>
@@ -688,7 +620,7 @@
           <div id="gs-period-wrap" class="space-y-2">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-semibold text-slate-300">Zeitraum</span>
-              <span id="gs-period-label" class="font-bold text-emerald-400"></span>
+              <span id="gs-period-label" class="font-bold text-slate-100"></span>
             </div>
             <div id="gs-period-chips" class="flex flex-wrap gap-1.5" role="group" aria-label="Zeitraum"></div>
             <div id="gs-custom-dates" class="hidden items-center gap-2 text-xs">
@@ -701,7 +633,6 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-semibold text-slate-300">Skala der Statistik</span>
-              <span class="text-slate-500">nach Umrechnung im Hallenprofil</span>
             </div>
             <div id="gs-scale-seg" class="bg-slate-900 border border-slate-700/60 p-0.5 rounded-xl flex gap-0.5 text-xs w-full" role="group" aria-label="Skala der Statistik"></div>
             <p id="gs-scale-hint" class="text-[11px] text-slate-400 empty:hidden"></p>
@@ -710,7 +641,7 @@
           <div class="text-xs">
             <div class="flex items-center justify-between text-[11px] mb-1">
               <span class="font-semibold text-slate-300">Gradbereich</span>
-              <span id="gs-level-label" class="font-bold text-emerald-400">Alle Level</span>
+              <span id="gs-level-label" class="font-bold text-slate-100">Alle Level</span>
             </div>
             <div id="gs-level-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="gsSliderDown(event)" data-on-pointermove="gsSliderMove(event)" data-on-pointerup="gsSliderUp(event)" data-on-pointercancel="gsSliderUp(event)">
               <div class="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 rounded-full bg-slate-700"></div>
@@ -723,7 +654,6 @@
               <span id="gs-level-first"></span><span id="gs-level-last"></span>
             </div>
           </div>
-          <p id="gs-hint" class="text-[11px] text-slate-500"></p>
         </div>
       </section>
 
@@ -740,15 +670,11 @@
     </div>
 
     <!-- VIEW 8a: EINSTELLUNGEN > HALLENPROFIL -->
-    <div id="view-settings" class="hidden space-y-6">
+    <div id="view-settings" class="hidden space-y-4">
       <h2 class="sr-only">Hallenprofil</h2>
-      <div class="flex items-center gap-3">
-        <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="zeile flex-1 min-w-0">
-          <span class="partner-icon text-xl" aria-hidden="true"></span><span class="flex-1 text-sm text-slate-200">Partnerhalle freischalten</span><span class="text-slate-500" aria-hidden="true">›</span>
-        </button>
-        <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-lg transition">
-          + Halle
-        </button>
+      <div class="leiste-abschnitt">
+        <h3 class="gs-titel">Deine Hallen</h3>
+        <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="gs-schalter haupt">+ Halle</button>
       </div>
 
       <section id="partner-settings-admin" class="hidden space-y-4 border-y border-slate-700/60 py-4">
@@ -786,6 +712,9 @@
 
       <!-- HALLEN & SKALEN VERWALTUNG -->
       <div id="gym-scales-container" class="space-y-4"></div>
+      <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="leiste-zweit flex items-center justify-center gap-2">
+        <span class="partner-icon text-lg" aria-hidden="true"></span><span>Partnerhalle freischalten</span>
+      </button>
     </div>
 
     <!-- VIEW 8b: EINSTELLUNGEN > PRIVATSPHÄRE -->
@@ -883,6 +812,9 @@
     <!-- VIEW 8d: EINSTELLUNGEN > ANLEITUNG (kompakt: je Anleitung ein Ausklapp-Eintrag) -->
     <div id="view-guide" class="hidden space-y-4">
       <h2 class="sr-only">Anleitung</h2>
+      <!-- Schriftzug (seit 27.12.2026 hier statt auf der Startseite), Klick öffnet das Missionsstatement.
+           Website und Hallenkarte kopieren das Logo von hier (.gl-logo, vollständig; hier zeigt die viewBox nur das Zeichen) -->
+      <button type="button" id="home-logo-btn" data-on-click="openMissionModal()" class="wortmarke" title="Unsere Mission" aria-label="Boulderlytics – unsere Mission lesen" data-i18n-skip><svg xmlns="http://www.w3.org/2000/svg" class="gl-logo" aria-hidden="true" viewBox="108 36 376 376"><g id="Ebene_2" data-name="Ebene 2"><path d="M90.12 460.21H77.21V415.05H89.34Q95.08 415.05 97.76 417.37Q100.44 419.7 100.44 425.11V428.79Q100.44 433.76 96.89 436.28Q101.08 438.6 101.08 444.21V450.02Q101.08 455.56 98.54 457.89Q95.99 460.21 90.12 460.21ZM90.12 419.89H82.83V434.15H90.12Q92.12 434.15 93.47 432.86Q94.83 431.57 94.83 429.44V424.53Q94.83 422.08 93.7 420.99Q92.57 419.89 90.12 419.89ZM90.76 438.98H82.83V455.37H90.7Q93.15 455.37 94.31 454.24Q95.47 453.11 95.47 450.66V443.63Q95.47 441.5 94.18 440.24Q92.89 438.98 90.76 438.98Z"/><path d="M125.02 460.21H122.89Q117.28 460.21 114.6 457.76Q111.92 455.31 111.92 449.89V438.28Q111.92 432.86 114.6 430.4Q117.28 427.95 122.89 427.95H125.02Q130.63 427.95 133.31 430.4Q135.99 432.86 135.99 438.28V449.89Q135.99 455.31 133.31 457.76Q130.63 460.21 125.02 460.21ZM125.66 432.79H122.24Q119.86 432.79 118.63 433.89Q117.41 434.98 117.41 436.98V451.18Q117.41 453.18 118.63 454.27Q119.86 455.37 122.24 455.37H125.66Q128.05 455.37 129.28 454.27Q130.5 453.18 130.5 451.18V436.98Q130.5 434.98 129.28 433.89Q128.05 432.79 125.66 432.79Z"/><path d="M159.92 460.21H157.73Q152.5 460.21 149.95 457.76Q147.4 455.31 147.4 449.89V427.95H152.89V451.18Q152.89 453.11 154.02 454.24Q155.15 455.37 157.08 455.37H160.57Q162.63 455.37 163.63 454.34Q164.63 453.31 164.76 452.02V427.95H170.24V460.21H165.08V458.73Q162.95 460.21 159.92 460.21Z"/><path d="M190.24 453.76V419.89H180.76V415.05H195.73V453.44Q195.73 454.47 196.24 454.92Q196.76 455.37 197.98 455.37H206.56V460.21H195.73Q193.53 460.21 191.89 458.66Q190.24 457.11 190.24 453.76Z"/><path d="M230.11 460.21H227.47Q221.79 460.21 219.14 457.79Q216.5 455.37 216.5 449.89V438.28Q216.5 432.86 219.18 430.4Q221.85 427.95 227.47 427.95H234.95V415.05H240.43V460.21H235.27V458.73Q233.14 460.21 230.11 460.21ZM234.95 451.82V432.79H226.82Q224.43 432.79 223.21 433.89Q221.98 434.98 221.98 436.98V451.18Q221.98 453.18 223.21 454.27Q224.43 455.37 226.82 455.37H230.76Q232.89 455.37 233.92 454.24Q234.95 453.11 234.95 451.82Z"/><path d="M251.98 449.89V438.28Q251.98 432.73 254.37 430.34Q256.76 427.95 262.3 427.95H265.34Q269.92 427.95 272.27 430.5Q274.63 433.05 274.63 437.95V446.34H257.47V451.18Q257.47 453.18 258.69 454.27Q259.92 455.37 262.3 455.37H272.56V460.21H262.95Q257.27 460.21 254.63 457.79Q251.98 455.37 251.98 449.89ZM269.27 436.66Q269.27 434.98 268.18 433.89Q267.08 432.79 265.4 432.79H261.66Q259.34 432.79 258.4 433.86Q257.47 434.92 257.47 436.98V441.5H269.27Z"/><path d="M291.92 455.37V432.79H287.21V427.95H297.08V429.69Q299.21 427.95 302.24 427.95H308.88V433.11H301.59Q299.53 433.11 298.5 434.44Q297.46 435.76 297.4 437.11V455.37H304.43V460.21H287.21V455.37Z"/><path class="gl-grey" d="M329.59 453.76V419.89H320.11V415.05H335.08V453.44Q335.08 454.47 335.59 454.92Q336.11 455.37 337.33 455.37H345.92V460.21H335.08Q332.88 460.21 331.24 458.66Q329.59 457.11 329.59 453.76Z"/><path class="gl-grey" d="M365.53 463.76 366.43 460.21H365.14L354.5 427.95H360.43L368.5 454.98L375.53 427.95H381.14L371.14 463.69Q370.3 466.98 369.08 468.6Q367.85 470.21 366.33 470.69Q364.82 471.18 362.43 471.18H359.33V466.34H362.04Q363.59 466.34 364.37 465.76Q365.14 465.18 365.53 463.76Z"/><path class="gl-grey" d="M398.3 452.47V432.79H392.17V427.95H398.3V420.21H403.78V427.95H413.2V432.79H403.78V452.79Q403.78 454.21 404.49 454.79Q405.2 455.37 406.69 455.37H413.2V460.21H405.07Q401.78 460.21 400.04 458.08Q398.3 455.95 398.3 452.47Z"/><path class="gl-grey" d="M440.56 415.05V420.86H434.43V415.05ZM425.27 432.79V427.95H440.23V455.37H449.78V460.21H434.75V432.79Z"/><path class="gl-grey" d="M462.69 449.89V438.28Q462.69 432.86 465.36 430.4Q468.04 427.95 473.65 427.95H481.98V432.79H473.01Q470.62 432.79 469.4 433.89Q468.17 434.98 468.17 436.98V451.18Q468.17 453.18 469.4 454.27Q470.62 455.37 473.01 455.37H481.98V460.21H473.65Q467.98 460.21 465.33 457.79Q462.69 455.37 462.69 449.89Z"/><path class="gl-grey" d="M507.33 460.21H497.72V455.37H507.97Q509.72 455.37 510.62 454.63Q511.52 453.89 511.52 452.47V449.05Q511.52 446.15 508.75 446.15H506.36Q501.85 446.15 499.62 444.18Q497.39 442.21 497.39 437.95V436.08Q497.39 431.76 499.85 429.86Q502.3 427.95 507.07 427.95H515.72V432.79H506.43Q504.81 432.79 503.85 433.53Q502.88 434.28 502.88 435.69V438.02Q502.88 439.5 503.75 440.21Q504.62 440.92 505.97 440.92H508.17Q512.49 440.92 514.75 443.02Q517.01 445.11 517.01 449.24V452.15Q517.01 456.21 514.52 458.21Q512.04 460.21 507.33 460.21Z"/><rect class="gl-accent" x="350.86" y="145.52" width="141.24" height="4.65" transform="matrix(0.66, -0.75, 0.75, 0.66, 32.47, 367.33)"/><path class="gl-accent" d="M158.22,364.41a2.32,2.32,0,0,1-1.73-3.87l113.45-127,53.8,21.58,49.42-55.78a2.33,2.33,0,0,1,3.49,3.09l-51.6,58.23-53.81-21.59L160,363.64A2.34,2.34,0,0,1,158.22,364.41Z"/><circle class="gl-accent" cx="214.72" cy="298.86" r="12.95"/><circle class="gl-accent" cx="269.85" cy="238.59" r="12.95"/><circle class="gl-accent" cx="324.1" cy="257.39" r="12.95"/><circle class="gl-accent" cx="374.9" cy="200.94" r="12.95"/><polygon class="gl-accent" points="446.56 119.27 421.48 103.02 476.88 85.31 466.16 143.09 446.56 119.27"/><polygon points="164.54 335.96 117.34 272.3 179.73 135.73 307.82 73.41 392.87 118.02 411.37 141.38 404.07 147.16 386.8 125.35 307.67 83.84 186.81 142.64 128.08 271.17 172.02 330.42 164.54 335.96"/><polygon points="374.85 375.3 193.71 375.3 178.77 355.14 186.24 349.6 198.4 365.99 371.17 365.99 463.98 279.02 439.43 191.8 420.54 167.95 427.84 162.17 447.89 187.49 474.47 281.94 374.85 375.3"/><polygon points="130.4 275.31 124.44 268.16 240.99 171.03 303.86 76.06 311.62 81.19 248 177.31 130.4 275.31"/><polygon points="244.05 179.28 180.96 143.22 185.58 135.14 244.94 169.06 388.25 117.31 391.41 126.06 244.05 179.28"/><rect x="248.36" y="172.45" width="9.31" height="44.03" transform="translate(-55.54 113.07) rotate(-22.77)"/><polygon points="315.79 332.04 235.84 309.07 238.41 300.13 299.69 317.74 275.96 261.19 284.55 257.58 315.79 332.04"/><rect x="153.57" y="244.99" width="9.31" height="73.9" transform="translate(-156.44 356.16) rotate(-73.97)"/><polygon points="197.81 374.95 194.29 366.33 305.59 320.74 399.11 261.05 439.58 187.4 447.74 191.88 406.12 267.62 309.51 329.2 197.81 374.95"/><polygon points="374.78 374.8 305.18 328.77 310.31 321.01 369.5 360.15 399.95 259.7 470.27 275.95 468.18 285.01 406.33 270.73 374.78 374.8"/></g></svg><span>Boulder<i>lytics</i></span></button>
       <!-- Alles rund um die App in einem Kasten, darunter die Anleitungen (Nutzer*in 25.12.2026) -->
       <section class="kasten zeilen !py-1">
       <!-- Einführung (Willkommen + Tutorial) jederzeit erneut starten – unabhängig von Alter und Aktivität des Kontos -->
@@ -947,7 +879,7 @@
           <ol data-guide-lang="de" data-i18n-skip>
             <li><b>Hallenplan hinterlegen:</b> Lade unter <b>Einstellungen › Hallenprofil</b> einen Plan deiner Halle hoch – damit zeichnest du die Halle viel leichter. Ein Screenshot reicht: Nach dem Auswählen schneidest du das Bild direkt in der App zu und drehst es am besten hochkant, damit es den Bildschirm gut ausnutzt. Später geht das auch im Baumodus unter <b>Menü › Plan zuschneiden und drehen</b>, solange noch keine Routen hängen. Ohne Plan kannst du andere Vorlagen nutzen oder die Wände grob nach Schätzung einzeichnen.</li>
             <li><b>Ebenen (optional):</b> Ebenen eignen sich vor allem für voneinander getrennte Hallenbereiche wie unterschiedliche Etagen oder einen Außenbereich – was sich gut in der großen Halle mit darstellen lässt, zeichnest du besser direkt dort ein. Lege Ebenen im Hallenprofil unter <b>„Weitere Ebenen“</b> mit eigenem Plan an. In der Hallenkarte wechselst du dann über <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> oben rechts zwischen den Ebenen – jede Ebene baust du wie hier beschrieben.</li>
-            <li><b>Sektoren zeichnen:</b> Tippe in der <b>Hallenkarte</b> auf <b>✏️</b> und wähle <b>„Hallenkarte bauen“</b>. Dein Hallenplan wird automatisch als Vorlage angezeigt. Die Werkzeuge liegen unten, alles Weitere (alle Wände als Liste, Magnet, Ausschnitt) findest du unten rechts unter <b>Menü</b>, und <b>Rückgängig</b> oben links nimmt jeden Schritt zurück. Dort startest du auch jederzeit den <b>Tutorial-Modus</b>, der dich Schritt für Schritt führt. Wähle <b>Zeichnen</b>, tippe die Eckpunkte einer Wand nacheinander an und bestätige mit <b>✓</b>. Schneller geht es mit dem <b>🪄 Zauberstab</b>: Tippe im Plan auf eine Wand, und die App schlägt die Form vor. Hängen mehrere Wände zusammen, trennst du sie mit <b>✂ Schneiden</b>, indem du eine Linie von Rand zu Rand zeichnest und auf <b>Jetzt schneiden</b> tippst. Mit <b>✎ Bearbeiten</b> kannst du Eckpunkte jederzeit noch verschieben; eine neue Ecke entsteht, wenn du ein ○ auf der Kante ziehst. Zum Löschen tippst du die Ecke an und dann auf das <b>✕</b> darüber.</li>
+            <li><b>Sektoren zeichnen:</b> Halte in der <b>Hallenkarte</b> <b>✏️</b> gedrückt, bis sich der Ring füllt. Dein Hallenplan wird automatisch als Vorlage angezeigt. Die Werkzeuge liegen unten, alles Weitere (alle Wände als Liste, Magnet, Ausschnitt) findest du unten rechts unter <b>Menü</b>, und <b>Rückgängig</b> oben links nimmt jeden Schritt zurück. Dort startest du auch jederzeit den <b>Tutorial-Modus</b>, der dich Schritt für Schritt führt. Wähle <b>Zeichnen</b>, tippe die Eckpunkte einer Wand nacheinander an und bestätige mit <b>✓</b>. Schneller geht es mit dem <b>🪄 Zauberstab</b>: Tippe im Plan auf eine Wand, und die App schlägt die Form vor. Hängen mehrere Wände zusammen, trennst du sie mit <b>✂ Schneiden</b>, indem du eine Linie von Rand zu Rand zeichnest und auf <b>Jetzt schneiden</b> tippst. Mit <b>✎ Bearbeiten</b> kannst du Eckpunkte jederzeit noch verschieben; eine neue Ecke entsteht, wenn du ein ○ auf der Kante ziehst. Zum Löschen tippst du die Ecke an und dann auf das <b>✕</b> darüber.</li>
             <li><b>Sektor benennen (optional):</b> Gib dem Sektor einen Namen und eine Wandneigung. Über <b>Menü › Wände ohne Namen</b> gehst du alle offenen Wände nacheinander durch. Hat deine Halle keine eigenen Namen, vergibt <b>„Alle automatisch“</b> dort Sektor A, B, C und so weiter.</li>
             <li><b>Mattenbereiche anlegen:</b> Wähle bei <b>Zeichnen</b> oder beim <b>Zauberstab</b> „Bouldermatte“ oder „Klettermatte“ und zeichne die Mattenbereiche bzw. den Untergrund ein. Danach richtet sich, ob an den Sektoren auf dieser Matte Boulder oder Kletterrouten angelegt werden.</li>
             <li><b>Ausschnitt anpassen:</b> Bleiben am Rand schwarze Balken, schneide sie über <b>Menü › Ausschnitt</b> weg, indem du die Ränder des Kartenfensters verschiebst.</li>
@@ -956,7 +888,7 @@
           <ol data-guide-lang="en" data-i18n-skip>
             <li><b>Add a gym plan:</b> Upload a plan of your gym under <b>Settings › Gym profile</b> – it makes drawing the gym much easier. A screenshot is fine: after choosing the image, you crop it right in the app and ideally turn it to portrait so it makes good use of the screen. You can also do this later in build mode under <b>Menu › Crop and rotate plan</b>, as long as there are no routes yet. If your gym has no plan, use other references or sketch the walls roughly by eye.</li>
             <li><b>Areas (optional):</b> Areas are mainly meant for parts of a gym that are separate from each other, such as different floors or an outdoor area – anything that fits well into the main hall is better drawn directly there. Add areas in the gym profile under <b>“More areas”</b>, each with its own plan. On the gym map you then switch between areas with <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> at the top right – build each area as described here.</li>
-            <li><b>Draw sectors:</b> On the <b>Gym map</b>, tap <b>✏️</b> and choose <b>“Build gym map”</b>. Your gym plan is shown automatically as a template. The tools are at the bottom; everything else (a list of all walls, magnet, crop) is under <b>Menu</b> at the bottom right, and <b>Undo</b> at the top left takes back every step. You can also start <b>Tutorial mode</b> there at any time for step-by-step guidance. Choose <b>Draw</b>, tap the corners of a wall one after another and confirm with <b>✓</b>. The <b>🪄 Magic wand</b> is faster: tap a wall on the plan and the app suggests its shape. If several walls are joined, separate them with <b>✂ Cut</b> by drawing a line from edge to edge and tapping <b>Cut now</b>. With <b>✎ Edit</b> you can move corner points at any time; drag a ○ on an edge to add a corner. To delete one, tap the corner and then the <b>✕</b> above it.</li>
+            <li><b>Draw sectors:</b> On the <b>Gym map</b>, hold <b>✏️</b> until the ring is full. Your gym plan is shown automatically as a template. The tools are at the bottom; everything else (a list of all walls, magnet, crop) is under <b>Menu</b> at the bottom right, and <b>Undo</b> at the top left takes back every step. You can also start <b>Tutorial mode</b> there at any time for step-by-step guidance. Choose <b>Draw</b>, tap the corners of a wall one after another and confirm with <b>✓</b>. The <b>🪄 Magic wand</b> is faster: tap a wall on the plan and the app suggests its shape. If several walls are joined, separate them with <b>✂ Cut</b> by drawing a line from edge to edge and tapping <b>Cut now</b>. With <b>✎ Edit</b> you can move corner points at any time; drag a ○ on an edge to add a corner. To delete one, tap the corner and then the <b>✕</b> above it.</li>
             <li><b>Name the sector (optional):</b> Give the sector a name and a wall angle. Under <b>Menu › Walls without a name</b> you go through all open walls one by one. If your gym has no names of its own, <b>“All automatically”</b> there assigns Sektor A, B, C and so on.</li>
             <li><b>Add mat areas:</b> Under <b>Draw</b> or <b>Magic wand</b>, choose “Boulder mat” or “Climbing mat” and draw the mat areas or floor. This decides whether boulders or rope routes are created on the sectors on that mat.</li>
             <li><b>Adjust the view:</b> If black bars remain at the edges, crop them away under <b>Menu › Crop</b> by dragging the edges of the map window.</li>
@@ -966,22 +898,22 @@
         <details class="guide-item">
           <summary><span>📍 Routen setzen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
           <ol data-guide-lang="de" data-i18n-skip>
-            <li><b>Routen-Modus öffnen:</b> Tippe in der <b>Hallenkarte</b> auf <b>✏️</b> und wähle <b>„Routen setzen“</b>. Die Karte bekommt einen grünen Rahmen und das Symbol wechselt zu <b>📍</b>. Ein Tipp auf <b>📍</b> beendet den Modus wieder. Bei mehreren Ebenen wählst du vorher über <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> die richtige Ebene.</li>
+            <li><b>Routen-Modus öffnen:</b> Tippe in der <b>Hallenkarte</b> kurz auf <b>✏️</b>. Die Karte bekommt einen grünen Rahmen und das Symbol wechselt zu <b>📍</b>. Ein Tipp auf <b>📍</b> beendet den Modus wieder. Bei mehreren Ebenen wählst du vorher über <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> die richtige Ebene.</li>
             <li><b>Route platzieren:</b> Tippe in die Nähe der Wand, an der die Route hängt – sie rastet automatisch an der nächsten Sektorwand ein. Im Boulderbereich entsteht ein Boulder, im Kletterbereich eine Kletterroute; das siehst du oben in der Routenkarte.</li>
             <li><b>Routenkarte ausfüllen:</b> Pflicht sind nur <b>Schwierigkeitsgrad</b> und <b>Grifffarbe</b>. Fehlt eine Farbe, legst du über <b>„+“</b> eine eigene an (auch zweifarbig) – sie gilt für dieses Hallenprofil. Optional: Name, Schraubdatum (standardmäßig heute), Wandbereich und Neigung (beides aus dem Sektor übernommen), Grad-Einschätzung, Kletterstile und Grifftypen. Bei Kletterrouten kommen Sicherungsart, Wandhöhe, Exen, Mindestseillänge (Vorschlag: doppelte Wandhöhe) und Umlenker dazu.</li>
             <li><b>Speichern</b> – die Route erscheint sofort auf der Karte!</li>
             <li><b>Verschieben &amp; bearbeiten:</b> Ziehe eine Route mit dem Finger an die richtige Stelle – sie rastet wieder an der Wand ein und übernimmt den neuen Sektor. Ein kurzer Tipp öffnet die Routenkarte zum Bearbeiten.</li>
             <li><b>Routen abschrauben:</b> Einzeln über <b>🗑️ Löschen</b> in der Routenkarte. Mehrere: lange auf eine Route drücken, um sie zu markieren, weitere antippen und mit <b>🗑️</b> unten rechts alle auf einmal entfernen (<b>✕ Auswahl aufheben</b> bricht ab) – das geht auch in der Routenliste. Ganze Wand: lange auf eine freie Stelle des Sektors drücken. Du wählst jeweils, ob die Routen <b>in der Statistik bleiben</b> oder <b>komplett gelöscht</b> werden.</li>
-            <li><b>Sektorstatus (optional):</b> Über <b>✏️ › Sektorstatus</b> markierst du Wände als <b>„wird umgeschraubt“</b> – Nutzer*innen sehen dort dann keine Routen – oder als <b>„diese Woche neu“</b>; diese Markierung verschwindet nach 7 Tagen automatisch.</li>
+            <li><b>Sektorstatus (optional):</b> Im Routen-Modus markierst du über den Knopf <b>Sektorstatus</b> neben dem Stift du Wände als <b>„wird umgeschraubt“</b> – Nutzer*innen sehen dort dann keine Routen – oder als <b>„diese Woche neu“</b>; diese Markierung verschwindet nach 7 Tagen automatisch.</li>
           </ol>
           <ol data-guide-lang="en" data-i18n-skip>
-            <li><b>Open route mode:</b> On the <b>Gym map</b>, tap <b>✏️</b> and choose <b>“Set routes”</b>. The map gets a green frame and the button changes to <b>📍</b>. Tap <b>📍</b> again to leave route mode. If your gym has several areas, pick the right one first with <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b>.</li>
+            <li><b>Open route mode:</b> On the <b>Gym map</b>, tap <b>✏️</b>. The map gets a green frame and the button changes to <b>📍</b>. Tap <b>📍</b> again to leave route mode. If your gym has several areas, pick the right one first with <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b>.</li>
             <li><b>Place a route:</b> Tap near the wall the route is on – it snaps automatically to the nearest sector wall. In a bouldering area you create a boulder, in a climbing area a rope route; the top of the route card shows which one.</li>
             <li><b>Fill in the route card:</b> Only <b>difficulty grade</b> and <b>hold colour</b> are required. If a colour is missing, add your own with <b>“+”</b> (two-tone works too) – it applies to this gym profile. Optional: name, set date (today by default), wall area and angle (both taken from the sector), grade opinion, climbing styles and hold types. Rope routes also have belay type, wall height, quickdraws, minimum rope length (suggested: twice the wall height) and anchor.</li>
             <li><b>Save</b> – the route appears on the map right away!</li>
             <li><b>Move &amp; edit:</b> Drag a route with your finger to the right spot – it snaps back onto the wall and takes on the new sector. A short tap opens the route card for editing.</li>
             <li><b>Strip routes:</b> One at a time via <b>🗑️ Delete</b> in the route card. Several: long-press a route to select it, tap more routes and remove them all at once with <b>🗑️</b> at the bottom right (<b>✕ Clear selection</b> cancels) – this also works in the route list. A whole wall: long-press an empty spot in the sector. Each time you choose whether the routes are <b>kept in statistics</b> or <b>deleted completely</b>.</li>
-            <li><b>Sector status (optional):</b> Via <b>✏️ › Sector status</b> you mark walls as <b>“Being reset”</b> – users then see no routes there – or as <b>“New this week”</b>; this tag disappears automatically after 7 days.</li>
+            <li><b>Sector status (optional):</b> In route mode, use the <b>Sector status</b> button next to the pencil to mark walls as <b>“Being reset”</b> – users then see no routes there – or as <b>“New this week”</b>; this tag disappears automatically after 7 days.</li>
           </ol>
         </details>
         <details class="guide-item">
@@ -999,6 +931,27 @@
             <li>Set the time: <b>📅 Fixed period</b> with start and end, or <b>⏱ Own timer</b>, which starts for each person when they begin.</li>
             <li>Tap <b>“Create challenge”</b>.</li>
             <li>Invite your friends via <b>👥 Invite</b> – done!</li>
+          </ol>
+        </details>
+        <details class="guide-item">
+          <summary><span>📊 Statistik verstehen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
+          <ol data-guide-lang="de" data-i18n-skip>
+            <li><b>Filter:</b> Der Knopf oben rechts wählt Disziplin, Halle, Skala und Gradbereich. <b>Live</b> zählt nur, was gerade hängt, <b>Historisch</b> alles bisher Eingetragene.</li>
+            <li><b>Ring:</b> Jede Route zählt genau einmal, Flashes gehören zu „geschafft“. Tippe auf den Ring für Versucht, Projekt und Offen. Der <b>Flash-Anteil</b> ist der Anteil deiner Tops, die im ersten Versuch gelangen.</li>
+            <li><b>Gradpyramide:</b> Je länger der Balken, desto mehr Routen gibt es in diesem Grad. Rechts steht geschafft/gesamt.</li>
+            <li><b>Wo du kletterst:</b> Zählt jeden Top, jeden Flash und jede Wiederholung je Wand, auch an abgeschraubten Routen.</li>
+            <li><b>Progressionsverlauf:</b> Durchschnitt deiner 5 schwersten Tops je Zeitabschnitt, ab 3 Tops. 🚀 heißt: erstmals ein neuer höchster Grad. „Routen“ zeigt, was dahintersteckt; mit den Pfeilen blätterst du durch die Zeit. Tops ohne Datum fehlen hier.</li>
+            <li><b>Aktivitäts-Kalender:</b> Je kräftiger die Farbe, desto länger die Session oder desto mehr Tops. Tippe auf einen Tag für Details. <b>Regeneration</b> ist die typische Zahl der Ruhetage zwischen zwei Klettertagen, lange Pausen zählen nicht.</li>
+            <li><b>Stärken & Schwächen:</b> Vergleicht, wie oft du eine Kategorie toppst, mit deiner Quote im selben Grad. Rechts der Mitte liegt sie dir, links fällt sie dir schwerer. Griffe und Stile zählen nur über die 🔥 Crux.</li>
+          </ol>
+          <ol data-guide-lang="en" data-i18n-skip>
+            <li><b>Filter:</b> The button at the top right sets discipline, gym, scale and grade range. <b>Live</b> only counts what is up right now, <b>Historical</b> everything logged so far.</li>
+            <li><b>Ring:</b> Each route counts exactly once, flashes are part of “done”. Tap the ring for attempted, project and open. The <b>flash rate</b> is the share of your tops done on the first try.</li>
+            <li><b>Grade pyramid:</b> The longer the bar, the more routes there are in that grade. On the right: done/total.</li>
+            <li><b>Where you climb:</b> Counts every top, flash and repeat per wall, including routes that have been taken down.</li>
+            <li><b>Progression:</b> Average of your 5 hardest tops per period, from 3 tops. 🚀 means a new highest grade for the first time. “Routes” shows what is behind it; use the arrows to move through time. Tops without a date are missing here.</li>
+            <li><b>Activity calendar:</b> The stronger the colour, the longer the session or the more tops. Tap a day for details. <b>Recovery</b> is the typical number of rest days between two climbing days; long breaks don’t count.</li>
+            <li><b>Strengths & weaknesses:</b> Compares how often you top a category with your rate in the same grade. Right of the centre it suits you, left of it you find it harder. Holds and styles only count via the 🔥 crux.</li>
           </ol>
         </details>
         <details class="guide-item">
@@ -1048,7 +1001,7 @@
 
   <!-- SOCIAL TAB (nur Community-Hallen): Seitenleiste + Profilkarte/Dialoge, Inhalt aus js/social.js -->
   <div id="social-drawer-backdrop" data-on-click="socCloseDrawer()" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
-  <aside id="social-drawer" style="padding-top: env(safe-area-inset-top, 0px);" class="fixed inset-y-0 right-0 w-[340px] max-w-full bg-slate-800 border-l border-slate-700 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" aria-label="Social"></aside>
+  <aside id="social-drawer" style="padding-top: env(safe-area-inset-top, 0px);" class="leiste fixed inset-y-0 right-0 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" aria-label="Social"></aside>
   <div id="social-modal" data-on-click.self="socCloseModal()" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50"></div>
 
   <!-- BAUMODUS (js/baumenue.js): Rückgängig + Fertig oben, Arbeitskarte + Werkzeugleiste mit Menü unten (liegt über der Menüleiste), Menü als Seitenleiste -->
@@ -1072,10 +1025,10 @@
   <nav id="bau-leiste" data-map-ui class="hidden" aria-label="Werkzeuge">
     <div class="max-w-4xl mx-auto grid grid-cols-5">
       <button type="button" id="bld-tool-wand" class="bau-wz" data-on-click="setBuilderTool('wand')"><span class="bau-wz-symbol">🪄</span><span>Zauberstab</span></button>
-      <button type="button" id="bld-tool-draw" class="bau-wz" data-on-click="bmZeichnen()"><span class="bau-wz-symbol"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.5 17 4M19 6l-1 10M16 18.5 7.5 19M5 17 5 8"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="5.5" cy="19" r="2"/></svg></span><span>Zeichnen</span></button>
+      <button type="button" id="bld-tool-draw" class="bau-wz" data-on-click="bmZeichnen()"><span class="bau-wz-symbol"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.5 17 4M19 6l-1 10M16 18.5 7.5 19M5 17 5 8"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="5.5" cy="19" r="2"/></svg></span><span>Zeichnen</span></button>
       <button type="button" id="bld-tool-cut" class="bau-wz" data-on-click="setBuilderTool('cut')"><span class="bau-wz-symbol">✂</span><span>Schneiden</span></button>
       <button type="button" id="bld-tool-edit" class="bau-wz" data-on-click="setBuilderTool('edit')"><span class="bau-wz-symbol">✎</span><span>Bearbeiten</span></button>
-      <button type="button" id="bau-menue" class="bau-wz" data-on-click="openBuilderPanel()"><span class="bau-wz-symbol"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Menü</span><span id="bau-menue-zahl" class="hidden" title="Wände ohne Namen"></span></button>
+      <button type="button" id="bau-menue" class="bau-wz" data-on-click="openBuilderPanel()"><span class="bau-wz-symbol"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Menü</span><span id="bau-menue-zahl" class="hidden" title="Wände ohne Namen"></span></button>
     </div>
   </nav>
   <div id="map-builder-backdrop" data-on-click="closeBuilderPanel()" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
@@ -1091,30 +1044,23 @@
 
   <!-- AUSKLAPPBARES SEITENMENÜ (OFF-CANVAS FILTER DRAWER) -->
   <div id="map-filter-drawer-backdrop" data-on-click="toggleMapFilterDrawer()" class="fixed inset-0 bg-black/60 z-50 hidden transition-opacity"></div>
-  <aside id="map-filter-drawer" class="fixed inset-y-0 right-0 w-80 max-w-full bg-slate-800 border-l border-slate-700 z-50 transform translate-x-full transition-transform duration-300 overflow-y-auto p-5 space-y-5 shadow-2xl">
-    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-      <div class="flex items-center gap-2">
-        <span class="text-xl">🎛️️</span>
-        <h3 class="font-bold text-slate-100 text-base">Hallenkarten-Filter</h3>
-      </div>
-      <button data-on-click="toggleMapFilterDrawer()" class="fenster-zu">✕</button>
+  <aside id="map-filter-drawer" style="padding-top: env(safe-area-inset-top, 0px);" class="leiste fixed inset-y-0 right-0 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" aria-label="Filter">
+    <div class="leiste-kopf">
+      <h3 class="leiste-titel">Filter</h3>
+      <button data-on-click="toggleMapFilterDrawer()" class="leiste-zu" aria-label="Schließen">✕</button>
     </div>
 
-    <!-- Filter Formular -->
+    <!-- Filter: ein Kasten je Thema, unten feste Leiste mit Zurücksetzen und Trefferzahl -->
     <div class="flt-form text-xs">
-      
+
       <!-- 1. Schwierigkeitsgrad-Bereich -->
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <label class="block font-semibold text-slate-300">Schwierigkeitsgrad-Bereich</label>
+      <div class="kasten-flaeche flt-karte">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0"><h4 class="gs-titel">Schwierigkeit</h4><span id="flt-level-label" class="block text-sm text-slate-400">Alle Levels</span></div>
           <!-- Bereich festsetzen (Nutzer*in 23.12.2026): Level außerhalb sind grau, die Pole halten an der Grenze -->
-          <button type="button" id="flt-level-lock" data-on-click="toggleLevelLock()" class="flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200 transition" title="Bereich festsetzen"><span class="ico-cur">🔓</span><span id="flt-level-lock-lbl">Festsetzen</span></button>
+          <button type="button" id="flt-level-lock" data-on-click="toggleLevelLock()" class="gs-schalter" title="Bereich festsetzen"><span class="ico-cur">🔓</span><span id="flt-level-lock-lbl">Festsetzen</span></button>
         </div>
-        <div class="flex items-center justify-between text-[11px] mb-1">
-          <span id="flt-level-hint" class="text-slate-500"></span>
-          <span id="flt-level-label" class="font-bold text-emerald-400">Alle Levels</span>
-        </div>
-        <div id="flt-level-track" class="relative h-9 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="levelSliderDown(event)" data-on-pointermove="levelSliderMove(event)" data-on-pointerup="levelSliderUp(event)" data-on-pointercancel="levelSliderUp(event)">
+        <div id="flt-level-track" class="relative h-11 mx-3 select-none cursor-pointer" style="touch-action:none;" data-on-pointerdown="levelSliderDown(event)" data-on-pointermove="levelSliderMove(event)" data-on-pointerup="levelSliderUp(event)" data-on-pointercancel="levelSliderUp(event)">
           <div class="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 rounded-full bg-slate-700"></div>
           <div id="flt-level-lock-l" class="lvl-lock-zone hidden"></div>
           <div id="flt-level-lock-r" class="lvl-lock-zone hidden"></div>
@@ -1123,7 +1069,7 @@
           <div id="flt-thumb-lo" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
           <div id="flt-thumb-hi" class="absolute top-1/2 w-6 h-6 rounded-full bg-white border-2 border-emerald-500 shadow-lg pointer-events-none" style="transform:translate(-50%,-50%);"></div>
         </div>
-        <div class="flex justify-between text-[10px] text-slate-500 mx-1">
+        <div class="flex justify-between text-xs text-slate-400">
           <span id="flt-level-first"></span><span id="flt-level-last"></span>
         </div>
         <input type="hidden" id="flt-min-level" value="">
@@ -1131,26 +1077,122 @@
       </div>
 
       <!-- 2. Status Filter -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1.5">Status der Routen</label>
+      <div class="kasten-flaeche flt-karte">
+        <h4 class="gs-titel">Status</h4>
         <div class="inc-grid">
           <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="checkbox" class="flt-status-check" value="open" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
           <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="checkbox" class="flt-status-check" value="project" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
           <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="checkbox" class="flt-status-check" value="attempted" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-          <label class="inc-chip st-chip" style="--stc:#34d399"><input type="checkbox" class="flt-status-check" value="topped" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
-          <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="checkbox" class="flt-status-check" value="flashed" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
+          <label class="inc-chip st-chip" style="--stc:#34d399"><input type="checkbox" class="flt-status-check" value="topped" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">🏆</span><span>Top</span></label>
+          <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="checkbox" class="flt-status-check" value="flashed" data-on-change="applyMapFilters()"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash</span></label>
         </div>
         <!-- Wiederholt: einzelner Chip unter den Statuskarten – Tippen = nur wiederholte, Doppeltippen = wiederholte ausblenden -->
-        <div class="mt-1.5 flex flex-wrap gap-1.5">
+        <div class="flt-chips">
           <label class="flt-repeat-chip" title="Tippen: nur wiederholte · Doppeltippen: wiederholte ausblenden"><input type="checkbox" class="flt-repeat-check" value="repeated"><span>🔁 Wiederholt</span></label>
           <label class="flt-repeat-chip" title="Tippen: nur mit Beta-Video · Doppeltippen: ohne Beta-Video"><input type="checkbox" class="flt-beta-check" value="beta"><span>🎬 Beta-Video</span></label>
         </div>
       </div>
 
+      <!-- 3. Grifffarbe -->
+      <div class="kasten-flaeche flt-karte">
+        <h4 class="gs-titel">Grifffarbe</h4>
+        <input type="hidden" id="flt-hold-color" value="" data-on-change="applyMapFilters()">
+        <div data-color-picker="flt-hold-color" data-empty-label="Alle Farben"></div>
+      </div>
+
+      <!-- 4. Kletterstile (Mehrfachauswahl) -->
+      <div class="kasten-flaeche flt-karte">
+        <div><h4 class="gs-titel">Merkmale</h4><p class="text-xs text-slate-400">1× tippen: zeigen · 2×: ausblenden</p></div>
+        <h5 class="flt-unter">Stil</h5>
+        <div class="flt-chips">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Dyno" data-on-change="applyMapFilters()"> Dynamisch</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Balance" data-on-change="applyMapFilters()"> Balance</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Technik" data-on-change="applyMapFilters()"> Technik</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Kraft" data-on-change="applyMapFilters()"> Kraft</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Finger" data-on-change="applyMapFilters()"> Finger</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Mantle" data-on-change="applyMapFilters()"> Ausstützen</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="applyMapFilters()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="TopOut" data-on-change="applyMapFilters()"> Top Out</label>
+        </div>
+        <h5 class="flt-unter">Wandneigung</h5>
+        <div class="inc-grid"><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slab" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Senkrecht" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slight Overhang" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Overhang (~45°)" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Roof" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div>
+        <h5 class="flt-unter">Griffe</h5>
+        <div class="flt-chips">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crimps" data-on-change="applyMapFilters()"> Leisten</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Sloper" data-on-change="applyMapFilters()"> Aufleger</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Jugs" data-on-change="applyMapFilters()"> Henkel</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pinch" data-on-change="applyMapFilters()"> Zangen</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pockets" data-on-change="applyMapFilters()"> Taschen</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Volumes" data-on-change="applyMapFilters()"> Volumen</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="applyMapFilters()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Edge" data-on-change="applyMapFilters()"> Kante</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Footchips" data-on-change="applyMapFilters()"> Footchips</label>
+        </div>
+      </div>
+
+      <!-- 6. Sterne-Bewertung -->
+      <div class="kasten-flaeche flt-karte flt-sterne">
+        <div class="flex-1 min-w-0"><h4 class="gs-titel">Bewertung</h4><span id="flt-rating-caption" class="block text-xs text-slate-400">Alle Bewertungen</span></div>
+        <!-- Sterne direkt antippen: alle bis zum gewählten leuchten; erneutes Tippen auf denselben Stern hebt den Filter auf -->
+        <input type="hidden" id="flt-min-rating" value="0">
+        <div class="flex-shrink-0">
+          <div id="flt-rating-stars" class="flex items-center" role="radiogroup" aria-label="Mindestbewertung">
+            <button type="button" class="rt-star" data-v="1" aria-label="Mindestens 1 Stern" data-on-click="setFltMinRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <button type="button" class="rt-star" data-v="2" aria-label="Mindestens 2 Sterne" data-on-click="setFltMinRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <button type="button" class="rt-star" data-v="3" aria-label="Mindestens 3 Sterne" data-on-click="setFltMinRating(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <button type="button" class="rt-star" data-v="4" aria-label="Mindestens 4 Sterne" data-on-click="setFltMinRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setFltMinRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kasten-flaeche flt-mehr zeilen">
+      <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
+      <details id="flt-challenge-fold" class="group/flt">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-bold text-sm text-slate-100">🏁 Meine Challenges</span>
+          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-challenge-list" class="flt-liste"></div>
+      </details>
+
+      <!-- 7b. Routenlisten (js/listen.js), Werte 'list:<id>' -->
+      <details id="flt-lists-fold" class="group/fltr">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-bold text-sm text-slate-100">☑ Meine Listen</span>
+          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-lists-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltr:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-lists-list" class="flt-liste"></div>
+      </details>
+
+      <!-- 8. Meine Ziele (ausklappbar, Mehrfachauswahl als Chips): Routen, die auf das Ziel einzahlen -->
+      <details id="flt-goal-fold" class="group/fltg">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-bold text-sm text-slate-100">🎯 Meine Ziele</span>
+          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-goal-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltg:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-goal-list" class="flt-liste"></div>
+      </details>
+
+      <!-- 9. Meine Sessions: eine vergangene Session auf der Karte ansehen (Plaketten an den Routen, übrige Routen ausgegraut) -->
+      <details id="flt-session-fold" class="group/flts">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-bold text-sm text-slate-100">📅 Meine Sessions</span>
+          <span class="flex items-center gap-2 text-[11px]"><span id="flt-session-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flts:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-session-list" class="flt-liste max-h-72 overflow-y-auto"></div>
+      </details>
+
+      <!-- 10. Heatmap: wo du in den letzten 7/14/30 Tagen geklettert bist (heatmap.js) -->
+      <details id="flt-heat-fold" class="group/flth">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span class="font-bold text-sm text-slate-100">🔥 Heatmap</span>
+          <span class="flex items-center gap-2 text-[11px]"><span id="flt-heat-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flth:rotate-90">›</span></span>
+        </summary>
+        <div id="flt-heat-list" class="pb-3 flex gap-1.5"></div>
+      </details>
+
       <!-- 2b. Zeichen an den Routenpunkten ein-/ausschalten (bis 25.12.2026 unter Einstellungen › Design): reine Anzeige, kein Filter -->
       <details id="flt-marks-fold" class="group/fltm">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">👁 Zeichen auf der Karte</span>
+          <span class="font-bold text-sm text-slate-100">👁 Zeichen auf der Karte</span>
           <span class="text-[11px] text-slate-400 transition group-open/fltm:rotate-90">›</span>
         </summary>
         <div class="zeilen">
@@ -1179,116 +1221,11 @@
           </div>
         </div>
       </details>
-
-      <!-- 3. Grifffarbe -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1">Grifffarbe</label>
-        <input type="hidden" id="flt-hold-color" value="" data-on-change="applyMapFilters()">
-        <div data-color-picker="flt-hold-color" data-empty-label="Alle Farben"></div>
       </div>
-
-      <!-- 4. Kletterstile (Mehrfachauswahl) -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1">Kletterstile</label>
-        <p class="text-[10px] text-slate-500 mb-1.5 leading-snug">Tippen: nur diese zeigen · Doppeltippen: diese ausblenden (auch bei Neigung und Grifftypen)</p>
-        <div class="flt-chips">
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Dyno" data-on-change="applyMapFilters()"> Dynamisch</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Balance" data-on-change="applyMapFilters()"> Balance</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Technik" data-on-change="applyMapFilters()"> Technik</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Kraft" data-on-change="applyMapFilters()"> Kraft</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Finger" data-on-change="applyMapFilters()"> Finger</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Mantle" data-on-change="applyMapFilters()"> Ausstützen</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="applyMapFilters()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-style-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="TopOut" data-on-change="applyMapFilters()"> Top Out</label>
-        </div>
-      </div>
-
-      <!-- 4b. Wandneigung (Mehrfachauswahl) -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1.5">Wandneigung</label>
-        <div class="inc-grid"><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slab" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M181.29,225.73H129.47a3,3,0,0,1-3-2.6L102.18,58.62l6-.89,23.9,161.92h49.19Z"/></svg><span>Platte</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Senkrecht" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.51H117.35a3,3,0,0,1-3-3V58h6.09V219.42h48.77Z"/></svg><span>Senkrecht</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Slight Overhang" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M169.16,225.75H117.35a3,3,0,0,1-3-3.52L140.25,57.72l6,1-25.35,161h48.25Z"/></svg><span>Leichter Überhang</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Overhang (~45°)" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M128.22,225.73H76.4a3,3,0,0,1-2.12-5.22L205.86,92.33l4.25,4.35-126.22,123h44.33Z"/></svg><span>Überhang 45°</span></label><label class="inc-chip"><input type="checkbox" class="flt-incline-check" value="Roof" data-on-change="applyMapFilters()"><svg viewBox="40 45 200 190" fill="currentColor" aria-hidden="true"><path d="M56.54,179.43,233,120l-1.95-5.77L52.53,174.36a3,3,0,0,0-2.07,2.88v48.49H132.1v-6.08H56.54Z"/></svg><span>Dach</span></label></div>
-      </div>
-
-      <!-- 5. Grifftypen (Mehrfachauswahl) -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1.5">Grifftypen</label>
-        <div class="flt-chips">
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crimps" data-on-change="applyMapFilters()"> Leisten</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Sloper" data-on-change="applyMapFilters()"> Aufleger</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Jugs" data-on-change="applyMapFilters()"> Henkel</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pinch" data-on-change="applyMapFilters()"> Zangen</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pockets" data-on-change="applyMapFilters()"> Taschen</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Volumes" data-on-change="applyMapFilters()"> Volumen</label>
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack" data-on-change="applyMapFilters()"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Edge" data-on-change="applyMapFilters()"> Kante</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="flt-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Footchips" data-on-change="applyMapFilters()"> Footchips</label>
-        </div>
-      </div>
-
-      <!-- 6. Sterne-Bewertung -->
-      <div>
-        <label class="block font-semibold text-slate-300 mb-1">Mindestbewertung</label>
-        <!-- Sterne direkt antippen: alle bis zum gewählten leuchten; erneutes Tippen auf denselben Stern hebt den Filter auf -->
-        <input type="hidden" id="flt-min-rating" value="0">
-        <div class="flex items-center gap-3">
-          <div id="flt-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Mindestbewertung">
-            <button type="button" class="rt-star" data-v="1" aria-label="Mindestens 1 Stern" data-on-click="setFltMinRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-            <button type="button" class="rt-star" data-v="2" aria-label="Mindestens 2 Sterne" data-on-click="setFltMinRating(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-            <button type="button" class="rt-star" data-v="3" aria-label="Mindestens 3 Sterne" data-on-click="setFltMinRating(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-            <button type="button" class="rt-star" data-v="4" aria-label="Mindestens 4 Sterne" data-on-click="setFltMinRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-            <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setFltMinRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-          </div>
-          <span id="flt-rating-caption" class="text-[11px] text-slate-400">Alle Bewertungen</span>
-        </div>
-      </div>
-
-      <!-- 7. Beigetretene Challenges (ausklappbar, Auswahl als Chips) -->
-      <details id="flt-challenge-fold" class="group/flt">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🏁 Meine Challenges</span>
-          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-challenge-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flt:rotate-90">›</span></span>
-        </summary>
-        <div id="flt-challenge-list" class="flt-liste"></div>
-      </details>
-
-      <!-- 7b. Routenlisten (js/listen.js), Werte 'list:<id>' -->
-      <details id="flt-lists-fold" class="group/fltr">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">☑ Meine Listen</span>
-          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-lists-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltr:rotate-90">›</span></span>
-        </summary>
-        <div id="flt-lists-list" class="flt-liste"></div>
-      </details>
-
-      <!-- 8. Meine Ziele (ausklappbar, Mehrfachauswahl als Chips): Routen, die auf das Ziel einzahlen -->
-      <details id="flt-goal-fold" class="group/fltg">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🎯 Meine Ziele</span>
-          <span class="flex items-center gap-2 text-[11px] ml-auto"><span id="flt-goal-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/fltg:rotate-90">›</span></span>
-        </summary>
-        <div id="flt-goal-list" class="flt-liste"></div>
-      </details>
-
-      <!-- 9. Meine Sessions: eine vergangene Session auf der Karte ansehen (Plaketten an den Routen, übrige Routen ausgegraut) -->
-      <details id="flt-session-fold" class="group/flts">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">📅 Meine Sessions</span>
-          <span class="flex items-center gap-2 text-[11px]"><span id="flt-session-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flts:rotate-90">›</span></span>
-        </summary>
-        <div id="flt-session-list" class="flt-liste max-h-72 overflow-y-auto"></div>
-      </details>
-
-      <!-- 10. Heatmap: wo du in den letzten 7/14/30 Tagen geklettert bist (heatmap.js) -->
-      <details id="flt-heat-fold" class="group/flth">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span class="font-semibold text-slate-300">🔥 Heatmap</span>
-          <span class="flex items-center gap-2 text-[11px]"><span id="flt-heat-count" class="font-semibold text-emerald-400"></span><span class="text-slate-400 transition group-open/flth:rotate-90">›</span></span>
-        </summary>
-        <div id="flt-heat-list" class="mt-1.5 flex gap-1.5"></div>
-      </details>
-
-      <div class="">
-        <button type="button" data-on-click="resetMapFilters()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded text-xs transition">
-          🧹 Alle Filter zurücksetzen
-        </button>
-      </div>
+    </div>
+    <div class="leiste-fuss">
+      <button type="button" id="flt-reset" data-on-click="fltZuruecksetzen()" class="leiste-zweit" disabled>Zurücksetzen</button>
+      <button type="button" id="flt-treffer" data-on-click="toggleMapFilterDrawer()" class="leiste-haupt bg-emerald-600 hover:bg-emerald-500">Routen zeigen</button>
     </div>
   </aside>
 
@@ -1304,41 +1241,38 @@
 
   <!-- LOGBUCH: SEITENLEISTE VON RECHTS -->
   <div id="logbook-backdrop" data-on-click="closeLogbook()" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
-  <aside id="logbook-drawer" aria-hidden="true" class="fixed inset-y-0 right-0 w-[22rem] max-w-full bg-slate-800 border-l border-slate-700 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" style="padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);">
-    <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3 border-b border-slate-700">
-      <div class="min-w-0">
-        <h3 class="font-bold text-slate-100 text-base flex items-center gap-2"><span>📝</span> Logbuch</h3>
-      </div>
-      <button data-on-click="closeLogbook()" class="fenster-zu" aria-label="Schließen">✕</button>
+  <aside id="logbook-drawer" aria-hidden="true" class="leiste fixed inset-y-0 right-0 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" style="padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="leiste-kopf">
+      <h3 class="leiste-titel">Logbuch</h3>
+      <button data-on-click="closeLogbook()" class="leiste-zu" aria-label="Schließen">✕</button>
     </div>
-
-    <div class="px-4 pt-3">
-      <div class="bg-slate-900 border border-slate-700 rounded-xl p-1 flex gap-1 text-xs font-semibold">
-        <button id="lb-tab-entries" data-on-click="setLogbookTab('entries')" class="flex-1 px-2 py-2 rounded-lg transition">Sessions</button>
-        <button id="lb-tab-projects" data-on-click="setLogbookTab('projects')" class="flex-1 px-2 py-2 rounded-lg transition">Projekte</button>
-        <button id="lb-tab-goals" data-on-click="setLogbookTab('goals')" class="flex-1 px-2 py-2 rounded-lg transition">Ziele</button>
+    <div class="px-4">
+      <div class="umschalter flex">
+        <button id="lb-tab-entries" data-on-click="setLogbookTab('entries')">Sessions</button>
+        <button id="lb-tab-projects" data-on-click="setLogbookTab('projects')">Projekte</button>
+        <button id="lb-tab-goals" data-on-click="setLogbookTab('goals')">Ziele</button>
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+    <div class="flex-1 overflow-y-auto p-4">
       <!-- Einträge -->
       <div id="lb-pane-entries" class="space-y-3">
         <div id="lb-active-session"></div>
-        <button type="button" data-on-click="openSessionModal()" class="-mt-1 w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition">Vergangene Session nachtragen</button>
+        <button type="button" data-on-click="openSessionModal()" class="leiste-zweit">+ Session nachtragen</button>
         <!-- Eingetragene Routen ohne Session (js/lose.js) -->
-        <button type="button" id="lb-loose-btn" data-on-click="openLooseModal()" class="hidden w-full text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 py-1 transition"></button>
-        <div id="entries-list"></div>
+        <button type="button" id="lb-loose-btn" data-on-click="openLooseModal()" class="hidden leiste-zweit"></button>
+        <div id="entries-list" class="space-y-3"></div>
       </div>
 
       <!-- Projekte -->
       <div id="lb-pane-projects" class="hidden space-y-3">
-        <div id="logbook-projects-list" class="space-y-3"></div>
+        <div id="logbook-projects-list" class="space-y-5"></div>
       </div>
 
       <!-- Ziele -->
       <div id="lb-pane-goals" class="hidden space-y-3">
-        <button data-on-click="openGoalModal()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm shadow-lg transition">+ Ziel setzen</button>
-        <div id="logbook-goals-list" class="space-y-4"></div>
+        <button data-on-click="openGoalModal()" class="leiste-haupt bg-emerald-600 hover:bg-emerald-500">+ Ziel setzen</button>
+        <div id="logbook-goals-list" class="space-y-5"></div>
       </div>
     </div>
   </aside>
@@ -1656,52 +1590,54 @@
   </div>
 
   <!-- MODAL MAP ROUTE ERFASSUNG -->
-  <div id="map-route-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-        <h3 id="mr-modal-title" class="text-lg font-bold text-slate-100">📍 Route auf Karte anlegen</h3>
-        <button data-on-click="closeModal('map-route-modal')" class="fenster-zu">✕</button>
+  <!-- Neu gestaltet 27.12.2026: Kopf wie in der Routenkarte als Vorschau, Grad und Grifffarbe als Reihe, Seltenes hinter „Mehr“ -->
+  <div id="map-route-modal" class="fixed inset-0 bg-black/70 hidden items-start justify-center p-4 z-50" style="padding-top: calc(1rem + env(safe-area-inset-top, 0px));">
+    <div id="mr-card" class="bg-slate-800 border border-slate-700 rounded-xl max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
+      <h3 id="mr-modal-title" class="sr-only">Route auf Karte anlegen</h3>
+      <div id="mr-kopf" class="rk-kopf">
+        <svg class="rk-facetten" viewBox="0 0 366 128" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 150,0 90,128 0,128" opacity=".16"/><polygon points="150,0 240,70 90,128" opacity=".08"/><polygon class="h" points="150,0 300,0 240,70" opacity=".2"/><polygon class="h" points="300,0 366,0 366,90 240,70" opacity=".09"/><polygon points="240,70 366,90 366,128 90,128" opacity=".12"/></svg>
+        <div class="rk-knoepfe"><button type="button" data-on-click="closeModal('map-route-modal')" class="rk-knopf" title="Schließen" aria-label="Schließen">✕</button></div>
+        <p id="mr-discipline-badge" class="rk-art"></p>
+        <p id="mr-vorschau" class="rk-titel" aria-hidden="true"></p>
+        <div class="rk-unter"><span class="rk-wahl"><select id="mr-sector" form="map-route-form" data-on-change="mrSectorChanged()" aria-label="Wandbereich"></select><svg class="rk-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
       </div>
-      <form id="map-route-form" data-on-submit="saveMapRoute(event)" class="space-y-3 text-sm">
+      <form id="map-route-form" data-on-submit="saveMapRoute(event)" class="text-sm">
         <input type="hidden" id="mr-edit-id" value="">
-        <div id="mr-discipline-badge" class="text-xs font-semibold rounded-lg px-3 py-2 border bg-slate-900 border-slate-700 text-slate-300"></div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label id="mr-level-label" class="block text-xs text-slate-400 mb-1">Schwierigkeitsgrad <span class="text-red-400">*</span></label>
-            <select id="mr-level" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Grifffarbe <span class="text-red-400">*</span></label>
-            <input type="hidden" id="mr-hold-color" value="Gelb">
-            <div data-color-picker="mr-hold-color" data-required="1" data-allow-add="1"></div>
-          </div>
+        <div>
+          <label id="mr-level-label" class="mr-l">Grad</label>
+          <!-- Die Werte liegen im Auswahlfeld, bedient wird die Reihe darunter (mrLevelReihe) -->
+          <select id="mr-level" required class="sr-only" tabindex="-1" aria-hidden="true" data-on-change="mrKopfSync()"></select>
+          <div id="mr-level-reihe" role="radiogroup" aria-labelledby="mr-level-label"></div>
+        </div>
+        <div>
+          <label class="mr-l">Grifffarbe</label>
+          <input type="hidden" id="mr-hold-color" value="Gelb">
+          <div data-color-picker="mr-hold-color" data-required="1" data-allow-add="1"></div>
         </div>
 
         <div id="mr-climb-fields" class="hidden"></div>
 
         <div>
-          <label id="mr-set-label" class="block text-xs text-slate-400 mb-1">Geschraubt</label>
+          <label id="mr-set-label" class="mr-l">Geschraubt</label>
           <!-- Schraubwoche als Chips (renderMrSetWeeks); Partnerhallen: tagesgenaues Datumsfeld -->
-          <div id="mr-set-weeks" class="flex items-stretch gap-1.5"></div>
-          <input type="date" id="mr-set-date" data-on-change="updateMrSetHint()" class="hidden w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-          <p id="mr-set-hint" class="text-[11px] text-slate-500 mt-1"></p>
+          <div id="mr-set-weeks" class="rk-seg"></div>
+          <input type="date" id="mr-set-date" class="hidden w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
         </div>
 
         <!-- Eigener Status (nur für das eigene Profil, wie in der Routenansicht) -->
-        <div class="space-y-2">
-          <label class="block text-xs text-slate-400">Mein Status für diese Route <span class="text-slate-500">(nur für dich)</span></label>
+        <div class="mr-linie space-y-2">
           <input type="hidden" id="mr-status" value="open">
-          <div class="inc-grid bg-slate-900 p-2 rounded border border-slate-700" role="radiogroup" aria-label="Mein Status für diese Route">
+          <div class="inc-grid" role="radiogroup" aria-label="Mein Status für diese Route">
             <label class="inc-chip st-chip" style="--stc:#94a3b8"><input type="radio" name="mr-status-r" class="mr-status-radio" value="open" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">📍</span><span>Offen</span></label>
             <label class="inc-chip st-chip" style="--stc:#a78bfa"><input type="radio" name="mr-status-r" class="mr-status-radio" value="project" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🎯</span><span>Projekt</span></label>
             <label class="inc-chip st-chip" style="--stc:#38bdf8"><input type="radio" name="mr-status-r" class="mr-status-radio" value="attempted" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🔼</span><span>Versucht</span></label>
-            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mr-status-r" class="mr-status-radio" value="topped" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Durch&shy;stiegen</span></label>
-            <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mr-status-r" class="mr-status-radio" value="flashed" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash-Begehung</span></label>
+            <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mr-status-r" class="mr-status-radio" value="topped" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Top</span></label>
+            <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mr-status-r" class="mr-status-radio" value="flashed" data-on-change="setRouteStatusField('mr', this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash</span></label>
           </div>
           <div class="grid grid-cols-2 gap-3 items-end">
             <div id="mr-attempts-wrap" class="hidden">
-              <label class="block text-xs text-slate-400 mb-1">Versuche <span id="mr-attempts-hint" class="text-slate-500"></span></label>
+              <label class="block text-xs text-slate-400 mb-1">Versuche <span id="mr-attempts-hint" class="sr-only"></span></label>
               <div class="att-ticker">
                 <button type="button" data-step-for="mr-attempts" data-on-click="stepAttempts('mr-attempts', -1)" aria-label="Ein Versuch weniger">−</button>
                 <input type="number" id="mr-attempts" min="1" step="1" inputmode="numeric" placeholder="–">
@@ -1727,87 +1663,64 @@
           </div>
         </div>
 
-        <details id="mr-advanced" class="adv-details rounded-lg border border-slate-700 bg-slate-900/40">
-          <summary class="flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer select-none text-xs font-semibold text-slate-300">
-            <span>⚙️ Erweiterte Einstellungen</span>
-            <span class="adv-chevron text-slate-500" aria-hidden="true">▾</span>
-          </summary>
-          <div class="space-y-3 px-3 pb-3 pt-1">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Routenname (optional)</label>
-          <input type="text" id="mr-name" placeholder="z. B. Überhang-Sprung" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Beta-Videos (optional, bis zu 3)</label>
-          <div class="space-y-1.5">
-            <input type="text" id="mr-beta-1" inputmode="url" autocomplete="off" placeholder="Link zu Instagram, YouTube oder TikTok" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-            <input type="text" id="mr-beta-2" inputmode="url" autocomplete="off" placeholder="Weiteres Video (optional)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-            <input type="text" id="mr-beta-3" inputmode="url" autocomplete="off" placeholder="Weiteres Video (optional)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-          </div>
-          <p class="text-[10px] text-slate-500 mt-1">Nur der Link wird gespeichert, das Video wird nicht eingebettet. Am besten der Originalbeitrag der Person im Video.</p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
+        <details id="mr-advanced" class="mr-linie">
+          <summary><span class="text-slate-400">Neigung, Stile, Griffe, Beta</span><span class="rk-mehr"><span>Mehr</span><svg class="rk-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Wandbereich (optional)</label>
-            <select id="mr-sector" data-on-change="mrSectorChanged()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Grad-Einschätzung</label>
-            <select id="mr-grade-opinion" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-              <option value="fair" selected>Passend</option>
-              <option value="soft">Eher leicht</option>
-              <option value="hard">Eher schwer</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="mr-climb-mehr" class="hidden"></div>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Neigung (optional) <span id="mr-incline-hint" class="text-slate-500"></span></label>
-          <input type="hidden" id="mr-incline" value="">
-          <div data-incline-picker="mr-incline"></div>
-        </div>
-
-        <div>
-          <!-- Crux: Doppeltippen auf einen Stil- oder Grifftyp-Chip (max. 2), Auswahl in #mr-crux-val -->
-          <input type="hidden" id="mr-crux-val" value="">
-          <div class="flex items-baseline justify-between gap-2 mb-1"><label class="text-xs text-slate-400">Kletterstile (Mehrfachauswahl)</label><span class="mr-crux-hint flex-shrink-0 text-[10px] text-slate-500">Doppeltippen = 🔥 Crux</span></div>
-          <div class="grid grid-cols-3 gap-2 bg-slate-900 p-2 rounded border border-slate-700 text-xs">
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Dyno" class="rounded bg-slate-800 border-slate-700"> Dynamisch</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Balance" class="rounded bg-slate-800 border-slate-700"> Balance</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Technik" class="rounded bg-slate-800 border-slate-700"> Technik</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Kraft" class="rounded bg-slate-800 border-slate-700"> Kraft</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Finger" class="rounded bg-slate-800 border-slate-700"> Finger</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Mantle" class="rounded bg-slate-800 border-slate-700"> Ausstützen</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="Crack" class="rounded bg-slate-800 border-slate-700"> Riss</label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-styles" value="TopOut" class="rounded bg-slate-800 border-slate-700"> Top Out</label>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-baseline justify-between gap-2 mb-1"><label class="text-xs text-slate-400">Grifftypen (Mehrfachauswahl)</label><span class="mr-crux-hint flex-shrink-0 text-[10px] text-slate-500">Doppeltippen = 🔥 Crux</span></div>
-          <div class="grid grid-cols-3 gap-2 bg-slate-900 p-2 rounded border border-slate-700 text-xs">
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Crimps" class="rounded bg-slate-800 border-slate-700"> Leisten</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Sloper" class="rounded bg-slate-800 border-slate-700"> Aufleger</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Jugs" class="rounded bg-slate-800 border-slate-700"> Henkel</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Pinch" class="rounded bg-slate-800 border-slate-700"> Zangen</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Pockets" class="rounded bg-slate-800 border-slate-700"> Taschen</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Volumes" class="rounded bg-slate-800 border-slate-700"> Volumen</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Crack" class="rounded bg-slate-800 border-slate-700"> Riss</label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Edge" class="rounded bg-slate-800 border-slate-700"> Kante</label><label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" name="mr-holds" value="Footchips" class="rounded bg-slate-800 border-slate-700"> Footchips</label>
-          </div>
-        </div>
-
+            <div>
+              <label class="mr-l">Neigung <span id="mr-incline-hint"></span></label>
+              <input type="hidden" id="mr-incline" value="">
+              <div data-incline-picker="mr-incline"></div>
+            </div>
+            <div>
+              <!-- Crux: noch mal auf einen gewählten Stil- oder Grifftyp-Chip tippen (max. 2), Auswahl in #mr-crux-val -->
+              <input type="hidden" id="mr-crux-val" value="">
+              <label class="mr-l">Stile <span class="mr-crux-hint">(noch mal tippen = 🔥 Crux)</span></label>
+              <div class="mr-chips">
+                <label><input type="checkbox" name="mr-styles" value="Dyno"> Dynamisch</label>
+            <label><input type="checkbox" name="mr-styles" value="Balance"> Balance</label>
+            <label><input type="checkbox" name="mr-styles" value="Technik"> Technik</label>
+            <label><input type="checkbox" name="mr-styles" value="Kraft"> Kraft</label>
+            <label><input type="checkbox" name="mr-styles" value="Finger"> Finger</label>
+            <label><input type="checkbox" name="mr-styles" value="Mantle"> Ausstützen</label>
+            <label><input type="checkbox" name="mr-styles" value="Crack"> Riss</label><label><input type="checkbox" name="mr-styles" value="TopOut"> Top Out</label>
+              </div>
+            </div>
+            <div>
+              <label class="mr-l">Griffe <span class="mr-crux-hint">(noch mal tippen = 🔥 Crux)</span></label>
+              <div class="mr-chips">
+                <label><input type="checkbox" name="mr-holds" value="Crimps"> Leisten</label>
+            <label><input type="checkbox" name="mr-holds" value="Sloper"> Aufleger</label>
+            <label><input type="checkbox" name="mr-holds" value="Jugs"> Henkel</label>
+            <label><input type="checkbox" name="mr-holds" value="Pinch"> Zangen</label>
+            <label><input type="checkbox" name="mr-holds" value="Pockets"> Taschen</label>
+            <label><input type="checkbox" name="mr-holds" value="Volumes"> Volumen</label>
+            <label><input type="checkbox" name="mr-holds" value="Crack"> Riss</label><label><input type="checkbox" name="mr-holds" value="Edge"> Kante</label><label><input type="checkbox" name="mr-holds" value="Footchips"> Footchips</label>
+              </div>
+            </div>
+            <div>
+              <label class="mr-l">Wie schwer für den Grad?</label>
+              <input type="hidden" id="mr-grade-opinion" value="fair">
+              <div id="mr-opinion-seg" class="rk-seg" role="radiogroup" aria-label="Wie schwer für den Grad?"><button type="button" role="radio" data-v="soft" data-on-click="mrOpinion('soft')">Soft</button><button type="button" role="radio" data-v="fair" data-on-click="mrOpinion('fair')">Fair</button><button type="button" role="radio" data-v="hard" data-on-click="mrOpinion('hard')">Hard</button></div>
+            </div>
+            <div id="mr-climb-mehr" class="hidden"></div>
+            <div>
+              <label class="mr-l">Name und Beta (optional)</label>
+              <input type="text" id="mr-name" placeholder="Routenname" aria-label="Routenname" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+              <!-- Das nächste Feld erscheint, sobald das vorige gefüllt ist -->
+              <input type="text" id="mr-beta-1" inputmode="url" autocomplete="off" placeholder="Link zum Beta-Video" aria-label="Beta-Video 1" class="mr-beta w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+              <input type="text" id="mr-beta-2" inputmode="url" autocomplete="off" placeholder="Weiteres Video" aria-label="Beta-Video 2" class="mr-beta w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+              <input type="text" id="mr-beta-3" inputmode="url" autocomplete="off" placeholder="Weiteres Video" aria-label="Beta-Video 3" class="mr-beta w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
+            </div>
           </div>
         </details>
 
-        <div id="mr-edit-actions" class="hidden gap-2 pt-2 border-t border-slate-700">
+        <div id="mr-edit-actions" class="mr-linie hidden gap-2">
           <button type="button" data-on-click="editRouteOpenInteraction()" class="flex-1 bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-xs text-slate-200">📊 Status &amp; Bewertung</button>
           <button type="button" data-on-click="deleteMapRouteFromEdit()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-red-400 px-3 py-2 rounded text-xs font-semibold">🗑️ Löschen</button>
         </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
-          <button type="button" data-on-click="closeModal('map-route-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300">Abbrechen</button>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white">Speichern</button>
+        <div class="mr-ende">
+          <button type="button" data-on-click="closeModal('map-route-modal')" class="bg-slate-700 hover:bg-slate-600 text-slate-200">Abbrechen</button>
+          <button type="submit" id="mr-speichern" class="bg-emerald-600 hover:bg-emerald-500 text-white">Speichern</button>
         </div>
       </form>
     </div>
@@ -1862,14 +1775,15 @@
   <div id="map-interaction-modal" data-on-click.self="closeMriModal()" class="fixed inset-0 bg-black/40 hidden items-start justify-center p-4 z-50" style="padding-top: calc(1rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
     <!-- Neu gestaltet 24.12.2026 (Entwurf B „Kurz“): eine Fläche, Trennlinien statt Kästen (.mri-z in css/stile.css) -->
     <div id="mri-card" data-st="open" class="bg-slate-800 border border-slate-700 rounded-xl max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
-      <div class="flex justify-between items-start gap-3">
-        <div class="min-w-0">
-          <h3 class="text-xl font-bold text-slate-100 flex items-center flex-wrap gap-x-2.5 gap-y-1" id="mri-title">Route</h3>
-        </div>
-        <button type="button" data-on-click="closeMriModal()" class="fenster-zu" title="Schließen" aria-label="Schließen">✕</button>
+      <!-- Kopf in der Grifffarbe (rkKopfFarbe): Grad, Wand, FB/V, eigener Versuch und Datum -->
+      <div id="mri-kopf" class="rk-kopf">
+        <svg class="rk-facetten" viewBox="0 0 366 128" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 150,0 90,128 0,128" opacity=".16"/><polygon points="150,0 240,70 90,128" opacity=".08"/><polygon class="h" points="150,0 300,0 240,70" opacity=".2"/><polygon class="h" points="300,0 366,0 366,90 240,70" opacity=".09"/><polygon points="240,70 366,90 366,128 90,128" opacity=".12"/></svg>
+        <div class="rk-knoepfe"><span id="mri-name-btn"></span>
+          <button type="button" data-on-click="closeMriModal()" class="rk-knopf" title="Schließen" aria-label="Schließen">✕</button></div>
+        <h3 class="rk-titel" id="mri-title">Route</h3>
+        <div class="rk-unter"><p id="mri-subtitle"></p>
+          <button type="button" id="mri-verlauf-btn" data-on-click="mriVerlaufToggle()" class="hidden" aria-controls="mri-verlauf" title="Versuche, Datum und Wiederholungen ändern"><span id="mri-verlauf-txt"></span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
       </div>
-      <!-- Wand · FB/V · Hängezeit -->
-      <p class="-mt-1.5 text-xs text-slate-400 leading-snug" id="mri-subtitle"></p>
 
       <!-- eigener Name, Seilkletter-Angaben, Projekt-Restzeit -->
       <div id="mri-details-box" class="text-xs space-y-1.5 pt-2"></div>
@@ -1898,10 +1812,7 @@
         </div>
         </div>
 
-        <!-- Top/Flash: Versuche, Datum, Wiederholungen als ein Satz, zum Ändern aufklappbar (mriVerlaufSync) -->
-        <button type="button" id="mri-verlauf-btn" data-on-click="mriVerlaufToggle()" class="hidden mri-z mri-row w-full text-left" aria-controls="mri-verlauf">
-          <span id="mri-verlauf-txt" class="text-[15px] text-slate-100"></span><span id="mri-verlauf-act" class="text-xs flex-shrink-0" style="color: var(--accent)">Ändern</span>
-        </button>
+        <!-- Top/Flash: Versuche, Datum, Wiederholungen; öffnet über die kleine Zeile im Kopf (mriVerlaufSync) -->
         <div id="mri-verlauf">
           <div id="mri-attempts-wrap" class="hidden mri-z mri-row">
             <label for="mri-attempts" class="text-[13px] text-slate-400">Versuche <span id="mri-attempts-hint" class="sr-only"></span></label>
@@ -1941,7 +1852,8 @@
         <div id="mri-climb-fields" class="hidden mri-z py-4"></div>
 
         <!-- Eigene Bewertung: Sterne + Soft/Fair/Hard in einer Zeile; erneutes Tippen nimmt die Auswahl zurück -->
-        <div class="mri-z mri-row mri-bew">
+        <div class="mri-z mri-bew">
+          <div>
           <input type="hidden" id="mri-rating" value="0"><span id="mri-rating-caption" class="sr-only">Keine Bewertung</span>
             <div id="mri-rating-stars" class="flex items-center gap-1" role="radiogroup" aria-label="Deine Bewertung">
               <button type="button" class="rt-star" data-v="1" aria-label="1 Stern" data-on-click="setMriRating(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
@@ -1950,32 +1862,34 @@
               <button type="button" class="rt-star" data-v="4" aria-label="4 Sterne" data-on-click="setMriRating(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
               <button type="button" class="rt-star" data-v="5" aria-label="5 Sterne" data-on-click="setMriRating(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
             </div>
-          <input type="hidden" id="mri-feel" value="">
-            <div id="mri-feel-btns" class="flex gap-1.5" role="radiogroup" aria-label="Mein Empfinden">
+            <p id="mri-rating-avg" class="mri-klein"></p>
+          </div>
+          <div><input type="hidden" id="mri-feel" value="">
+            <div id="mri-feel-btns" role="radiogroup" aria-label="Mein Empfinden">
               <button type="button" class="mri-feel-btn" data-v="soft" data-on-click="setMriFeel('soft')">Soft</button>
               <button type="button" class="mri-feel-btn" data-v="fair" data-on-click="setMriFeel('fair')">Fair</button>
               <button type="button" class="mri-feel-btn" data-v="hard" data-on-click="setMriFeel('hard')">Hard</button>
             </div>
-          <p id="mri-opinion" class="mri-setter"></p>
+            <!-- anonyme Verteilung aller (Community- und Partnerhallen, ab 3 Stimmen), renderMriRatingAvg -->
+            <div id="mri-feel-avg"></div>
+          </div>
         </div>
 
         <div id="mri-beta-box" class="hidden mri-z"></div>
-        <div id="mri-challenge-box" class="hidden mri-z py-5 space-y-2"></div>
+        <div id="mri-challenge-box" class="hidden mri-z py-5"></div>
         <!-- Routenlisten, in denen die Route steckt (js/listen.js, rlRenderRouteBox) -->
         <div id="mri-list-box" class="hidden"></div>
-        <!-- Community-/Partnerhallen: anonyme Bewertung aller (ab 3 Stimmen), renderMriRatingAvg -->
-        <details id="mri-rating-avg" class="hidden mri-z adv-details"></details>
         <!-- Social Tab: wer aus deinen Kleingruppen die Route schon hat (social.js, socRenderRouteBox) -->
         <div id="mri-social-box" class="hidden mri-z"></div>
 
-        <!-- Zugeklappt: Neigung/Stil/Grifftyp; ohne Einträge ausgeblendet.
-             Neigung, Stil und Grifftyp sind Eigenschaften der Route: nur im Routen-Setzmodus änderbar, sonst leuchten die gesetzten Chips nur -->
-        <details id="mri-tag-details" class="mri-z adv-details">
-          <summary class="mri-row cursor-pointer select-none text-[13px] text-slate-400">
-            <span id="mri-tag-summary" class="flex-shrink-0">Mehr</span>
-            <span class="adv-chevron text-slate-500" aria-hidden="true">▾</span>
+        <!-- Zugeklappt: Neigung/Stil/Grifftyp und Einschätzung beim Setzen. Eigenschaften der Route: nur im Routen-Setzmodus
+             änderbar, sonst stehen nur die gewählten Chips da -->
+        <details id="mri-tag-details" class="mri-z">
+          <summary class="mri-row cursor-pointer select-none text-sm">
+            <span id="mri-hang" class="text-slate-400"></span>
+            <span class="rk-mehr"><span id="mri-tag-summary">Mehr</span><svg class="rk-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
           </summary>
-          <div class="space-y-3 pb-3 pt-1">
+          <div class="space-y-3 pb-4">
         <div id="mri-tag-fields" class="space-y-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Neigung der Route <span id="mri-incline-hint" class="text-slate-500"></span></label>
@@ -1993,6 +1907,7 @@
           <div class="grid grid-cols-2 gap-2 bg-slate-900 p-2.5 rounded border border-slate-700 text-xs"><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crimps"> Leisten</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Sloper"> Aufleger</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Jugs"> Henkel</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pinch"> Zangen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Pockets"> Taschen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Volumes"> Volumen</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Crack"> Riss</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Edge"> Kante</label><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="mri-hold-check rounded bg-slate-800 border-slate-700 text-emerald-500" value="Footchips"> Footchips</label></div>
         </div>
         </div>
+        <p id="mri-opinion" class="mri-klein"></p>
           </div>
         </details>
 
@@ -2345,8 +2260,8 @@
       <!-- Platz für die erklärenden Bilder der Modi (folgen) -->
       <ul class="zeilen text-xs text-slate-300">
         <li class="py-3"><b class="text-slate-100">👀 Ansehen</b> – Route antippen, um deinen Status, Versuche und deine Bewertung einzutragen.</li>
-        <li class="py-3"><b class="text-slate-100">📍 Routen setzen</b> – über den Stift ✏️ unten: auf die Wand tippen, um eine neue Route anzulegen.</li>
-        <li class="py-3"><b class="text-slate-100">🏗️ Hallenkarte bauen</b> – über den Stift ✏️ unten: Wände, Sektoren und Ebenen deiner Halle zeichnen.</li>
+        <li class="py-3"><b class="text-slate-100">📍 Routen setzen</b> – Stift unten antippen, dann auf die Wand, um eine neue Route anzulegen.</li>
+        <li class="py-3"><b class="text-slate-100">🏗️ Hallenkarte bauen</b> – Stift unten gedrückt halten: Wände, Sektoren und Ebenen deiner Halle zeichnen.</li>
       </ul>
       <button type="button" data-on-click="openGuideFromMap()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-sm transition">Zur ausführlichen Anleitung</button>
       <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
@@ -2378,6 +2293,7 @@
         </div>
       </div></section>
       <button type="button" data-on-click="startActiveSession()" class="w-full mb-4 bg-emerald-600 hover:bg-emerald-500 font-bold py-3.5 rounded-2xl text-base text-white transition active:scale-[.98]">⏵ Starten</button>
+      <p id="ss-tipp" class="hidden -mt-2 mb-4 text-center text-xs text-slate-400">„Session starten“ halten = sofort in der Stammhalle</p>
     </div>
   </div>
 
@@ -2822,7 +2738,7 @@
             <div id="cs-zone-chips" class="hp-chips"></div>
           </div>
           <div class="hp-z hp-kopf">
-            <label for="cs-cycle" class="hp-titel">🔁 Umschraubzyklus</label>
+            <label for="cs-cycle" class="hp-titel">🔁 Umschraubtakt</label>
             <div class="att-ticker hp-zyklus ml-auto">
               <button type="button" data-on-click="csStepCycle(-1)" aria-label="Eine Woche weniger">−</button>
               <input type="number" id="cs-cycle" value="4" min="1" max="20" required inputmode="numeric">
@@ -3878,7 +3794,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=4fb1bbc005"></script>
+  <script type="module" src="js/main.js?v=4d9b28bbd2"></script>
 
 </body>
 </html>

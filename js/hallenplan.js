@@ -11,7 +11,7 @@ import { CONSTRUCTION_ICON_SVG, OUTDATED_ICON_SVG, PLAN_ENTRY_COLUMNS, PLAN_MONT
   partnerPlanEditingId, partnerPlanHighlightDay, partnerPlanListOpen, partnerPlanMonthOffset, partnerPlanSelectedDay,
   partnerWishEditMode, routeLevel, scales, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
-import { closeMapEditMenu, partnerUiRole } from './navigation.js';
+import { partnerUiRole } from './navigation.js';
 import { getMapGymName, renderMapVector } from './karte-ansicht.js';
 import { renderMapPins } from './karte-bau.js';
 import { TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel } from './routen.js';
@@ -1096,7 +1096,6 @@ export function sectorNamesForGym(gymName) {
 }
 
 export function openSectorStatusModal() {
-  closeMapEditMenu();
   const gym = getMapGymName();
   if (!canSetSectorStatus(gym)) { alert(scales[gym]?.isCommunity ? 'Den Sektorstatus ändern nur Mitglieder mit Routenrecht.' : 'Den Sektorstatus können nur Hallenadmin und Routesetter ändern.'); return; }
   document.getElementById('sector-status-gym').textContent = gym;

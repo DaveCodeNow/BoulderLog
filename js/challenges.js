@@ -13,7 +13,7 @@ import { parseLevelNumber, renderMapPins } from './karte-bau.js';
 import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LABELS, TAG_HOLD_LABELS, escapeHtmlText,
   inRouteBuildMode, jsAttrArg, mriProjectAction, mriSaveStatusNow, onMriStatusChange, repeatGet, repeatSet,
   routeGroupsSorted, setMriStatus, styleLabel, vibrateShort } from './routen.js';
-import { closeModal, openModal } from './anmeldung.js';
+import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { inboxTeile, renderSocial } from './freunde.js';
 import { homeRingHtml, recordRouteProgress, renderHome } from './startseite.js';
 import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
@@ -809,59 +809,36 @@ export function chRouteMarkState(route) {
   return marks.includes('open') ? 'open' : marks.includes('done') ? 'done' : null;
 }
 
-// Kasten in der Routenkarte (über den Statusknöpfen)
+// Kacheln in der Routenkarte (27.12.2026): Stand, Name und eine kurze Statuszeile; Tippen hakt ab bzw. nimmt zurück
 export function chRenderRouteBox() {
   const box = document.getElementById('mri-challenge-box'); if (!box) return;
   const route = mapRoutes.find(r => String(r.id) === String(activeInteractionRouteId));
   const lives = currentAuthUser && route && !inRouteBuildMode() ? chLiveFor(route) : [];
   box.classList.toggle('hidden', !lives.length);
-  if (!lives.length) { box.innerHTML = ''; return; }
-  const it = route.interaction || {}, savedTop = chIsTop(it.status);
-  const pendingTop = !savedTop && chIsTop(document.getElementById('mri-status')?.value);
   box.innerHTML = lives.map(l => {
-    const c = l.c, done = chRouteDoneAt(l, route), w = chWindow(l), cid = jsAttrArg(String(c.id));
-    const head = `<div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-slate-100 truncate"><span class="chal-ico ico-cur">🏁</span> ${escapeHtmlText(c.title)}</p>
-      <span class="text-[11px] text-slate-400 flex-shrink-0">${chCountdown(w.end)}</span></div>`;
-    let body;
-    if (chIsStreak(c)) body = chStreakBoxBody(l, route, cid);
-    else if (chCountFlash(c) && !done) body = chCountFlashBoxBody(l, route, cid);
-    else if (done) {
-      body = `<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Für die Challenge geschafft · ${escapeHtmlText(chFmtDate(done.at))}</span>
-        <button type="button" data-on-click="chUntickRoute(${cid})" title="Abhaken zurücknehmen" class="ico-cur flex-shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded text-[11px] font-bold transition">↺ Zurücknehmen</button></div>`;
-    } else if (pendingTop) {
-      body = `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Challenge, sobald du die Route schließt.</p>`;
-    } else {
-      body = `<button type="button" data-on-click="chTickRoute(${cid})" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">✓ Für Challenge abhaken</button>
-        ${savedTop && it.toppedAt ? `<p class="text-[11px] text-slate-400">Schon am ${escapeHtmlText(new Date(it.toppedAt).toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE'))} geschafft – für die Challenge zählt nur ein neuer Durchstieg im Zeitraum. Dein ursprünglicher Durchstieg bleibt unverändert.</p>` : ''}`;
-    }
-    return `<div class="chal-box rounded-xl p-3 space-y-2">${head}${body}</div>`;
+    const k = chKachel(l, route), an = k.zeichen === '✓';
+    const innen = `<span><i class="ico-cur">${k.zeichen}</i><b>${chKachelStand(l)}</b></span><strong>${escapeHtmlText(l.c.title)}</strong><small>${k.text}</small>`;
+    const cls = `chal-kachel${an ? ' an' : ''}`;
+    return k.tipp ? `<button type="button" class="${cls}" data-on-click="${k.tipp}" aria-pressed="${an}">${innen}</button>` : `<div class="${cls}">${innen}</div>`;
   }).join('');
-  chStartTick();
 }
-// Serie in der Routenkarte: Stand dieser Route + aktuelle Serie; im Flash-Modus nur „Als Flash abhaken“
-export function chStreakBoxBody(l, route, cid) {
-  const c = l.c, s = chStreakState(c, route), flash = c.streak_mode !== 'top';
-  const pending = document.getElementById('mri-status')?.value, saved = route.interaction?.status || 'open';
-  const now = `<p class="text-[11px] text-slate-400">${chStreakNow(l.p)}${l.p.target ? ` · Ziel ${l.p.target}` : ''} · Bestwert ${l.p.progress || 0}</p>`;
-  if (s === 'done') return `<p class="text-xs font-semibold ico-cur" style="color: var(--chal)">✓ Zählt für die Serie</p>${now}`;
-  if (s === 'broken') return `<p class="text-xs text-slate-400 ico-cur">✕ Hier ist die Serie gerissen (${route.archivedAt ? 'abgeschraubt' : 'nicht geflasht'}).</p>${now}`;
-  if (pending && pending !== saved) {   // Status gewählt, noch nicht gespeichert
-    const ok = flash ? pending === 'flashed' : chIsTop(pending);
-    if (ok) return `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Serie, sobald du die Route schließt.</p>${now}`;
-    if (flash && pending !== 'open') return `<p class="text-xs text-slate-300">Achtung: ohne Flash reißt hier die Serie.</p>${now}`;
-  }
-  return `<button type="button" data-on-click="chTickRoute(${cid}, '${flash ? 'flashed' : 'topped'}')" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">${flash ? '⚡ Als Flash abhaken' : '✓ Für die Serie abhaken'}</button>${now}`;
+// Stand als Zahl: „3/8“, ohne Ziel nur „3“; Serie = aktuelle Serie
+export function chKachelStand(l) {
+  const n = (chIsStreak(l.c) ? l.p.streak_current : l.p.progress) || 0;
+  return l.p.target ? `${n}/${l.p.target}` : String(n);
 }
-// Sammeln im Flash-Modus, Route noch nicht gezählt: „Als Flash abhaken“ nur, solange noch nie probiert
-export function chCountFlashBoxBody(l, route, cid) {
-  const pending = document.getElementById('mri-status')?.value, saved = route.interaction?.status || 'open';
-  const tally = `<p class="text-[11px] text-slate-400">${escapeHtmlText(chProgressText(l.p, l.c))}</p>`;
-  if (saved !== 'open') return `<p class="text-xs text-slate-400 ico-cur">✕ Kein Flash mehr möglich – hier hast du schon probiert.</p>${tally}`;
-  if (pending && pending !== saved) {
-    if (pending === 'flashed') return `<p class="text-xs text-slate-300 ico-cur">✓ Zählt für die Challenge, sobald du die Route schließt.</p>${tally}`;
-    return `<p class="text-xs text-slate-300">Achtung: Für diese Challenge zählen nur Flashes.</p>${tally}`;
-  }
-  return `<button type="button" data-on-click="chTickRoute(${cid}, 'flashed')" class="w-full font-bold py-2 rounded-lg text-xs transition chal-btn ico-cur">⚡ Als Flash abhaken</button>${tally}`;
+// Zustand der Kachel → { zeichen, text, tipp }; ohne tipp nur Anzeige
+export function chKachel(l, route) {
+  const c = l.c, cid = jsAttrArg(String(c.id)), saved = route.interaction?.status || 'open';
+  const pending = document.getElementById('mri-status')?.value || saved, neu = pending !== saved;   // gewählt, noch nicht gespeichert
+  const serie = chIsStreak(c), nurFlash = serie ? c.streak_mode !== 'top' : chCountFlash(c);
+  const state = serie ? chStreakState(c, route) : chRouteDoneAt(l, route) ? 'done' : nurFlash ? chCountFlashState(l, route) : 'open';
+  if (state === 'done') return { zeichen: '✓', text: 'Geschafft', tipp: serie ? '' : `chUntickRoute(${cid})` };
+  if (state === 'broken') return { zeichen: '✕', text: 'Serie gerissen' };
+  if (state === 'gone') return { zeichen: '✕', text: 'Kein Flash mehr möglich' };
+  if (neu && (nurFlash ? pending === 'flashed' : chIsTop(pending) && !chIsTop(saved))) return { zeichen: '🏁', text: 'Zählt beim Schließen' };
+  if (neu && nurFlash && pending !== 'open') return { zeichen: '🏁', text: serie ? 'Ohne Flash reißt die Serie' : 'Nur Flash zählt' };
+  return { zeichen: '🏁', text: nurFlash ? 'Als Flash abhaken' : 'Abhaken', tipp: `chTickRoute(${cid}, '${nurFlash ? 'flashed' : 'topped'}')` };
 }
 // „Für Challenge abhaken“: offene Route → als Durchstiegen speichern (zählt dann von selbst); schon getoppte → Challenge-Durchstieg.
 // status 'flashed': Serie im Flash-Modus
@@ -888,6 +865,7 @@ export async function chTickRoute(sid, status = 'topped') {
   if (error && !/duplicate|unique/i.test(error.message)) return alert('Fehler beim Speichern: ' + error.message);
   l.ascents.set(String(route.id), new Date().toISOString());
   vibrateShort();
+  showAppToast('Neuer Durchstieg zählt für die Challenge. Dein erster bleibt eingetragen.');
   await chAfterLiveChange([l.c.id]);
 }
 export async function chUntickRoute(sid) {

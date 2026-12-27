@@ -9,13 +9,13 @@ import { CONSTRUCTION_ICON_SVG, OUTDATED_ICON_SVG, PARTNER_MAX_SETTERS, PARTNER_
   mapEditMode, partnerAdminData, partnerIconHtml, partnerOfficialChallenges, partnerProfiles, saveStorage, scales,
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
-import { PARTNER_UI_ROLES, assignPartnerUiRole, closeMapEditMenu, currentTab, initMapGymDropdown, partnerUiRole,
+import { PARTNER_UI_ROLES, assignPartnerUiRole, currentTab, initMapGymDropdown, partnerUiRole,
   populateFilterLevelDropdowns, switchView, updateMapEditModeUI, updateMapPartnerLogo } from './navigation.js';
 import { getMapGymName, layoutHasShapes, renderMapView } from './karte-ansicht.js';
 import { openMapBuilder } from './karte-bau.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openAuthModal, openModal } from './anmeldung.js';
-import { PARTNER_ROLE_LABELS, renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
+import { renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
   renderHomeToday } from './startseite.js';
 import { getSectorStatus, partnerOpsGymName, partnerPlanSetterColor, renderPartnerOps } from './hallenplan.js';
 import { partnerCodeUntil } from './einladungen.js';
@@ -70,7 +70,6 @@ export function setPartnerUiRole(role) {
     assignMapEditMode(false);
     updateMapEditModeUI();
   }
-  closeMapEditMenu();
   // Rechte hängen an der Ansicht: Hallenkarten, Karte (ausgeblendete Routen, FAB) und Startseite neu zeichnen
   renderGymScalesView();
   if (currentTab === 'map') renderMapView();
@@ -96,16 +95,7 @@ export function renderPartnerRoleUi() {
     return;
   }
 
-  const roleLabel = document.getElementById('partner-role-label');
-  if (roleLabel) roleLabel.innerText = PARTNER_ROLE_LABELS[partnerUiRole] || PARTNER_ROLE_LABELS.user;
-
-  document.querySelectorAll('[data-partner-role]').forEach(button => {
-    const active = button.dataset.partnerRole === partnerUiRole;
-    button.classList.toggle('bg-emerald-600', active);
-    button.classList.toggle('text-white', active);
-    button.classList.toggle('text-slate-400', !active);
-    button.setAttribute('aria-pressed', String(active));
-  });
+  document.querySelectorAll('[data-partner-role]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.partnerRole === partnerUiRole)));
 
   const visibleHome = {
     user: 'partner-home-user',
@@ -140,6 +130,8 @@ export function renderPartnerRoleUi() {
   // Hallenkarte: Baumodus-FAB nur, wenn hier Routen gesetzt werden dürfen (eigene Halle, Hallenadmin, Routesetter)
   const selectedGym = document.getElementById('map-gym-select')?.value;
   const selectedPartner = !!scales[selectedGym]?.isPartner;
+  const nameEl = document.getElementById('map-fab-gym-name');
+  if (nameEl) nameEl.textContent = selectedGym || window.t('Halle wählen');
   if (isReadOnlyPartnerGym(selectedGym) && mapEditMode) {
     assignMapEditMode(false);
     updateMapEditModeUI();

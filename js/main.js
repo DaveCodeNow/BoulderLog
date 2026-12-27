@@ -6,8 +6,8 @@
         karte-bau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto, anmeldung,
         freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, projekte-sessions,
         lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, roboter, social,
-        listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden,
-        installieren, website, zurueck, i18n.
+        listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme, rechtstexte, dialoge, feedback,
+        melden, installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -55,6 +55,7 @@ import * as heatmap from './heatmap.js';
 import * as robo from './robo.js';
 import * as statmodus from './statmodus.js';
 import * as ruhetimer from './ruhetimer.js';
+import * as halten from './halten.js';
 import * as icons from './icons.js';
 import * as auswahl from './auswahl.js';
 import * as theme from './theme.js';
@@ -71,6 +72,6 @@ uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, merkmale, sync,
   karteCanvas, karteBau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto,
   anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter,
-  social, listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden,
-  installieren, website, zurueck, i18n);
+  social, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme, rechtstexte, dialoge, feedback,
+  melden, installieren, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

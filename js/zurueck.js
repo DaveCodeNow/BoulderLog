@@ -12,8 +12,8 @@
 import './website.js'; // Ladereihenfolge: dieses Modul läuft direkt nach website.js
 import { CH, assignMapEditMode, builderActive, builderPanelOpen, mapEditMode, mapHeatView, mapSessionDetailId,
   mapSessionView, mapStatMode } from './kern.js';
-import { MAP_POPOVERS, closeMapEditMenu, closeMapPopovers, currentTab, lastSubView, switchSubView, switchView,
-  toggleMapFilterDrawer, updateMapEditModeUI } from './navigation.js';
+import { MAP_POPOVERS, closeMapPopovers, currentTab, lastSubView, switchSubView, switchView, toggleMapFilterDrawer,
+  updateMapEditModeUI } from './navigation.js';
 import { builderCancel } from './karte-bau.js';
 import { closeBuilderPanel } from './baumenue.js';
 import { endMapBackfill, endMapSessionView, mapBackfill, showMapSessionDetail } from './projekte-sessions.js';
@@ -98,7 +98,6 @@ export function zurueckSchliessen() {
   // 4. Popover und Menüs der Karte
   if (quickClose()) return true;
   if (MAP_POPOVERS.some(id => zurueckSichtbar(document.getElementById(id)))) { closeMapPopovers(); return true; }
-  if (zurueckSichtbar(document.getElementById('map-edit-menu'))) { closeMapEditMenu(); return true; }
   // 5. Kartenmodi
   if (currentTab === 'map') {
     if (mapStatMode) { smEnde(); return true; }

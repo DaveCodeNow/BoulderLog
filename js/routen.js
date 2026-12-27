@@ -13,15 +13,15 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   getDaysUntilReset, goalIsTop, hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel,
   initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId,
   mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin,
-  mrClimbOptions, normClimb, pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml,
-  renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel,
-  saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
-  tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
+  mrClimbOptions, normClimb, parseHoldColor, pendingDeleteRouteIds, readClimbFields, refreshColorPickers,
+  renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras,
+  routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords,
+  tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, weekStartIsoAgo } from './kern.js';
 import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
-  getWinBase, layoutHasShapes, mapEl, renderMapView, round1 } from './karte-ansicht.js';
+  getWinBase, layoutHasShapes, mapEl, mapOrt, renderMapView, round1 } from './karte-ansicht.js';
 import { parseLevelNumber, renderMapPins } from './karte-bau.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { logCommunityActivity, postRouteFeedEvents } from './community.js';
@@ -108,7 +108,7 @@ export const CRUX_HOLDS = Object.keys(TAG_HOLD_LABELS);
 export const cruxLabel = k => { const [kind, v] = String(k).split(':'); return kind === 'hold' ? (TAG_HOLD_LABELS[v] || v) : styleLabel(v); };
 export const routeCrux = r => tagArr(r && r.crux).filter(k => /^(hold|style):./.test(k)).slice(0, CRUX_MAX);
 // Setz-Dialog: Auswahl in #mr-crux-val (kommagetrennt). Tippen wählt ein Merkmal wie gewohnt,
-// Doppeltippen markiert es als Crux (max. 2) – Crux-Chips leuchten in der Signalfarbe (data-crux).
+// noch mal tippen macht es zur Crux (max. 2), ein drittes Mal entfernt es (27.12.2026, vorher Doppeltippen) – Crux-Chips leuchten in der Signalfarbe (data-crux).
 export const mrCruxGet = () => (document.getElementById('mr-crux-val')?.value || '').split(',').filter(Boolean);
 export const cruxKeyOf = input => (input.name === 'mr-holds' || input.classList.contains('mri-hold-check') ? 'hold:' : 'style:') + input.value;
 // Chips eines Bereichs nach der Crux-Liste einfärben
@@ -123,37 +123,26 @@ export function setMrCrux(list) {
   document.getElementById('mr-crux-val').value = list.slice(0, CRUX_MAX).join(',');
   syncCruxChips(document.getElementById('map-route-modal'), mrCruxGet());
 }
-// Schon zwei Crux-Merkmale: Hinweis neben den Überschriften kurz orange
+// Schon zwei Crux-Merkmale: Hinweis in den Überschriften kurz orange
 export function flashMrCruxHint() {
   document.querySelectorAll('#map-route-modal .mr-crux-hint').forEach(h => {
-    h.classList.add('text-orange-400'); h.classList.remove('text-slate-500');
-    setTimeout(() => { h.classList.remove('text-orange-400'); h.classList.add('text-slate-500'); }, 1600);
+    const alt = h.textContent;
+    if (h.classList.contains('voll')) return;
+    h.classList.add('voll'); h.textContent = '(höchstens 2 Crux)';
+    setTimeout(() => { h.classList.remove('voll'); h.textContent = alt; }, 1800);
   });
 }
-export const MR_CRUX_TAP_MS = 350;
-export let mrCruxTap = { input: null, t: 0, before: null };
 document.addEventListener('click', e => {
   const label = e.target.closest && e.target.closest('#map-route-modal label');
   const input = label && label.querySelector(':scope > input[name="mr-styles"], :scope > input[name="mr-holds"]');
   if (!input) return;
-  e.preventDefault();   // Häkchen selbst schalten, damit ein Doppeltipp es nicht zweimal umlegt
-  const key = cruxKeyOf(input), now = Date.now();
-  const crux = mrCruxGet();
-  if (mrCruxTap.input === input && now - mrCruxTap.t < MR_CRUX_TAP_MS) {
-    // Doppeltipp: Merkmal bleibt gewählt, Crux an/aus
-    input.checked = true;
-    const was = mrCruxTap.before.crux;
-    const rest = crux.filter(k => k !== key);
-    if (was) setMrCrux(rest);
-    else if (rest.length < CRUX_MAX) setMrCrux([...rest, key]);
-    else { setMrCrux(rest); flashMrCruxHint(); }   // schon zwei Crux-Merkmale
-    mrCruxTap = { input: null, t: 0, before: null };
-    return;
-  }
-  mrCruxTap = { input, t: now, before: { checked: input.checked, crux: crux.includes(key) } };
-  input.checked = !input.checked;
-  if (!input.checked && crux.includes(key)) setMrCrux(crux.filter(k => k !== key));   // abgewählt: keine Crux mehr
-  else syncCruxChips(document.getElementById('map-route-modal'), crux);
+  e.preventDefault();   // Zustand selbst weiterschalten: aus → gewählt → Crux → aus
+  const key = cruxKeyOf(input), crux = mrCruxGet();
+  if (!input.checked) { input.checked = true; syncCruxChips(document.getElementById('map-route-modal'), crux); return; }
+  if (!crux.includes(key) && crux.length < CRUX_MAX) { setMrCrux([...crux, key]); return; }
+  if (!crux.includes(key)) flashMrCruxHint();
+  input.checked = false;
+  setMrCrux(crux.filter(k => k !== key));
 }, true);
 export const TAG_CLS = {
   incline: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
@@ -250,8 +239,6 @@ export function renderMapRouteList() {
 
   // Kopfzeile: Anzahl, Pfeil, Sortier-Label
   document.getElementById('map-route-list-count').innerText = routes.length;
-  const fabCount = document.getElementById('map-fab-routes-count');
-  if (fabCount) fabCount.innerText = routes.length;
   document.getElementById('map-route-list-chevron').style.transform = mapRouteListOpen ? 'rotate(90deg)' : 'rotate(0deg)';
   document.getElementById('map-route-list-toggle').setAttribute('aria-expanded', mapRouteListOpen ? 'true' : 'false');
   document.getElementById('map-route-sort-label').innerText = MAP_ROUTE_SORT_SHORT[mapRouteSortKey] + (mapRouteSortDesc ? ' ↓' : ' ↑');
@@ -466,8 +453,8 @@ export function openMapRouteModal(editRoute) {
     }).join('');
   }
   const badge = document.getElementById('mr-discipline-badge');
-  badge.innerText = '🪨 Boulder – Sektor liegt im Boulderbereich';
-  badge.classList.toggle('hidden', isClimb || !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat; Kletterrouten: steht im Titel
+  badge.innerText = isClimb ? 'Klettern' : 'Bouldern';
+  badge.classList.toggle('hidden', !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat
   document.getElementById('mr-climb-mehr').classList.toggle('hidden', !isClimb);
   document.getElementById('mr-climb-fields').classList.toggle('hidden', !isClimb);
 
@@ -477,7 +464,8 @@ export function openMapRouteModal(editRoute) {
 
   document.getElementById('map-route-form').reset();
   document.getElementById('mr-edit-id').value = editRoute ? String(editRoute.id) : '';
-  document.getElementById('mr-modal-title').innerText = editRoute ? (isClimb ? '✏️ Kletterroute bearbeiten' : '✏️ Route bearbeiten') : isClimb ? '🧗 Kletterroute setzen' : '📍 Route auf Karte anlegen';
+  document.getElementById('mr-modal-title').innerText = editRoute ? (isClimb ? 'Kletterroute bearbeiten' : 'Route bearbeiten') : isClimb ? 'Kletterroute setzen' : 'Route auf Karte anlegen';
+  document.getElementById('mr-speichern').innerText = editRoute ? 'Speichern' : 'Route setzen';
   const ea = document.getElementById('mr-edit-actions');
   ea.classList.toggle('hidden', !editRoute);
   ea.classList.toggle('flex', !!editRoute);
@@ -521,7 +509,8 @@ export function openMapRouteModal(editRoute) {
     if (isClimb) setClimbFields('mr', r.climb);
   }
   renderMrSetWeeks();
-  updateMrSetHint();
+  mrLevelReihe();
+  mrOpinion(document.getElementById('mr-grade-opinion').value);
   // Eigener Status (nur das eigene Profil); erweiterte Einstellungen starten zugeklappt
   const own = editRoute?.interaction || {};
   document.getElementById('mr-status').value = own.status || 'open';
@@ -533,16 +522,55 @@ export function openMapRouteModal(editRoute) {
   document.getElementById('mr-advanced').open = false;
   setMrCrux(routeCrux(editRoute));   // Crux-Chips einfärben (Merkmale sind oben schon gesetzt)
   refreshColorPickers();   // Standardfarben + eigene Farben dieser Halle
+  mrKopfSync();
   openModal('map-route-modal');
+  document.getElementById('mr-card').scrollTop = 0;
+  document.querySelector('#mr-level-reihe [aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+// ---------- Kopf in der Grifffarbe (Routenkarte und Setzen, 27.12.2026) ----------
+// Schrift dunkel oder weiß, je nachdem was auf der Farbe besser lesbar ist; zweifarbige Griffe: zweite Farbe rechts
+export function rkKopfFarbe(id, holdColor) {
+  const el = document.getElementById(id);
+  const p = parseHoldColor(holdColor) || ['#64748b'];
+  const lin = i => { const c = parseInt(p[0].slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const lum = .2126 * lin(1) + .7152 * lin(3) + .0722 * lin(5);
+  el.style.background = p.length > 1 ? `linear-gradient(112deg, ${p[0]} 66%, ${p[1]} 66%)` : p[0];
+  el.classList.toggle('dunkle-schrift', lum > .3);
+}
+// Setzen: Grad als Knopfreihe; gemeinsamer Anfang („Level “) fällt weg, viele Grade lassen sich wischen
+export function mrLevelReihe() {
+  const sel = document.getElementById('mr-level');
+  const namen = [...sel.options].map(o => tempMapDiscipline === 'climb' ? o.textContent : o.value);
+  const vor = (/^\D+ (?=\S)/.exec(namen[0] || '') || [''])[0];
+  const kurz = vor && namen.every(n => n.startsWith(vor)) ? namen.map(n => n.slice(vor.length)) : namen;
+  document.getElementById('mr-level-reihe').innerHTML = kurz.map((n, i) =>
+    `<button type="button" role="radio" aria-label="${escapeHtmlText(namen[i])}" data-on-click="mrLevelWahl(${i})">${escapeHtmlText(n)}</button>`).join('');
+}
+export function mrLevelWahl(i) {
+  document.getElementById('mr-level').selectedIndex = i;
+  mrKopfSync();
+}
+export function mrKopfSync() {
+  const sel = document.getElementById('mr-level'), o = sel.options[sel.selectedIndex];
+  document.querySelectorAll('#mr-level-reihe > button').forEach((b, i) => b.setAttribute('aria-checked', String(i === sel.selectedIndex)));
+  const zusatz = o && tempMapDiscipline !== 'climb' ? (/\((.*)\)$/.exec(o.textContent) || [])[1] : '';
+  document.getElementById('mr-vorschau').classList.toggle('lang', !!o && !zusatz && o.textContent.length > 9);
+  document.getElementById('mr-vorschau').innerHTML = o ? `<span>${escapeHtmlText(zusatz ? o.value : o.textContent)}</span>${zusatz ? `<small>${escapeHtmlText(zusatz)}</small>` : ''}` : '';
+  rkKopfFarbe('mr-kopf', document.getElementById('mr-hold-color').value);
+}
+export function mrOpinion(v) {
+  document.getElementById('mr-grade-opinion').value = v;
+  document.querySelectorAll('#mr-opinion-seg > button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
 }
 
 // Neigung im Anlegen-Dialog aus dem Sektor übernehmen; eine selbst geänderte Auswahl bleibt beim Sektorwechsel erhalten
 export let mrInclineDefault = '';
 export function mrSetInclineHint(sectorName) {
   const el = document.getElementById('mr-incline-hint');
-  if (el) el.innerText = sectorName ? `· aus Sektor „${sectorName}“ übernommen` : '';
+  if (el) el.innerText = sectorName ? 'wie die Wand' : '';
 }
 document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'mr-hold-color') mrKopfSync();
   if (e.target && e.target.id === 'mr-incline' && (e.target.value || '') !== (mrInclineDefault || '')) mrSetInclineHint('');
   if (e.target && e.target.id === 'mri-incline') { const h = document.getElementById('mri-incline-hint'); if (h) h.innerText = ''; }
 });
@@ -915,32 +943,17 @@ export function syncMriFeel() {
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
 }
-// Anonyme Bewertung aller (nur Community- und Partnerhallen, erst ab 3 Stimmen): Sterne-Schnitt und Soft/Fair/Hard-Verteilung
+// Anonyme Bewertung aller (nur Community- und Partnerhallen, erst ab 3 Stimmen): Sterne-Schnitt unter den eigenen Sternen,
+// Soft/Fair/Hard als ein durchgehender geteilter Balken unter den drei Knöpfen
 export function renderMriRatingAvg(route) {
-  const el = document.getElementById('mri-rating-avg');
-  if (!el) return;
+  const el = document.getElementById('mri-rating-avg'), balken = document.getElementById('mri-feel-avg');
+  if (!el || !balken) return;
   const agg = routeSharedRating(route);
   const feel = route && isSharedGym(route.gymName) ? route.ratingFeel : null;
-  el.classList.toggle('hidden', !agg && !feel);
-  if (!agg && !feel) { el.innerHTML = ''; return; }
-  const where = scales[route.gymName]?.isPartner ? 'Halle' : 'Community';
-  const fmt = n => n.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  let feelHtml = '';
-  if (feel) {
-    const n = feel.soft + feel.fair + feel.hard;
-    const top = ['fair', 'soft', 'hard'].sort((a, b) => feel[b] - feel[a])[0];
-    const verdict = { soft: 'eher soft', fair: 'fair bewertet', hard: 'eher hart' }[top];
-    const pct = k => Math.round(feel[k] / n * 100);
-    feelHtml = `<div class="flex-1 min-w-0 space-y-1">
-        <p class="text-[12px] font-semibold" style="color:${SOC_FEEL[top].color}">${verdict}</p>
-        <div class="flex h-2 rounded-full overflow-hidden bg-slate-700">${['soft', 'fair', 'hard'].map(k => feel[k] ? `<span style="width:${feel[k] / n * 100}%;background:${SOC_FEEL[k].color}"></span>` : '').join('')}</div>
-        <p class="text-[10px] text-slate-400">${['soft', 'fair', 'hard'].map(k => `<span style="color:${SOC_FEEL[k].color}">${SOC_FEEL[k].label}</span> ${pct(k)} %`).join(' · ')}</p></div>`;
-  }
-  const starsHtml = agg ? `<div class="text-center flex-shrink-0"><p class="text-xl font-bold text-slate-100 leading-none">${fmt(agg.avg)}</p><div class="mt-1 flex justify-center">${ratingStarsHtml(agg.avg, '0.6rem')}</div><p class="text-[10px] text-slate-500 mt-0.5">${agg.count} ${agg.count === 1 ? 'Bewertung' : 'Bewertungen'}</p></div>` : '';
-  const topFeel = feel ? ['fair', 'soft', 'hard'].sort((a, b) => feel[b] - feel[a])[0] : null;
-  el.innerHTML = `<summary class="mri-row cursor-pointer select-none"><span class="text-[13px] text-slate-400">${where === 'Halle' ? 'Hallen' : 'Community'}-Bewertung</span>
-      <span class="flex items-center gap-2 text-xs">${agg ? `<b class="text-slate-100 text-sm">${fmt(agg.avg)}</b>${ratingStarsHtml(agg.avg, '0.6rem')}` : ''}${topFeel ? `<span style="color:${SOC_FEEL[topFeel].color}">${SOC_FEEL[topFeel].label}</span>` : ''}<span class="adv-chevron text-slate-500" aria-hidden="true">▾</span></span></summary>
-      <div class="flex items-center gap-4 pb-3">${starsHtml}${feelHtml}</div>`;
+  const n = feel ? feel.soft + feel.fair + feel.hard : 0;
+  el.innerHTML = agg ? `<span>${scales[route.gymName]?.isPartner ? 'Halle' : 'Community'}</span> <b>${agg.avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>` : '';
+  balken.innerHTML = n ? `<div class="mri-balken">${['soft', 'fair', 'hard'].map(k => feel[k] ? `<span style="flex-grow:${feel[k]};background:${SOC_FEEL[k].color}"></span>` : '').join('')}</div>
+      <p class="mri-klein">${['soft', 'fair', 'hard'].map(k => `<span class="${feel[k] ? 'feel-farbe' : ''}" style="--fc:${SOC_FEEL[k].color}">${Math.round(feel[k] / n * 100)} %</span>`).join('')}</p>` : '';
 }
 export function mriAutoSave(immediate) {
   if (activeInteractionRouteId == null) return;
@@ -1042,7 +1055,7 @@ export function focusMapRoute(route, zielY = null) {
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!c || !c.offsetWidth || !Sw || !Sh) return;
-  const x = Number(route.posX), y = Number(route.posY);
+  const [x, y] = mapOrt(Number(route.posX), Number(route.posY));
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const A = getVisibleArea();
   const modal = document.getElementById('map-interaction-modal');
@@ -1110,13 +1123,13 @@ export function betaLinkHtml(route) {
   if (!list.length) return '';
   if (list.length === 1) {
     return `<a href="${escapeHtmlText(list[0].url)}" target="_blank" rel="noopener noreferrer" class="mri-row">
-            <span class="font-bold text-sm flex-shrink-0" style="color: var(--beta)">🎬 Beta ansehen</span>
-            <span class="min-w-0 truncate text-[11px] text-slate-400">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
+            <span class="mri-zeile"><span class="mri-beta-ico" aria-hidden="true">🎬</span><b>Beta ansehen</b></span>
+            <span class="min-w-0 truncate text-xs text-slate-400">${escapeHtmlText(betaLabel(list[0].url))} ↗</span>
           </a>${betaByShown(route) && list[0].by ? '<p id="mri-beta-by" class="-mt-2 pb-2.5 text-[10px] text-slate-500"></p>' : ''}`;
   }
   return `<button type="button" data-on-click="openBetaPicker(${jsAttrArg(String(route.id))})" class="mri-row w-full text-left">
-          <span class="font-bold text-sm" style="color: var(--beta)">🎬 Beta ansehen</span>
-          <span class="text-[11px] text-slate-400">${list.length} Videos ›</span>
+          <span class="mri-zeile"><span class="mri-beta-ico" aria-hidden="true">🎬</span><b>Beta ansehen</b></span>
+          <span class="text-xs text-slate-400">${list.length} Videos ›</span>
         </button>`;
 }
 // Wer einen Link eingetragen hat (setzt die Datenbank per Trigger): sichtbar für alle, die in dieser Halle Routen
@@ -1198,21 +1211,18 @@ export function openMapInteractionModal(routeId) {
   tagFields.classList.toggle('is-readonly', !buildMode);
   tagFields.querySelectorAll('input, button').forEach(el => { el.disabled = !buildMode; });
   document.getElementById('mri-tag-details').open = buildMode;
-  document.getElementById('mri-tag-summary').innerText = buildMode ? 'Erweiterte Einstellungen' : 'Mehr';
-  document.getElementById('mri-tag-details').classList.toggle('hidden', !buildMode && !(route.incline || tagArr(route.styles).length || tagArr(route.holdTypes).length));
   document.getElementById('mri-route-id').value = route.id;
-  // Überschrift: Grad + Grifffarbe als Balken (statt ausgeschrieben)
-  const colorName = holdColorLabel(route.holdColor);
-
+  rkKopfFarbe('mri-kopf', route.holdColor);
   const detailsBox = document.getElementById('mri-details-box');
-  // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit; das Schraubdatum steht nur beim Routesetzen (25.12.2026)
+  // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit (unten neben „Mehr“); das Schraubdatum steht nur beim Routesetzen
   const gScale = scales[route.gymName];
   const otherScales = (!routeIsClimb(route) && gScale?.hasFB)
     ? [gScale.mapping?.[route.grade] ? `FB ${gScale.mapping[route.grade]}` : '', gScale.mappingV?.[route.grade] || ''].filter(Boolean)
     : [];
   const hang = route.setDate ? hangTimeShort(getDaysUntilReset(route.setDate, route.gymName)) : '';
-  document.getElementById('mri-subtitle').innerHTML = [route.gymName !== getMapGymName() || !route.sectorName ? route.gymName : '', route.sectorName, ...otherScales, hang]
-    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(' · ');
+  document.getElementById('mri-hang').textContent = hang;
+  document.getElementById('mri-subtitle').innerHTML = [route.gymName !== getMapGymName() || !route.sectorName ? route.gymName : '', route.sectorName, ...otherScales]
+    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(', ');
   detailsBox.innerHTML = `
         <div id="mri-own-name"></div>
         ${renderClimbDetailsHtml(route)}
@@ -1256,6 +1266,7 @@ export function openMapInteractionModal(routeId) {
   // Nachtragen-Modus: ein neuer Top steht gleich auf „Früher“ (nach rememberToppedDate, damit es als Änderung zählt)
   if (!pending && mapBackfillOn(route.gymName) && !interaction.toppedAt) { document.getElementById('mri-topped-unknown').value = '1'; onMriStatusChange(); }
 
+  document.getElementById('mri-card').classList.remove('blitz');
   openModal('map-interaction-modal');
   socRenderRouteBox(route);   // Social Tab: Kleingruppen-Bereich (lädt im Hintergrund)
   rlRenderRouteBox(route);    // Routenlisten, in denen die Route steckt (mit Notiz)
@@ -1407,6 +1418,8 @@ export function mriVersucheBeiStatus(neu) {
 }
 // Status-Karte in der Routenansicht gewählt
 export function setMriStatus(v) {
+  const card = document.getElementById('mri-card');
+  card.classList.remove('blitz'); void card.offsetWidth; card.classList.toggle('blitz', v !== 'open');   // leuchtet einmal kurz in der Statusfarbe
   mriVersucheBeiStatus(v);
   // neuer Top ohne Versuchszahl: Verlauf gleich offen, damit man sie eintragen kann
   if (v === 'topped' && document.getElementById('mri-status').value !== v && !document.getElementById('mri-attempts').value) mriVerlaufOffen = true;
@@ -1434,8 +1447,8 @@ export function syncRouteStatusFields(p) {
   document.querySelectorAll(`input.${p}-status-radio`).forEach(el => { el.checked = el.value === status; });
   const input = document.getElementById(`${p}-attempts`);
   const hint = document.getElementById(`${p}-attempts-hint`);
-  document.getElementById(`${p}-attempts-wrap`).classList.toggle('hidden', status === 'open');
   const flash = status === 'flashed';
+  document.getElementById(`${p}-attempts-wrap`).classList.toggle('hidden', status === 'open' || flash);   // Flash = 1. Versuch, nichts einzutragen
   if (flash) input.value = 1;
   input.readOnly = flash;
   input.classList.toggle('opacity-60', flash);
@@ -1456,7 +1469,7 @@ export function syncRouteStatusFields(p) {
 // Wann durchstiegen? Heute · Gestern · Datum · Früher (23.12.2026). „Früher“ = weiß nicht mehr wann: kein Datum,
 // keine Session, zählt nicht in Zeiträumen/Challenges/Heatmap – aber für Stand und Pyramide.
 export const mriYesterdayIso = () => isoLocalDate(new Date(Date.now() - 864e5).toISOString());
-// Top/Flash: „3 Versuche · heute · 2× wiederholt“ statt drei Eingaben; „Ändern“ klappt sie auf. Bei Projekt/Versucht
+// Top/Flash: „3 Versuche, heute, 2× wiederholt“ klein im Kopf statt drei Eingaben; Antippen klappt sie auf. Bei Projekt/Versucht
 // steht der Versuchszähler direkt da (dort ist er die Hauptsache).
 export let mriVerlaufOffen = false;
 export function mriVerlaufToggle() { mriVerlaufOffen = !mriVerlaufOffen; mriVerlaufSync(); }
@@ -1467,14 +1480,13 @@ export function mriVerlaufSync() {
   btn.classList.toggle('hidden', !top);
   btn.setAttribute('aria-expanded', String(mriVerlaufOffen));
   document.getElementById('mri-verlauf').classList.toggle('hidden', top && !mriVerlaufOffen);
-  document.getElementById('mri-verlauf-act').textContent = mriVerlaufOffen ? 'Fertig' : 'Ändern';
   if (!top) return;
   const n = parseInt(document.getElementById('mri-attempts').value) || 0, rep = repeatGet('mri');
   const date = document.getElementById('mri-topped-date').value;
   const when = document.getElementById('mri-topped-unknown').value === '1' ? 'früher' : date === todayLocalIso() ? 'heute' : date === mriYesterdayIso() ? 'gestern'
-    : date ? `am ${new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', ...(date.slice(0, 4) === todayLocalIso().slice(0, 4) ? {} : { year: 'numeric' }) })}` : '';
-  document.getElementById('mri-verlauf-txt').innerHTML = [st === 'flashed' ? 'Im 1. Versuch' : n ? `${n} ${n === 1 ? 'Versuch' : 'Versuche'}` : 'Geschafft', when, rep ? `${rep}× wiederholt` : '']
-    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(' <span class="text-slate-600">·</span> ');
+    : date ? new Date(`${date}T12:00:00`).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', ...(date.slice(0, 4) === todayLocalIso().slice(0, 4) ? {} : { year: 'numeric' }) }) : '';
+  document.getElementById('mri-verlauf-txt').innerHTML = [st === 'flashed' ? 'Im 1. Versuch' : n ? `${n} ${n === 1 ? 'Versuch' : 'Versuche'}` : '', when, rep ? `${rep}× wiederholt` : '']
+    .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(', ') || '<span>Geschafft</span>';
 }
 export function mriRenderToppedSeg() {
   const seg = document.getElementById('mri-topped-seg');

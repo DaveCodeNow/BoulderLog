@@ -15,13 +15,13 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes,
   mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matType,
   normalizeLayout, routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
-import { closeMapEditMenu, closeMapPopovers, currentTab, hasActiveMapFilters, loadMapChallengeFilter,
-  mapChallengeFilterItems, partnerUiRole, pruneMapGoalFilter, routeMatchesMapChallenge, routeMatchesMapGoal,
-  routeOutsideLevelLock, setMapTopFabsVisible, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
+import { closeMapPopovers, currentTab, hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems,
+  partnerUiRole, pruneMapGoalFilter, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
+  setMapTopFabsVisible, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
 import { MAP_PIN_SIZE, MAP_PIN_ZOOM_PRESETS, applyMapTransform, applyPinSizeVar, clampPt, clientToLocal, clientToMap,
-  fitMapView, getDefaultMapWin, getLabelZoomThreshold, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize,
-  getPinZoomThreshold, getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen,
-  pinBetaMarkEl, pinChallengeMarkEl, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
+  fitMapView, getDefaultMapWin, getMapFrameInsets, getMapGymName, getMapLayout, getPinSize, getPinZoomThreshold,
+  getPlanAspect, layoutHasShapes, mapEl, mapPinsClipUpdate, mapPinsDetailed, mapToScreen, namenZaehlen, pinBetaMarkEl,
+  pinChallengeMarkEl, pinOrt, pinStatusMarkEl, renderMapVector, renderMapView, resetMapZoom, stopMapAnim,
   updateFrameHandlesVisibility, viewportFromInsets, viewportIsDefault } from './karte-ansicht.js';
 import { lupeNachHalten, lupeWeg, lupeZeigen } from './lupe.js';
 import { ZS, zsEnde, zsUebernehmen } from './zauberstab.js';
@@ -54,7 +54,6 @@ import { smEnde, smGewaehlt, smTap, smVorschau, smZiel } from './statmodus.js';
 export function newSectorId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 export function openMapBuilder() {
-  closeMapEditMenu();
   const gym = getMapGymName();
   if (!gym || !scales[gym]) { alert('Bitte lege zuerst ein Hallenprofil an.'); return; }
   if (!canEditPartnerGym(gym) || (scales[gym].isPartner && partnerUiRole === 'routesetter')) { alert('Dieses Hallenprofil kann hier nicht bearbeitet werden.'); return; }
@@ -627,7 +626,7 @@ export async function addZoneToGym(gymName, zoneName) {
 }
 
 export function builderMatTypeButtons(current) {
-  const on = 'bg-emerald-600 text-white', off = 'bg-slate-700 text-slate-300 hover:bg-slate-600';
+  const on = 'seg-an', off = 'bg-slate-700 text-slate-300 hover:bg-slate-600';
   return `<div class="flex gap-1.5">
         <button data-on-click="builderSetMatType('boulder')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'boulder' ? on : off}">🪨 Bouldern</button>
         <button data-on-click="builderSetMatType('climb')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${current === 'climb' ? on : off}">🧗 Klettern</button>
@@ -775,10 +774,9 @@ export function renderBuilderUI() {
 export function builderDisplaySettingsHtml() {
   const L = builderRoot;
   const th = getPinZoomThreshold();
-  const lth = getLabelZoomThreshold();
   const large = L.labelSize === 'large';
   const near = (a, v) => Math.abs(a - v) < 0.001;
-  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
+  const chip = (active, label, onclick) => `<button type="button" data-on-click="${onclick}" class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${active ? 'seg-an' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}">${label}</button>`;
   const slider = (attrs) => `<input type="range" ${attrs} class="flex-1 min-w-0 accent-emerald-500">`;
   const head = (label, valId, val) => `<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-300">${label}</span><span id="${valId}" class="font-mono text-[11px] text-emerald-400">${val}</span></div>`;
   const takeZoom = (onclick) => `<button type="button" data-on-click="${onclick}" title="Aktuellen Zoom übernehmen" aria-label="Aktuellen Zoom übernehmen" class="px-2 py-1 rounded-md text-[11px] bg-slate-700 text-slate-300 hover:bg-slate-600">⌖</button>`;
@@ -796,7 +794,7 @@ export function builderDisplaySettingsHtml() {
 
   const kopf = `<button type="button" data-on-click="baAnwenden()" class="bau-knopf voll w-full">🪄 Passend zur Halle einstellen</button>
           ${baRouten().length < BA_ROUTEN ? '<p class="text-[11px] text-slate-400">Punktgrößen berechnet die App, sobald hier 15 Routen hängen.</p>' : ''}
-          <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-slate-300">${[['Kleine Punkte', pct(getPinSize('small'))], ['Große Punkte', pct(getPinSize('large'))], ['Große Punkte ab', pct(th)], ['Wandnamen ab', lth ? pct(lth) : 'immer']]
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-slate-300">${[['Kleine Punkte', pct(getPinSize('small'))], ['Große Punkte', pct(getPinSize('large'))], ['Große Punkte ab', pct(th)]]
     .map(([l, v]) => `<span class="flex justify-between gap-2"><span>${l}</span><b class="text-emerald-400">${v}</b></span>`).join('')}</div>
           <button type="button" data-on-click="baFein()" aria-expanded="${!!BM.fein}" class="bau-knopf klein w-full">${BM.fein ? 'Regler ausblenden' : 'Punktgrößen und Zoom selbst einstellen'}</button>`;
   if (!BM.fein) return `<div class="space-y-3">${kopf}</div>`;
@@ -811,13 +809,6 @@ export function builderDisplaySettingsHtml() {
           </div>
           ${sizeBlock('small', 'Größe kleine Punkte')}
           ${sizeBlock('large', 'Größe große Punkte')}
-          <div class="space-y-1">
-            ${head('Wandnamen ab Zoom', 'bld-labelzoom-val', lth ? pct(lth) : 'immer')}
-            ${row(chip(!lth, 'Immer', 'builderSetLabelZoom(0)') +
-          chip(!!lth, 'Ab Zoom', `builderSetLabelZoom(${BAU_ANSICHT.labelZoom})`) +
-          slider(`min="110" max="600" step="10" value="${Math.round((lth || 1.1) * 100)}" data-on-input="builderSetLabelZoomPct(this.value)" data-on-change="renderBuilderContext()" aria-label="Wandnamen ab Zoom"`) +
-          takeZoom('builderSetLabelZoom(Math.max(mapWin.s, 1.1))'))}
-          </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-slate-300">Schrift Wandnamen</span>
             ${row(chip(!large, 'Normal', "builderSetLabelSize('normal')") + chip(large, 'Groß', "builderSetLabelSize('large')"))}
@@ -841,16 +832,6 @@ export function builderSetPinZoom(v, fromSlider) {
   builderRoot.pinZoom = v;
   applyMapTransform();   // schaltet die Punkte live um
   if (fromSlider) { const el = mapEl('bld-pinzoom-val'); if (el) el.innerText = Math.round(v * 100) + ' %'; }
-  else renderBuilderContext();
-}
-
-export function builderSetLabelZoom(v, fromSlider) {
-  if (!builderLayout) return;
-  v = Number(v) > 0 ? Math.min(6, Math.max(1.1, Math.round(Number(v) * 100) / 100)) : 0;
-  builderRoot.labelZoom = v || null;
-  applyMapTransform();   // blendet die Namen live ein/aus
-  // Beim Ziehen nur die Anzeige aktualisieren (Neuaufbau würde den Regler unterbrechen), danach per onchange alles
-  if (fromSlider) { const el = mapEl('bld-labelzoom-val'); if (el) el.innerText = Math.round(v * 100) + ' %'; }
   else renderBuilderContext();
 }
 
@@ -1023,8 +1004,7 @@ export function renderMapPins(gymName) {
     if (status === 'topped') statusEmoji = '🏆';
     if (status === 'flashed') statusEmoji = '⚡';
 
-    pin.style.left = `${route.posX}%`;
-    pin.style.top = `${route.posY}%`;
+    pinOrt(pin, route.posX, route.posY);
     pin.style.background = colorHex;
     pin.dataset.routeId = route.id;
 
@@ -1032,8 +1012,8 @@ export function renderMapPins(gymName) {
 
     if (isDetailed) {
       // HERANGEZOOMT: Detaillierte Ansicht mit reiner Zahl (ohne "L" Präfix)
-      pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px] cursor-pointer pointer-events-auto';
-      pin.style.boxShadow = '0 2px 5px rgba(0,0,0,0.4)';
+      pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[12px] cursor-pointer pointer-events-auto';
+      pin.style.boxShadow = '0 0 0 1.25px var(--pin-rand), 0 1px 3px rgba(0,0,0,0.4)';
       pin.style.color = isLight ? '#1c1c1e' : '#ffffff';
       pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
       
@@ -1041,7 +1021,7 @@ export function renderMapPins(gymName) {
       const cleanGrade = route.grade ? route.grade.replace(/^Level\s*/i, '').replace(/^L\b/i, '') : statusEmoji;
       pin.innerText = cleanGrade;
       if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');   // Kletterrouten: eckigere Pins
-      if (cleanGrade.length > 3) pin.style.fontSize = '8px';
+      if (cleanGrade.length > 2) pin.style.fontSize = cleanGrade.length > 3 ? '8px' : '10px';
       const mark = pinStatusMarkEl(status);   // eigener Status als Abzeichen (abschaltbar im Kartenfilter)
       if (mark) pin.appendChild(mark);
       const cam = routeBetaList(route).length ? pinBetaMarkEl() : null;   // Beta-Video hinterlegt (abschaltbar im Kartenfilter)
@@ -1059,7 +1039,7 @@ export function renderMapPins(gymName) {
       pin.style.height = '5px';
       pin.style.marginLeft = '-2.5px';
       pin.style.marginTop = '-2.5px';
-      pin.style.boxShadow = '0 1px 3px rgba(0,0,0,0.45)';
+      pin.style.boxShadow = '0 0 0 .7px var(--pin-rand)';
       pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
       pin.innerText = '';
     }
@@ -1106,6 +1086,7 @@ export function renderMapPins(gymName) {
   updateMapRouteList(lockedOut.size ? filteredRoutes.filter(r => !lockedOut.has(String(r.id))) : filteredRoutes);
   updateMapSelectionUI();
   updateMapPinTapMode();
+  namenZaehlen();
 }
 
 // Versehentliche Routentipps vermeiden: In der Übersicht (kleine Punkte) gehört ein Tipp dem Sektor – er zoomt
@@ -1126,4 +1107,4 @@ export function updateMapPinTapMode() {
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------
 export function builderSetPinZoomPct(v) { builderSetPinZoom(v / 100, true); }
-export function builderSetLabelZoomPct(v) { builderSetLabelZoom(v / 100, true); }
+

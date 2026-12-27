@@ -20,7 +20,7 @@ import { bTut, bTutRender } from './startseite.js';
 
 // Seite der Seitenleiste: 'liste' oder 'form' (gewählte Form bearbeiten).
 // direkt = nach dem Zeichnen von selbst aufgegangen: nach dem Benennen geht es gleich zurück auf die Karte.
-export const BM_ZUSCHNITT = '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
+export const BM_ZUSCHNITT = '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
 export const BM = { seite: 'liste', direkt: false, neuerName: false, fein: false, art: 'sector' };
 
 // ---------- Seitenleiste auf/zu ----------
@@ -93,7 +93,7 @@ export function bmHinweis() {
 // Was wird gezeichnet? Eine Reihe, eine Entscheidung – gleich bei „Zeichnen“ und beim Zauberstab
 export function bmArtHtml(art, fn) {
   const typ = art === 'mat' ? builderMatType === 'climb' ? 'climb' : 'boulder' : '';
-  const knopf = (a, t, text) => `<button type="button" data-on-click="${fn}('${a}', '${t}')" aria-pressed="${a === art && t === typ}" class="${a === art && t === typ ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
+  const knopf = (a, t, text) => `<button type="button" data-on-click="${fn}('${a}', '${t}')" aria-pressed="${a === art && t === typ}" class="${a === art && t === typ ? 'seg-an' : 'bg-slate-700 text-slate-300'} flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">${text}</button>`;
   return `<div class="flex gap-1.5">${knopf('sector', '', 'Sektor')}${knopf('mat', 'boulder', 'Bouldermatte')}${knopf('mat', 'climb', 'Klettermatte')}</div>`;
 }
 // Ohne Angabe (Knopf in der Leiste): zuletzt gewählte Art. Eine angefangene Form behält ihre Punkte und wechselt nur die Art.

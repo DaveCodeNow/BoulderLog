@@ -27,7 +27,7 @@ import { canEditPartnerGym, finishPartnerGymCreation, isPartnerSetter, partnerAd
   partnerProfileHtml, renderPartnerRoleUi, setCustomScalePartnerMode } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { sessionCardHtml } from './projekte-sessions.js';
-import { PAUSE_ICON_SVG, PLAY_ICON_SVG, gymPauseOpen, persistPrivacySettings } from './statistik-basis.js';
+import { PAUSE_ICON_SVG, gymPauseOpen, persistPrivacySettings } from './statistik-basis.js';
 import { chStartTick } from './challenges.js';
 import { goalPersist, saveGoalsLocal } from './ziele.js';
 import { socKarteHtml, socKnopfJa, socKnopfNein, socRoboHtml } from './social.js';
@@ -38,7 +38,7 @@ export function setEntryFilter(filter) {
   assignCurrentEntryFilter(filter);
   ['ALL', 'general', 'project', 'session'].forEach(f => {
     const btn = document.getElementById(`ef-btn-${f}`);
-    if (btn) btn.className = f === filter ? 'px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 text-white' : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600';
+    if (btn) btn.className = f === filter ? 'px-3 py-1.5 rounded-lg font-semibold seg-an' : 'px-3 py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600';
   });
   renderEntries();
 }
@@ -143,7 +143,7 @@ export function renderEntries() {
 
 
   if (allCombined.length === 0) {
-    container.innerHTML = `<p class="text-xs text-slate-500 py-6 text-center">Noch keine Session – starte eine, wenn du in die Halle gehst, oder trage eine vergangene nach.</p>`;
+    container.innerHTML = `<p class="text-sm text-slate-400 py-6 text-center">Noch keine Session – starte eine, wenn du in die Halle gehst, oder trage eine vergangene nach.</p>`;
     return;
   }
 
@@ -457,6 +457,7 @@ document.addEventListener('click', e => {
 });
 
 export const openGymCards = new Set();
+export let gymCardsErste = true;   // nur eine Halle: gleich aufgeklappt zeigen
 export function onGymCardToggle(el) {
   if (el.open) openGymCards.add(el.dataset.gym); else openGymCards.delete(el.dataset.gym);
 }
@@ -470,14 +471,16 @@ export function renderGymScalesView() {
 
   if (gymKeys.length === 0) {
     container.innerHTML = adminView
-      ? `<p class="text-xs text-slate-500 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Starte oben mit „+ Neue Partnerhalle“.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
-      : `<p class="text-xs text-slate-500 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Halle“ deine erste Halle an.</p>`;
+      ? `<p class="text-sm text-slate-400 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Starte oben mit „+ Neue Partnerhalle“.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
+      : `<p class="text-sm text-slate-400 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Halle“ deine erste Halle an.</p>`;
     renderPartnerRoleUi();
     return;
   }
 
   // Zwei Ausklappbereiche (Partnerhallen / eigene Hallenprofile), jeweils nur wenn es Hallen darin gibt.
   // Jede Halle erscheint zunächst als kompakte Zeile (Logo + Name) und klappt per Tippen zur vollen Karte auf.
+  if (gymCardsErste && gymKeys.length === 1) openGymCards.add(gymKeys[0]);
+  gymCardsErste = false;
   const cardHtml = gymName => {
     const scale = scales[gymName];
     const isPartner = !!scale.isPartner;
@@ -486,48 +489,42 @@ export function renderGymScalesView() {
     const zones = scale.zones || [];
     const levelCount = Object.keys(scale.mapping || {}).length;
     const routeCount = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName)).length;
-    const lvLayouts = gymLevelLayouts(gymName).map(x => x.layout);
-    const nMats = lvLayouts.reduce((n, l) => n + (l.mats || []).length, 0), nSecs = lvLayouts.reduce((n, l) => n + (l.sectors || []).length, 0);
+    const nSecs = gymLevelLayouts(gymName).reduce((n, x) => n + (x.layout.sectors || []).length, 0) || zones.length;
     const nLevels = gymLevels(gymName).length;
-    const mapState = (nMats || nSecs) ? `${nMats} Matten · ${nSecs} Sektoren${nLevels > 1 ? ` · ${nLevels} Ebenen` : ''}` : (scale.planUrl ? 'Planbild' : 'kein Plan');
+    const wert = (label, z) => `<span class="lb-wert"><b>${z}</b><small>${label}</small></span>`;
     const climbCfg = getClimbCfg(scale);
     const pause = gymPauseOpen(gymName);
     const climbTxt = climbCfg ? [climbUses(scale).hall ? 'Hallenskala' : '', climbUses(scale).uiaa ? 'UIAA' : '', climbUses(scale).french ? 'Franz.' : ''].filter(Boolean).join(' + ') : '';
     return `
-          <details class="gym-card ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" data-on-toggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
+          <details class="gym-card kasten-flaeche ${isHome ? 'is-home' : ''}" data-gym="${escapeHtmlText(gymName)}" data-on-toggle="onGymCardToggle(this)" ${openGymCards.has(gymName) ? 'open' : ''}>
             <summary class="gc-summary">
               ${partnerGymTileHtml(gymName)}
-              <span class="min-w-0 flex-1 flex items-center gap-1.5 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(gymName)}${isPartner ? partnerIconHtml('text-base') : ''}${scale.isCommunity ? communityIconHtml('text-base') : ''}</span>
-              ${isHome ? '<span class="flex-shrink-0 text-emerald-400 text-sm" title="Stammhalle">⭐</span>' : ''}
+              <span class="min-w-0 flex-1 flex items-center gap-1.5 text-base font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(gymName)}${isPartner ? partnerIconHtml('text-base') : ''}${scale.isCommunity ? communityIconHtml('text-base') : ''}</span>
+              ${isHome ? '<span class="ico-cur flex-shrink-0 text-sm" style="color: rgb(var(--gold))" title="Stammhalle">⭐</span>' : ''}
               ${pause ? `<span class="flex-shrink-0" title="Statistik pausiert">${PAUSE_ICON_SVG}</span>` : ''}
               <span class="gc-chevron" aria-hidden="true">›</span>
             </summary>
             <div class="pb-4 space-y-4">
             ${pause ? `<p class="flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900/50 border border-slate-700/60 rounded-lg px-2.5 py-1.5">${PAUSE_ICON_SVG}<span>Statistik pausiert seit ${new Date(pause.from).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' })} – neu geschraubte Routen zählen nicht. Endet automatisch mit deiner nächsten Session oder Route hier.</span></p>` : ''}
-            <p class="text-[11px] text-slate-400">${isHome ? '<span class="text-emerald-400 font-semibold">⭐ Stammhalle</span> · ' : ''}${scale.isCommunity ? `Community „${escapeHtmlText(scale.communityName || '')}“ · ${isReadOnly ? (scale.communityRole === 'routes' ? 'deine Rechte: Routen' : 'du bist Mitglied (nur ansehen)') : `deine Rechte: Halle & Routen · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
+            <p class="text-sm text-slate-400">${scale.isCommunity ? `${scale.communityName && scale.communityName !== gymName ? `Community „${escapeHtmlText(scale.communityName)}“ · ` : ''}${isReadOnly ? (scale.communityRole === 'routes' ? 'deine Rechte: Routen' : 'du bist Mitglied (nur ansehen)') : `deine Rechte: Halle & Routen · Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}` : isReadOnly ? (isPartnerSetter(gymName) ? 'Partnerhalle · du bist Routesetter' : 'Partnerhallenprofil · schreibgeschützt') : `${isPartner ? 'Partnerhalle · du bist Hallenadmin · ' : ''}Umschrauben alle ${scale.cycleWeeks || 4} Wochen`}</p>
 
             ${partnerProfileHtml(gymName)}
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div class="gc-stat"><small>Boulder-Level</small><b>${levelCount}</b></div>
-              <div class="gc-stat"><small>Routen auf Karte</small><b>${routeCount}</b></div>
-              <div class="gc-stat"><small>Hallenplan</small><b class="truncate"><i>${mapState}</i></b></div>
-              <div class="gc-stat"><small>Seilklettern</small><b>${climbCfg ? `${climbCfg.rows.length} <i>Grade · ${climbTxt}</i>` : '<i>nicht aktiv</i>'}</b></div>
-            </div>
+            <div class="lb-werte">${wert(routeCount === 1 ? 'Route' : 'Routen', routeCount)}${wert('Level', levelCount)}${wert(nSecs === 1 ? 'Sektor' : 'Sektoren', nSecs)}${nLevels > 1 ? wert('Ebenen', nLevels) : ''}</div>
+            ${climbCfg ? `<p class="text-sm text-slate-400">🧗 <span>${climbTxt}</span></p>` : ''}
 
-            ${zones.length ? `<div>
-              <p class="text-[10px] uppercase tracking-wide text-slate-500 mb-1.5">Sektoren</p>
-              <div class="flex flex-wrap gap-1.5">${zones.map(z => `<span class="gc-zone">${escapeHtmlText(z)}</span>`).join('')}</div>
-            </div>` : ''}
-
-            <div class="gc-actions">
-              ${isReadOnly ? '<button disabled aria-disabled="true" class="gc-btn opacity-50 cursor-not-allowed">🔒 Nur ansehen</button>' : `<button data-on-click="openCustomScaleModal(${jsAttrArg(gymName)})" class="gc-btn primary">✏️ Bearbeiten</button>`}
-              ${isPartner && !adminView ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn">🗺️ Zur Karte</button>` : ''}
-              <button data-on-click="toggleHomeGym(${jsAttrArg(gymName)})" class="gc-btn ${isHome ? 'home-on' : ''}" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">${isHome ? '⭐ Stammhalle' : '☆ Stammhalle'}</button>
-              <button data-on-click="toggleGymPause(${jsAttrArg(gymName)})" class="gc-btn ${pause ? 'home-on' : ''}" title="${pause ? 'Pause beenden: neue Routen zählen wieder in deine Statistik' : 'Während einer Pause zählen neu geschraubte Routen nicht in deine Statistik'}">${pause ? PLAY_ICON_SVG + ' Pause beenden' : PAUSE_ICON_SVG + ' Statistik pausieren'}</button>
-              ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button data-on-click="deleteCustomScale(${jsAttrArg(gymName)})" class="gc-btn danger">🗑️ Löschen</button>`}
+            <div class="flex flex-wrap items-center gap-2">
+              ${isReadOnly ? '' : `<button data-on-click="openCustomScaleModal(${jsAttrArg(gymName)})" class="gs-schalter">✏️ <span>Bearbeiten</span></button>`}
+              ${isPartner && !adminView ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gs-schalter">🗺️ <span>Zur Karte</span></button>` : ''}
+              ${isHome ? '' : `<button data-on-click="toggleHomeGym(${jsAttrArg(gymName)})" class="gs-schalter" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">☆ <span>Stammhalle</span></button>`}
+              <details class="punkt-menue hoch ml-auto">
+                <summary title="Mehr" aria-label="Mehr">⋯</summary>
+                <div>${isHome ? `<button type="button" data-on-click="toggleHomeGym(${jsAttrArg(gymName)})">Nicht mehr Stammhalle</button>` : ''}
+                  <button type="button" data-on-click="toggleGymPause(${jsAttrArg(gymName)})">${pause ? 'Pause beenden' : 'Statistik pausieren'}</button>
+                  ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button type="button" data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))">Als Kopie an Freund*in senden</button>` : ''}
+                  ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button type="button" data-on-click="deleteCustomScale(${jsAttrArg(gymName)})" class="text-red-400">Löschen</button>`}</div>
+              </details>
             </div>
-            ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gc-btn w-full" style="flex:none">✉️ Als Kopie an Freund*in senden</button>` : ''}
             ${adminView ? partnerAdminSectionHtml(gymName) : ''}
             </div>
           </details>
@@ -617,7 +614,9 @@ export function csZoneChipHtml(name) {
 }
 export function csRenderZones(zones) {
   document.getElementById('cs-zone-chips').innerHTML = (zones.length ? zones : ['']).map(csZoneChipHtml).join('')
+    + (zones.length > 10 ? `<button type="button" data-on-click="csZonenAlle()" class="hp-knopf cs-alle">Alle ${zones.length} zeigen</button>` : '')
     + '<button type="button" data-on-click="csAddZone()" class="hp-knopf">+ Sektor</button>';
+  document.getElementById('cs-zone-chips').classList.toggle('zu', zones.length > 10);
   csZonesSync();
 }
 export function csZonesSync() {
@@ -627,7 +626,9 @@ export function csZonesSync() {
   if (!names.length && inputs[0]) inputs[0].required = true;   // mindestens ein Sektor, wie bisher
   document.getElementById('cs-gym-zones').value = names.join(', ');
 }
+export function csZonenAlle() { document.getElementById('cs-zone-chips').classList.remove('zu'); }
 export function csAddZone() {
+  csZonenAlle();
   const box = document.getElementById('cs-zone-chips');
   let leer = [...box.querySelectorAll('input')].find(i => !i.value.trim());
   if (!leer) { box.lastElementChild.insertAdjacentHTML('beforebegin', csZoneChipHtml('')); leer = [...box.querySelectorAll('input')].pop(); }

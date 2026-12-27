@@ -9,13 +9,13 @@ import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assign
   assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft, builderLayout,
   currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gymHasLevels, gymHoldColors, gymLevels,
   gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode, mapFilters, mapGymManual,
-  mapHeatView, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym, refreshColorPickers,
-  rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
+  mapHeatView, mapLayouts, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
+  refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapViewBeimWechsel, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
 import { kcModusPruefen } from './karte-canvas.js';
-import { builderFinishDraft, builderLevelLayout, parseLevelNumber, renderBuilderUI,
-  renderMapPins } from './karte-bau.js';
+import { builderFinishDraft, builderLevelLayout, openMapBuilder, parseLevelNumber, renderBuilderUI, renderMapPins,
+  routePassesMapFilters } from './karte-bau.js';
 import { zsUebernehmen } from './zauberstab.js';
 import { updateBuilderPanelUI } from './baumenue.js';
 import { assignMapRouteListOpen, assignMapRouteListSignature, escapeHtmlText, inRouteBuildMode, renderMapRouteList,
@@ -69,7 +69,7 @@ if (!PARTNER_UI_ROLES.includes(partnerUiRole)) partnerUiRole = 'user';
 
 export const NAV_ACTIVE = ['text-emerald-400'];
 export const NAV_INACTIVE = ['text-slate-400'];
-export const SUB_ACTIVE = ['bg-emerald-600', 'text-white'];
+export const SUB_ACTIVE = ['seg-an'];
 export const SUB_INACTIVE = ['text-slate-400', 'hover:text-slate-200'];
 
 export function switchView(viewName) {
@@ -233,13 +233,10 @@ export function renderLevelSlider() {
   const btn = document.getElementById('flt-level-lock');
   if (btn) {
     btn.classList.toggle('text-emerald-400', locked); btn.classList.toggle('border-emerald-500', locked);
-    btn.classList.toggle('text-slate-400', !locked); btn.classList.toggle('border-slate-700', !locked);
     btn.querySelector('.ico-cur').textContent = locked ? '🔒' : '🔓';
     document.getElementById('flt-level-lock-lbl').textContent = locked ? 'Festgesetzt' : 'Festsetzen';
     btn.title = locked ? 'Festsetzung aufheben' : 'Bereich festsetzen';
   }
-  const hint = document.getElementById('flt-level-hint');
-  if (hint) hint.textContent = locked ? `Festgesetzt: ${levels[lockLo]} – ${levels[lockHi]}` : '';
 }
 // ---------- Gradbereich festsetzen (Nutzer*in 23.12.2026) ----------
 // Je Halle im Konto (mapPrefs.levelLocks[db_id] = { min, max } als Levelnamen). Routen außerhalb sind auf der Karte grau
@@ -324,6 +321,7 @@ export function toggleMapFilterDrawer() {
     renderMapGoalFilter();          // Ziele samt Routenzahl aktuell halten
     renderMapSessionFilter();
     renderMapHeatFilter();
+    fltTrefferZeigen();
   } else {
     drawer.classList.add('translate-x-full');
     backdrop.classList.add('hidden');
@@ -467,6 +465,13 @@ export function resetMapFilters() {
   }
 }
 
+// „Zurücksetzen“ in der Filterleiste; beim ersten Mal der Hinweis auf die Abkürzung (js/halten.js)
+export function fltZuruecksetzen() {
+  resetMapFilters();
+  if (loadStorage('boulder_tipp_filter_halten', false)) return;
+  saveStorage('boulder_tipp_filter_halten', true);
+  showAppToast('Schneller: Filter-Knopf halten = zurücksetzen');
+}
 export function hasActiveMapFilters() {
   return !!(
     mapFilters.minLevel ||
@@ -675,6 +680,15 @@ export function mapChallengeChipsHtml(items, gymName) {
   }).join('');
 }
 
+// Fußleiste im Filter: wie viele Routen übrig bleiben; Zurücksetzen nur, wenn etwas gesetzt ist
+export function fltTrefferZeigen() {
+  const btn = document.getElementById('flt-treffer'), drawer = document.getElementById('map-filter-drawer');
+  if (!btn || !drawer || drawer.classList.contains('translate-x-full')) return;
+  const gym = getMapGymName();
+  const n = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && !routeHiddenBySectorStatus(r, gym) && !routeOutsideLevelLock(r) && routePassesMapFilters(r)).length;
+  btn.textContent = n === 1 ? '1 Route zeigen' : `${n} Routen zeigen`;
+  document.getElementById('flt-reset').disabled = !hasActiveMapFilters();
+}
 export function updateFilterResetFabUI() {
   // Zähler am Klappmenü „Meine Challenges“
   const chCount = document.getElementById('flt-challenge-count');
@@ -684,10 +698,10 @@ export function updateFilterResetFabUI() {
   if (liCount) liCount.textContent = nListen ? `${nListen} aktiv` : '';
   const goCount = document.getElementById('flt-goal-count');
   if (goCount) goCount.textContent = mapFilters.goals?.length ? `${mapFilters.goals.length} aktiv` : '';
-  const resetBtn = document.getElementById('map-fab-reset-filter-btn');
+  fltTrefferZeigen();
   const filterBtn = document.getElementById('map-fab-filter-btn');
 
-  if (!resetBtn || !filterBtn) return;
+  if (!filterBtn) return;
   // Gradbereich festgesetzt: kleines Schloss am Filterknopf
   const locked = !!mapLevelLock(getMapGymName());
   let lockBadge = filterBtn.querySelector('.map-fab-lock');
@@ -699,10 +713,8 @@ export function updateFilterResetFabUI() {
   } else if (!locked && lockBadge) lockBadge.remove();
 
   if (hasActiveMapFilters()) {
-    resetBtn.classList.remove('hidden');
     filterBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-950/80');
   } else {
-    resetBtn.classList.add('hidden');
     filterBtn.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-950/80');
   }
 }
@@ -729,26 +741,25 @@ export function onMapGymChange() {
   renderPartnerRoleUi();
 }
 
-// "Bearbeiten": öffnet ein Auswahlmenü (Routen setzen / Hallenkarte bauen); aktiver Modus wird per Klick beendet
-export function toggleMapEditModeFAB() {
-  if (builderActive) return;
+// Stift (28.12.2026, Wunsch Nutzer*in): kurz tippen = Routen setzen an/aus, gedrückt halten = Hallenkarte bauen (js/halten.js).
+// Im Routen-Modus steht der Hinweis darauf links daneben, dazu der Sektorstatus. Steht noch keine Karte, führt schon das Tippen zum Bauen.
+export const darfHalleBauen = gym => !!scales[gym] && canEditPartnerGym(gym) && !(scales[gym].isPartner && partnerUiRole === 'routesetter');
+export function kartenAnsichtenBeenden() {
   if (mapSessionView) endMapSessionView();
   if (mapHeatView) endMapHeatView();
   if (SOC.view) socEndView();
-  if (mapEditMode) {
-    assignMapEditMode(false);
-    updateMapEditModeUI();
-    return;
-  }
-  // Routesetter: Baumodus auf "Routen setzen" + Sektorstatus beschränkt; Hallenkarte bauen nur für den Hallenadmin
-  const gym = getMapGymName();
-  if (!canCreatePartnerRoute(gym)) return;
-  mapEl('map-edit-menu-builder')?.classList.toggle('hidden', !canEditPartnerGym(gym));
-  // Sektorstatus in der Demo ausgeblendet (22.12.2026, Wunsch Nutzer*in) – sonst für Partnerhallen und Community-Mitglieder mit Routenrecht
-  mapEl('map-edit-menu-sector-status')?.classList.toggle('hidden', DEMO_AKTIV || !canSetSectorStatus(gym));
-  mapEl('map-edit-menu').classList.toggle('hidden');
 }
-
+export function toggleMapEditModeFAB() {
+  if (builderActive) return;
+  kartenAnsichtenBeenden();
+  const gym = getMapGymName();
+  if (!mapEditMode) {
+    if (!canCreatePartnerRoute(gym)) return;
+    if (darfHalleBauen(gym) && !mapLayouts[gym]?.sectors?.length && !mapLayouts[gym]?.mats?.length && !activeLevelPlan(gym)) { openMapBuilder(); return; }
+  }
+  assignMapEditMode(!mapEditMode);
+  updateMapEditModeUI();
+}
 // ---------- FABs oben links (Hallenprofil, Routenliste) & Baumenü-FAB ----------
 export const MAP_POPOVERS = ['map-gym-popover', 'map-route-list-panel', 'map-timer-popover', 'map-level-popover'];
 
@@ -767,40 +778,18 @@ export function setMapTopFabsVisible(show) {
   expTipRender();
 }
 
-// Logo der Partnerhalle oben rechts: nur zusammen mit den FABs oben links (also auf der Hallenkarte), nicht im Baumodus
-// Eigene (von Nutzer*innen angelegte) Hallen: an derselben Stelle das Boulderlytics-Zeichen. Es ist ein Klon des
-// Website-Logos (ohne Schriftzug) und folgt deshalb automatisch Akzentfarbe und Hell-/Dunkelmodus.
-export function mapAppLogoEl(box) {
-  let el = box.querySelector('.map-app-logo');
-  if (el) return el;
-  const src = document.querySelector('main .gl-logo');
-  if (!src) return null;
-  el = src.cloneNode(true);
-  el.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));   // IDs im Dokument eindeutig halten
-  el.classList.add('map-app-logo');
-  el.setAttribute('viewBox', '108 36 376 376');   // nur das Zeichen, wie beim Tab-Icon
-  el.setAttribute('aria-label', 'Boulderlytics');
-  box.appendChild(el);
-  return el;
-}
-
+// Logo der Partnerhalle links unter der oberen Leiste (nur zusammen mit ihr), nicht im Baumodus
 export function updateMapPartnerLogo() {
   const box = document.getElementById('map-partner-logo');
   if (!box) return;
   const gym = getMapGymName();
   const isPartner = !!scales[gym]?.isPartner;
-  const logo = partnerProfileFor(gym)?.logo || null;
+  const logo = (isPartner && partnerProfileFor(gym)?.logo) || null;
   const fabsShown = !document.getElementById('map-fab-top')?.classList.contains('hidden');
   const img = box.querySelector('img');
   // Kachel erst zeigen, wenn das Bild wirklich geladen ist – kein leerer Kasten ohne Logo oder bei kaputtem Bild
   const setVisible = on => { box.classList.toggle('hidden', !on); box.classList.toggle('flex', on); };
-  const appMode = !!gym && !!scales[gym] && !isPartner;
-  box.classList.toggle('is-app', appMode);
-  const appLogo = appMode ? mapAppLogoEl(box) : box.querySelector('.map-app-logo');
-  if (appLogo) appLogo.style.display = appMode ? '' : 'none';
-  img.style.display = appMode ? 'none' : '';
   if (!fabsShown || builderActive) { setVisible(false); return; }
-  if (appMode) { setVisible(!!appLogo); return; }
   // Partnerhalle: nur mit hinterlegtem Logo; ohne Logo bleibt die Stelle leer
   if (!logo) { setVisible(false); return; }
   img.alt = `Logo ${gym}`;
@@ -963,23 +952,11 @@ export function setMapLevel(levelId) {
   if (SOC.view) setTimeout(socFitView, 60);
 }
 
-export function closeMapEditMenu() {
-  const menu = document.getElementById('map-edit-menu');
-  if (menu) menu.classList.add('hidden');
-}
-
 export function startRouteEditMode() {
-  closeMapEditMenu();
   if (!canCreatePartnerRoute(getMapGymName())) { alert('Dieses Partnerhallenprofil ist schreibgeschützt.'); return; }
   assignMapEditMode(true);
   updateMapEditModeUI();
 }
-
-document.addEventListener('click', (e) => {
-  const menu = document.getElementById('map-edit-menu');
-  const fab = document.getElementById('map-fab-edit-btn');
-  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !(fab && fab.contains(e.target))) menu.classList.add('hidden');
-});
 
 export function updateMapEditModeUI() {
   kcModusPruefen();   // Routen setzen: HTML-Punkte statt Canvas (karte-canvas.js)
@@ -999,20 +976,23 @@ export function updateMapEditModeUI() {
   if (mapEditMode) {
     container?.classList.add('ring-2', 'ring-emerald-500', 'cursor-crosshair');
     if (fabBtn) {
-      fabBtn.className = "bg-emerald-600 hover:bg-emerald-500 text-white font-bold p-3.5 rounded-full shadow-2xl flex items-center transition-all duration-200 ring-4 ring-emerald-500/30 scale-105";
+      fabBtn.className = "karten-knopf gross an";
       fabBtn.title = "Bearbeitungsmodus aktiv – zum Beenden tippen"; fabBtn.setAttribute('aria-label', fabBtn.title);
     }
     if (fabIcon) fabIcon.innerText = "📍";
   } else {
     container?.classList.remove('ring-2', 'ring-emerald-500', 'cursor-crosshair');
     if (fabBtn) {
-      fabBtn.className = "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold p-3.5 rounded-full shadow-2xl flex items-center transition-all duration-200 hover:scale-105 active:scale-95";
-      fabBtn.title = "Bearbeiten"; fabBtn.setAttribute('aria-label', 'Bearbeiten');
+      fabBtn.className = "karten-knopf gross";
+      fabBtn.title = "Routen setzen"; fabBtn.setAttribute('aria-label', 'Routen setzen');
     }
     if (fabIcon) fabIcon.innerText = "✏️";
   }
   const selectedGym = getMapGymName();
   if (fabBtn) fabBtn.classList.toggle('hidden', !canCreatePartnerRoute(selectedGym));
+  document.getElementById('map-bau-hinweis')?.classList.toggle('hidden', !mapEditMode || !darfHalleBauen(selectedGym));
+  // Sektorstatus in der Demo ausgeblendet (22.12.2026, Wunsch Nutzer*in)
+  document.getElementById('map-fab-status-btn')?.classList.toggle('hidden', !mapEditMode || DEMO_AKTIV || !canSetSectorStatus(selectedGym));
 }
 
 // ---------- Setzer: Zustand, den andere Module neu setzen (importierte Variablen sind dort schreibgeschützt) ----------
