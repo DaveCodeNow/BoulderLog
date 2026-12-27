@@ -962,14 +962,14 @@ export function renderMapVector() {
 
   // Wandnamen: kleines dunkles Schild (hell wie dunkel), durch --lab-s immer gleich groß. Innen verschiebt namenOrdnen es an eine freie Stelle
   const labelPx = (getMapSettingsLayout() || layout).labelSize === 'large' ? 16 : 12;
-  const orte = namenLage.get(namenVorsilbe() + (mapPinsDetailed() ? 1 : 0))?.orte;
+  const vor = namenVorsilbe();
   labels.innerHTML = (layout.sectors || []).filter(sec => sec.name).map(sec => {
     const c = polygonCentroid(sec.points), [l, t] = mapOrt(c.x, c.y);
     const st = statusOf(sec);
     const farbe = st === 'resetting' ? '#fcd34d' : st === 'outdated' ? '#cbd5e1' : st ? '#34d399' : '';
     const rand = farbe || (sectorDiscipline(layout, sec) === 'climb' ? 'rgb(56 189 248 / .7)' : 'transparent');
-    // beim Neuzeichnen gleich an die gemerkte Stelle, sonst unsichtbar bis namenOrdnen eine gefunden hat
-    const o = !builderActive && orte?.get(sec.name), start = builderActive ? '' : ';opacity:0';
+    // beim Neuzeichnen dort, wo der Name zuletzt stand (kein Aufflackern), sonst unsichtbar, bis namenOrdnen eine Stelle hat
+    const o = !builderActive && namenZuletzt.get(vor + sec.name), start = builderActive || o ? '' : ';opacity:0';
     return `<div class="wand-name" data-wand="${escapeHtmlText(sec.name)}" data-mitte="${l} ${t}" style="left:${o ? o.u : l}%;top:${o ? o.v : t}%;font-size:${labelPx}px"><span style="border-color:${rand}${o ? `;transform:translate(${o.dx}px, ${o.dy}px)` : ''}${start}"><b data-i18n-skip>${escapeHtmlText(sec.name)}</b><em></em>${st ? `<small style="color:${farbe}">${SECTOR_STATUS_LABELS[st]}</small>` : ''}</span></div>`;
   }).join('');
   namenZaehlen();
@@ -979,7 +979,7 @@ export function renderMapVector() {
 // Jeder Name hängt an einem Punkt SEINER Wand, mit festem kleinem Abstand in Bildschirm-px (Nutzer*in 28.12.2026: weiter weg lässt er
 // sich keiner Wand zuordnen). Beim Schieben und Zoomen wandert er genau mit diesem Wandpunkt mit. Gesucht wird die Stelle rechnerisch
 // für feste Zoomstufen, nicht für den Ausschnitt: einmal für kleine und einmal für große Routenpunkte – nur an dieser Schwelle darf
-// ein Name wechseln (aus- und einblenden, nie rutschen). Ohne freien Platz neben der Wand bleibt er weg, bis man weiter hineinzoomt.
+// ein Name wechseln: Er wandert kurz hin (Nutzer*in: besser als Aus- und Einblenden), möglichst nicht weit. Ohne freien Platz neben der Wand bleibt er weg, bis man weiter hineinzoomt.
 // Im Baumodus stehen die Namen fest in der Mitte der Wand.
 export function namenZaehlen() {
   const gym = getMapGymName(), ebene = activeMapLevel(gym), n = {};
@@ -1001,6 +1001,7 @@ export function namenSpaeter() {
   namenTimer = setTimeout(namenOrdnen, 140);
 }
 export const namenLage = new Map();   // Halle|Ebene|Drehung|groß → { sig, orte: Wand → { u, v (Wandpunkt in %), dx, dy (px), ab (Zoomstufe) } }
+export const namenZuletzt = new Map();   // Halle|Ebene|Drehung|Wand → zuletzt gezeigte Stelle
 export const namenVorsilbe = () => { const gym = getMapGymName(); return `${gym}|${activeMapLevel(gym)}|${mapDreh ? 1 : 0}|`; };
 export function namenOrdnen() {
   const layer = mapEl('map-labels-layer');
@@ -1013,7 +1014,7 @@ export function namenOrdnen() {
   const masse = new Map(alle.map(el => [el.dataset.wand, [el.firstElementChild.offsetWidth, el.firstElementChild.offsetHeight]]));
   const gym = getMapGymName(), ebene = activeMapLevel(gym), layout = getMapLayout();
   const punkte = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && routeLevel(r) === ebene && !routeHiddenBySectorStatus(r, gym) && r.posX != null).map(r => mapOrt(Number(r.posX), Number(r.posY)));
-  const key = namenVorsilbe() + (gross ? 1 : 0), start = gross ? getPinZoomThreshold() * MAP_PIN_HYST : 1;
+  const vor = namenVorsilbe(), key = vor + (gross ? 1 : 0), start = gross ? getPinZoomThreshold() * MAP_PIN_HYST : 1;
   const sig = JSON.stringify([punkte.length, punkte.reduce((a, p) => a + p[0] * 7 + p[1] * 13, 0).toFixed(1), Math.round(Sw * k), Math.round(Sh * k), start, pinFaktor(gross ? 'large' : 'small'), [...masse.values()].map(m => Math.round(m[0] / 16)), layout?.sectors?.map(f => f.points)]);
   let merk = namenLage.get(key);
   if (merk?.sig !== sig) namenLage.set(key, merk = { sig, orte: new Map(), bis: 0 });
@@ -1049,6 +1050,13 @@ export function namenOrdnen() {
         for (const g of [4, R + 3]) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]])
           dazu(px, py, a * (w / 2 + g * (b ? .7 : 1)), b * (h / 2 + g * (a ? .7 : 1)), g + weg + (a && b ? 6 : 0));
       }
+      // Stand der Name schon irgendwo, dann möglichst dort in der Nähe bleiben
+      const alt = namenZuletzt.get(vor + f.name);
+      if (alt) {
+        const ax = alt.u * wx * z + alt.dx, ay = alt.v * wy * z + alt.dy;
+        wahl.forEach(q => { q[1] += Math.hypot(q[0].u * wx * z + q[0].dx - ax, q[0].v * wy * z + q[0].dy - ay) * .5; });
+        wahl.push([{ u: alt.u, v: alt.v, dx: alt.dx, dy: alt.dy }, 0]);
+      }
       wahl.sort((a, b) => a[1] - b[1]);
       // Jede fremde Wand muss deutlich weiter weg sein als die eigene, sonst lässt sich der Name nicht zuordnen
       const naechste = (r, pts) => Math.min(...pts.map(p => Math.hypot(Math.max(r[0] - p[0], 0, p[0] - r[2]), Math.max(r[1] - p[1], 0, p[1] - r[3]))));
@@ -1067,15 +1075,15 @@ export function namenOrdnen() {
   const da = [];
   alle.forEach(el => {
     const innen = el.firstElementChild, o = merk.orte.get(el.dataset.wand), r = o && feld(o, s, masse.get(el.dataset.wand));
-    if (!o || (s < o.ab * .995 && !frei(r, s, da))) { el.dataset.ziel = ''; innen.style.opacity = '0'; return; }
+    const alt = namenZuletzt.get(vor + el.dataset.wand);
+    if (!o || (s < o.ab * .995 && !frei(r, s, da))) { namenZuletzt.delete(vor + el.dataset.wand); innen.style.opacity = '0'; return; }
     da.push(r);
-    const l = o.u + '%', t = o.v + '%', T = `translate(${o.dx}px, ${o.dy}px)`, ziel = l + t + T;
-    const setzen = () => { el.style.left = l; el.style.top = t; innen.style.transform = T; innen.style.opacity = '1'; };
-    el.dataset.ziel = ziel;
-    if ((el.style.left !== l || el.style.top !== t || innen.style.transform !== T) && innen.style.opacity !== '0') {
-      innen.style.opacity = '0';
-      setTimeout(() => { if (el.dataset.ziel === ziel) setzen(); }, 180);
-    } else setzen();
+    namenZuletzt.set(vor + el.dataset.wand, o);
+    el.style.left = o.u + '%'; el.style.top = o.v + '%';
+    innen.style.transform = `translate(${o.dx}px, ${o.dy}px)`; innen.style.opacity = '1';
+    // Neue Stelle: von der alten dorthin wandern
+    const wegX = alt ? (alt.u - o.u) * wx * s + alt.dx - o.dx : 0, wegY = alt ? (alt.v - o.v) * wy * s + alt.dy - o.dy : 0;
+    if (Math.hypot(wegX, wegY) > 1) innen.animate([{ transform: `translate(${o.dx + wegX}px, ${o.dy + wegY}px)` }, { transform: innen.style.transform }], { duration: 320, easing: 'cubic-bezier(.3, 0, .2, 1)' });
   });
 }
 
