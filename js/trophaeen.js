@@ -261,6 +261,12 @@ export async function trophyAfterSync() {
   troReady = true;
   trophyCheck();
 }
+// „Grad oder höher“: Trophäen, die nur mitkommen, weil dieselbe Stufe gleichzeitig in einem höheren Grad erreicht wurde,
+// zählen still dazu – keine Gratulation, kein „neu“ (Nutzer*in 27.12.2026). Je Leiter stehen die höchsten Grade vorn.
+export function troOhneMitgezaehlte(list) {
+  return list.filter((f, i) => f.kind !== 'ladder' || !list.slice(0, i).some(h =>
+    h.kind === 'ladder' && h.scope === f.scope && h.it.flash === f.it.flash && h.tier >= f.tier));
+}
 // Vergleicht mit den gemerkten Stufen; neue → „frisch“ + Gratulation
 export function trophyCheck() {
   renderTrophySettings();
@@ -282,9 +288,10 @@ export function trophyCheck() {
   }
   if (!seenFlag(TRO_HINT, TRO_HINT_KEY)) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // auch für Konten, die den Hinweis schon kennen
   if (fresh.length) {
-    st.fresh = [...new Set([...st.fresh, ...fresh.map(f => f.key)])];
+    const zeigen = troOhneMitgezaehlte(fresh);
+    st.fresh = [...new Set([...st.fresh, ...zeigen.map(f => f.key)])];
     troStoreSave(st);
-    if (troPrefs.on && troPrefs.celebrate) troShowNew(fresh);
+    if (troPrefs.on && troPrefs.celebrate) troShowNew(zeigen);
   }
   renderHomeTrophies();
 }
