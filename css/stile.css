@@ -132,6 +132,7 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 .hw-kopf { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
 .hw-kopf > b { flex: 1; min-width: 0; color: rgb(var(--s-100)); }
 .hw-kopf > span { flex-shrink: 0; font-size: .75rem; color: rgb(var(--s-400)); }
+@media (max-width: 375px) { .hw-kopf { font-size: .875rem; } }
 @media (max-width: 345px) { .hw-kopf { font-size: .85rem; gap: .35rem; } .hw-kopf > span { font-size: .68rem; } .hb-start { padding: 0 .7rem; font-size: .9rem; white-space: nowrap; } .robo-spricht .hb-start { width: 100%; }
   #home-buehne:has([data-as-elapsed]) > #robo-btn { display: none; } .hk-punkte .home-punkt.gross { width: 1.75rem; height: 1.75rem; } }
 .streak-cta .hw-kopf > span { color: var(--accent); }
@@ -159,17 +160,22 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 #home-stats > button + button { border-left: 1px solid var(--kasten-rand); }
 #home-stats b { color: rgb(var(--s-100)); }
 /* Flamme (Ziel „Regular“): orange-rot */
-.streak-pill .streak-flame { width: 1.05rem; height: 1.05rem; flex-shrink: 0; display: block; align-self: center; }
+.streak-pill .streak-flame { width: 1.75rem; height: 1.75rem; margin: 0 -.25rem; flex-shrink: 0; display: block; align-self: center; }
 .streak-pill.streak-lit { color: #ff4a1c; }
 .streak-pill.streak-lit .streak-flame { animation: streak-flicker 2.4s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 0 4px rgba(255, 74, 28, .45)); }
 html[data-theme="light"] .streak-pill.streak-lit { color: #e0360b; }
+/* Angeschlagen: letzte Woche fehlte eine Session, diese Woche kann die Flamme gerettet werden */
+.streak-pill.streak-rest .streak-flame { animation: streak-glut 2.4s ease-in-out infinite; }
+.streak-pill.streak-rest .hw-kopf > span { color: #ff8a5c; }
+html[data-theme="light"] .streak-pill.streak-rest .hw-kopf > span { color: #c2410c; }
+@keyframes streak-glut { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
 .streak-pill.streak-cold { color: rgb(var(--s-300, 203 213 225)); }
 .streak-pill.streak-cold .streak-flame { color: #ff4a1c; opacity: .55; }
 .streak-pill.streak-cta .streak-flame { color: #ff4a1c; opacity: .7; }
 .streak-pill.streak-paused { color: rgb(var(--s-400, 148 163 184)); }
 .streak-pill.streak-paused .streak-flame { color: rgb(var(--s-400, 148 163 184)); }
 @keyframes streak-flicker { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.08, 1.12); } 60% { transform: scale(.97, .95); } }   /* nur pulsieren, kein Kippen: bleibt auf der Linie */
-@media (prefers-reduced-motion: reduce) { .streak-pill.streak-lit .streak-flame { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .streak-pill:is(.streak-lit, .streak-rest) .streak-flame { animation: none; } }
 /* Partnerhallen-Symbol (Handschlag) in der Akzentfarbe; SVG wird per JS in alle .partner-icon eingesetzt */
 .partner-icon { color: rgb(var(--s-300)); line-height: 0; flex-shrink: 0; }
 .community-icon { color: rgb(var(--s-300)); line-height: 0; flex-shrink: 0; display: inline-flex; }

@@ -208,7 +208,8 @@ export function goalEval(g) {
   const monday = weekStartOf(Date.now()).getTime();
   const n = goalRegularWeek(g, monday), met = n >= g.target;
   const weeks = goalRegularWeeks(g, goalAddDays(monday, -7 * (GOAL_REGULAR_STREAK - 1)), monday);
-  return { n, met, streak: goalRegularStreak(g, met ? monday : goalAddDays(monday, -7)), best: goalRegularBest(g),
+  const lauf = goalRegularLauf(g);
+  return { n, met, streak: lauf.k, best: lauf.best, retten: lauf.retten,
     paused: !!goalRegularPauseOpen(g),
     avg: weeks.length ? weeks.reduce((a, b) => a + b.n, 0) / weeks.length : null, weeks: weeks.length };
 }
@@ -241,26 +242,23 @@ export function goalRegularPausedAt(g, monday) {
 }
 export const goalRegularPauseOpen = g => (g.pauses || []).find(p => !p.to) || null;
 export const goalRegularWeekMet = (g, w) => goalRegularWeek(g, w) >= goalRegularTargetAt(g, w);
-// Erfüllte Wochen in Folge bis einschließlich der Woche `monday` (pausierte, verpasste Wochen überspringen)
-export function goalRegularStreak(g, monday) {
-  const first = weekStartOf(goalStartMs(g) || Date.now()).getTime();
-  let k = 0;
-  for (let w = monday; w >= first; w = goalAddDays(w, -7)) {
-    if (goalRegularWeekMet(g, w)) k++;
-    else if (!goalRegularPausedAt(g, w)) break;
-  }
-  return k;
-}
-// Längste Serie seit dem Start (die laufende Woche bricht sie nicht, solange sie läuft)
-export function goalRegularBest(g) {
+// Fehlt in einer Woche genau eine Session, erlischt die Flamme nicht sofort: Die nächste (nicht pausierte) Woche kann sie
+// retten, wenn das Ziel darin erfüllt wird (Nutzer*in 27.12.2026). Zwei verpasste Wochen nacheinander löschen sie.
+export const goalRegularKnapp = (g, w) => Math.ceil(goalRegularTargetAt(g, w)) - goalRegularWeek(g, w) === 1;
+// Alle Wochen seit dem Start der Reihe nach → { k: erfüllte Wochen der laufenden Serie, best: Rekord, retten: angeschlagen }.
+// Die knapp verpasste Woche zählt nicht mit; pausierte, verpasste Wochen und die laufende Woche ändern nichts.
+export function goalRegularLauf(g) {
   const first = weekStartOf(goalStartMs(g) || Date.now()).getTime(), thisWeek = weekStartOf(Date.now()).getTime();
-  let best = 0, k = 0;
+  let best = 0, k = 0, retten = false;
   for (let w = first; w <= thisWeek; w = goalAddDays(w, 7)) {
-    if (goalRegularWeekMet(g, w)) best = Math.max(best, ++k);
-    else if (w !== thisWeek && !goalRegularPausedAt(g, w)) k = 0;
+    if (goalRegularWeekMet(g, w)) { best = Math.max(best, ++k); retten = false; }
+    else if (w === thisWeek || goalRegularPausedAt(g, w)) continue;
+    else if (k && !retten && goalRegularKnapp(g, w)) retten = true;
+    else { k = 0; retten = false; }
   }
-  return best;
+  return { k, best, retten };
 }
+export const goalRegularBest = g => goalRegularLauf(g).best;
 
 // Any Percent rückblickend: Anteil an Tag d = getoppt bis d ÷ an d hängend (Schraubdatum ≤ d < Abbaudatum)
 export function goalAnyPercentSeries(g, from, to, onlyFlash) {
@@ -423,7 +421,8 @@ export function goalProgressHtml(g, ev) {
   }
   const pause = goalRegularPauseOpen(g);
   return goalWerteHtml([['Wochen in Folge', ev.streak || 0], ['Rekord', Math.max(ev.best || 0, ev.streak || 0)]])
-    + (pause ? `<p class="text-xs text-sky-300">${escapeHtmlText(`⏸ Flamme pausiert seit ${goalDate(Date.parse(pause.from + 'T00:00:00'))}`)}</p>` : '');
+    + (pause ? `<p class="text-xs text-sky-300">${escapeHtmlText(`⏸ Flamme pausiert seit ${goalDate(Date.parse(pause.from + 'T00:00:00'))}`)}</p>`
+      : ev.retten ? '<p class="text-xs text-slate-300">Letztes Mal fehlte eine Session. Schaffst du dein Ziel diese Woche, brennt deine Flamme weiter.</p>' : '');
 }
 
 // Ein Kasten je Ziel (27.12.2026): Ring mit Stand, Titel, „Noch …“; aufgeklappt Zahlen, Verlauf und Knöpfe, Seltenes im ⋯-Menü
@@ -943,13 +942,22 @@ export function homeRegularGoal() {
   const ts = v => (v ? Date.parse(v) : 0) || 0;
   return goals.filter(g => g.type === 'regular' && !goalIsDone(g)).sort((a, b) => ts(b.createdAt) - ts(a.createdAt))[0] || null;
 }
+// Flamme mit hellem Kern (Form wie das Symbol „flame“): an = leuchtet, riss = angeschlagen (feiner Sprung von rechts oben bis zum
+// Kern, der nur noch glimmt), aus = nur der Umriss. Der Sprung ist ausgespart, passt also zu jedem Hintergrund.
+export const STREAK_FORM = 'M13 1.44Q13.19 2.97 15.69 5.83Q19.8 10.54 19.8 14.49Q19.89 17.78 17.59 20.14Q15.29 22.5 12 22.5Q8.77 22.5 6.48 20.22Q4.2 17.93 4.2 14.7Q4.2 10.87 7.16 8.13Q7.41 7.91 7.71 8.05Q7.94 8.15 7.99 8.41Q8.25 9.77 8.9 10.39Q8.38 4.16 12.19 1.11Q12.45 .9 12.74 1.06Q12.96 1.19 13 1.44Z';
+export const STREAK_KERN = 'M12.3 13C12.6 14.7 14.7 15.5 14.7 17.6Q14.7 19.04 13.5 19.84Q12.3 20.65 10.97 20.09Q9.63 19.54 9.35 18.13Q9.3 17.87 9.3 17.6C9.3 15.7 11.2 15 12.3 13Z';
+export const STREAK_RISS = 'M17.6 4.6L18.2 5.8L14.7 7.5L15.8 9.9L12.9 11.2L13.5 14.4L11.6 10.6L14.2 9.3L13.1 6.8Z';
+export function streakFlameHtml(art) {
+  if (art === 'aus') return `<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="${STREAK_FORM}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const riss = art === 'riss', [o, u, ko, ku] = riss ? ['#ea6c22', '#c2371d', '#f7b04a', '#e07f22'] : ['#ff7a1c', '#f5261c', '#fff0a0', '#ffb21c'];
+  const verlauf = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  return `<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><defs>${verlauf('streak-aussen', o, u)}${verlauf('streak-innen', ko, ku)}${riss ? `<mask id="streak-riss" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M0 0H24V24H0Z" fill="#fff"/><path d="${STREAK_RISS}" fill="#000"/></mask>` : ''}</defs><g${riss ? ' mask="url(#streak-riss)"' : ''}><path d="${STREAK_FORM}" fill="url(#streak-aussen)"/><path d="${STREAK_KERN}" fill="url(#streak-innen)" transform="translate(-3 -4.9) scale(1.25)"/></g></svg>`;
+}
 export function renderHomeStreak() {
   const el = document.getElementById('home-streak');
   if (!el) return;
   if (!homeKachelnAn()) { el.className = 'hidden'; el.innerHTML = ''; return; }
   const g = homeRegularGoal();
-  // Lucide „flame“ (ISC-Lizenz): leuchtend mit Verlauf orange → rot, sonst einfarbig über currentColor
-  const flame = `<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="streak-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1c"/><stop offset="1" stop-color="#ff2d1c"/></linearGradient></defs><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="FILL" stroke="STROKE" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   // Kasten: Flamme + „7 Wochen in Folge“, rechts was diese Woche noch fehlt, darunter Mo–So mit einem Punkt je Session-Tag
   const monday = weekStartOf(Date.now()).getTime(), heute = todayLocalIso();
   const da = new Set(goalSessionsBetween(monday, goalAddDays(monday, 7) - 1).map(s => String(s.date).slice(0, 10)));
@@ -961,8 +969,7 @@ export function renderHomeStreak() {
     return `<span class="${da.has(iso) ? 'war-da' : ''}${iso === heute ? ' heute' : ''}"><small>${t}</small><i></i></span>`;
   }).join('')}</span>`;
   };
-  const flameLit = flame.replace('FILL', 'url(#streak-grad)').replace('STROKE', '#ff2d1c');
-  const flameOff = flame.replace('FILL', 'none').replace('STROKE', 'currentColor');
+  const flameLit = streakFlameHtml('an'), flameOff = streakFlameHtml('aus');
   if (!g) {
     el.title = 'Setze dir ein Wochenziel und sammle Flammen für jede Woche, in der du es schaffst';
     kasten('streak-cta', flameOff, 'Diese Woche', 'Wochenziel setzen ›');
@@ -976,6 +983,7 @@ export function renderHomeStreak() {
   el.title = `Wochenziel ${goalNum(g.target, 1)}× pro Woche – ${thisWeek}${ev.best > streak ? ` · Rekord ${ev.best} Wochen` : ''}`;
   const folge = `${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge`;
   if (ev.paused) kasten('streak-paused', flameOff, streak ? folge : 'Diese Woche', 'pausiert');
+  else if (streak > 0 && ev.retten) kasten('streak-rest', streakFlameHtml('riss'), folge, `noch ${left} zum Retten`);
   else if (streak > 0) kasten('streak-lit', flameLit, folge, thisWeek);
   else kasten('streak-cold', flameOff, 'Diese Woche', thisWeek);
 }
