@@ -817,7 +817,7 @@ export function chRenderRouteBox() {
   box.classList.toggle('hidden', !lives.length);
   box.innerHTML = lives.map(l => {
     const k = chKachel(l, route), an = k.zeichen === '✓';
-    const innen = `<span><i class="ico-cur">${k.zeichen}</i><b>${chKachelStand(l)}</b></span><strong>${escapeHtmlText(l.c.title)}</strong><small>${k.text}</small>`;
+    const innen = `<span><i class="ico-cur">${k.zeichen}</i><b>${chKachelStand(l)}</b></span><strong>${escapeHtmlText(l.c.title)}</strong><small>${escapeHtmlText(k.text)}</small>`;
     const cls = `chal-kachel${an ? ' an' : ''}`;
     return k.tipp ? `<button type="button" class="${cls}" data-on-click="${k.tipp}" aria-pressed="${an}">${innen}</button>` : `<div class="${cls}">${innen}</div>`;
   }).join('');

@@ -13,7 +13,7 @@ import { imHintergrund } from './sync.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
   renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
-import { celebrateWithConfetti, escapeHtmlText, showProjectToppedModal } from './routen.js';
+import { celebrateWithConfetti, escapeHtmlText, jsAttrArg, showProjectToppedModal } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
 import { postFeedEvent } from './community.js';
 import { getRouteStatusTimestamp, homeKachelnAn, homeRingHtml, renderHomeOnboarding } from './startseite.js';
@@ -655,7 +655,7 @@ export function renderStatsGoals() {
   const gezeigt = active.slice(0, STATS_GOALS_MAX);
   const rows = gezeigt.map(g => {
     const s = goalStand(g, goalEval(g)), [name, rest] = goalTitelTeile(g);
-    return `<button type="button" data-on-click="statsGoalOpen('${escapeHtmlText(String(g.id))}')" class="ziel-kachel">${goalRingHtml(g, s, 'st')}
+    return `<button type="button" data-on-click="statsGoalOpen(${jsAttrArg(String(g.id))})" class="ziel-kachel">${goalRingHtml(g, s, 'st')}
       <b class="ziel-name">${s.wert ? goalSymbolHtml(g) : ''}<span>${escapeHtmlText(name)}</span></b>
       ${rest ? `<span class="text-slate-200">${escapeHtmlText(rest)}</span>` : ''}<span class="text-slate-400">${escapeHtmlText(s.text)}</span></button>`;
   }).join('');
