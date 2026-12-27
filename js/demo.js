@@ -17,13 +17,18 @@ export const DEMO_NICHT_MOEGLICH = 'In der Demo nicht möglich – mit einem kos
 //   "@mon:-14"   → Montag der Woche vor 14 Tagen (Schraubdatum als Woche)
 //   "@wkd:-3:2"  → Datum: Montag dieser Woche − 3 Wochen + 2 Tage (Sessions in echten Kalenderwochen, z. B. für die Flamme)
 //   "@wkt:-3:2.75" → Zeitpunkt wie @wkd, Tagesbruchteil = Uhrzeit (0.75 = 18:00 Ortszeit)
+//   "@wkt:0:1.75<1.81|-1:6.75" → wie oben, aber nur, wenn 1.81 (Ende der Session) schon vorbei ist – sonst der Termin hinter |
 export function demoDatumAufloesen(v, jetzt) {
   if (typeof v === 'string' && v.charCodeAt(0) === 64) {
-    const w = /^@(wkd|wkt):(-?\d+):(\d+(?:\.\d+)?)$/.exec(v);
+    const w = /^@(wkd|wkt):(-?\d+):(\d+(?:\.\d+)?)(?:<(\d+(?:\.\d+)?)\|(-?\d+):(\d+(?:\.\d+)?))?$/.exec(v);
     if (w) {
-      const d = new Date(jetzt); d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + parseInt(w[2], 10) * 7 + Math.floor(parseFloat(w[3])));
-      if (w[1] === 'wkt') return new Date(d.getTime() + (parseFloat(w[3]) % 1) * 86400000).toISOString();
+      const am = (woche, tag) => {
+        const d = new Date(jetzt); d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + parseInt(woche, 10) * 7 + Math.floor(parseFloat(tag)));
+        return new Date(d.getTime() + (parseFloat(tag) % 1) * 86400000);
+      };
+      const d = w[4] && am(w[2], w[4]).getTime() > jetzt ? am(w[5], w[6]) : am(w[2], w[3]);
+      if (w[1] === 'wkt') return d.toISOString();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     const m = /^@(ts|day|mon):(-?\d+(?:\.\d+)?)$/.exec(v);

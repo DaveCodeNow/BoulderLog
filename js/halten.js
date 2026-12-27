@@ -69,4 +69,9 @@ document.addEventListener('pointerdown', e => {
 }, true);
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, haltenAbbrechen, true));
 window.addEventListener('pointermove', e => { if (haltenLauf && Math.hypot(e.clientX - haltenLauf.x, e.clientY - haltenLauf.y) > 12) haltenAbbrechen(); }, { passive: true });
-document.addEventListener('contextmenu', e => { if (e.target.closest?.('[data-halten]')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest?.('[data-halten]')) return e.preventDefault();
+  // Am Handy kein Browser-Menü („In neuem Tab öffnen“, „Bild herunterladen“) beim Halten – gleiche Ausnahmen wie beim Markieren
+  // in css/stile.css: Dort ist der Text markierbar
+  if (matchMedia('(hover: none) and (pointer: coarse)').matches && e.target instanceof Element && getComputedStyle(e.target).userSelect === 'none') e.preventDefault();
+});

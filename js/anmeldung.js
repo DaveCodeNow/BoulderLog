@@ -45,7 +45,10 @@ export function openAuthModal(tab = 'login') {
 // sofort, noch vor dem nächsten Bild, neu einpassen, sonst flackert sie beim Einblenden kurz
 // Mindestzeit (Nutzer*in 27.12.2026): Das Logo soll als Auftakt wirken, nicht kurz aufblitzen. Gezählt ab dem Öffnen der Seite;
 // lädt es länger, bleibt es bis dahin stehen. `sofort` = ohne Mindestzeit (Website für Gäste). Danach weich in die App überblenden.
-export const SPLASH_MINDESTENS = 1800, SPLASH_BLENDE = 350;
+// Installierte App auf Android (Hülle bzw. „App installieren“): Davor steht schon das Startbild von Android mit demselben Logo,
+// während Chrome startet (rund 0,9 s, von hier aus nicht messbar). Es zählt mit, sonst steht das Logo fast 3 s.
+export const STARTBILD_DAVOR = APP_MODUS || (matchMedia('(display-mode: standalone)').matches && /Android/.test(navigator.userAgent));
+export const SPLASH_MINDESTENS = STARTBILD_DAVOR ? 900 : 1800, SPLASH_BLENDE = 350;
 export let splashSeit = 0, splashEnde = null;   // splashEnde: Zusage, sobald die Daten da sind; verhindert erneutes Einblenden
 export function endSplash(sofort = false) {
   if (!document.body.classList.contains('auth-pending')) return Promise.resolve();

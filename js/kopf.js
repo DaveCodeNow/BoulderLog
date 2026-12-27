@@ -36,6 +36,8 @@
   d.setAttribute('data-dark', shade);
   // Play-Store-App (/?app=1, vgl. APP_MODUS in js/anmeldung.js): Ladebildschirm vom ersten Bild an wie das Startbild der Hülle
   try { if (/[?&]app=1(&|$)/.test(location.search) || sessionStorage.getItem('boulder_app') === '1') d.setAttribute('data-app-play', '1'); } catch (e) {}
+  // Als App geöffnet: Chrome soll keine Übersetzung anbieten (die App hat ihre eigene Sprachwahl)
+  if (d.hasAttribute('data-app-play') || matchMedia('(display-mode: standalone)').matches) d.setAttribute('translate', 'no');
   // Mitte des Startbilds in Seitenkoordinaten, von der Hülle gemessen (intern/tools/android/startbild-mitte.java.txt)
   var mitte = /[?&]mitte=(\d{2,4}(?:\.\d+)?)(&|$)/.exec(location.search);
   if (mitte) {
@@ -57,6 +59,8 @@
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
     document.addEventListener(t, stop, { passive: false });
   });
+  // iPhone: ohne diesen Horcher greift :active nicht (Knöpfe reagieren beim Antippen, css/stile.css)
+  document.addEventListener('touchstart', function () {}, { passive: true });
   // Mehrfinger-Gesten (Pinch) auf Dokumentebene abfangen
   document.addEventListener('touchmove', function (e) {
     if (e.touches && e.touches.length > 1) e.preventDefault();

@@ -1464,17 +1464,25 @@ export function renderHomeFocus() {
   ziel.title = g ? g.title : '';
   if (!g) homeKachel(ziel, { ico: '📈', farbe: 'rgb(var(--s-100))', titel: 'Nächstes Ziel', gross: '–', sub: 'Ziel setzen', subFarbe: 'var(--accent)' });
   else homeKachel(ziel, { ico: GOAL_TYPES[g.type]?.icon || '📈', farbe: g.color, neon: g.neon, titel: 'Nächstes Ziel', gross: g.type === 'next_level' ? `Level ${escapeHtmlText(chCleanGrade(g.grade))}` : g.ring, sub: g.need });
-  // Ohne laufende Challenge keine Kachel (die übrigen füllen die Breite)
-  if (!c) { chal.className = 'hidden'; chal.innerHTML = ''; return; }
-  chal.dataset.id = c.id;
-  chal.title = c.title;
+  chal.dataset.id = c ? c.id : '';
+  chal.title = c ? c.title : '';
+  // Keine laufende Challenge: Einladung zum Starten statt Lücke. Ohne Trophäen-Kachel fällt sie weg (.leer in css/stile.css),
+  // damit immer zwei Kacheln nebeneinander stehen
+  if (!c) {
+    homeKachel(chal, { ico: '⚡', farbe: 'var(--chal)', titel: 'Challenge', gross: '–', sub: 'Challenge starten', subFarbe: 'var(--chal)' });
+    chal.classList.add('leer');
+    return;
+  }
   homeKachel(chal, { ico: '⚡', farbe: 'var(--chal)', titel: c.title, fremd: true, gross: escapeHtmlText(c.ring), sub: c.left });
 }
 export function homeZielKlick() {
   const id = document.getElementById('home-ziel').dataset.id;
   if (id) homeFocusOpen('goal', id); else openGoalModal();
 }
-export function homeChalKlick() { homeFocusOpen('challenge', document.getElementById('home-chal').dataset.id); }
+export function homeChalKlick() {
+  const id = document.getElementById('home-chal').dataset.id;
+  if (id) homeFocusOpen('challenge', id); else openChallengesModal();
+}
 
 // Halle für „Heute in deiner Halle“: Stammhalle, sonst die Halle der letzten Session
 export function homeTodayGym() {

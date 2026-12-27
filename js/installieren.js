@@ -7,7 +7,7 @@ import './melden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach melden
 /* ===== App installieren + Service Worker =====
    installApp(): Bietet der Browser den Installationsdialog an (Android/Chrome/Edge: Ereignis beforeinstallprompt), öffnet ihn direkt;
    sonst (iPhone/iPad, Firefox, Samsung Internet …) die Anleitung. In der installierten App (display-mode: standalone)
-   sind alle .install-entry ausgeblendet. Der Service Worker (sw.js) zeigt nur die Offline-Seite und speichert die App nicht. */
+   sind alle .install-entry ausgeblendet. Der Service Worker (sw.js) zeigt die Offline-Seite und hält unveränderte App-Dateien bereit. */
 (function(){
   var mq = window.matchMedia ? matchMedia('(display-mode: standalone)') : null;
   function isStandalone(){ return (mq && mq.matches) || navigator.standalone === true; }
