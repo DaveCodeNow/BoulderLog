@@ -14,7 +14,7 @@ import { escapeHtmlText } from './routen.js';
 import { accEmailChangeReturned, renderAccountSettings } from './konto.js';
 import { maybeShowWelcome, onbCongrats, renderHome, renderHomeGreeting } from './startseite.js';
 import { acceptPendingPartnerInvite, assignPartnerAccessKnown, getPendingPartnerInvite } from './partnerhallen.js';
-import { pendingCommunityLinkToken, pendingFriendInviteToken } from './einladungen.js';
+import { pendingCommunityLinkToken, pendingFriendInviteToken, pendingRouteId } from './einladungen.js';
 import { wsStart, wsStop } from './website.js';
 // ---------- Ende Importe ----------
 
@@ -376,7 +376,7 @@ export async function handleRegisterSubmit(e) {
     password,
     options: { data: Object.assign({ username, is_adult: isAdult },
       pendingFriendInviteToken() ? { invite_token: pendingFriendInviteToken() } : {},
-      pendingCommunityLinkToken() ? { community_link_token: pendingCommunityLinkToken() } : {}), emailRedirectTo: authRedirectUrl() }
+      pendingCommunityLinkToken() ? { community_link_token: pendingCommunityLinkToken(), ...(pendingRouteId() ? { shared_route_id: pendingRouteId() } : {}) } : {}), emailRedirectTo: authRedirectUrl() }
   });
   btn.disabled = false;
 

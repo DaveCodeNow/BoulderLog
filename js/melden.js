@@ -18,7 +18,7 @@ import { SOC, socCloseModal, socEndView, socLoad, socLoadChallenges, socRenderPr
 export const BLOCKS = { uid: null, list: [], missing: false };   // list: [{ id, label, at }]
 export const MELD = { type: '', id: '', name: '', uid: '', cid: '', people: null, busy: false };
 export const MELD_TITEL = { user: 'Person melden oder blockieren', community: 'Community melden', group: 'Kleingruppe melden',
-  challenge: 'Challenge melden', route: 'Route melden', route_list: 'Routenliste melden' };
+  challenge: 'Challenge melden', route: 'Route melden', route_list: 'Routenliste melden', route_send: 'Gesendete Route melden' };
 export const MELD_GRUENDE = [['harassment', 'Belästigung'], ['hate', 'Hass'], ['violence', 'Gewalt'], ['sexual', 'Sexuelles'],
   ['spam', 'Spam'], ['fake', 'Täuschung'], ['privacy', 'Privatsphäre'], ['other', 'Anderes']];
 

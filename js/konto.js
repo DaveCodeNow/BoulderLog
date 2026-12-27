@@ -80,6 +80,10 @@ export async function exportMyData() {
         challengeRemovedHits: supabaseClient.from('challenge_removed_hits').select('*').eq('user_id', uid),
         // Feedback aus der App (supabase_feedback.sql, 17zh)
         feedback: supabaseClient.from('app_feedback').select('*').eq('user_id', uid),
+        // Route senden (supabase_route_sends.sql, 17zl): gesendete und erhaltene Routen, abgestellte Personen
+        routeSends: supabaseClient.from('route_sends').select('route_id, text, created_at').eq('sender_id', uid),
+        routeSendsReceived: supabaseClient.from('route_sends').select('route_id, text, created_at').eq('recipient_id', uid),
+        mutedPeople: supabaseClient.from('message_mutes').select('label, kind, created_at').eq('user_id', uid),
         // Melden und Blockieren (supabase_report_block.sql, 17zi)
         blockedPeople: supabaseClient.from('user_blocks').select('label, created_at').eq('blocker_id', uid),
         reports: supabaseClient.from('content_reports').select('target_type, target_id, reason, message, created_at, status').eq('reporter_id', uid)

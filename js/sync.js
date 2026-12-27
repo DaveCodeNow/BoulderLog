@@ -33,6 +33,7 @@ import { chLoadInbox, chLoadLive } from './challenges.js';
 import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.js';
 import { trophyAfterSync } from './trophaeen.js';
 import { socLoadSettings } from './social.js';
+import { rsMitgebrachteRoute } from './route-senden.js';
 import { loadBlocks } from './melden.js';
 // ---------- Ende Importe ----------
 
@@ -383,7 +384,7 @@ export async function fetchAllUserDataFromSupabase() {
   renderAllViews();
   trophyAfterSync();   // Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
   // per QR-Link mitgebrachter Code bzw. Einladung zuerst (Community-Link vor Freundes-Link; der kommt beim nächsten Laden)
-  if (!(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !(await handlePendingFriendInvite())) maybeShowWelcome();
+  if (!(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite())) maybeShowWelcome();
   maybeShowNextStepsPrompt();
   privHinweisPruefen();
 }

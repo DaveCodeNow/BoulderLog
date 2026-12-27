@@ -1,7 +1,7 @@
 /* Boulderlytics – Routenlisten (eigene Listen von Routen einer Halle, optional für die Community sichtbar).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social.js
+import './route-senden.js'; // Ladereihenfolge: dieses Modul läuft direkt nach route-senden.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, GOAL_TYPES, currentAuthUser, goalNotStarted, holdColorBg, holdColorIsLight, holdColorLabel, mapFilters,
   mapRoutes, routeDisplayName, scales } from './kern.js';

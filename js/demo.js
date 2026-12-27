@@ -501,6 +501,33 @@ Object.assign(demoRpcFunktionen, {
   },
   my_friend_invite: () => 'demo',
   my_community_link: () => 'demo',
+  // Route senden (17zl): zwei Beispiele, einmalig aus den Demo-Personen gebaut
+  route_send_targets({ p_cid }) {
+    const me = demoIch(), n = uid => demoZeilen('route_sends', x => x.sender_id === me && x.recipient_id === uid).length;
+    return demoZeilen('community_members', m => m.community_id === p_cid && m.status === 'accepted' && m.user_id !== me && demoSocial(m.user_id)?.active !== false && !demoAnon(m.user_id))
+      .map(m => ({ user_id: m.user_id, friend: demoBefreundet(m.user_id), score: n(m.user_id), group_only: false }))
+      .sort((a, b) => b.score - a.score || Number(b.friend) - Number(a.friend));
+  },
+  send_route({ p_route, p_cid, p_group, p_users, p_text }) {
+    const me = demoIch(), ids = p_users || demoZeilen('community_group_members', x => x.group_id === p_group && x.status === 'member' && x.user_id !== me).map(x => x.user_id);
+    const neu = ids.filter(u => !demoErste('route_sends', x => x.sender_id === me && x.recipient_id === u && x.route_id === p_route));
+    neu.forEach(u => demoTabelle('route_sends').push({ id: demoId(), sender_id: me, recipient_id: u, route_id: p_route, community_id: p_cid, group_id: p_group, text: p_text || '', created_at: new Date().toISOString() }));
+    return { sent: ids.length, repeat: ids.length - neu.length };
+  },
+  route_sends_inbox({ p_cid }) {
+    const me = demoIch(), t = demoTabelle('route_sends');
+    if (!t.some(x => x.recipient_id === me)) {
+      const leute = demoFreunde().filter(u => !demoAnon(u)), offen = demoZeilen('gym_map_routes', r => !r.archived_at && demoInCommunity(r, p_cid)
+        && !demoErste('map_route_interactions', i => i.route_id === r.id && i.user_id === me && /topped|flashed/.test(i.status)));
+      ['Der letzte Zug ist fies. Viel Spaß!', 'Genau dein Stil'].forEach((text, i) => {
+        if (leute[i] && offen[i * 7]) t.push({ id: demoId(), sender_id: leute[i], recipient_id: me, route_id: offen[i * 7].id, community_id: p_cid, group_id: null, text, created_at: new Date(Date.now() - (i * 26 + 3) * 36e5).toISOString() });
+      });
+    }
+    const stumm = demoZeilen('message_mutes', m => m.user_id === me).map(m => m.from_user);
+    return t.filter(x => x.recipient_id === me && x.community_id === p_cid && !stumm.includes(x.sender_id))
+      .map(x => ({ id: x.id, user_id: x.sender_id, username: demoAnzeigename(x.sender_id), route_id: x.route_id, text: x.text, group_id: x.group_id, at: x.created_at, read: !!x.read_at }));
+  },
+  route_send_read({ p_ids }) { demoZeilen('route_sends', x => (p_ids || []).includes(x.id)).forEach(x => { x.read_at = new Date().toISOString(); }); },
   community_stats() {
     const me = demoIch();
     return demoZeilen('community_members', m => m.user_id === me && m.status === 'accepted').map(({ community_id: cid }) => {

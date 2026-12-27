@@ -3,7 +3,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './navigation.js'; // Ladereihenfolge: dieses Modul läuft direkt nach navigation.js
 import { supabaseClient } from './supabase-start.js';
-import { hitSector, polygonCentroid, snapRoutePosition } from './helfer.js';
+import { hitSector, pointInPolygon, polygonCentroid, snapRoutePosition } from './helfer.js';
 import { DEFAULT_SECTOR_FILL, LIGHT_SECTOR_STROKE, MAP_LONGPRESS_MS, MAP_SIDE_MARGIN, MAP_WIN_MAX, MAP_WIN_MIN,
   MAP_WIN_PX_MIN, MAP_ZOOM_THRESHOLD, SECTOR_STATUS_LABELS, activeLevelPlan, activeMapLevel, assignBuilderOverlayZoom,
   assignMapAnimId, assignMapAnimating, assignMapFocusedSectorId, assignMapFrameDrag, assignMapGesture,
@@ -962,19 +962,25 @@ export function renderMapVector() {
 
   // Wandnamen: kleines dunkles Schild (hell wie dunkel), durch --lab-s immer gleich groß. Innen verschiebt namenOrdnen es an eine freie Stelle
   const labelPx = (getMapSettingsLayout() || layout).labelSize === 'large' ? 16 : 12;
+  const orte = namenLage.get(namenVorsilbe() + (mapPinsDetailed() ? 1 : 0))?.orte;
   labels.innerHTML = (layout.sectors || []).filter(sec => sec.name).map(sec => {
     const c = polygonCentroid(sec.points), [l, t] = mapOrt(c.x, c.y);
     const st = statusOf(sec);
     const farbe = st === 'resetting' ? '#fcd34d' : st === 'outdated' ? '#cbd5e1' : st ? '#34d399' : '';
     const rand = farbe || (sectorDiscipline(layout, sec) === 'climb' ? 'rgb(56 189 248 / .7)' : 'transparent');
-    return `<div class="wand-name" data-wand="${escapeHtmlText(sec.name)}" style="left:${l}%;top:${t}%;font-size:${labelPx}px"><span style="border-color:${rand}"><b data-i18n-skip>${escapeHtmlText(sec.name)}</b><em></em>${st ? `<small style="color:${farbe}">${SECTOR_STATUS_LABELS[st]}</small>` : ''}</span></div>`;
+    // beim Neuzeichnen gleich an die gemerkte Stelle, sonst unsichtbar bis namenOrdnen eine gefunden hat
+    const o = !builderActive && orte?.get(sec.name), start = builderActive ? '' : ';opacity:0';
+    return `<div class="wand-name" data-wand="${escapeHtmlText(sec.name)}" data-mitte="${l} ${t}" style="left:${o ? o.u : l}%;top:${o ? o.v : t}%;font-size:${labelPx}px"><span style="border-color:${rand}${o ? `;transform:translate(${o.dx}px, ${o.dy}px)` : ''}${start}"><b data-i18n-skip>${escapeHtmlText(sec.name)}</b><em></em>${st ? `<small style="color:${farbe}">${SECTOR_STATUS_LABELS[st]}</small>` : ''}</span></div>`;
   }).join('');
   namenZaehlen();
 }
 
 // ---------- Wandnamen: geschafft/gesamt und freier Platz (27.12.2026) ----------
-// Namen überdecken keine Routen: Nach jeder Bewegung sucht jeder Name die nächste freie Stelle um seine Wand. Findet er keine, ist er
-// ausgeblendet und erscheint beim Heranzoomen, sobald Platz ist. Im Baumodus stehen sie fest in der Mitte der Wand.
+// Jeder Name hängt an einem Punkt SEINER Wand, mit festem kleinem Abstand in Bildschirm-px (Nutzer*in 28.12.2026: weiter weg lässt er
+// sich keiner Wand zuordnen). Beim Schieben und Zoomen wandert er genau mit diesem Wandpunkt mit. Gesucht wird die Stelle rechnerisch
+// für feste Zoomstufen, nicht für den Ausschnitt: einmal für kleine und einmal für große Routenpunkte – nur an dieser Schwelle darf
+// ein Name wechseln (aus- und einblenden, nie rutschen). Ohne freien Platz neben der Wand bleibt er weg, bis man weiter hineinzoomt.
+// Im Baumodus stehen die Namen fest in der Mitte der Wand.
 export function namenZaehlen() {
   const gym = getMapGymName(), ebene = activeMapLevel(gym), n = {};
   if (!builderActive) mapRoutes.forEach(r => {
@@ -994,49 +1000,82 @@ export function namenSpaeter() {
   clearTimeout(namenTimer);
   namenTimer = setTimeout(namenOrdnen, 140);
 }
+export const namenLage = new Map();   // Halle|Ebene|Drehung|groß → { sig, orte: Wand → { u, v (Wandpunkt in %), dx, dy (px), ab (Zoomstufe) } }
+export const namenVorsilbe = () => { const gym = getMapGymName(); return `${gym}|${activeMapLevel(gym)}|${mapDreh ? 1 : 0}|`; };
 export function namenOrdnen() {
-  const layer = mapEl('map-labels-layer'), pins = mapEl('map-pins-layer');
-  if (!layer || !pins || !layer.childElementCount || !layer.offsetWidth) return;
+  const layer = mapEl('map-labels-layer');
+  if (!layer || !layer.childElementCount || !layer.offsetWidth) return;
   if (mapPointers.size || mapAnimating) { namenSpaeter(); return; }   // Geste oder Kamerafahrt läuft noch
   const alle = [...layer.children];
-  if (builderActive) { alle.forEach(el => { el.firstElementChild.style.cssText = `border-color:${el.firstElementChild.style.borderColor}`; }); return; }
-  // ---- lesen ---- (alles in Bildschirm-px)
-  const base = getWinBase(), V = getVisibleArea(), { s, tx, ty } = mapWin, { k, x, y } = mapView, { w: Sw, h: Sh } = mapStageSize;
-  const clip = mapEl('map-clip'), bl = clip?.clientLeft || 0, bt = clip?.clientTop || 0;
-  const sx = p => base.x + tx + s * (bl + x + k * Sw * p / 100), sy = p => base.y + ty + s * (bt + y + k * Sh * p / 100);
-  const klein = !mapPinsDetailed(), rp = mapPinApparent(s) * pinFaktor(klein ? 'small' : 'large') * (klein ? 2.5 : 14) + (klein ? 2 : 4);
-  const punkte = [...pins.children].filter(e => e.style.left).map(e => [sx(parseFloat(e.style.left)), sy(parseFloat(e.style.top))])
-    .filter(p => p[0] > -60 && p[1] > -60 && p[0] < V.w + 60 && p[1] < V.h + 60);
-  const layout = getMapLayout(), wand = Object.fromEntries((layout?.sectors || []).map(f => [f.name, f]));
-  const belegt = [];
-  const frei = r => !belegt.some(b => r[0] < b[2] + 3 && r[2] > b[0] - 3 && r[1] < b[3] + 3 && r[3] > b[1] - 3)
-    && !punkte.some(p => { const dx = Math.max(r[0] - p[0], 0, p[0] - r[2]), dy = Math.max(r[1] - p[1], 0, p[1] - r[3]); return dx * dx + dy * dy < rp * rp; });
-  const weit = Math.min(170, 110 * Math.max(1, s)), RI = [[1, 0], [-1, 0], [0, 1], [0, -1], [.8, .7], [-.8, .7], [.8, -.7], [-.8, -.7]];
-  const erg = alle.map(el => {
-    const innen = el.firstElementChild, w = innen.offsetWidth, h = innen.offsetHeight;
-    const mx = sx(parseFloat(el.style.left)), my = sy(parseFloat(el.style.top));
-    const imBild = mx > 0 && mx < V.w && my > 0 && my < V.h;
-    if (!imBild) return { innen, dx: 0, dy: 0, an: frei([mx - w / 2, my - h / 2, mx + w / 2, my + h / 2]) };
-    // Stellen nach Entfernung; über einer fremden Wand nur, wenn sonst nichts Näheres frei ist
-    const stellen = [[0, 0]];
-    for (let d = 8; d <= weit; d += 8) RI.forEach(([a, b]) => stellen.push([a * (d + w / 2 * Math.abs(a) * .55), b * d]));
-    const kosten = ([dx, dy]) => {
-      const u = (mx + dx - sx(0)) / (sx(100) - sx(0)) * 100, v = (my + dy - sy(0)) / (sy(100) - sy(0)) * 100;
-      const f = hitSector(mapDreh ? { x: v, y: 100 - u } : { x: u, y: v }, layout);
-      return Math.hypot(dx, dy) + (f && f !== wand[el.dataset.wand] ? 45 : 0);
-    };
-    for (const [dx, dy] of stellen.map(p => [p, kosten(p)]).sort((a, b) => a[1] - b[1]).map(p => p[0])) {
-      const r = [mx + dx - w / 2, my + dy - h / 2, mx + dx + w / 2, my + dy + h / 2];
-      if (r[0] < 6 || r[2] > V.w - 6 || r[1] < MAP_OBEN - 4 || r[3] > V.h - 6 || (r[3] > V.h - MAP_UNTEN + 8 && r[2] > V.w - 130) || !frei(r)) continue;
-      belegt.push(r);
-      return { innen, dx, dy, an: true };
-    }
-    return { innen, dx: 0, dy: 0, an: false };
-  });
-  // ---- schreiben ----
-  erg.forEach(({ innen, dx, dy, an }) => {
-    innen.style.transform = dx || dy ? `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` : '';
-    innen.style.opacity = an ? '1' : '0';
+  if (builderActive) { alle.forEach(el => { [el.style.left, el.style.top] = el.dataset.mitte.split(' ').map(v => v + '%'); el.firstElementChild.style.opacity = el.firstElementChild.style.transform = ''; }); return; }
+  // ---- lesen ----
+  const { s } = mapWin, { k, x, y } = mapView, { w: Sw, h: Sh } = mapStageSize, gross = mapPinsDetailed();
+  const masse = new Map(alle.map(el => [el.dataset.wand, [el.firstElementChild.offsetWidth, el.firstElementChild.offsetHeight]]));
+  const gym = getMapGymName(), ebene = activeMapLevel(gym), layout = getMapLayout();
+  const punkte = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && routeLevel(r) === ebene && !routeHiddenBySectorStatus(r, gym) && r.posX != null).map(r => mapOrt(Number(r.posX), Number(r.posY)));
+  const key = namenVorsilbe() + (gross ? 1 : 0), start = gross ? getPinZoomThreshold() * MAP_PIN_HYST : 1;
+  const sig = JSON.stringify([punkte.length, punkte.reduce((a, p) => a + p[0] * 7 + p[1] * 13, 0).toFixed(1), Math.round(Sw * k), Math.round(Sh * k), start, pinFaktor(gross ? 'large' : 'small'), [...masse.values()].map(m => Math.round(m[0] / 16)), layout?.sectors?.map(f => f.points)]);
+  let merk = namenLage.get(key);
+  if (merk?.sig !== sig) namenLage.set(key, merk = { sig, orte: new Map(), bis: 0 });
+  // ---- rechnen: Stufe für Stufe (start, ×1,35, …) bis zum jetzigen Zoom; wer einen Platz hat, behält ihn ----
+  const wx = Sw * k / 100, wy = Sh * k / 100;   // px je Prozent bei Zoom 1
+  const flaechen = (layout?.sectors || []).map(f => ({ name: f.name, pts: f.points.map(p => mapOrt(p[0], p[1])) }));
+  const hinein = (r, p, R) => { const dx = Math.max(r[0] - p[0], 0, p[0] - r[2]), dy = Math.max(r[1] - p[1], 0, p[1] - r[3]); return dx * dx + dy * dy < R * R; };
+  const radius = z => mapPinApparent(z) * pinFaktor(gross ? 'large' : 'small') * (gross ? 14 : 2.5) + 3;
+  const feld = (o, z, [w, h]) => { const X = o.u * wx * z + o.dx, Y = o.v * wy * z + o.dy; return [X - w / 2, Y - h / 2, X + w / 2, Y + h / 2]; };
+  const kreuzt = (a, b) => a[0] < b[2] + 3 && a[2] > b[0] - 3 && a[1] < b[3] + 3 && a[3] > b[1] - 3;
+  const frei = (r, z, belegt) => !belegt.some(b => kreuzt(r, b)) && !punkte.some(p => hinein(r, [p[0] * wx * z, p[1] * wy * z], radius(z)));
+  const oben = getWinBase(), V = getVisibleArea(), clip = mapEl('map-clip'), ox = oben.x + (clip?.clientLeft || 0) + x, oy = oben.y + (clip?.clientTop || 0) + y;
+  // In der Übersicht (Zoom 1) liegt die Karte fest im Bild: dort nichts abschneiden und nichts unter die Knöpfe legen
+  const imBild = r => r[0] + ox > 4 && r[2] + ox < V.w - 4 && r[1] + oy > MAP_OBEN - 4 && r[3] + oy < V.h - 6 && !(r[3] + oy > V.h - MAP_UNTEN + 8 && r[2] + ox > V.w - 130);
+  for (let z = start; z <= s * 1.001 || z === start; z *= 1.35) {
+    if (z <= merk.bis) continue;
+    merk.bis = z;
+    const belegt = [...merk.orte].map(([n, o]) => feld(o, z, masse.get(n) || [0, 0])), R = radius(z);
+    const rand = flaechen.map(f => {   // Punkte entlang des Umrisses, in px bei dieser Stufe
+      const P = f.pts.map(p => [p[0] * wx * z, p[1] * wy * z]), aus = [];
+      P.forEach((a, i) => { const b = P[(i + 1) % P.length], n = Math.min(12, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 14)) || 1; for (let j = 0; j < n; j++) aus.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
+      return aus;
+    });
+    flaechen.forEach((f, i) => {
+      const m = masse.get(f.name);
+      if (!m || merk.orte.has(f.name)) return;
+      const [w, h] = m, c = polygonCentroid(layout.sectors[i].points), [cu, cv] = mapOrt(c.x, c.y), mx = cu * wx * z, my = cv * wy * z;
+      const wahl = [];
+      const dazu = (px, py, dx, dy, kosten) => wahl.push([{ u: +(px / wx / z).toFixed(3), v: +(py / wy / z).toFixed(3), dx: Math.round(dx), dy: Math.round(dy) }, kosten]);
+      if (pointInPolygon({ x: c.x, y: c.y }, layout.sectors[i].points)) dazu(mx, my, 0, 0, 0);
+      for (const [px, py] of rand[i]) {
+        const weg = Math.hypot(px - mx, py - my) * .25;   // lieber an der Mitte der Wand als an ihrem Ende
+        for (const g of [4, R + 3]) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]])
+          dazu(px, py, a * (w / 2 + g * (b ? .7 : 1)), b * (h / 2 + g * (a ? .7 : 1)), g + weg + (a && b ? 6 : 0));
+      }
+      wahl.sort((a, b) => a[1] - b[1]);
+      // Jede fremde Wand muss deutlich weiter weg sein als die eigene, sonst lässt sich der Name nicht zuordnen
+      const naechste = (r, pts) => Math.min(...pts.map(p => Math.hypot(Math.max(r[0] - p[0], 0, p[0] - r[2]), Math.max(r[1] - p[1], 0, p[1] - r[3]))));
+      const gut = wahl.find(([o]) => {
+        const r = feld(o, z, m);
+        if ((z === 1 && !imBild(r)) || !frei(r, z, belegt)) return false;
+        const eigen = naechste(r, rand[i]);
+        return !flaechen.some((g, j) => j !== i && (naechste(r, rand[j]) <= eigen * 1.8 + 5));
+      });
+      if (!gut) return;
+      merk.orte.set(f.name, { ...gut[0], ab: z });
+      belegt.push(feld(gut[0], z, m));
+    });
+  }
+  // ---- schreiben ---- (unterhalb der Stufe, für die gesucht wurde, nur zeigen, was noch frei steht)
+  const da = [];
+  alle.forEach(el => {
+    const innen = el.firstElementChild, o = merk.orte.get(el.dataset.wand), r = o && feld(o, s, masse.get(el.dataset.wand));
+    if (!o || (s < o.ab * .995 && !frei(r, s, da))) { el.dataset.ziel = ''; innen.style.opacity = '0'; return; }
+    da.push(r);
+    const l = o.u + '%', t = o.v + '%', T = `translate(${o.dx}px, ${o.dy}px)`, ziel = l + t + T;
+    const setzen = () => { el.style.left = l; el.style.top = t; innen.style.transform = T; innen.style.opacity = '1'; };
+    el.dataset.ziel = ziel;
+    if ((el.style.left !== l || el.style.top !== t || innen.style.transform !== T) && innen.style.opacity !== '0') {
+      innen.style.opacity = '0';
+      setTimeout(() => { if (el.dataset.ziel === ziel) setzen(); }, 180);
+    } else setzen();
   });
 }
 

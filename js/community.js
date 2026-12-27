@@ -280,7 +280,7 @@ export function renderCommunitiesModal() {
     const ownerId = String(c.owner_id || c.created_by || ''), iAmOwner = !!me && ownerId === me;
     const ownerName = iAmOwner ? 'dir' : isBlocked(ownerId) ? blockLabel(ownerId) : (c.owner_name || (c.members || []).find(m => String(m.user_id) === ownerId)?.username || '');
     const members = c.members || [];
-    const accepted = members.filter(m => m.status === 'accepted');
+    const accepted = members.filter(m => m.status === 'accepted'), anzahl = accepted.length + (Number(c.members_off) || 0);   // members_off: Social Tab aus, ohne Namen
     const gyms = (c.gyms || []).map(g => {
       const key = partnerGymKeyById(g.id);
       return `<div class="flex items-center gap-2.5 py-1.5">
@@ -300,7 +300,7 @@ export function renderCommunitiesModal() {
       const blocked = isBlocked(id), name = blocked ? blockLabel(id) : m.username || 'Unbekannt';
       return `<div class="flex items-center gap-2.5 py-1.5">
             ${socRoboHtml(m.user_id, 28)}
-            <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(name)}${blocked ? ' <span class="text-[10px] text-slate-500">· blockiert</span>' : ''}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
+            <span class="flex-1 min-w-0 truncate ${pending ? 'text-slate-400' : 'text-slate-200'}">${escapeHtmlText(name)}${blocked ? ' <span class="text-[10px] text-slate-500">· blockiert</span>' : ''}${m.active === false && !self ? ' <span class="text-[10px] text-slate-500">· Social Tab aus</span>' : ''}${self ? ' <span class="text-slate-500">(du)</span>' : ''}${pending ? ' <span class="text-[10px] text-amber-300">· eingeladen</span>' : ''}</span>
             ${self || blocked ? '' : `<button type="button" data-on-click="openMelden('user', ${jsAttrArg(id)}, ${jsAttrArg(name)}, '', ${jsAttrArg(c.id)})" class="flex-shrink-0 rounded-md bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-300 hover:bg-slate-600" title="Melden oder blockieren" aria-label="Melden oder blockieren">⋯</button>`}
             ${removeCtl}
           </div>`;
@@ -310,7 +310,7 @@ export function renderCommunitiesModal() {
             <summary class="gc-summary">
               <div class="gc-tile">${communityIconHtml()}</div>
               <span class="min-w-0 flex-1 text-sm font-bold text-slate-100 leading-tight break-words">${escapeHtmlText(c.name)}
-                <span class="block text-[11px] font-normal text-slate-400">${accepted.length} ${accepted.length === 1 ? 'Mitglied' : 'Mitglieder'}${ownerName ? ` · gegründet von ${escapeHtmlText(ownerName)}` : ''}</span></span>
+                <span class="block text-[11px] font-normal text-slate-400">${anzahl} ${anzahl === 1 ? 'Mitglied' : 'Mitglieder'}${ownerName ? ` · gegründet von ${escapeHtmlText(ownerName)}` : ''}</span></span>
               <span class="gc-chevron" aria-hidden="true">›</span>
             </summary>
             <div class="pb-4 space-y-4">
@@ -444,7 +444,7 @@ export async function cmRemoveMember(cid, userId) {
 
 export async function cmLeave(cid) {
   const c = myCommunities.find(x => x.id === cid);
-  const alone = (c?.members || []).filter(m => m.status === 'accepted').length <= 1;
+  const alone = (c?.members || []).filter(m => m.status === 'accepted').length + (Number(c?.members_off) || 0) <= 1;
   const me = String(currentAuthUser?.id || '');
   const owner = String(c?.owner_id || c?.created_by || '') === me;
   const myGyms = (c?.gyms || []).filter(g => String(g.owner_id) === me).map(g => `„${g.name}“`);

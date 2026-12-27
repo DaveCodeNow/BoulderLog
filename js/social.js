@@ -29,6 +29,7 @@ import { chActiveGym, chCountdown, chIsCount, chIsStreak, chJoinOfficial, chLoad
   chTypeLabel, openChallengesModal } from './challenges.js';
 import { goalFromRow, goalTitle } from './ziele.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
+import { RS, rsLadePost, rsPost, rsPrivatHtml, rsZeileHtml } from './route-senden.js';
 import { rlLoad, rlSocialHtml } from './listen.js';
 import { endMapHeatView } from './heatmap.js';
 import { blockListHtml, isBlocked, meldenKnopfHtml, meldenSymbolHtml } from './melden.js';
@@ -263,6 +264,7 @@ export function socReset() {
   Object.assign(SOC, { uid: null, settings: null, settingsLoaded: false, missing: false, cid: null, overview: null, feed: [], loadedAt: 0,
     error: '', sub: null, q: '', open: { all: false }, select: false, sel: [], roboChoices: null, chLoaded: false, hereKey: null, pending: {},
     reqOut: [], profile: null });
+  Object.assign(RS, { inbox: [], menu: null, mutes: null });
   clearTimeout(SOC.saveTimer);
   if (SOC.view) socEndView();
 }
@@ -276,7 +278,8 @@ export async function socLoad(cid, force = false) {
       await socLoadSettings();
       if (SOC.missing) { SOC.cid = cid; SOC.overview = null; SOC.feed = []; return; }
       const [ov] = await Promise.all([socRpc('social_overview', { p_cid: cid }), socLoadFriendRequests()]);
-      const feed = ov && ov.active ? await socRpc('social_feed', { p_cid: cid }) : [];
+      const [feed] = ov && ov.active ? await Promise.all([socRpc('social_feed', { p_cid: cid }), rsLadePost(cid)]) : [[]];
+      if (!ov?.active) RS.inbox = [];
       if (SOC.cid !== cid) { SOC.open = { all: false }; SOC.sel = []; SOC.select = false; SOC.q = ''; }
       SOC.cid = cid; SOC.overview = ov || null; SOC.feed = Array.isArray(feed) ? feed : []; SOC.error = '';
       SOC.loadedAt = Date.now();
@@ -303,12 +306,13 @@ export function socFeedItems() {
   const scope = SOC.settings?.notif_scope === 'groups' ? 'groups' : 'community';
   const items = (SOC.feed || []).filter(x => x.kind !== 'invite').filter(x => {
     if (socIsMe(x.user_id) || isBlocked(x.user_id)) return false;
-    if (x.kind === 'joined') return true;
+    if (x.kind === 'joined') return !!socMember(x.user_id);   // Social Tab aus = unsichtbar
     return scope === 'community' || socSharesGroup(x.user_id);
   });
   // Neue Routen (Community-Feed) zeigen wir immer – unabhängig von der Auswahl
   (communityFeed || []).filter(f => String(f.communityId) === String(cid) && f.type === 'community_routes' && !socIsMe(f.userId) && !isBlocked(f.userId))
     .forEach(f => items.push({ kind: 'routes', user_id: f.userId, at: f.createdAt, text: f.text || f.title || '', username: f.user }));
+  items.push(...rsPost());   // an mich gesendete Routen, unabhängig von der Auswahl
   return items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 export const socSeenAt = () => Date.parse(SOC.settings?.seen_at?.[SOC.cid] || '') || 0;
@@ -513,7 +517,7 @@ export function socPrivacyMatrixHtml() {
       ${comm ? '<p class="text-[11px] text-slate-400 leading-snug pt-1">Community und Kleingruppen sehen höchstens die letzten 14 Tage.</p>' : ''}
       <details class="mehr"><summary>Wie genau funktioniert das?</summary><p>Ist ein Hauptschalter aus, ist alles in seiner Spalte aus – deine Auswahl bleibt gemerkt.${comm ? ' Schaltest du „Kleingruppen“ aus, enden auch eigene Freigaben einzelner Gruppen.' : ''}
         Freund*innen sehen deine Daten in deinem Freundesprofil, im Feed und – in gemeinsamen Community-Hallen – im Social Tab; „Vor Person verbergen“ gilt für sie nicht.${comm ? ' Community und Kleingruppen: Standard alles aus; was du mit der Community teilst, sehen deine Kleingruppen ohnehin. Routenlisten teilst du je Liste, einzelne Kleingruppen stellst du in der Gruppe selbst ein, einzelne Personen verbirgst du in ihrer Profilkarte. Profil, Roboter und Anonymität stellst du im Social Tab der Hallenkarte ein.' : ''}</p></details>
-      ${req}</div>`;
+      ${req}${comm ? rsPrivatHtml(live) : ''}</div>`;
 }
 // Beide Stellen der Matrix neu zeichnen (Social Tab und Einstellungen)
 export function socRenderPrivacy() {
@@ -523,7 +527,7 @@ export function socRenderPrivacy() {
 }
 export async function socToggleActive() {
   const on = !socActive();
-  if (!on && !(await uiConfirm('Social Tab ausschalten?\n\nDu siehst dann nichts mehr von anderen und teilst nichts – auch nicht anonym. Deine Einstellungen bleiben gemerkt.', { ok: 'Ausschalten' }))) return;
+  if (!on && !(await uiConfirm('Social Tab ausschalten?\n\nDu siehst dann nichts mehr von anderen, teilst nichts und tauchst bei anderen Mitgliedern nicht mehr auf. Nur wer Hallenrecht hat, sieht dich noch in der Mitgliederliste. Deine Einstellungen bleiben gemerkt.', { ok: 'Ausschalten' }))) return;
   if (!on && SOC.view) socEndView();
   await socSaveSettings({ active: on }, true);
   if (!on) socUpdateHere(null, true); else socUpdateHere(loadActiveSession(), true);
@@ -1074,6 +1078,7 @@ export function socActivityItemHtml(x) {
   const name = `<b class="text-slate-100">${escapeHtmlText(x.kind === 'routes' ? (x.username || socName(x.user_id)) : socName(x.user_id))}</b>`;
   const route = mapRoutes.find(r => String(r.id) === String(x.route_id));
   const wo = route ? `<span data-i18n-skip>${escapeHtmlText(route.sectorName || '')}</span>` : 'eine Route', punkt = route ? homePunktHtml(route, true) : '';
+  if (x.kind === 'send') return rsZeileHtml(x, x.read ? '' : neu || '<span class="soc-new-dot" title="Neu"></span>', punkt);
   let av = socRoboHtml(String(x.user_id), 40), text = '', extra = '', karte = '', titel = name;   // karte: Aufruf, mit dem der ganze Eintrag auf die Hallenkarte springt
   if (x.kind === 'ascent') {
     const st = SOC_ST[x.status] || SOC_ST.topped;
@@ -1114,11 +1119,12 @@ export function socActivityHtml() {
           <button type="button" data-on-click="socRespondInviteFriend(${jsAttrArg(g.id)})" class="gs-schalter haupt">Beitreten + befreunden</button>`
           : `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="gs-schalter haupt">Annehmen</button>`}</div></div>`;
   }).join('');
-  const items = socFeedItems();
+  const alle = socFeedItems(), post = alle.filter(x => x.kind === 'send'), items = alle.filter(x => x.kind !== 'send');   // an mich gesendete Routen zuerst
   return `<div>
       ${socSeg([['community', 'Ganze Community'], ['groups', 'Nur Kleingruppen']], SOC.settings.notif_scope === 'groups' ? 'groups' : 'community', 'socSetNotifScope')}</div>
     ${socFriendRequestsHtml()}
     ${invites ? `<div class="space-y-2">${invites}</div>` : ''}
+    ${post.length ? `<div class="kasten-flaeche zeilen px-4">${post.map(socActivityItemHtml).join('')}</div>` : ''}
     ${items.length ? `<div class="kasten-flaeche zeilen px-4">${items.map(socActivityItemHtml).join('')}</div>` : '<p class="text-sm text-slate-400 py-2">In den letzten 14 Tagen noch nichts.</p>'}`;
 }
 export function socSetNotifScope(v) {

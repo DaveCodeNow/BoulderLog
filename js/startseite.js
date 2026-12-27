@@ -14,7 +14,7 @@ import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, 
   saveStorage, scales, sessions, todayLocalIso } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
   populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
-import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
+import { getMapGymName, layoutHasShapes, pinStatusMarkHtml } from './karte-ansicht.js';
 import { builderSave, builderSnapshot, exitMapBuilder, openMapBuilder, setBuilderTool } from './karte-bau.js';
 import { zsArt } from './zauberstab.js';
 import { celebrateWithConfetti, escapeHtmlText, jsAttrArg } from './routen.js';
@@ -1265,17 +1265,16 @@ export function homeHighlightItems() {
   // Projekte geknackt: Top mit vorherigem Projektstart
   const cracked = sends.filter(r => r.interaction.projectAt && Date.parse(r.interaction.projectAt) < goalTopTs(r));
   cracked.forEach(r => {
-    const att = r.interaction.attempts || 0;
-    items.push({ ts: goalTopTs(r), color: '#a78bfa', icon: '🎯', label: 'Projekt geknackt', route: r,
-      sub: att > 1 ? `nach ${att} Versuchen` : '', open: `openMapInteractionModal('${r.id}')` });
+    items.push({ ts: goalTopTs(r), status: 'project', label: 'Projekt geknackt', route: r,
+      open: `openMapInteractionModal('${r.id}')` });
   });
   // die schwersten übrigen Durchstiege (bis zu 3), Flash in Gold
   const rest = sends.filter(r => !cracked.includes(r))
     .sort((a, b) => (routeGradeValue(b.gymName, b) || 0) - (routeGradeValue(a.gymName, a) || 0) || goalTopTs(b) - goalTopTs(a)).slice(0, 3);
   rest.forEach(r => {
     const fl = r.interaction.status === 'flashed';
-    items.push({ ts: goalTopTs(r), color: fl ? 'rgb(var(--gold))' : '#34d399', icon: fl ? '⚡' : '🏆', label: fl ? 'Flash' : 'Durchstiegen', route: r,
-      sub: r.sectorName || '', open: `openMapInteractionModal('${r.id}')` });
+    items.push({ ts: goalTopTs(r), status: fl ? 'flashed' : 'topped', label: fl ? 'Flash' : 'Durchstiegen', route: r,
+      open: `openMapInteractionModal('${r.id}')` });
   });
   // erreichte Ziele
   (goals || []).forEach(g => {
@@ -1305,18 +1304,14 @@ export function homeHighlightItems() {
   const setByGym = new Map();
   mapRoutes.filter(r => me && r.createdBy === me && r.setDate && String(r.setDate).slice(0, 10) >= sinceIso && (scales[r.gymName]?.isCommunity || scales[r.gymName]?.isPartner))
     .forEach(r => { const a = setByGym.get(r.gymName) || []; a.push(r); setByGym.set(r.gymName, a); });
-  setByGym.forEach((list, gym) => {
+  setByGym.forEach(list => {
     const ts = Math.max(...list.map(r => Date.parse(String(r.setDate).slice(0, 10) + 'T12:00:00')));
-    const walls = [...new Set(list.map(r => r.sectorName).filter(Boolean))];
-    items.push({ ts, color: 'var(--accent)', icon: '🔧', label: list.length === 1 ? 'Route gesetzt' : `${list.length} Routen gesetzt`,
-      text: walls.length ? walls.join(', ') : gym, sub: walls.length ? gym : '', open: '' });
+    items.push({ ts, color: 'var(--accent)', icon: '🔧', label: list.length === 1 ? 'Route gesetzt' : `${list.length} Routen gesetzt`, open: '' });
   });
   // letzte Session
   const lastS = goalSessionsBetween(since, Date.now()).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   if (lastS) {
-    const mins = parseInt(lastS.durationMinutes) || 0;
-    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Session',
-      text: [mins ? `${mins} Min` : '', lastS.gym].filter(Boolean).join(' · '), open: "openLogbook('entries')" });
+    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Session', open: "openLogbook('entries')" });
   }
   return { items: items.sort((a, b) => b.ts - a.ts), sends };
 }
@@ -1330,13 +1325,13 @@ export function renderHomeHighlights() {
   const sess = goalSessionsBetween(since, Date.now()).length;
   box.classList.remove('hidden');
   zahlen.classList.toggle('hidden', !sends.length && !sess);
-  // eine Zeile je Schritt: Symbol (Art des Erfolgs), Punkt, Wand bzw. Text, Zeit rechts
+  // Eine ruhige Zeile je Schritt (28.12.2026): links ein Kreis (Routenpunkt mit Statuszeichen bzw. Symbol), ein Name, rechts die Zeit – sonst nichts
   const rows = items.slice(0, 3).map(x => {
-    const name = x.route ? ownProjectName(x.route) || x.route.sectorName || routeDisplayName(x.route) : x.label;
-    const grau = x.route ? '' : [x.text, x.sub].filter(Boolean).join(' · ');
-    const inner = `<span class="hl-ico ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}" title="${escapeHtmlText(x.label)}">${x.icon}</span>
-        ${x.route ? homePunktHtml(x.route) : ''}
-        <span class="flex-1 min-w-0 flex items-baseline gap-1.5 text-sm"><span class="text-slate-100 font-semibold truncate" style="flex: 0 ${x.route || !grau ? 1 : 0} auto">${escapeHtmlText(name)}</span>${grau ? `<span class="text-xs text-slate-500 truncate min-w-0" style="flex: 0 100 auto">${escapeHtmlText(grau)}</span>` : ''}</span>
+    const name = x.route ? ownProjectName(x.route) || x.route.sectorName || routeDisplayName(x.route) : x.text || x.label;
+    const kreis = x.route ? homePunktHtml(x.route, true) + pinStatusMarkHtml(x.status)
+      : `<span class="home-punkt gross leer ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}">${x.icon}</span>`;
+    const inner = `<span class="hl-kreis" title="${escapeHtmlText(x.label)}">${kreis}</span>
+        <span class="flex-1 min-w-0 truncate text-sm font-semibold text-slate-100">${escapeHtmlText(name)}</span>
         <span class="home-zeit">${escapeHtmlText(formatRelativeTime(x.ts))}</span>`;
     return x.open ? `<button type="button" data-on-click="${x.open}" class="zeile">${inner}</button>` : `<div class="zeile">${inner}</div>`;
   }).join('');

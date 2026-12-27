@@ -776,7 +776,7 @@ export function gsCruxBasisHtml(list) {
 
 // ---------- Sektion 2A: Gradpyramide ----------
 // Seit 27.12.2026 (Entwurf D der Design-Erkundung) als HTML-Zeilen: Balkenlänge = Anzahl der Routen im Grad, darin
-// Flash (gold), Top (grün), offen (grau; laufende Projekte zählen als offen), rechts geschafft/gesamt. Vorher waren alle
+// Flash (gold) und Top (grün) mit Anteil in Prozent, offen (grau; laufende Projekte zählen als offen), rechts geschafft/gesamt. Vorher waren alle
 // Balken gleich lang mit Prozentwert (22.12.2026). Schwerster Grad oben; nur Grade, von denen Routen hängen.
 export function gsPyramidRows(sc) {
   const by = new Map();
@@ -792,9 +792,9 @@ export function gsRenderPyramid(sc) {
   const word = gsN('Boulder', 'Routen');
   if (!rows.some(r => r.exist)) return { html: gsUCard('Gradpyramide', '', statEmpty(`Keine ${word} im gewählten Filter.`)) };
   const max = Math.max(...rows.map(r => Math.max(r.exist, r.tops)));
-  const teil = (cls, n) => n > 0 ? `<i class="${cls}" style="width:${(n / max * 100).toFixed(2)}%"></i>` : '';
+  const teil = (cls, n, von) => n > 0 ? `<i class="${cls}" style="width:${(n / max * 100).toFixed(2)}%">${von ? `<em>${Math.round(n / von * 100)} %</em>` : ''}</i>` : '';
   const legende = `<span class="gs-legende">${[['fl', 'Flash'], ['top', 'Top'], ['off', 'Offen']].map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</span>`;
-  const zeilen = rows.map(r => `<span class="g">${escapeHtmlText(gsLabel(sc.info, r.n)).replace(/^Level\s+/, '')}</span><span class="b">${teil('fl', r.flashes)}${teil('top', r.tops - r.flashes)}${teil('off', r.open)}</span><span class="z">${r.tops}/${r.exist}</span>`).join('');
+  const zeilen = rows.map(r => `<span class="g">${escapeHtmlText(gsLabel(sc.info, r.n)).replace(/^Level\s+/, '')}</span><span class="b">${teil('fl', r.flashes, r.exist)}${teil('top', r.tops - r.flashes, r.exist)}${teil('off', r.open)}</span><span class="z">${r.tops}/${r.exist}</span>`).join('');
   return { html: gsUCard('Gradpyramide', legende, `<div id="gs-chart-pyramid" class="gs-pyr">${zeilen}</div>`) };
 }
 

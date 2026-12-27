@@ -36,6 +36,7 @@ import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from 
 import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
 import { SOC_FEEL, socAnyMember, socRenderRouteBox } from './social.js';
+import { rsRenderBox } from './route-senden.js';
 import { rlRenderRouteBox } from './listen.js';
 import { smTap } from './statmodus.js';
 import { openMelden } from './melden.js';
@@ -1268,6 +1269,7 @@ export function openMapInteractionModal(routeId) {
 
   document.getElementById('mri-card').classList.remove('blitz');
   openModal('map-interaction-modal');
+  rsRenderBox(route);         // Route senden
   socRenderRouteBox(route);   // Social Tab: Kleingruppen-Bereich (lädt im Hintergrund)
   rlRenderRouteBox(route);    // Routenlisten, in denen die Route steckt (mit Notiz)
 }

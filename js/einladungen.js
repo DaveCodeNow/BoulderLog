@@ -13,6 +13,7 @@ import { maybeShowWelcome } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { activatePartnerGymCode, openPartnerGymModal } from './hallenplan.js';
 import { socRoboHtml } from './social.js';
+import { rsMitgebrachteRoute } from './route-senden.js';
 // ---------- Ende Importe ----------
 
 // ---------- Partnerhalle per QR-Code ----------
@@ -58,13 +59,16 @@ export const DONE_FRIEND_INVITE_KEY = 'boulder_done_friend_invite';
 // Community-Link …/?join=TOKEN (siehe unten „Community per Link“)
 export const PENDING_COMMUNITY_LINK_KEY = 'boulder_pending_community_link';
 export const DONE_COMMUNITY_LINK_KEY = 'boulder_done_community_link';
+export const PENDING_ROUTE_KEY = 'boulder_pending_route';   // …&route=ID (js/route-senden.js)
 (function captureFriendInviteFromUrl() {
   try {
     const params = new URLSearchParams(location.search);
-    const token = params.get('invite'), join = params.get('join');
-    if (!token && !join) return;
+    const token = params.get('invite'), join = params.get('join'), route = params.get('route');
+    if (!token && !join && !route) return;
     if (token) localStorage.setItem(PENDING_FRIEND_INVITE_KEY, token.trim());
     if (join) localStorage.setItem(PENDING_COMMUNITY_LINK_KEY, join.trim());
+    if (route) localStorage.setItem(PENDING_ROUTE_KEY, route.trim().slice(0, 64));
+    params.delete('route');
     params.delete('invite');
     params.delete('join');
     const query = params.toString();
@@ -272,7 +276,11 @@ export async function handlePendingCommunityLink() {
   openModal('community-link-accept-modal');
   return true;
 }
+export function pendingRouteId() {
+  try { return localStorage.getItem(PENDING_ROUTE_KEY) || null; } catch (e) { return null; }
+}
 export function closeCommunityLinkAccept() {
+  try { localStorage.removeItem(PENDING_ROUTE_KEY); } catch (e) { /* egal */ }
   communityLinkAccept = null;
   closeModal('community-link-accept-modal');
   maybeShowWelcome();   // neue Konten ohne Halle: danach wie gewohnt die Begrüßung
@@ -309,7 +317,7 @@ export async function confirmCommunityLink() {
   setTimeout(async () => {
     closeModal('community-link-accept-modal');
     await fetchAllUserDataFromSupabase();   // Community, gemeinsame Hallen und Freund*innen neu laden
-    if (res.status !== 'ok') return;
+    if (rsMitgebrachteRoute(true) || res.status !== 'ok') return;   // Link mit Route: gleich dorthin
     const merge = communityMergeOffers.some(o => o.community_name === res.community_name);
     if (merge) { showAppToast(`Willkommen in „${res.community_name || 'der Community'}“! Du hast schon eine eigene Fassung dieser Halle – im Postfach kannst du deinen Fortschritt übernehmen.`); return; }
     const cid = res.community_id || myCommunities.find(c => c.name === res.community_name && c.my_status === 'accepted')?.id;
