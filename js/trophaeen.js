@@ -7,7 +7,7 @@ import { archivedRoutes, currentAuthUser, freshAuthUser, goalIsTop, goals, homeG
   localFriendsList, mapRoutes, saveStorage, scales, sessions } from './kern.js';
 import { celebrateWithConfetti, cssColorHex, escapeHtmlText } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
-import { homeKachel, homeKachelnAn, seenFlag, setSeenFlag } from './startseite.js';
+import { renderHomeNeu, seenFlag, setSeenFlag } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { chFetchParticipations, chState } from './challenges.js';
@@ -78,7 +78,7 @@ export function troStoreKey() { return 'boulder_trophies_' + (currentAuthUser?.i
 export let troMem = {};   // Stand dieser Sitzung je Konto: gilt auch, wenn der Browser nicht speichert (Speicher voll oder gesperrt)
 export function troStoreLoad() {
   const s = loadStorage(troStoreKey(), null) || troMem[troStoreKey()];
-  return s && typeof s === 'object' ? { init: !!s.init, best: s.best || {}, fresh: Array.isArray(s.fresh) ? s.fresh : [], ranks: s.ranks || {} } : { init: false, best: {}, fresh: [], ranks: {} };
+  return s && typeof s === 'object' ? { init: !!s.init, best: s.best || {}, fresh: Array.isArray(s.fresh) ? s.fresh : [], freshAt: s.freshAt || 0, ranks: s.ranks || {} } : { init: false, best: {}, fresh: [], freshAt: 0, ranks: {} };
 }
 export function troStoreSave(s) { troMem[troStoreKey()] = s; saveStorage(troStoreKey(), s); }
 
@@ -270,7 +270,7 @@ export function troOhneMitgezaehlte(list) {
 // Vergleicht mit den gemerkten Stufen; neue → „frisch“ + Gratulation
 export function trophyCheck() {
   renderTrophySettings();
-  if (!troReady || !currentAuthUser) { renderHomeTrophies(); return; }
+  if (!troReady || !currentAuthUser) { trophyAnzeigen(); return; }
   const st = troStoreLoad();
   const fresh = [];
   troScopes().forEach(scope => troFlat(scope).forEach(({ key, it, kind }) => {
@@ -283,17 +283,18 @@ export function trophyCheck() {
     const n = Object.values(st.best).reduce((a, b) => a + b, 0);
     if (n && troPrefs.on && !seenFlag(TRO_HINT, TRO_HINT_KEY)) showAppToast(`Du hast schon ${n} Trophäen gesammelt – schau mal in deine Trophäenkammer 🏆\uFE0E`);
     if (n) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // im Konto: der Hinweis kommt nur einmal, nicht je Gerät (25.12.2026)
-    renderHomeTrophies();
+    trophyAnzeigen();
     return;
   }
   if (!seenFlag(TRO_HINT, TRO_HINT_KEY)) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // auch für Konten, die den Hinweis schon kennen
   if (fresh.length) {
     const zeigen = troOhneMitgezaehlte(fresh);
     st.fresh = [...new Set([...st.fresh, ...zeigen.map(f => f.key)])];
+    st.freshAt = Date.now();
     troStoreSave(st);
     if (troPrefs.on && troPrefs.celebrate) troShowNew(zeigen);
   }
-  renderHomeTrophies();
+  trophyAnzeigen();
 }
 
 // ---------- Anzeige ----------
@@ -308,15 +309,27 @@ export function troEarnedTotals() {
   }));
   return { got, max, tiers, fresh: st.fresh.length };
 }
-// Pille auf der Startseite neben der Flamme
-export function renderHomeTrophies() {
-  const el = document.getElementById('home-trophies');
-  if (!el) return;
-  if (!homeKachelnAn() || !troPrefs.on || !troReady) { el.className = 'hidden'; el.innerHTML = ''; return; }
-  const t = troEarnedTotals();
-  el.title = 'Trophäenkammer öffnen';
-  homeKachel(el, { ico: troIcon('trophy'), farbe: 'var(--tro-gold)', titel: 'Trophäen', gross: `${t.got}${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}`, sub: 'gesammelt' });
+// Frische Trophäe: Kachel auf der Startseite, bis sie angesehen ist, höchstens 2 Tage (renderHomeNeu)
+export function trophyFrisch() {
+  if (!troPrefs.on || !troReady) return false;
+  const st = troStoreLoad();
+  return st.fresh.length > 0 && Date.now() - st.freshAt < 2 * 864e5;
 }
+// Einstieg in die Trophäenkammer: Karte in der Statistik (28.12.2026, vorher Kachel auf der Startseite)
+export function renderStatsTrophies() {
+  const el = document.getElementById('stats-trophies');
+  if (!el) return;
+  const an = !!currentAuthUser && troPrefs.on && troReady;
+  el.classList.toggle('hidden', !an);
+  if (!an) { el.innerHTML = ''; return; }
+  const t = troEarnedTotals(), wert = (n, name, farbe) => `<span class="lb-wert" style="--w:${farbe}"><b>${n}</b><small>${name}</small></span>`;
+  el.innerHTML = `<div class="flex items-center justify-between gap-3">
+      <h4 class="gs-titel flex items-center gap-2">Trophäenkammer${t.fresh ? '<span class="tro-dot" aria-label="neu"></span>' : ''}</h4>
+      <button type="button" data-on-click="openTrophies()" class="gs-schalter">Öffnen ›</button>
+    </div>
+    <div class="lb-werte">${wert(t.tiers.d, 'Diamant', 'var(--tro-diamond)')}${wert(t.tiers.g, 'Gold', 'var(--tro-gold)')}${wert(t.tiers.s, 'Silber', 'var(--tro-silver)')}${wert(t.tiers.b, 'Bronze', 'var(--tro-bronze)')}</div>`;
+}
+export function trophyAnzeigen() { renderHomeNeu(); renderStatsTrophies(); }
 export function openTrophies(scope) {
   if (!troPrefs.on) return;
   const st = troStoreLoad();
@@ -327,7 +340,7 @@ export function openTrophies(scope) {
   if (troTab !== 'all' && !scales[troTab]) troTab = 'all';
   renderTrophies();
   openModal('trophy-modal');
-  renderHomeTrophies();
+  trophyAnzeigen();
 }
 export function troSetTab(scope) { troTab = scope; renderTrophies(); document.getElementById('tro-body')?.scrollTo(0, 0); }
 
@@ -478,7 +491,7 @@ export async function troSetPref(k, v) {
   if (!['on', 'celebrate', 'fun'].includes(k)) return;
   troPrefs = { ...troPrefs, [k]: !!v };
   renderTrophySettings();
-  renderHomeTrophies();
+  trophyAnzeigen();
   if (currentAuthUser && troPrefsAccount) {
     try {
       const { error } = await supabaseClient.auth.updateUser({ data: { trophy_prefs: troPrefs } });

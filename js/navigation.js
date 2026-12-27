@@ -348,6 +348,8 @@ export function applyMapFilters() {
   assignMapFilters({
     challenges: selectedChallenges,
     goals: selectedGoals,
+    nurNeu: mapFilters.nurNeu || null,   // { gym, ids }: neue Routen von der Startseite (openMapNeue), gilt bis zum Zurücksetzen
+    nurOffen: selectedChallenges.includes(mapFilters.nurOffen) ? mapFilters.nurOffen : '',   // Challenge, von der nur die offenen Routen gezeigt werden (openMapChallenge)
     minLevel: minLevel,
     maxLevel: maxLevel,
     status: selectedStatus,
@@ -486,6 +488,7 @@ export function hasActiveMapFilters() {
     mapFilters.excludeHolds?.length > 0 ||
     mapFilters.excludeInclines?.length > 0 ||
     !!mapFilters.repeat ||
+    mapFilters.nurNeu?.gym === getMapGymName() ||
     !!mapFilters.beta ||
     (mapFilters.goals && mapFilters.goals.length > 0) ||
     (mapFilters.challenges && mapFilters.challenges.length > 0)
@@ -558,6 +561,27 @@ export function openMapFiltered(gym, what, goalId = '') {
     const box = Array.from(document.querySelectorAll('.flt-goal-check')).find(el => el.value === String(goalId));
     if (box) box.checked = true;
   }
+  applyMapFilters();
+}
+
+// Karte mit den noch offenen Routen einer laufenden Challenge (Startseite, „Steht an“)
+export async function openMapChallenge(gym, id) {
+  if (!gym || !scales[gym]) return;
+  openMapFiltered(gym, '');
+  await loadMapChallengeFilter(true);
+  if (getMapGymName() !== gym || !mapChallengeFilter.items.some(i => i.id === String(id))) return;   // inzwischen andere Halle oder Challenge beendet
+  // Filterzustand selbst setzen, die Häkchen richten sich danach (wie goalTodoShow)
+  mapFilters.challenges = [String(id)];
+  mapFilters.nurOffen = String(id);
+  renderMapChallengeFilter();
+  applyMapFilters();
+}
+
+// Karte mit den neuen Routen seit dem letzten Besuch (Startseite)
+export function openMapNeue(gym, ids) {
+  if (!gym || !scales[gym]) return;
+  openMapFiltered(gym, '');
+  mapFilters.nurNeu = { gym, ids };
   applyMapFilters();
 }
 

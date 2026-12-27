@@ -15,13 +15,14 @@ import { INCLINE_LABELS, MAP_ROUTE_SORT_OPTIONS, MAP_ROUTE_SORT_SHORT, STATUS_LA
   routeGroupsSorted, setMriStatus, styleLabel, vibrateShort } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { inboxTeile, renderSocial } from './freunde.js';
-import { homeRingHtml, recordRouteProgress, renderHome } from './startseite.js';
+import { homeRingHtml, recordRouteProgress, renderHome, renderHomeFocus } from './startseite.js';
 import { loadPartnerProfiles, partnerGymKeyById, partnerRoleFor } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels } from './hallenstatistik.js';
 import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView, uiInfoBtnHtml } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
+import { streakOrder } from './ziele.js';
 import { socKarteHtml, socKnopfJa, socKnopfNein, socKreis, socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
 import { isBlocked, meldenKnopfHtml, openMeldenAuswahl } from './melden.js';
@@ -58,7 +59,7 @@ export function chFmtMinutes(min) {
 export function chToLocalInput(d) { return `${d.getFullYear()}-${chPad(d.getMonth() + 1)}-${chPad(d.getDate())}T${chPad(d.getHours())}:${chPad(d.getMinutes())}`; }
 // ---------- Serien-Challenge (22.12.2026, SQL supabase_challenge_streak.sql) ----------
 // Gleiche Regeln wie das Ziel „Serie“ und challenge_recalc: Routen des Grads, die im Zeitraum neu geschraubt werden,
-// Reihenfolge nach Schraubdatum; geschafft / offen / gerissen. progress = beste Serie, streak_current = aktuelle.
+// Reihenfolge wie geklettert (streakOrder in ziele.js); geschafft / offen / gerissen. progress = beste Serie, streak_current = aktuelle.
 export const chIsStreak = c => c?.type === 'streak';
 // ---------- Sammel-Challenge (23.12.2026, SQL supabase_challenge_count.sql) ----------
 // „Wer schafft im Zeitraum die meisten Boulder?“: verschiedene Routen der Halle (Grad: ein Level, ab Level oder alle),
@@ -224,7 +225,7 @@ export async function chLoadList(refresh = true) {
     }
   }
   chRenderList();
-  chLoadLive().then(chRefreshMapMarks);
+  chLoadLive().then(() => { chRefreshMapMarks(); renderHomeFocus(); });
 }
 export function chCardHtml(x) {
   const c = x.challenge, st = chState(c, x), isAdmin = x.role === 'admin', official = !!c.is_official, lbl = chSharedLabel(chActiveGym());
@@ -575,7 +576,7 @@ export function chRenderLeaderboard() {
         <div class="space-y-2">
           <div class="flex justify-between items-center text-xs"><span class="font-semibold text-slate-200"><span>${escapeHtmlText(st.label)}</span> ${st.key === 'running' && st.deadline ? '· ' + chCountdown(st.deadline) : ''}</span><span class="text-emerald-400 font-bold">${chProgressText(mine, c)}</span></div>
           ${!chOpenGoal(c) || mine.target ? `<div class="h-2 bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>` : ''}
-          ${chIsStreak(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>${chStreakNow({ streak_current: item.streak_current })}</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
+          ${chIsStreak(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>${chStreakNow({ streak_current: item.streak_current })}</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Es zählt die Reihenfolge, in der du die Routen kletterst. ${c.streak_mode === 'top' ? 'Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.' : 'Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.'}</p>` : ''}
           ${chIsCount(c) ? `<div class="flex items-center text-[11px] text-slate-400"><span>Regeln</span>${uiInfoBtnHtml('ch-regel-info')}</div><p id="ch-regel-info" class="hidden text-[11px] text-slate-400">Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. ${chCountFlash(c) ? 'Nur Flashes im Zeitraum zählen.' : 'Top oder Flash im Zeitraum zählt.'}${mine.target ? '' : ' Wer am Ende die meisten hat, gewinnt.'}</p>` : ''}
           ${st.key === 'ready' ? `<button data-on-click="chStart('${c.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs transition">⏵ Challenge jetzt starten (${chFmtMinutes(c.duration_minutes)})</button>` : ''}
           ${chRemovalNoteHtml()}
@@ -600,7 +601,7 @@ export async function chToggleRoutes() {
 }
 export async function chLoadRoutes() {
   const c = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge; if (!c) return;
-  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, archived_at, set_date, map_route_interactions(user_id, status, topped_at, repeated_at)');
+  let q = supabaseClient.from('gym_map_routes').select('id, grade, hold_color, name, sector_name, archived_at, set_date, map_route_interactions(user_id, status, topped_at, repeated_at, project_started_at, updated_at)');
   if (c.type === 'specific') {
     const { data: cr } = await supabaseClient.from('challenge_routes').select('route_id').eq('challenge_id', c.id);
     const ids = (cr || []).map(r => r.route_id);
@@ -613,16 +614,16 @@ export async function chLoadRoutes() {
   CH.lbAscents = new Map((asc.data || []).map(a => [String(a.route_id), a.at]));
   // Abgeschraubte Routen bleiben ausgegraut in der Liste (seit 21.12.2026); bei „Halle + Level“ nur die seit Beginn der Challenge
   const since = Date.parse(c.start_date || c.created_at) || 0;
-  if (chIsStreak(c)) {   // Serie: neu geschraubte Routen des Grads in Schraubreihenfolge, abgeschraubte bleiben (reißen ggf.)
-    const order = { done: 0, open: 1, broken: 2 };
-    CH.lbRoutes = (data || []).map(r => {
+  if (chIsStreak(c)) {   // Serie: neu geschraubte Routen des Grads in Kletterreihenfolge, offene am Ende, abgeschraubte bleiben (reißen ggf.)
+    const list = (data || []).map(r => {
       const i = (r.map_route_interactions || []).find(x => x.user_id === currentAuthUser.id);
       const route = { id: r.id, grade: r.grade, color: r.hold_color, name: r.name, sector: r.sector_name, archived: !!r.archived_at,
         archivedAt: r.archived_at, setDate: r.set_date, status: i?.status || 'open', toppedAt: i?.topped_at || null };
-      route.interaction = { status: route.status, toppedAt: route.toppedAt };
+      route.interaction = { status: route.status, toppedAt: route.toppedAt, projectAt: i?.project_started_at || null, updatedAt: i?.updated_at || null };
       route.streak = chStreakIn(c, route) ? chStreakState(c, route) : null;
       return route;
-    }).filter(r => r.streak).sort((a, b) => String(a.setDate).localeCompare(String(b.setDate)) || order[a.streak] - order[b.streak]);
+    }).filter(r => r.streak);
+    CH.lbRoutes = streakOrder(list.map(r => ({ r, s: r.streak })), c.streak_mode !== 'top').map(x => ({ ...x.r, streakAt: x.at }));
     return;
   }
   CH.lbRoutes = (data || [])
@@ -661,7 +662,7 @@ export function chRoutesHtml(canLog, st) {
           ${right}</div>`;
   }).join('')}</div>`;
 }
-// Serie: Routen in Schraubreihenfolge mit Stand; Eintragen nur, was die Serie fortsetzt (im Flash-Modus nur ⚡)
+// Serie: Routen in Kletterreihenfolge mit Stand und Klettertag (offene ohne Tag, am Ende); Eintragen nur, was die Serie fortsetzt (im Flash-Modus nur ⚡)
 export function chStreakRoutesHtml(c, canLog) {
   const flash = c.streak_mode !== 'top';
   return `<div class="max-h-64 overflow-y-auto zeilen">${CH.lbRoutes.map(r => {
@@ -673,7 +674,7 @@ export function chStreakRoutesHtml(c, canLog) {
     else right = flash ? btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur') : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white ico-cur') + btn('flashed', '⚡', 'bg-gold text-slate-900 ico-cur');
     return `<div class="flex items-center gap-2 py-2 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
-          <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.setDate ? new Date(r.setDate + 'T00:00:00').toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
+          <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.streakAt ? new Date(r.streakAt).toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
           <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
           ${right}</div>`;
   }).join('')}</div>`;
@@ -799,6 +800,11 @@ export function chRouteDoneAt(l, route) {
 export function chCountFlashState(l, route) {
   if (chRouteDoneAt(l, route)) return 'done';
   return (route.interaction?.status || 'open') === 'open' ? 'open' : 'gone';
+}
+// Bringt die Route für diese laufende Challenge noch etwas? („Steht an“ auf der Startseite und ihr Kartenfilter)
+export function chRouteOffen(l, route) {
+  if (!chLiveFor(route).includes(l)) return false;
+  return chCountFlash(l.c) ? chCountFlashState(l, route) === 'open' : chIsStreak(l.c) ? chStreakState(l.c, route) === 'open' : !chRouteDoneAt(l, route);
 }
 // Markierung am Routenpunkt: 'open' = fehlt mir in einer laufenden Challenge noch (orange), 'done' = überall geschafft (grau), sonst null
 export function chRouteMarkState(route) {
@@ -1010,7 +1016,7 @@ export function chSetStreakMode(m) {
   CH.streakMode = m === 'top' ? 'top' : 'flash';
   chSegment({ flash: 'ch-streak-flash', top: 'ch-streak-top' }, CH.streakMode);
   const partner = chActiveGym().isPartner;
-  document.getElementById('ch-streak-hint').textContent = `Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ${partner ? 'ab dem Starttag' : 'ab der Startwoche'}), in der Reihenfolge, in der sie geschraubt wurden. `
+  document.getElementById('ch-streak-hint').textContent = `Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ${partner ? 'ab dem Starttag' : 'ab der Startwoche'}), in der Reihenfolge, in der man sie klettert. `
     + (CH.streakMode === 'flash' ? 'Wer eine neue Route ohne Flash probiert, startet die Serie neu.' : 'Wird eine Route abgeschraubt, bevor man sie geschafft hat, startet die Serie neu.');
 }
 // Sammeln: Modus (top/flash) und Grad (nur Level / ab Level / alle)

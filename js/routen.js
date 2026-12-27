@@ -1387,7 +1387,7 @@ export function startProjectInsightEntry() {
   openEntryModal();
   if (info) {
     // Kein Emoji im Eingabefeld (dort kann es nicht durch das Lucide-Symbol ersetzt werden) – das Symbol steht in der Überschrift
-    document.getElementById('entry-modal-title').innerText = '🏆 Projekt-Erkenntnis festhalten';
+    document.getElementById('entry-modal-title').innerText = '🏆 Erkenntnis festhalten';
     document.getElementById('e-title').value = `Projekt durchstiegen: ${info.label}`;
     const gymSel = document.getElementById('e-gym');
     if (info.gym && [...gymSel.options].some(o => o.value === info.gym)) gymSel.value = info.gym;

@@ -41,7 +41,7 @@ import { quickOn, quickOpen } from './schnell.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
 import { isTopStatus, statTok } from './statistik-basis.js';
 import { routeHangStartTs } from './statistik.js';
-import { chMapPickTap, chRouteMarkState } from './challenges.js';
+import { chMapPickTap, chRouteMarkState, chRouteOffen } from './challenges.js';
 import { SOC, renderSocialViewPins, socEndView, socRenderViewUi } from './social.js';
 import { rlPinMarkEl } from './listen.js';
 import { endMapHeatView, renderMapHeatPins, updateMapHeatViewUI } from './heatmap.js';
@@ -868,6 +868,9 @@ export function routePassesMapFilters(route) {
     return false;
   }
 
+  // 2b. Nur die neuen Routen (Sprung von der Startseite)
+  if (mapFilters.nurNeu?.gym === route.gymName && !mapFilters.nurNeu.ids.includes(String(route.id))) return false;
+
   // 3. Status
   const routeStatus = route.interaction?.status || 'open';
   if (mapFilters.status && mapFilters.status.length > 0) {
@@ -922,6 +925,8 @@ export function routePassesMapFilters(route) {
     const chosen = mapChallengeFilterItems(route.gymName).filter(i => mapFilters.challenges.includes(i.id));
     const teile = [chosen.filter(i => i.type !== 'list'), chosen.filter(i => i.type === 'list')].filter(t => t.length);
     if (!teile.length || teile.some(t => !t.some(item => routeMatchesMapChallenge(route, item)))) return false;
+    const l = mapFilters.nurOffen && CH.live?.find(x => String(x.c.id) === mapFilters.nurOffen);
+    if (l && chosen.length === 1 && !chRouteOffen(l, route)) return false;
   }
 
   // 6. Sterne Bewertung

@@ -7,7 +7,7 @@ import { closeMapPopovers, currentTab, mapGoalFilterItems, partnerUiRole, switch
 import { getMapGymName } from './karte-ansicht.js';
 import { escapeHtmlText } from './routen.js';
 import { showAppToast } from './anmeldung.js';
-import { expAction, expGym, expSteps, homeSessionLine, saveSeenToAccount, seenAccount } from './startseite.js';
+import { expAction, expGym, expSteps, homeRoboGruss, saveSeenToAccount, seenAccount } from './startseite.js';
 import { openFriendInviteModal } from './einladungen.js';
 import { loadActiveSession, openSessionModal } from './projekte-sessions.js';
 import { quickOn, setQuickMode } from './schnell.js';
@@ -160,6 +160,13 @@ export function roboTipp() {
 // Weggeschickt schläft er nur in der Anleitung; ist er wach, ist das Pad dort leer.
 export const roboNacht = () => new Date().getHours() < 5;
 export const roboReady = () => partnerUiRole === 'user' && (!currentAuthUser || !!seenAccount) && !roboState().off;
+// Robo sagt oft „Dude“ wie echte Kletterer (Nutzer*in 28.12.2026). Erst nach dem Übersetzen, die Texte selbst bleiben unverändert.
+// Kurze Sätze meist hinten („Stabil, dude!“), lange vorn; chance = wie oft
+export function roboDude(text, chance) {
+  if (Math.random() >= chance || /dude/i.test(text)) return text;
+  const hinten = /[^.!?…][.!?]$/.test(text) && (/^Hey/.test(text) || (text.length <= 60 && Math.random() < .6));
+  return hinten ? text.replace(/([.!?])$/, ', dude$1') : `Dude! ${text}`;
+}
 // Im Schlaf gemurmelt: der normale Text mit Schnarchen und Traumfetzen dazwischen
 export const ROBO_TRAUM = ['*schnarch*', 'nur noch ein Versuch', '*surr*', 'mmh, Henkel', 'wo ist mein Chalkbag', '*schmatz*', 'Allez, allez', 'fünf Minuten noch'];
 export function roboMurmeln(full) {
@@ -195,7 +202,7 @@ export function renderRobo() {
 }
 export function setRoboOn(on) { roboSave({ off: !on }); if (!on) roboGrussEnde(); renderRobo(); }
 
-// ---------- Gruß (Nutzer*in 25.12.2026): einmal am Tag sagt Robo kurz etwas zur letzten Session ----------
+// ---------- Gruß (Nutzer*in 25.12.2026): einmal am Tag sagt Robo kurz etwas zu neuen Routen oder zur letzten Session ----------
 // Sprechblase über dem Session-Knopf (#robo-gruss in #home-buehne); bleibt, bis man sie antippt oder die Startseite verlässt (27.12.2026,
 // vorher 5 s – so springt nichts von allein). Ohne Session kein Gruß, dann ist die Bühne flacher.
 export const roboGruss = { plan: null, tippen: null, versuche: 0 };
@@ -206,14 +213,14 @@ export function roboGrussPlanen(ms = 1200) {   // jedes Neuzeichnen schiebt ihn 
 }
 export function roboGruessen() {
   if (!roboGrussFaellig() || currentTab !== 'home' || document.hidden) return;
-  const text = homeSessionLine(), box = document.getElementById('robo-gruss'), buehne = document.getElementById('home-buehne');
+  const text = homeRoboGruss(), box = document.getElementById('robo-gruss'), buehne = document.getElementById('home-buehne');
   if (!text || !box) return;
   // Fenster offen, Meldung oben im Bild oder nach unten gescrollt: später noch einmal versuchen
   const offen = [...document.querySelectorAll('#app-dialog, #robo-fenster, [id$="-modal"]')].some(m => m.getClientRects().length) || !!document.querySelector('#app-toast.show');
   if (offen || buehne.getBoundingClientRect().top < 0) { if (roboGruss.versuche++ < 60) roboGrussPlanen(1500); return; }
   roboSave({ g: todayLocalIso() });
   if (roboUi.pose !== 'winken') { roboUi.pose = 'winken'; roboZeichnen(); }   // schmal, damit die Blase Platz hat
-  const btn = document.getElementById('robo-btn'), full = window.t(text), [da, rest] = box.querySelectorAll('span');
+  const btn = document.getElementById('robo-btn'), satz = window.t(text), dude = roboDude(satz, .8), full = dude.length <= 60 ? dude : satz, [da, rest] = box.querySelectorAll('span');
   btn.lastElementChild.classList.toggle('hidden', !roboTipp());
   box.setAttribute('aria-label', full);
   buehne.classList.add('robo-spricht');
@@ -258,7 +265,7 @@ export function roboFenster() {
 }
 export function roboSay(i) {
   roboUi.i = i; roboUi.done = false;
-  const nacht = roboUi.pose === 'schlafen', text = window.t(roboUi.pages[i]), full = nacht ? roboMurmeln(text) : text, el = document.getElementById('robo-text');
+  const nacht = roboUi.pose === 'schlafen', text = roboDude(window.t(roboUi.pages[i]), i ? .25 : .7), full = nacht ? roboMurmeln(text) : text, el = document.getElementById('robo-text');
   roboUi.text = full;
   document.getElementById('robo-text-lang').textContent = full;
   document.getElementById('robo-akt').innerHTML = '';

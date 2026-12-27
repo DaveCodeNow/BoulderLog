@@ -12,9 +12,10 @@ import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, 
   goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView,
   mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
   privacySettings, projects, replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras,
-  saveStorage, scales, sessions, todayLocalIso } from './kern.js';
-import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapFiltered, partnerUiRole,
-  populateFilterLevelDropdowns, startRouteEditMode, switchView } from './navigation.js';
+  saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf } from './kern.js';
+import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapChallenge, openMapFiltered,
+  openMapNeue, partnerUiRole, populateFilterLevelDropdowns, routeMatchesMapGoal, startRouteEditMode,
+  switchView } from './navigation.js';
 import { getMapGymName, layoutHasShapes, pinStatusMarkHtml } from './karte-ansicht.js';
 import { builderSave, builderSnapshot, exitMapBuilder, openMapBuilder, setBuilderTool } from './karte-bau.js';
 import { zsArt } from './zauberstab.js';
@@ -26,16 +27,17 @@ import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, openFrien
 import { canEditPartnerGym, partnerGymKeyById, renderPartnerRoleUi } from './partnerhallen.js';
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
-import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown } from './projekte-sessions.js';
+import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown,
+  sessionActStats } from './projekte-sessions.js';
 import { quickOn } from './schnell.js';
 import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
-import { chCleanGrade, chCountUnit, chFetchParticipations, chFmtRemaining, chIsCount, chIsStreak, chLiveRunning,
-  chProgressText, chWindow, openChallengesModal } from './challenges.js';
+import { chCleanGrade, chFetchParticipations, chLiveRunning, chRouteOffen, chWindow,
+  openChallengesModal } from './challenges.js';
 import { goalColor, goalEval, goalNeon, goalSessionsBetween, goalTitle, goalTopTs, goalsActiveSorted, openGoalModal,
   openLogbook, renderHomeStreak } from './ziele.js';
-import { trophyCheck } from './trophaeen.js';
+import { openTrophies, troIcon, trophyCheck, trophyFrisch } from './trophaeen.js';
 import { renderRobo } from './robo.js';
 // ---------- Ende Importe ----------
 
@@ -145,7 +147,7 @@ export function homePunktHtml(r, gross) {
   return `<span class="home-punkt${gross ? ' gross' : ''}" style="background:${holdColorBg(r.holdColor)};border-color:${ink};color:${ink}${g.length > 2 ? ';font-size:9px' : ''}">${escapeHtmlText(g)}</span>`;
 }
 
-// ---------- Kacheln (27.12.2026): Projekte, nächstes Ziel, Trophäen (js/trophaeen.js), Challenge ----------
+// ---------- Kacheln (27.12.2026): Projekte und neue Routen bzw. letzte Session (renderHomeNeu), daneben „Steht an“ (renderHomeFocus) ----------
 // Feste Knöpfe in index.html, hier nur der Inhalt: Symbol + Titel, darunter groß der Stand, klein was fehlt
 export function homeKachel(el, { ico, farbe, titel, gross, sub, subFarbe, neon, fremd }) {
   el.className = 'home-kachel kasten-flaeche';
@@ -1228,6 +1230,14 @@ export function expTipRender() {
 }
 
 // ---------- Startseite: Begrüßung mit Inhalt, „Dein Fokus“, „Heute in deiner Halle“ (Entwurf 23.12.2026) ----------
+// Was Robo einmal am Tag sagt
+export function homeRoboGruss() {
+  // Neue Routen gehen vor (Nutzer*in 28.12.2026); je Tag ein anderer Satz, höchstens ~60 Zeichen
+  const gym = homeHalleJetzt(), n = gym ? homeNeueRouten(gym).fresh.length : 0;
+  if (!n) return homeSessionLine();
+  if (n === 1) return 'Eine neue Route hängt. Check sie mal aus!';
+  return [`Check mal aus, was es Neues gibt: ${n} Routen!`, `Coole neue Routen! ${n} warten auf dich.`, `Frisch geschraubt: ${n} neue Routen. Lust?`][new Date().getDate() % 3];
+}
 // Begrüßungszeile aus der letzten Session: mit Tops, sonst ein freundlicher Gruß; ohne Session null
 export function homeSessionLine() {
   const list = sessions.filter(s => s.date && !s.hiddenInStats);
@@ -1360,63 +1370,85 @@ export function homeRingHtml(frac, color, label, neon, idx, faint) {
     <span class="hf-ring-lbl">${label}</span></span>`;
 }
 
-// Kandidaten für die Kacheln „Nächstes Ziel“ und „Challenge“: aktive Ziele und laufende Challenges mit Anteil geschafft (frac) – ohne festes Ziel frac = null
+// ---------- „Steht an“ (28.12.2026): Ziele und Challenges gemischt in einem Kasten ----------
+export const STEHT_AN_MAX = 4;
+export const STEHT_AN_MACHBAR = 5;   // so viele fehlende Routen gelten als in einer Session machbar
+// Halle, um die es gerade geht: laufende Session, sonst Stammhalle bzw. Halle der letzten Session
+export function homeHalleJetzt() {
+  const a = loadActiveSession();
+  return a?.gym && scales[a.gym] ? a.gym : homeTodayGym();
+}
+// Kandidaten: aktive Ziele (ohne „Regular“, das steht in der Woche mit der Flamme) und laufende Challenges.
+// frac = Anteil geschafft (null ohne festes Ziel), fehlt = was noch nötig ist (null ohne festes Ziel),
+// offen = hängende Routen, die dafür noch etwas bringen
 export function homeFocusItems() {
-  const out = [];
+  const out = [], jetzt = homeHalleJetzt(), jeHalle = new Map();
+  const haengend = gym => {
+    if (!jeHalle.has(gym)) jeHalle.set(gym, mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && !routeHiddenBySectorStatus(r, gym)));
+    return jeHalle.get(gym);
+  };
   for (const g of goalsActiveSorted()) {
-    if (goalNotStarted(g)) continue;
-    const ev = goalEval(g);
-    const col = goalColor(g), neon = goalNeon(g);
-    const base = { kind: 'goal', type: g.type, id: String(g.id), title: goalTitle(g), grade: g.grade || '', color: col, neon, end: Infinity, gym: g.gym || '' };
-    const need = (pct, total, done) => Math.max(0, Math.ceil(pct / 100 * total - 1e-9) - done);
+    if (goalNotStarted(g) || g.type === 'regular' || !scales[g.gym]) continue;
+    const ev = goalEval(g), grad = g.grade || '';
+    const x = { kind: 'goal', id: String(g.id), color: goalColor(g), neon: goalNeon(g), end: Infinity, gym: g.gym, fremd: g.gym !== jetzt,
+      offen: haengend(g.gym).filter(r => routeMatchesMapGoal(r, g)).length };
+    const need = (total, done) => Math.max(0, Math.ceil(g.target / 100 * total - 1e-9) - done);
     if (g.type === 'any_percent' || g.type === 'flash') {
       if (!ev.total || ev.met) continue;
-      const n = need(g.target, ev.total, ev.done), goalN = ev.done + n;
-      const unit = g.type === 'flash' ? (n === 1 ? 'Flash' : 'Flashes') : (n === 1 ? 'Top' : 'Tops');
-      out.push({ ...base, frac: goalN ? ev.done / goalN : 0, ring: `${ev.done}/${goalN}`, need: `Noch ${n} ${unit}`, sub: g.gym && g.gym !== homeTodayGym() ? g.gym : '' });
+      const n = need(ev.total, ev.done), flash = g.type === 'flash';
+      out.push({ ...x, title: flash ? `Flash ${grad}` : `${goalNum(g.target)} % ${grad}`, frac: ev.done / (ev.done + n), fehlt: n, ring: `${ev.done}/${ev.done + n}`,
+        zuWenig: flash && x.offen < n,   // Flash: es hängen nicht mehr genug unversuchte Routen
+        text: flash && x.offen < n ? `${x.offen} offen` : `Noch ${n} ${flash ? (n === 1 ? 'Flash' : 'Flashes') : (n === 1 ? 'Top' : 'Tops')}` });
     } else if (g.type === 'repeat') {
-      const rows = (ev.rows || []).filter(x => x.total);
+      const rows = (ev.rows || []).filter(r => r.total);
       if (!rows.length || ev.met) continue;
-      const n = rows.reduce((s, x) => s + (x.pct < g.target ? need(g.target, x.total, x.done) : 0), 0), done = ev.done;
-      out.push({ ...base, frac: done + n ? done / (done + n) : 0, ring: `${done}/${done + n}`, need: `Noch ${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'}`, sub: g.gym && g.gym !== homeTodayGym() ? g.gym : '' });
-    } else if (g.type === 'regular') {
-      if (ev.met || ev.paused) continue;
-      const t = Math.ceil(g.target), k = Math.max(0, t - ev.n);
-      out.push({ ...base, frac: t ? ev.n / t : 0, ring: `${goalNum(ev.n)}/${t}`, need: `Noch ${k} ${k === 1 ? 'Session' : 'Sessions'}`, sub: 'diese Woche' });
+      const n = rows.reduce((sum, r) => sum + need(r.total, r.done), 0), a = chCleanGrade(g.grade), b = chCleanGrade(g.gradeTo || g.grade);
+      out.push({ ...x, title: `Doppelt ${a === b ? a : `${a}–${b}`}`, frac: ev.done / (ev.done + n), fehlt: n, ring: `${ev.done}/${ev.done + n}`, text: `${n} wiederholen` });
     } else if (g.type === 'next_level') {
-      const sub = ev.open ? `${ev.open} offene ab ${g.grade}` : '';
-      if (ev.need > 1) {   // 5 oder 10 Routen: echter Anteil
-        const k = ev.need - ev.n;
-        out.push({ ...base, frac: ev.n / ev.need, ring: `${ev.n}/${ev.need}`, need: `Noch ${k} ${k === 1 ? 'Top' : 'Tops'}`, sub });
-      } else {             // ein Top reicht: kein Anteil, zählt in der Reihenfolge wie „halb geschafft“
-        out.push({ ...base, frac: 0.5, noArc: true, ring: escapeHtmlText(chCleanGrade(g.grade)), need: 'Noch 1 Top', sub });
-      }
-    } else if (g.type === 'streak') {
-      out.push({ ...base, frac: null, ring: String(ev.cur), need: `${ev.cur} in Folge`, sub: ev.open ? `${ev.open} neue ${ev.open === 1 ? 'Route hängt' : 'Routen hängen'} offen` : '' });
+      const soll = ev.need || 1, da = ev.n || 0, n = soll - da;
+      if (ev.met) continue;
+      const y = { ...x, title: `Level ${chCleanGrade(g.grade)}`, fehlt: n, text: `Noch ${n} ${n === 1 ? 'Top' : 'Tops'}` };
+      // Ein Top reicht: kein Anteil, zählt in der Reihenfolge wie halb geschafft (voller, blasser Ring)
+      out.push(soll > 1 ? { ...y, frac: da / soll, ring: `${da}/${soll}` } : { ...y, frac: .5, blass: true, ring: escapeHtmlText(chCleanGrade(g.grade)) });
+    } else if (g.type === 'streak') {   // Serie: jede neue Route zählt, also ist sie dran, sobald eine hängt
+      out.push({ ...x, title: `Serie ${grad}`, frac: null, fehlt: null, ring: String(ev.cur), text: x.offen ? `${x.offen} neu und offen` : `${ev.cur} in Folge` });
     }
   }
   for (const l of (CH.live || [])) {
-    const p = l.p, c = l.c;
+    const p = l.p, c = l.c, gym = partnerGymKeyById(c.gym_id) || '';
     if (!p || p.completed_at || !chLiveRunning(p)) continue;
     const end = chWindow(l).end, n = p.progress || 0, t = p.target || 0;
-    const left = `noch ${chFmtRemaining((end - Date.now()) / 1000)}`;
-    const base = { kind: 'challenge', id: String(c.id), title: c.title || 'Challenge', color: 'var(--chal)', neon: false, end, left };
-    if (t && n < t) {
-      const k = t - n, unit = chIsCount(c) || chIsStreak(c) ? chCountUnit(c, k) : (k === 1 ? 'Route' : 'Routen');
-      out.push({ ...base, frac: n / t, ring: `${n}/${t}`, need: `Noch ${k} ${unit}`, sub: chIsStreak(c) ? 'in Folge' : '' });
-    } else if (!t) {
-      out.push({ ...base, frac: null, ring: String(n), need: chProgressText(p, c), sub: '' });
-    }
+    if (t && n >= t) continue;
+    const std = Math.max(1, Math.ceil((end - Date.now()) / 36e5)), tage = Math.ceil(std / 24);
+    const rest = std <= 24 ? `${std} Std.` : `${tage} Tage`;
+    out.push({ kind: 'challenge', id: String(c.id), title: c.title || 'Challenge', eigen: true, color: 'var(--chal)', neon: false, end, gym, fremd: !!gym && gym !== jetzt,
+      offen: gym ? haengend(gym).filter(r => chRouteOffen(l, r)).length : 0, eilig: end - Date.now() < 3 * 864e5,
+      frac: t ? n / t : null, fehlt: t ? t - n : null, ring: t ? `${n}/${t}` : String(n), text: t ? `Noch ${t - n} · ${rest}` : `noch ${rest}` });
   }
   return out;
 }
-// Je Art das, was am nächsten dran ist (Nutzer*in 23.12.2026); bei Gleichstand endet früher zuerst.
-// Ohne festes Ziel (Serie, Challenge ohne Zielwert) nur, wenn sonst nichts da ist – oder in den letzten 3 Tagen einer Challenge.
-export function homeFocusBest(kind) {
-  const soon = x => x.end - Date.now() < 3 * 864e5;
-  // „Regular“ steht schon in der Woche mit der Flamme
-  const all = homeFocusItems().filter(x => x.kind === kind && x.type !== 'regular');
-  return all.sort((a, b) => ((b.frac != null || soon(b)) - (a.frac != null || soon(a))) || (b.frac ?? 0.95) - (a.frac ?? 0.95) || a.end - b.end)[0] || null;
+// Reihenfolge: bald endende Challenges, dann in einer Session Machbares, dann der Rest nach Fortschritt;
+// ganz unten, wofür gerade nichts oder zu wenig hängt oder was in einer anderen Halle liegt
+export function homeFocusRang(x) {
+  if (x.fremd || !x.offen || x.zuWenig) return 3;
+  if (x.eilig) return 0;
+  return x.fehlt == null ? (x.kind === 'goal' ? 1 : 2) : x.fehlt <= STEHT_AN_MACHBAR && x.offen >= x.fehlt ? 1 : 2;
+}
+export function homeFocusAuswahl(items) {
+  const alle = [...items].sort((a, b) => homeFocusRang(a) - homeFocusRang(b) || (b.frac ?? .5) - (a.frac ?? .5) || a.end - b.end);
+  const out = alle.slice(0, STEHT_AN_MAX);
+  // Gibt es Ziele und Challenges, ist von beidem mindestens eins dabei
+  for (const kind of ['goal', 'challenge']) {
+    const x = alle.find(y => y.kind === kind);
+    if (x && !out.some(y => y.kind === kind)) out[out.length - 1] = x;
+  }
+  return out;
+}
+// Tippen: Karte mit den Routen, die dafür noch offen sind. Hängt gerade keine, zum Ziel bzw. zur Challenge selbst
+export function homeStehtAnKlick(kind, id) {
+  const x = homeFocusItems().find(y => y.kind === kind && y.id === String(id));
+  if (!x || !x.offen) { homeFocusOpen(kind, id); return; }
+  if (kind === 'goal') openMapFiltered(x.gym, 'goal', x.id); else openMapChallenge(x.gym, x.id);
 }
 export function homeFocusOpen(kind, id) {
   if (kind === 'challenge') {
@@ -1457,32 +1489,22 @@ export async function zeileZeigen(liste, zeile, feld, id) {
   setTimeout(() => el.classList.remove('robo-ziel'), 2600);
 }
 export function renderHomeFocus() {
-  const ziel = document.getElementById('home-ziel'), chal = document.getElementById('home-chal');
-  if (!ziel || !chal) return;
-  if (!homeKachelnAn()) { [ziel, chal].forEach(el => { el.className = 'hidden'; el.innerHTML = ''; }); return; }
-  const g = homeFocusBest('goal'), c = homeFocusBest('challenge');
-  ziel.dataset.id = g ? g.id : '';
-  ziel.title = g ? g.title : '';
-  if (!g) homeKachel(ziel, { ico: '📈', farbe: 'rgb(var(--s-100))', titel: 'Nächstes Ziel', gross: '–', sub: 'Ziel setzen', subFarbe: 'var(--accent)' });
-  else homeKachel(ziel, { ico: GOAL_TYPES[g.type]?.icon || '📈', farbe: g.color, neon: g.neon, titel: 'Nächstes Ziel', gross: g.type === 'next_level' ? `Level ${escapeHtmlText(chCleanGrade(g.grade))}` : g.ring, sub: g.need });
-  chal.dataset.id = c ? c.id : '';
-  chal.title = c ? c.title : '';
-  // Keine laufende Challenge: Einladung zum Starten statt Lücke. Ohne Trophäen-Kachel fällt sie weg (.leer in css/stile.css),
-  // damit immer zwei Kacheln nebeneinander stehen
-  if (!c) {
-    homeKachel(chal, { ico: '⚡', farbe: 'var(--chal)', titel: 'Challenge', gross: '–', sub: 'Challenge starten', subFarbe: 'var(--chal)' });
-    chal.classList.add('leer');
-    return;
-  }
-  homeKachel(chal, { ico: '⚡', farbe: 'var(--chal)', titel: c.title, fremd: true, gross: escapeHtmlText(c.ring), sub: c.left });
-}
-export function homeZielKlick() {
-  const id = document.getElementById('home-ziel').dataset.id;
-  if (id) homeFocusOpen('goal', id); else openGoalModal();
-}
-export function homeChalKlick() {
-  const id = document.getElementById('home-chal').dataset.id;
-  if (id) homeFocusOpen('challenge', id); else openChallengesModal();
+  const el = document.getElementById('home-steht-an');
+  if (!el) return;
+  if (!homeKachelnAn()) { el.className = 'hidden'; el.innerHTML = ''; return; }
+  const alle = homeFocusItems(), liste = homeFocusAuswahl(alle);
+  const ring = x => `<span class="${x.ring.length > 4 ? 'lang' : ''}">${x.ring}</span>`;
+  const zeilen = liste.map((x, i) => `<button type="button" data-on-click="homeStehtAnKlick('${x.kind}', ${jsAttrArg(x.id)})" class="sa-zeile" title="${escapeHtmlText(x.title)}">
+        ${homeRingHtml(x.blass ? 1 : x.frac, x.color, ring(x), x.neon, `sa-${i}`, x.blass)}
+        <span class="sa-text"><b${x.eigen ? ' data-i18n-skip' : ''}>${escapeHtmlText(x.title)}</b>${x.fremd
+          ? `<small data-i18n-skip>${escapeHtmlText(x.gym)}</small>` : `<small${x.eilig ? ' class="eilig"' : ''}>${escapeHtmlText(x.text)}</small>`}</span></button>`);
+  // Freie Plätze (bis drei Zeilen) laden zum Anlegen ein
+  const plus = (text, klick) => `<button type="button" data-on-click="${klick}" class="sa-zeile"><span class="sa-plus" aria-hidden="true">+</span><span class="sa-text"><b>${text}</b></span></button>`;
+  const chal = zeilen.length < 3 && !alle.some(x => x.kind === 'challenge');
+  if (zeilen.length + (chal ? 1 : 0) < 3) zeilen.push(plus('Neues Ziel', 'openGoalModal()'));
+  if (chal) zeilen.push(plus('Challenge', 'openChallengesModal()'));
+  el.className = 'steht-an kasten-flaeche';
+  el.innerHTML = `<button type="button" data-on-click="openLogbook('goals')" class="hk-kopf" title="Alle Ziele und Challenges"><b>Steht an</b><span class="hk-pfeil">›</span></button>${zeilen.join('')}`;
 }
 
 // Halle für „Heute in deiner Halle“: Stammhalle, sonst die Halle der letzten Session
@@ -1501,25 +1523,70 @@ export function homeGradeRange(gym) {
   const lo = Math.min(...vals), hi = Math.min(lv.length, Math.max(...vals) + 1);
   return { lo, hi, label: lo === hi ? lv[lo - 1] : `${lv[lo - 1]}–${lv[hi - 1]}` };
 }
+// Neue Routen seit dem letzten Besuch (ohne Besuch: letzte 7 Tage), noch nicht getoppt. Eigene Hallen kennen nur die
+// Schraubwoche (Montag): Was andere erst nach dem Besuch eingetragen haben, zählt deshalb auch in derselben Woche als neu.
+export function homeNeueRouten(gym) {
+  const lastVisit = sessions.filter(s => s.gym === gym && s.date).map(s => String(s.date).slice(0, 10)).sort().pop() || '';
+  const since = lastVisit || isoLocalDate(new Date(Date.now() - 7 * 864e5).toISOString());
+  const woche = isoLocalDate(new Date(weekStartOf(Date.parse(since + 'T12:00:00'))).toISOString());
+  const fresh = mapRoutes.filter(r => {
+    if (r.gymName !== gym || r.archivedAt || !r.setDate || routeIsClimb(r) || goalIsTop(r.interaction?.status) || routeHiddenBySectorStatus(r, gym)) return false;
+    const tag = String(r.setDate).slice(0, 10);
+    return tag > since || (tag >= woche && !!r.createdAt && isoLocalDate(r.createdAt) > since && String(r.createdBy || '') !== String(currentAuthUser?.id || ''));
+  });
+  const range = fresh.length ? homeGradeRange(gym) : null;
+  const inRange = range ? fresh.filter(r => { const v = routeGradeValue(gym, r); return v >= range.lo && v <= range.hi; }) : [];
+  return { fresh, range, inRange, lastVisit };
+}
+// Kachel unter „Projekte“ (28.12.2026), was gerade am meisten sagt: frische Trophäe (höchstens 2 Tage, bis angesehen) → neue Routen → letzte Session
+export function homeNeuStand() {
+  if (trophyFrisch()) return { art: 'trophaee' };
+  const gym = homeHalleJetzt(), neu = gym ? homeNeueRouten(gym) : null;
+  if (neu?.fresh.length) return { art: 'neu', gym, ...neu };
+  const s = sessions.filter(x => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.time || '').localeCompare(String(a.time || '')))[0];
+  return s ? { art: 'session', s } : { art: '' };
+}
+export function renderHomeNeu() {
+  const el = document.getElementById('home-neu');
+  if (!el) return;
+  const x = homeKachelnAn() ? homeNeuStand() : { art: '' };
+  if (!x.art) { el.className = 'hidden'; el.innerHTML = ''; return; }
+  if (x.art === 'trophaee') { homeKachel(el, { ico: troIcon('trophy'), farbe: 'var(--tro-gold)', titel: 'Trophäen', gross: 'Neu!', sub: 'Jetzt ansehen', subFarbe: 'var(--tro-gold)' }); return; }
+  if (x.art === 'neu') {
+    homeKachel(el, { ico: '✨', farbe: 'var(--accent)', titel: x.fresh.length === 1 ? 'Neue Route' : 'Neue Routen', gross: x.fresh.length,
+      sub: x.inRange.length ? `${x.inRange.length} in deinem Bereich` : x.lastVisit ? 'seit deinem Besuch' : 'diese Woche' });
+    return;
+  }
+  // Kein „vor 5 Wochen“: das klingt nach Vorwurf, deshalb ab vorgestern das Datum
+  const tag = String(x.s.date).slice(0, 10), rel = formatRelativeTime(Date.parse(tag + 'T12:00:00'));
+  const wann = ['heute', 'gestern'].includes(rel) ? rel : new Date(tag + 'T12:00:00').toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' });
+  const st = sessionActStats(x.s), min = parseInt(x.s.durationMinutes, 10) || 0;
+  const gross = st?.tops ? `${st.tops} ${st.tops === 1 ? 'Top' : 'Tops'}` : min ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h` : wann;
+  homeKachel(el, { ico: '📅', farbe: 'var(--accent)', titel: 'Letzte Session', gross,
+    sub: st?.flashes ? `${st.flashes} ${st.flashes === 1 ? 'Flash' : 'Flashes'} · ${wann}` : gross === wann ? '' : wann });
+}
+export function homeNeuKlick() {
+  const x = homeNeuStand();
+  if (x.art === 'trophaee') openTrophies();
+  else if (x.art === 'neu') openMapNeue(x.gym, x.fresh.map(r => String(r.id)));
+  else if (x.art === 'session') { openLogbook('entries'); zeileZeigen('#entries-list', '.lb-session', 'sessionId', x.s.id); }
+}
 export function homeTodayOpen(what) {
   const gym = homeTodayGym();
   if (!gym) return;
-  openMapFiltered(gym, what === 'projects' ? 'projects' : 'open');
+  if (what === 'new') openMapNeue(gym, homeNeueRouten(gym).fresh.map(r => String(r.id)));
+  else openMapFiltered(gym, what === 'projects' ? 'projects' : 'open');
 }
 export function renderHomeToday() {
+  renderHomeNeu();
   document.getElementById('home-stats')?.classList.toggle('hidden', !homeKachelnAn());   // zuletzt: data-user-home-only blendet die Zeile sonst wieder ein
   const box = document.getElementById('home-today');
   if (!box) return;
   const gym = currentAuthUser && partnerUiRole === 'user' ? homeTodayGym() : '';
   box.classList.toggle('hidden', !gym);
   if (!gym) { box.innerHTML = ''; return; }
-  const visits = sessions.filter(s => s.gym === gym && s.date).map(s => String(s.date).slice(0, 10)).sort();
-  const lastVisit = visits[visits.length - 1] || '';
-  const since = lastVisit || isoLocalDate(new Date(Date.now() - 7 * 864e5).toISOString());
   const routes = mapRoutes.filter(r => r.gymName === gym && !r.archivedAt && !routeIsClimb(r) && !routeHiddenBySectorStatus(r, gym));
-  const fresh = routes.filter(r => r.setDate && String(r.setDate).slice(0, 10) > since && !goalIsTop(r.interaction?.status));
-  const range = homeGradeRange(gym);
-  const inRange = range ? fresh.filter(r => { const v = routeGradeValue(gym, r); return v >= range.lo && v <= range.hi; }) : [];
+  const { fresh, range, inRange, lastVisit } = homeNeueRouten(gym), oben = homeNeuStand();
   const soon = routes.filter(r => r.interaction?.status === 'project').map(r => {
     const sec = r.sectorName && getSectorStatus(gym, r.sectorName);
     const days = getDaysUntilReset(r.setDate, gym);
@@ -1528,7 +1595,7 @@ export function renderHomeToday() {
   const secs = Object.keys(scales[gym]?.sectorStatus || {}).map(n => ({ n, st: getSectorStatus(gym, n) })).filter(x => x.st);
 
   const rows = [];
-  if (fresh.length) {
+  if (fresh.length && !(oben.art === 'neu' && oben.gym === gym)) {   // steht sonst schon oben in der Kachel
     const dots = fresh.slice(0, 10).map(r => `<i style="background:${holdColorBg(r.holdColor)}"></i>`).join('');
     rows.push(`<button type="button" data-on-click="homeTodayOpen('new')" class="zeile">
         <span class="ht-ico ht-ico-ac">✨</span>

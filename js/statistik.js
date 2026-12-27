@@ -26,6 +26,7 @@ import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_EMERALD, STAT_GRID, b
   routeLabel, routeStatusOf, sessionCountsInStats, statChartBox, statCharts, statEmpty, statKpiGrid, statKpiTile,
   statSection, statTok, statsGymRoutes, tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
+import { renderStatsTrophies } from './trophaeen.js';
 import { gsRenderSpots } from './heatmap.js';
 // ---------- Ende Importe ----------
 
@@ -1193,6 +1194,7 @@ export function gsRenderCards(sc) {
     safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
     safe('Wo du kletterst', () => gsPart('gs-part-spots', gsRenderSpots(sc))),
     safe('Ziele', () => ({ html: '<section id="stats-goals" class="kasten-flaeche p-4 space-y-3"></section>', draw: () => renderStatsGoals() })),   // eigene Ziele
+    safe('Trophäen', () => ({ html: '<section id="stats-trophies" class="kasten-flaeche p-4 space-y-3 hidden"></section>', draw: () => renderStatsTrophies() })),
     safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd), draw: () => gsDrawProgression(pd) }; }),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
     safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess(), sc))),

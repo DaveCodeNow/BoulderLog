@@ -6,6 +6,8 @@
    Läuft als erstes Modul (vor supabase-start.js) – darf beim Laden nichts aus anderen Modulen brauchen. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import { localIsoOf, weekStartIso } from './kern.js';
+import { actFromRow } from './projekte-sessions.js';
+import { streakOrder } from './ziele.js';
 // ---------- Ende Importe ----------
 
 export const DEMO_AKTIV = /[?&]demo(=|&|$)/.test(location.search);
@@ -647,10 +649,13 @@ Object.assign(demoRpcFunktionen, {
         .map(r => {
           const st = demoErste('map_route_interactions', i => i.route_id === r.id && i.user_id === me)?.status || 'open';
           const s = /topped|flashed/.test(st) && (c.streak_mode === 'top' || st === 'flashed') ? 0 : (c.streak_mode !== 'top' && st !== 'open') || r.archived_at ? 2 : 1;
-          return { d: r.set_date, s };
-        }).sort((a, b) => a.d.localeCompare(b.d) || a.s - b.s);
+          const i = demoErste('map_route_interactions', i => i.route_id === r.id && i.user_id === me) || {};
+          return { s: ['done', 'open', 'broken'][s], r: { id: r.id, setDate: r.set_date, archivedAt: r.archived_at,
+            interaction: { status: st, toppedAt: i.topped_at, projectAt: i.project_started_at, updatedAt: i.updated_at } } };
+        });
+      const acts = demoZeilen('route_activities', a => a.user_id === me).map(actFromRow);
       let cur = 0, best = 0;
-      for (const x of folge) { if (x.s === 0) best = Math.max(best, ++cur); else if (x.s === 2) cur = 0; }
+      for (const x of streakOrder(folge, c.streak_mode !== 'top', acts)) { if (x.s === 'done') best = Math.max(best, ++cur); else if (x.s === 'broken') cur = 0; }
       p.progress = best; p.streak_current = cur; p.target = c.target_count || 0;
       if (c.target_count && best >= c.target_count) p.completed_at = p.completed_at || new Date().toISOString();
       return null;

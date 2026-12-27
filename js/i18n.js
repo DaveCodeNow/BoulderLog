@@ -45,7 +45,7 @@ import { renderHomeGreeting } from './startseite.js';
   (function(){
     var s = { 'ab dem Starttag': 'from the start day', 'ab der Startwoche': 'from the start week' };
     Object.keys(s).forEach(function(k){
-      var a = 'Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ' + k + '), in der Reihenfolge, in der sie geschraubt wurden. ', b = 'Only routes newly set within the period count (set date ' + s[k] + '), in the order they were set. ';
+      var a = 'Es zählen nur Routen, die im Zeitraum neu geschraubt werden (Schraubdatum ' + k + '), in der Reihenfolge, in der man sie klettert. ', b = 'Only routes newly set within the period count (set date ' + s[k] + '), in the order you climb them. ';
       I18N_X[a + 'Wer eine neue Route ohne Flash probiert, startet die Serie neu.'] = b + 'Trying a new route without flashing it restarts the streak.';
       I18N_X[a + 'Wird eine Route abgeschraubt, bevor man sie geschafft hat, startet die Serie neu.'] = b + 'If a route is stripped before you send it, the streak restarts.';
     });
@@ -121,8 +121,8 @@ import { renderHomeGreeting } from './startseite.js';
     "Passt so": "Looks good", "Jetzt anpassen": "Adjust now", "Nicht gespeichert – es gilt weiter die bisherige Einstellung. Bitte prüfe deine Verbindung.": "Not saved – your previous setting still applies. Please check your connection.",
     "Jetzt": "Now", "1 Tag": "1 day", "1 Versuch": "1 attempt", "Routen & Durchstiege eintragen": "Log routes & ascents", "Noch keine Routen eingetragen.": "No routes logged yet.", "Du hast noch keine Freund*innen. Füge zuerst jemanden hinzu.": "You don't have any friends yet. Add someone first.", "Regeln": "Rules", "Du siehst nichts und teilst nichts, auch nicht anonym.": "You see nothing and share nothing, not even anonymously.",
     "Wer den Link öffnet, wird mit dir vernetzt.": "Anyone who opens the link gets connected with you.", "Wer den Link öffnet, wird Mitglied und mit dir vernetzt.": "Anyone who opens the link becomes a member and gets connected with you.",
-    "Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.": "Ordered by set date – when you climb doesn't matter. If a route is stripped before you've sent it, the streak breaks.",
-    "Reihenfolge nach Schraubdatum – wann du kletterst, ist egal. Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.": "Ordered by set date – when you climb doesn't matter. An attempt without a flash breaks the streak – so does a route that is stripped before you've flashed it.",
+    "Es zählt die Reihenfolge, in der du die Routen kletterst. Wird eine Route abgeschraubt, bevor du sie geschafft hast, reißt die Serie.": "What counts is the order in which you climb the routes. If a route is stripped before you've sent it, the streak breaks.",
+    "Es zählt die Reihenfolge, in der du die Routen kletterst. Ein Versuch ohne Flash reißt die Serie – ebenso eine Route, die abgeschraubt wird, bevor du sie geflasht hast.": "What counts is the order in which you climb the routes. An attempt without a flash breaks the streak – so does a route that is stripped before you've flashed it.",
     "Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. Nur Flashes im Zeitraum zählen.": "Different routes count – each only once, repeats don't add up. Only flashes within the period count.",
     "Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. Nur Flashes im Zeitraum zählen. Wer am Ende die meisten hat, gewinnt.": "Different routes count – each only once, repeats don't add up. Only flashes within the period count. Whoever has the most at the end wins.",
     "Es zählen verschiedene Routen – jede nur einmal, Wiederholungen nicht extra. Top oder Flash im Zeitraum zählt.": "Different routes count – each only once, repeats don't add up. A top or flash within the period counts.",
@@ -181,7 +181,7 @@ import { renderHomeGreeting } from './startseite.js';
   Object.assign(I18N_EN, {"Wie oft willst du pro Woche bouldern gehen? Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen.": "How often do you want to go bouldering per week? Every week (Mon–Sun) counts on its own: the goal is met with the last session you need that week. After 4 weeks in a row there's an extra congratulation. Sessions from all gyms count.", "jede Woche 2-mal bouldern gehen": "go bouldering twice every week", "Noch keine abgeschlossene Woche": "No completed week yet", "✓ Woche erfüllt": "✓ Week met", "Wochenziel geschafft": "Weekly goal reached", "Wochenziel erfüllt – weiter so!": "Weekly goal met – keep it up!"});
   I18N_PAT.push(["^(\\d+) Wochen in Folge erfüllt$", "$1 weeks in a row", false], ["^Ø (.+) pro Woche über (\\d+) Wochen?$", "Ø $1 per week over $2 weeks", false],
     ["^(\\d+) Wochen in Folge geschafft!$", "$1 weeks in a row!", false], ["^(\\d+) Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit!$", "Your weekly goal $1 weeks straight – that's how bouldering becomes a habit!", false]);
-  I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^\\(abzüglich (\\d+) Min Pause\\)$", "(minus $1 min break)", false]);
+  I18N_PAT.push(["^seit (\\d{1,2}:\\d{2}) Uhr$", "since $1", false], ["^Ohne (\\d+) Min Pause$", "Excluding $1 min break", false]);
   /* Schraubplan: kompakte Termine */
   Object.assign(I18N_EN, {"Details ›": "Details ›", "noch niemand eingeteilt": "nobody assigned yet"});
   I18N_PAT.push(["^Du mit (.+)$", "You with $1", false], ["^Du$", "You", false]);
@@ -530,6 +530,16 @@ import { renderHomeGreeting } from './startseite.js';
     "Routenname": "Route name", "Link zum Beta-Video": "Link to beta video", "Weiteres Video": "Another video", "Beta-Video 1": "Beta video 1", "Beta-Video 2": "Beta video 2", "Beta-Video 3": "Beta video 3",
     "Kletterroute bearbeiten": "Edit climbing route", "Kletterroute setzen": "Set climbing route", "Versuche, Datum und Wiederholungen ändern": "Change attempts, date and repeats",
     "Für Challenge abhaken": "Tick off for challenge", "✓ Für Challenge abhaken": "✓ Tick off for challenge", "Für die Challenge": "For the challenge", "Zurücknehmen": "Undo"});
+  /* Kachel „Neue Routen“/„Letzte Session“, Robo dazu, Trophäenkammer in der Statistik (28.12.2026) */
+  Object.assign(I18N_EN, {"Neue Route": "New route", "Neue Routen": "New routes", "seit deinem Besuch": "since your last visit", "diese Woche": "this week", "Letzte Session": "Last session", "Neu!": "New!", "Jetzt ansehen": "Take a look",
+    "Trophäenkammer": "Trophy room", "Öffnen ›": "Open ›", "Eine neue Route hängt. Check sie mal aus!": "There's a new route up. Go check it out!"});
+  I18N_PAT.unshift(["^(\\d+) in deinem Bereich$", "$1 in your range", false], ["^1 Flash · (.+)$", "1 flash · $1", true], ["^(\\d+) Flashes · (.+)$", "$1 flashes · $2", true],
+    ["^Check mal aus, was es Neues gibt: (\\d+) Routen!$", "Check out what's new: $1 routes!", false], ["^Coole neue Routen! (\\d+) warten auf dich\\.$", "Cool new routes! $1 are waiting for you.", false],
+    ["^Frisch geschraubt: (\\d+) neue Routen\\. Lust\\?$", "Freshly set: $1 new routes. Keen?", false]);
+  /* „Steht an“ auf der Startseite (28.12.2026) */
+  Object.assign(I18N_EN, {"Steht an": "Up next", "Neues Ziel": "New goal", "Alle Ziele und Challenges": "All goals and challenges"});
+  I18N_PAT.unshift(["^Noch (\\d+) · (\\d+) Tage$", "$1 to go · $2 days", false], ["^Noch (\\d+) · (\\d+) Std\\.$", "$1 to go · $2 h", false], ["^noch (\\d+) Std\\.$", "$1 h left", false],
+    ["^(\\d+) offen$", "$1 open", false], ["^(\\d+) wiederholen$", "$1 to repeat", false], ["^(\\d+) neu und offen$", "$1 new and open", false], ["^Doppelt (\\S+)$", "Repeat $1", false], ["^Serie (Level \\S+|\\S+)$", "Streak $1", false]);
   /* Startseite mit Bühne und Kacheln (27.12.2026) */
   Object.assign(I18N_EN, {"Willkommen!": "Welcome!", "Letzte Schritte": "Latest steps", "Letzte 2 Wochen": "Last 2 weeks", "Logbuch ›": "Logbook ›", "Nächstes Ziel": "Next goal", "Halle wählen": "Choose gym",
     "gesammelt": "collected", "Route auf der Karte wählen": "Pick a route on the map", "heute letzter Tag": "last day today", "Diese Woche": "This week", "diese Woche ✓": "this week ✓", "Wochenziel setzen ›": "Set weekly goal ›", "pausiert": "paused"});
@@ -639,10 +649,11 @@ import { renderHomeGreeting } from './startseite.js';
     "Geh so oft pro Woche bouldern, wie du dir vornimmst.":"Go bouldering as often per week as you set out to.",
     "Jede Woche (Mo–So) zählt für sich: Mit der letzten nötigen Session der Woche ist das Ziel erfüllt. Nach 4 Wochen in Folge gibt es eine Extra-Gratulation. Es zählen die Sessions aus allen Hallen. Fehlt in einer Woche genau eine Session, kannst du deine Flamme in der nächsten Woche retten, indem du dein Ziel erfüllst.":"Every week (Mon–Sun) counts on its own: the goal is met with the last session you need that week. After 4 weeks in a row there's an extra congratulation. Sessions from all gyms count. If you are exactly one session short in a week, you can save your flame by reaching your goal the following week.",
     "Schaffe jede neu geschraubte Route eines Grads.":"Send every newly set route of a grade.",
-    "Als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Wann du welche Route probierst, ist egal.":"As a flash or as a top. Only routes set from the start date count. The streak breaks if you don't flash one of them (flash mode) or if one is removed before you've sent it; then a new one begins. When you try which route doesn't matter.",
+    "Als Flash oder als Durchstieg. Es zählen nur Routen, die ab dem Startdatum geschraubt wurden. Die Serie reißt, wenn du eine davon nicht flashst (bei Flash) oder wenn eine abgeschraubt wird, bevor du sie geschafft hast; danach beginnt eine neue. Es zählt die Reihenfolge, in der du die Routen kletterst.":"As a flash or as a top. Only routes set from the start date count. The streak breaks if you don't flash one of them (flash mode) or if one is removed before you've sent it; then a new one begins. What counts is the order in which you climb the routes.",
     "Wiederhole einen Anteil deiner Tops.":"Repeat a share of your tops.",
     "Gerechnet wird für jeden Grad der Levelspanne einzeln – erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht. Es zählen nur aktuell hängende Boulder.":"Counted per grade in the range – met when every grade with tops reaches the target. Only boulders currently on the wall count.",
     "Aus: Trophäen verschwinden überall. Deine Daten bleiben.":"Off: trophies disappear everywhere. Your data stays.",
+    "Erkenntnis festhalten":"Record insight","Was möchtest du festhalten?":"What do you want to remember?","Kommentar: Gefühl, Haut …":"Comment: how it felt, skin …","Art der Session (Mehrfachauswahl)":"Session type (multiple choice)",
     "Keine Routen ohne Session an diesen Tagen.":"No routes without a session on these days.",
     "Keine Routen zugeordnet.":"No routes assigned.",
     "Bearbeiten oder löschen":"Edit or delete",

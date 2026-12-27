@@ -24,7 +24,8 @@ import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel,
   updateMapSelectionUI } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
 import { postFeedEvent } from './community.js';
-import { onbGoToGym, renderHomeOnboarding, updateMapOnboarding } from './startseite.js';
+import { onbGoToGym, renderHomeFocus, renderHomeNeu, renderHomeOnboarding,
+  updateMapOnboarding } from './startseite.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { DAY_MS, routeGradeValue } from './hallenstatistik.js';
 import { quickRateOffer, quickToggleHtml } from './schnell.js';
@@ -461,18 +462,6 @@ export function setSessionDisciplines(list) {
   const d = (list && list.length) ? list : ['boulder'];
   document.getElementById('s-disc-boulder').checked = d.includes('boulder');
   document.getElementById('s-disc-climb').checked = d.includes('climb');
-  sessionDisciplineChange();
-}
-export function sessionDisciplineChange() {
-  const b = document.getElementById('s-disc-boulder'), c = document.getElementById('s-disc-climb');
-  [b, c].forEach(el => {
-    const chip = el.closest('.s-disc-chip');
-    chip.classList.toggle('border-emerald-500', el.checked);
-    chip.classList.toggle('bg-emerald-600/20', el.checked);
-    chip.classList.toggle('text-emerald-300', el.checked);
-    chip.classList.toggle('border-slate-700', !el.checked);
-    chip.classList.toggle('text-slate-400', !el.checked);
-  });
 }
 export function loadSessionExtras() { try { return JSON.parse(localStorage.getItem(SESSION_DISC_STORE) || '{}') || {}; } catch (e) { return {}; } }
 export function saveSessionDisciplineExtra(id, disc) {
@@ -496,7 +485,7 @@ export function sessionTimesSet(start, durationMin, pauseMin = 0) {
 export function sessionTimesClear() { sessionTimesSet('', 0); }
 // Kurzform: nur Halle + Datum. „Mehr angeben“ zeigt Uhrzeit, Gravity, Art, Routen und Kommentar
 export function sessionMoreSet(open) {
-  document.getElementById('s-more').classList.toggle('hidden', !open);
+  document.getElementById('session-form').classList.toggle('kurz', !open);
   document.getElementById('s-more-btn').classList.toggle('hidden', !!open);
   sessionQuickRoutesUpdate();
 }
@@ -505,7 +494,7 @@ export function sessionQuickRoutesUpdate() {
   const el = document.getElementById('s-quick-routes');
   if (!el) return;
   const n = routeActGroups(routeActivities.filter(a => sessionActSel.has(a.id))).length;
-  const short = document.getElementById('s-more').classList.contains('hidden');
+  const short = document.getElementById('session-form').classList.contains('kurz');
   el.classList.toggle('hidden', !short || !n);
   el.textContent = n === 1 ? '1 Route wird zugeordnet.' : `${n} Routen werden zugeordnet.`;
 }
@@ -513,15 +502,17 @@ export function sessionQuickRoutesUpdate() {
 export function sessionDurationUpdate() {
   const s = clockToMin(document.getElementById('s-time').value), e = clockToMin(document.getElementById('s-end-time').value);
   const pause = parseInt(document.getElementById('s-pause').value) || 0;
-  const label = document.getElementById('s-duration-label');
+  const label = document.getElementById('s-duration-label'), pauseEl = document.getElementById('s-pause-label');
+  const full = s !== null && e !== null;
   document.getElementById('s-time-clear').classList.toggle('hidden', s === null && e === null);
-  if (s === null || e === null) { label.textContent = '–'; document.getElementById('s-duration').value = ''; return; }
+  document.getElementById('s-duration-row').classList.toggle('hidden', !full);
+  pauseEl.classList.add('hidden');
+  if (!full) { document.getElementById('s-duration').value = ''; return; }
   const wall = ((e - s) + 1440) % 1440;
   const dur = wall ? Math.max(1, wall - pause) : 0;
   document.getElementById('s-duration').value = dur ? String(dur) : '';
-  label.innerHTML = dur
-    ? `${fmtSessionDur(dur)}${pause && wall > pause ? ` <span class="font-normal text-slate-500">(abzüglich ${pause} Min Pause)</span>` : ''}`
-    : '<span class="text-red-300">Endzeit = Startzeit</span>';
+  label.innerHTML = dur ? fmtSessionDur(dur) : '<span class="text-red-300">Endzeit = Startzeit</span>';
+  if (dur && pause && wall > pause) { pauseEl.textContent = `Ohne ${pause} Min Pause`; pauseEl.classList.remove('hidden'); }
 }
 
 // ---------- Sessions in Hallen ohne Hallenprofil (Nutzer*in 23.12.2026) ----------
@@ -721,6 +712,8 @@ export function saveActiveSession(a) {
   socUpdateHere(a);   // Social Tab: „Heute in der Halle“ (nur in Community-Hallen und nur, wenn geteilt)
   renderActiveSession();
   renderHomeOnboarding();   // Nächste Schritte: „Session anlegen“
+  renderHomeFocus();        // „Steht an“ richtet sich nach der Halle der laufenden Session
+  renderHomeNeu();
 }
 export function clearActiveSession() { saveActiveSession(null); }
 export const activeSessionMs = a => Math.max(0, (a.pausedAt || Date.now()) - a.startedAt - (a.pausedMs || 0));
@@ -891,7 +884,7 @@ export function routeToppedUnknown(route) {
   return routeActivities.some(a => a.routeId === rid && (a.kind === 'top' || a.kind === 'flash') && actIsBackfill(a));
 }
 export const actFromRow = a => ({ id: String(a.id), routeId: String(a.route_id), kind: a.kind, attempts: +a.attempts || 0,
-  total: a.total_attempts ?? null, at: a.happened_at, sessionId: a.session_id != null ? String(a.session_id) : null, origin: a.origin || 'app' });
+  total: a.total_attempts ?? null, at: a.happened_at, created: a.created_at || null, sessionId: a.session_id != null ? String(a.session_id) : null, origin: a.origin || 'app' });
 export function routeActsTableMissing(err) { return /route_activities|relation|schema cache|does not exist/i.test(err?.message || ''); }
 export const routeActsUseDb = () => !!currentAuthUser && !routeActsDbMissing;
 export const routeActsSaveLocal = () => { if (!currentAuthUser) saveStorage('boulder_route_activities', routeActivities); };
@@ -971,7 +964,7 @@ export async function logRouteActivity(route, before, after) {
   }
   const goneIds = new Set(gone.map(a => a.id));
   const fresh = d.add.map(e => ({ id: 'loc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), routeId: rid,
-    kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, sessionId: null,
+    kind: e.kind, attempts: e.attempts || 0, total: e.total ?? null, at: e.at, created: new Date().toISOString(), sessionId: null,
     origin: after?.backfill || (after?.toppedUnknown && (e.kind === 'top' || e.kind === 'flash')) ? 'backfill' : after?.herkunft || 'app' }));
   assignRouteActivities(routeActivities.filter(a => !goneIds.has(a.id)).concat(fresh));
   if (routeActsUseDb()) {
@@ -1222,34 +1215,33 @@ export function renderSessionRouteList(resetSelection = false) {
     const groups = routeActGroups(days.get(d));
     if (!groups.length) return '';
     const label = new Date(`${d}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit' });
-    return `<p class="text-[10px] uppercase tracking-wide text-slate-500 pt-1">${d === todayLocalIso() ? 'Heute · ' : ''}${escapeHtmlText(label)}</p>` + groups.map(g => {
+    return `<p class="s-tag">${d === todayLocalIso() ? 'Heute · ' : ''}${escapeHtmlText(label)}</p>` + groups.map(g => {
       const ids = g.acts.map(a => a.id), on = ids.every(id => sessionActSel.has(id));
       total++; if (on) picked++;
-      return `<label class="flex items-center gap-2.5 cursor-pointer ${on ? '' : 'opacity-60'}">
-              <input type="checkbox" ${on ? 'checked' : ''} data-on-change="toggleSessionActs('${ids.join(',')}', this.checked)" style="accent-color: var(--accent)">
+      return `<label class="${on ? '' : 'opacity-60'}">
+              <input type="checkbox" ${on ? 'checked' : ''} data-on-change="toggleSessionActs('${ids.join(',')}', this.checked)">
               <span class="flex-1 min-w-0">${sessionRouteRowHtml(g.route, routeActResultHtml(g.acts), false)}</span>
             </label>`;
     }).join('');
   }).join('');
-  box.innerHTML = html || `<p class="text-[11px] text-slate-500 leading-snug">${gym ? 'Keine Routen ohne Session an diesen Tagen.' : 'Wähle zuerst eine Halle.'}</p>`;
-  if (html) {
-    // Alle (ab)wählen + „Nicht gewählte als nachgetragen“ (23.12.2026): sonst erscheinen sie bei jeder Session wieder
-    const all = picked === total;
-    box.insertAdjacentHTML('afterbegin', `<div class="flex justify-end"><button type="button" data-on-click="sessionActsSelectAll(${all ? 'false' : 'true'})"
-            class="text-[11px] font-semibold text-slate-400 hover:text-slate-200">${all ? 'Alle abwählen' : 'Alle auswählen'}</button></div>`);
-    box.insertAdjacentHTML('beforeend', picked < total
-      ? `<label class="flex items-start gap-2 pt-2 mt-1 border-t border-slate-700/60 cursor-pointer">
-            <input type="checkbox" ${sessionActCtx.backfillRest ? 'checked' : ''} data-on-change="setSessionBackfillRest(this.checked)" class="mt-0.5" style="accent-color: var(--accent)">
-            <span class="text-[11px] text-slate-300 leading-snug">Nicht gewählte als nachgetragen markieren<span class="block text-[10px] text-slate-500">Sie gehören dann zu keiner Session und erscheinen hier nicht mehr.</span></span>
-          </label>`
-      : '<p class="text-[10px] text-slate-500 leading-snug pt-1">Was du nicht zuordnest, bleibt frei und erscheint bei der nächsten Session wieder.</p>');
+  box.innerHTML = html || `<p class="hp-hinweis">${gym ? 'Keine Routen ohne Session an diesen Tagen.' : 'Wähle zuerst eine Halle.'}</p>`;
+  // „Nicht gewählte als nachgetragen“ (23.12.2026): sonst erscheinen sie bei jeder Session wieder
+  if (html && picked < total) {
+    box.insertAdjacentHTML('beforeend', `<label class="s-rest">
+            <input type="checkbox" ${sessionActCtx.backfillRest ? 'checked' : ''} data-on-change="setSessionBackfillRest(this.checked)">
+            <span class="text-xs leading-snug">Nicht gewählte als nachgetragen markieren<span class="block text-[11px] text-slate-400">Sie gehören dann zu keiner Session und erscheinen hier nicht mehr.</span></span>
+          </label>`);
   }
+  const alle = document.getElementById('s-route-alle');
+  alle.classList.toggle('hidden', !total);
+  alle.textContent = picked === total ? 'Alle abwählen' : 'Alle auswählen';
   const cnt = document.getElementById('s-route-count');
   if (cnt) cnt.textContent = total ? `${picked} von ${total}` : '';
   sessionQuickRoutesUpdate();
 }
-export function sessionActsSelectAll(on) {
-  (sessionActCtx.candIds || []).forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
+export function sessionActsToggleAll() {
+  const ids = sessionActCtx.candIds || [], on = !ids.every(id => sessionActSel.has(id));
+  ids.forEach(id => { if (on) sessionActSel.add(id); else sessionActSel.delete(id); });
   renderSessionRouteList(false);
 }
 export function setSessionBackfillRest(on) { sessionActCtx.backfillRest = !!on; }
@@ -1417,7 +1409,7 @@ export function sessionCardHtml(s) {
   const mehrereHallen = new Set(sessions.map(x => x.gym).filter(Boolean)).size > 1;
   const zeit = s.time ? `${String(s.time).slice(0, 5)} Uhr` : '';
   return `
-        <article class="kasten-flaeche lb-session">
+        <article class="kasten-flaeche lb-session" data-session-id="${id}">
           <div class="flex items-start gap-1">
             <div class="flex-1 min-w-0">
               <h4 class="lb-datum">${escapeHtmlText(dateTxt)}</h4>

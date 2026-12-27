@@ -7,8 +7,8 @@ import { GOAL_DB_MISSING_MSG, GOAL_NL_STEPS, GOAL_PERIODS, GOAL_REGULAR_STREAK, 
   assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
   getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
   goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym,
-  isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached, routeIsClimb, saveStorage, scales, sessions,
-  todayLocalIso, uiLocale, weekStartIso, weekStartOf } from './kern.js';
+  isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached, routeActivities, routeIsClimb, saveStorage,
+  scales, sessions, todayLocalIso, uiLocale, weekStartIso, weekStartOf } from './kern.js';
 import { imHintergrund } from './sync.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
   renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
@@ -16,7 +16,8 @@ import { getMapGymName } from './karte-ansicht.js';
 import { celebrateWithConfetti, escapeHtmlText, jsAttrArg, showProjectToppedModal } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
 import { postFeedEvent } from './community.js';
-import { getRouteStatusTimestamp, homeKachelnAn, homeRingHtml, renderHomeOnboarding } from './startseite.js';
+import { getRouteStatusTimestamp, homeKachelnAn, homeRingHtml, renderHomeFocus,
+  renderHomeOnboarding } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { openEntryModal, renderEntries } from './logbuch-hallen.js';
 import { routeBaseTs, routeCountsInStats } from './statistik-basis.js';
@@ -147,7 +148,7 @@ export function goalRepeatStats(grades, routes, target) {
 
 // Aktueller Stand eines Ziels
 // Serie: neu geschraubte Routen des Grads (Schraubdatum ab Start; eigene Hallen sind wochengenau → ab Montag der
-// Startwoche), in Schraubreihenfolge. Je Route: geschafft (Flash bzw. Top), gerissen (bei Flash: probiert, aber nicht
+// Startwoche), in Kletterreihenfolge (streakOrder, 28.12.2026). Je Route: geschafft (Flash bzw. Top), gerissen (bei Flash: probiert, aber nicht
 // geflasht; immer: abgeschraubt, ohne geschafft) oder offen (hängt noch, nichts verloren). Gerissen setzt die Serie auf 0.
 export function goalStreakRoutes(g) {
   const sc = scales[g.gym] || {};
@@ -161,10 +162,33 @@ export function goalStreakState(g, r) {
   if ((g.mode !== 'top' && st !== 'open') || r.archivedAt) return 'broken';
   return 'open';
 }
+// Kletterreihenfolge einer Serie (Ziel + Challenge; gleiche Regel in SQL: challenge_recalc, 17zm). seq = [{ r, s }].
+// Zeitpunkt: geschafft = Durchstieg, gerissen = erster Eintrag ohne Flash bzw. (nie probiert / Modus Top) das Abschrauben;
+// offene Routen stehen am Ende. „Gestern“/Datum speichern pauschal 12:00 Uhr – glatte Minuten heißen daher „nur der Tag
+// ist bekannt“, dann zählt innerhalb des Tages, wann eingetragen wurde. Ergänzt je Eintrag at (ms, offen: null).
+export function streakOrder(seq, flash, acts = routeActivities) {
+  const byRoute = new Map();
+  for (const a of acts) { const k = String(a.routeId); if (!byRoute.has(k)) byRoute.set(k, []); byRoute.get(k).push(a); }
+  const ms = v => Date.parse(v || '') || 0;
+  const rows = seq.map(x => {
+    if (x.s === 'open') return { ...x, at: null };
+    const i = x.r.interaction || {}, tried = x.s === 'done' || (flash && (i.status || 'open') !== 'open');
+    const kinds = x.s === 'done' ? ['flash', 'top'] : ['attempt', 'top', 'project'];
+    const act = tried ? (byRoute.get(String(x.r.id)) || []).filter(a => kinds.includes(a.kind))
+      .sort((a, b) => ms(a.at) - ms(b.at) || ms(a.created) - ms(b.created))[0] : null;
+    const at = !tried ? ms(x.r.archivedAt)
+      : x.s === 'done' ? ms(i.toppedAt) || ms(act?.at) || ms(i.updatedAt)
+      : ms(act?.at) || ms(i.projectAt) || ms(i.toppedAt) || ms(i.updatedAt);
+    const created = ms(act?.created);
+    return { ...x, at, day: at ? isoLocalDate(new Date(at).toISOString()) : '', key: at % 60000 === 0 && created ? created : at, created };
+  });
+  return rows.sort((a, b) => (a.at === null) - (b.at === null)
+    || (a.at === null ? String(a.r.setDate).localeCompare(String(b.r.setDate))
+      : a.day.localeCompare(b.day) || a.key - b.key || a.created - b.created)
+    || String(a.r.id).localeCompare(String(b.r.id)));
+}
 export function goalStreakEval(g) {
-  const order = { done: 0, open: 1, broken: 2 };   // gleiches Schraubdatum: Geschafftes zuerst (zu deinen Gunsten)
-  const seq = goalStreakRoutes(g).map(r => ({ r, s: goalStreakState(g, r) }))
-    .sort((a, b) => String(a.r.setDate).localeCompare(String(b.r.setDate)) || order[a.s] - order[b.s]);
+  const seq = streakOrder(goalStreakRoutes(g).map(r => ({ r, s: goalStreakState(g, r) })), g.mode !== 'top');
   let cur = 0, best = 0, breaks = 0, lastBreak = null;
   for (const x of seq) {
     if (x.s === 'done') { cur++; best = Math.max(best, cur); }
@@ -629,7 +653,8 @@ export async function goalDragEnd(e) {
 export function renderLogbookGoals() {
   if (currentAuthUser && (!goalLists.loaded || goalLists.uid !== currentAuthUser.id) && !goalLists.loading) goalListsLoad();
   renderStatsGoals();   // Kurzübersicht in der Statistik bleibt mit jeder Änderung aktuell
-  renderHomeStreak();   // ebenso die Flamme auf der Startseite
+  renderHomeStreak();   // ebenso die Flamme und „Steht an“ auf der Startseite
+  renderHomeFocus();
   const box = document.getElementById('logbook-goals-list');
   if (!box) return;
   const hint = currentAuthUser && goalsDbMissing
@@ -1124,7 +1149,7 @@ export function startGoalInsightEntry() {
   closeModal('goal-reached-modal');
   openEntryModal();
   if (g) {
-    document.getElementById('entry-modal-title').innerText = '🏁 Ziel-Erkenntnis festhalten';
+    document.getElementById('entry-modal-title').innerText = '🏁 Erkenntnis festhalten';
     document.getElementById('e-title').value = `Ziel erreicht: ${goalTitle(g)}`;
     const gymSel = document.getElementById('e-gym');
     if (g.gym && [...gymSel.options].some(o => o.value === g.gym)) gymSel.value = g.gym;

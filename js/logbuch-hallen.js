@@ -12,7 +12,7 @@ import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, archivedRoutes, assi
   getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf,
   localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate,
   privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym,
-  scales, sessions, setHomeGym, tempPinX, tempPinY, uiLocale } from './kern.js';
+  scales, sessions, setHomeGym, tempPinX, tempPinY, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
@@ -48,7 +48,7 @@ export function setEntryFilter(filter) {
 export const stripTopTrophy = t => String(t || '').replace(/^🏆️?\s*/u, '');
 export const entryTitleHtml = t => /^Projekt durchstiegen:/.test(stripTopTrophy(t)) ? `🏆 ${stripTopTrophy(t)}` : (t || '');
 export function openEntryModal(editId = null) {
-  document.getElementById('e-content').placeholder = '';
+  document.getElementById('e-content').placeholder = 'Was möchtest du festhalten?';
   const gymSelect = document.getElementById('e-gym');
   gymSelect.innerHTML = '<option value="">Keine Halle</option>' + Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
 
@@ -66,7 +66,7 @@ export function openEntryModal(editId = null) {
     document.getElementById('entry-modal-title').innerText = 'Allgemeinen Eintrag anlegen';
     document.getElementById('e-edit-id').value = '';
     document.getElementById('entry-form').reset();
-    document.getElementById('e-date').valueAsDate = new Date();
+    document.getElementById('e-date').value = todayLocalIso();
   }
 
   openModal('entry-modal');
