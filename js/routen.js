@@ -17,6 +17,7 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel,
   saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline,
   tempMapSectorName, todayLocalIso, uiLocale, updateMrSetHint, weekStartIsoAgo } from './kern.js';
+import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
 import { animateWin, clientToMap, findPinNear, getMapGymName, getMapLayout, getPinZoomThreshold, getVisibleArea,
@@ -95,14 +96,14 @@ export function safeImageUrl(u) {
 export const INCLINE_SORT = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
 export const INCLINE_LABELS = { 'Slab': 'Platte', 'Senkrecht': 'Senkrecht', 'Slight Overhang': 'Leichter Überhang', 'Overhang (~45°)': 'Überhang 45°', 'Roof': 'Dach' };
 // Anzeigenamen der Kletterstile (gespeicherte Werte bleiben unverändert)
-export const STYLE_LABELS = { Dyno: 'Dynamisch', Mantle: 'Ausstützen', Crack: 'Riss', TopOut: 'Top Out' };
+export const STYLE_LABELS = { Dyno: 'Dynamisch', Mantle: 'Ausstützen', Crack: 'Riss', TopOut: 'Top Out', ...MEHR_STILE };
 export const styleLabel = s => STYLE_LABELS[s] || s;
-export const TAG_HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
+export const TAG_HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips', ...MEHR_GRIFFE };
 
 // --- Crux: bis zu zwei Merkmale des schwierigsten Teils, Eigenschaft der Route (gym_map_routes.crux) ---
 // Werte mit Präfix ('hold:Crimps', 'style:Dyno'), weil „Crack“ als Stil und als Grifftyp vorkommt
 export const CRUX_MAX = 2;
-export const CRUX_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut'];
+export const CRUX_STYLES = ['Dyno', 'Balance', 'Technik', 'Kraft', 'Finger', 'Mantle', 'Crack', 'TopOut', ...Object.keys(MEHR_STILE)];
 export const CRUX_HOLDS = Object.keys(TAG_HOLD_LABELS);
 export const cruxLabel = k => { const [kind, v] = String(k).split(':'); return kind === 'hold' ? (TAG_HOLD_LABELS[v] || v) : styleLabel(v); };
 export const routeCrux = r => tagArr(r && r.crux).filter(k => /^(hold|style):./.test(k)).slice(0, CRUX_MAX);

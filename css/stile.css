@@ -399,12 +399,15 @@ html[data-theme="light"] #mri-tag-fields .grid > label[data-crux]:has(> input:ch
 /* Anleitungs-Hinweis unter dem Hallenlogo: blendet sanft ein/aus */
 .map-help-hint { opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity .35s, transform .35s; }
 .map-help-hint.is-on { opacity: .9; pointer-events: auto; transform: none; }
-/* Routenansicht außerhalb des Setzmodus: Neigung/Stil/Grifftyp nur lesen – gesetzte Chips leuchten in der Akzentfarbe */
+/* Routenansicht außerhalb des Setzmodus: nur die beim Setzen gewählten Merkmale, Gruppen ohne Auswahl fehlen ganz (Nutzer*in 27.12.2026) */
 #mri-tag-fields.is-readonly { pointer-events: none; }
-#mri-tag-fields.is-readonly .inc-btn:not([aria-pressed="true"]) { opacity: .4; }
-#mri-tag-fields.is-readonly .grid > label { border: 1px solid rgb(var(--s-700)); border-radius: .5rem; padding: .35rem .55rem; color: rgb(var(--s-400)); opacity: .45; }
+#mri-tag-fields.is-readonly > div:not(:has(input:checked, [aria-pressed="true"])), #mri-tag-fields.is-readonly .inc-btn:not([aria-pressed="true"]),
+#mri-tag-fields.is-readonly .grid > label:not(:has(> input:checked)) { display: none; }
+#mri-tag-fields.is-readonly :is(.grid, .inc-grid) { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+#mri-tag-fields.is-readonly .inc-btn { flex: none; width: 4.75rem; }
+#mri-tag-fields.is-readonly .grid > label { border: 1px solid; border-radius: .5rem; padding: .4rem .8rem; }
 #mri-tag-fields.is-readonly .grid > label > input { display: none; }
-#mri-tag-fields.is-readonly .grid > label:has(> input:checked) { opacity: 1; color: var(--accent); border-color: var(--accent); background: rgb(var(--ac-500) / .12); font-weight: 600; }
+#mri-tag-fields.is-readonly .grid > label:has(> input:checked) { color: var(--accent); border-color: var(--accent); background: rgb(var(--ac-500) / .12); font-weight: 600; }
 /* Ausklappbereich „Erweiterte Einstellungen“ */
 .adv-details > summary { list-style: none; }
 .adv-details > summary::-webkit-details-marker { display: none; }
@@ -1466,3 +1469,11 @@ body.baumodus #demo-pill { display: none !important; }
 #pz-rahmen i:nth-child(4) { right: -.6875rem; bottom: -.6875rem; cursor: nwse-resize; }
 .pz-fuss { display: flex; flex-direction: column; gap: .75rem; width: 100%; max-width: 32rem; margin: 0 auto; padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
 .pz-links { transform: scaleX(-1); }
+
+/* Seltene Stile und Grifftypen (js/merkmale.js): zugeklappt nur sichtbar, wenn gewählt oder im Filter ausgeschlossen */
+:not([data-mehr]) > label.chip-mehr:not(:has(> input:checked)):not(:has(> input[data-ex="1"])) { display: none; }
+.mehr-knopf { min-height: 2.25rem; padding: .4rem .85rem; border: 1px dashed rgb(var(--s-600)); border-radius: .5rem; font-size: 12px; font-weight: 600; color: rgb(var(--s-300)); touch-action: manipulation; }
+.flt-chips > .mehr-knopf { border-radius: 9999px; }
+.mehr-knopf:hover { color: rgb(var(--s-100)); }
+.mehr-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#mri-tag-fields.is-readonly .mehr-knopf { display: none; }

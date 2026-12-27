@@ -2,11 +2,11 @@
    Erzeugt von intern/tools/build.ps1 aus der Modul-Liste dort – nicht von Hand ändern.
    1) import der letzten Datei startet die Kette: jedes Modul importiert als Erstes sein voriges, so laufen alle
       in fester Reihenfolge:
-        demo, supabase-start, helfer, ereignisse, kern, sync, navigation, karte-ansicht, karte-canvas, karte-bau,
-        lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto, anmeldung, freunde,
-        community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, projekte-sessions, lose,
-        schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, roboter, social, listen,
-        heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden,
+        demo, supabase-start, helfer, ereignisse, kern, merkmale, sync, navigation, karte-ansicht, karte-canvas,
+        karte-bau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto, anmeldung,
+        freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, projekte-sessions,
+        lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, roboter, social,
+        listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden,
         installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
@@ -16,6 +16,7 @@ import * as supabaseStart from './supabase-start.js';
 import * as helfer from './helfer.js';
 import * as ereignisse from './ereignisse.js';
 import * as kern from './kern.js';
+import * as merkmale from './merkmale.js';
 import * as sync from './sync.js';
 import * as navigation from './navigation.js';
 import * as karteAnsicht from './karte-ansicht.js';
@@ -66,10 +67,10 @@ import * as website from './website.js';
 import * as zurueck from './zurueck.js';
 import * as i18n from './i18n.js';
 
-uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, sync, navigation, karteAnsicht, karteCanvas,
-  karteBau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto, anmeldung,
-  freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, projekteSessions, lose,
-  schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter, social, listen, heatmap,
-  robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden, installieren, website,
-  zurueck, i18n);
+uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, merkmale, sync, navigation, karteAnsicht,
+  karteCanvas, karteBau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto,
+  anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+  projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter,
+  social, listen, heatmap, robo, statmodus, ruhetimer, icons, auswahl, theme, rechtstexte, dialoge, feedback, melden,
+  installieren, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)

@@ -6,6 +6,7 @@ import { supabaseClient } from './supabase-start.js';
 import { hitSector } from './helfer.js';
 import { adminStatsGym, archivedRoutes, assignAdminStatsGym, currentAuthUser, levelLayoutOf, mapLayouts, mapRoutes,
   routeDisplayName, routeIsClimb, routeLevel, scales, uiLocale } from './kern.js';
+import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { currentTab, switchView } from './navigation.js';
 import { parseLevelNumber } from './karte-bau.js';
 import { INCLINE_LABELS, INCLINE_SORT, TAG_HOLD_LABELS, escapeHtmlText, styleLabel } from './routen.js';
@@ -312,7 +313,8 @@ export function renderPartnerAdminStats() {
 
   // ---- Stil-Verteilung (Mindestanteile) ----
   const styleTargets = T.styles || {};
-  const styleRows = PARTNER_STAT_STYLES.map(st => {
+  // Seltene Merkmale (merkmale.js) nur, wenn sie in der Halle vorkommen; Zielvorgaben gibt es nur für die häufigen
+  const styleRows = [...PARTNER_STAT_STYLES, ...Object.keys(MEHR_STILE).filter(k => S.all.some(r => (r.styles || []).includes(k)))].map(st => {
     const value = shareOf(S.active, r => (r.styles || []).includes(st));
     const hist = shareOf(S.all, r => (r.styles || []).includes(st));
     const target = pasNum(styleTargets[st]);
@@ -345,7 +347,7 @@ export function renderPartnerAdminStats() {
       hist: r.hist, histText: r.hist != null ? pasPct(r.hist) : null, max
     })).join('')}</div>`);
   };
-  const holdCard = plainDist('Grifftypen', PARTNER_STAT_HOLDS, k => TAG_HOLD_LABELS[k] || k, r => r.holdTypes || []);
+  const holdCard = plainDist('Grifftypen', [...PARTNER_STAT_HOLDS, ...Object.keys(MEHR_GRIFFE).filter(k => S.all.some(r => (r.holdTypes || []).includes(k)))], k => TAG_HOLD_LABELS[k] || k, r => r.holdTypes || []);
   const inclineCard = plainDist('Wandneigung', INCLINE_SORT, k => INCLINE_LABELS[k] || k, r => inclineList(r.incline));
 
   // ---- Altersstruktur & Rotation ----

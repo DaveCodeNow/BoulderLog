@@ -1,7 +1,7 @@
 /* Boulderlytics – Datenabgleich mit Supabase (Laden & Speichern).
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './kern.js'; // Ladereihenfolge: dieses Modul läuft direkt nach kern.js
+import './merkmale.js'; // Ladereihenfolge: dieses Modul läuft direkt nach merkmale.js
 import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount,

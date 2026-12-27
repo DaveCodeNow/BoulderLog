@@ -5,6 +5,7 @@ import './logbuch-hallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nac
 import { supabaseClient } from './supabase-start.js';
 import { archivedRoutes, assignPrivacySettings, currentAuthUser, gymOptionsHtml, mapRoutes, privacySettings,
   routeDisplayName, routeIsClimb, saveStorage, scales, sessions, weekStartOf } from './kern.js';
+import { MEHR_GRIFFE } from './merkmale.js';
 import { escapeHtmlText } from './routen.js';
 import { showAppToast } from './anmeldung.js';
 import { getRouteStatusTimestamp } from './startseite.js';
@@ -21,7 +22,7 @@ import { renderStatsAll, routeHangStartTs } from './statistik.js';
 // =====================================================================
 export let statCharts = {};
 
-export const HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips' };
+export const HOLD_LABELS = { Crimps: 'Leisten', Sloper: 'Aufleger', Jugs: 'Henkel', Pinch: 'Zangen', Pockets: 'Taschen', Volumes: 'Volumen', Crack: 'Riss', Edge: 'Kante', Footchips: 'Footchips', ...MEHR_GRIFFE };
 export const INCLINE_ORDER = ['Slab', 'Senkrecht', 'Slight Overhang', 'Overhang (~45°)', 'Roof'];
 // Diagrammfarben folgen dem aktiven Theme (CSS-Variablen) – werden beim Theme-Wechsel neu gesetzt
 export function statTok(name, a) {
