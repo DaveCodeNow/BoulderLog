@@ -3,6 +3,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './hallenstatistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach hallenstatistik.js
 import { supabaseClient } from './supabase-start.js';
+import { symPfad } from './symbole.js';
 import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestamp, assignCurrentProjectPinX,
   assignCurrentProjectPinY, assignCurrentUploadedImage, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignMapSessionDetailId,
@@ -368,9 +369,9 @@ export async function addAttempt(id) {
 // --- SESSIONS ---
 // Gravity-Regler: links High gravity (Gewicht, zäher Tag) … rechts Low gravity (Feder, leichter Tag). Gespeichert wird weiter ein Wert in N/kg.
 export const GV_MIN = 1.62, GV_MAX = 24.79, GV_EARTH = 9.81;
-// Symbole (22.12.2026, ersetzen die Männchen): Gewicht = Lucide „weight“ mit „kg“, Feder selbst gezeichnet im Lucide-Strichstil
-export const GRAVITY_ICON_FALL = '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" fill="currentColor" fill-opacity=".15"/><text x="12" y="17.6" text-anchor="middle" font-size="6.5" font-weight="700" font-family="Arial, sans-serif" fill="currentColor" stroke="none">kg</text>';
-export const GRAVITY_ICON_CLIMB = '<path d="M20 3C12 4 6.5 9.5 6 18l1 1c8.5-.5 14-6 13-16Z" fill="currentColor" fill-opacity=".12"/><path d="M3 21 15.5 8.5"/><path d="M10.5 13.5H15"/><path d="M13 11h4"/><path d="M8.5 15.5v-4"/>';
+// Symbole (gefüllt, js/symbole.js): Gewicht mit „kg“ und Feder
+export const GRAVITY_ICON_FALL = symPfad('gewicht');
+export const GRAVITY_ICON_CLIMB = symPfad('feder');
 export const gravityIconSvg = (fall, size) => `<svg viewBox="0 0 24 24" ${size ? `width="${size}" height="${size}"` : ''} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${fall ? GRAVITY_ICON_FALL : GRAVITY_ICON_CLIMB}</svg>`;
 // Alte Sessions (Skala 1–5 bzw. „Super/Gut/Weniger Gut“) werden auf N/kg abgebildet; neue Werte sind Dezimalzahlen
 export function gravityValue(raw) {
