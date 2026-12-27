@@ -68,7 +68,7 @@ export let partnerUiRole = loadStorage('boulder_partner_ui_preview', 'user');
 if (!PARTNER_UI_ROLES.includes(partnerUiRole)) partnerUiRole = 'user';
 
 export const NAV_ACTIVE = ['text-emerald-400'];
-export const NAV_INACTIVE = ['text-slate-400'];
+export const NAV_INACTIVE = ['text-slate-300'];
 export const SUB_ACTIVE = ['seg-an'];
 export const SUB_INACTIVE = ['text-slate-400', 'hover:text-slate-200'];
 
