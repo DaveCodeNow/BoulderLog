@@ -1370,9 +1370,6 @@ html[data-theme="light"] :is(.kasten, .kasten-flaeche, .guide-list) { box-shadow
 @media (hover: hover) { .punkt-menue > div button:hover { background: rgb(var(--s-700) / .6); } }
 .punkt-menue.hoch > summary { margin: 0; }
 .punkt-menue.hoch > div { top: auto; bottom: 2.8rem; right: 0; min-width: 12rem; }
-/* Projekt anlegen / Route bearbeiten: Abschnitte mit Linie statt Kästen */
-#project-form > div ~ div:not(.hidden):not(:last-child) { border-top: 1px solid rgb(var(--s-700) / .55); padding-top: .55rem; }
-#project-form .form-teil { background: none; border-radius: 0; border-width: 0; border-top: 1px solid rgb(var(--s-700) / .55); padding: .55rem 0 0; }
 /* Kartenfilter (27.12.2026): ein Kasten je Thema, Status und Chips gefüllt wie in der Routenkarte, gewählt = hell; feste Fußleiste */
 .flt-form { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem 1rem; display: grid; align-content: start; gap: .75rem; }
 .flt-form > * { min-width: 0; }
@@ -1614,8 +1611,6 @@ html[data-theme="light"] .chal-farbe { --ac-300: 184 90 20; --ac-400: 214 95 0; 
 .th-opt:not(.flex) { padding-bottom: .35rem; }
 .tro-tile { padding-bottom: .45rem; }
 .tro-sum { padding-bottom: .5rem; }
-#project-form #p-pinning-section { padding-top: .75rem; }
-#project-form textarea { display: block; }
 .zahl-punkt { display: inline-block; flex-shrink: 0; min-width: 1.125rem; height: 1.125rem; padding: 0 .3rem; border-radius: 9999px; line-height: 1.125rem; text-align: center; }
 .zahl-punkt.hidden { display: none; }
 /* Runde Knöpfe unten auf der Karte: feste Maße, vorher durch die Zeilenhöhe 50 × 58 px (oval) */

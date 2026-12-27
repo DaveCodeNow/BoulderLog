@@ -569,9 +569,6 @@ export function getActiveUserName() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById('p-setdate').valueAsDate = new Date();
-  document.getElementById('p-custom-start-date').valueAsDate = new Date();
-  document.getElementById('ascend-custom-date').valueAsDate = new Date();
   document.getElementById('s-date').valueAsDate = new Date();
   document.getElementById('e-date').valueAsDate = new Date();
   renderAllViews();

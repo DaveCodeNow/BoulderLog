@@ -4,15 +4,13 @@
 import './schnell.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schnell.js
 import { supabaseClient } from './supabase-start.js';
 import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, archivedRoutes, assignArchivedRoutes,
-  assignCurrentEntryFilter, assignCurrentImageTimestamp, assignCurrentProjectPinX, assignCurrentProjectPinY,
-  assignCurrentUploadedImage, assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignMapRoutes,
-  assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, assignTempPinX, assignTempPinY,
-  climbConvert, climbUses, communityIconHtml, convertFbToV, convertVToFb, currentAuthUser, currentProjectPinX,
-  currentProjectPinY, currentUploadedImage, currentUploadedPlan, defaultZones, ensureProfileExists, entries,
+  assignCurrentEntryFilter, assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignMapRoutes,
+  assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, climbConvert, climbUses, communityIconHtml,
+  convertFbToV, convertVToFb, currentAuthUser, currentUploadedPlan, defaultZones, ensureProfileExists, entries,
   getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf,
   localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate,
   privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym,
-  scales, sessions, setHomeGym, tempPinX, tempPinY, todayLocalIso, uiLocale } from './kern.js';
+  scales, sessions, setHomeGym, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
@@ -1098,33 +1096,6 @@ export async function deleteCustomScale(gymName) {
 }
 
 // --- BILD & PLAN HELPERS ---
-export function handleImageUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  compressImageFile(file, 800, 0.7, (base64) => {
-    assignCurrentUploadedImage(base64);
-    assignCurrentImageTimestamp(new Date(file.lastModified).toISOString().replace('T', ' ').substring(0, 16));
-    updateImagePreview();
-  });
-}
-
-export function updateImagePreview() {
-  const container = document.getElementById('p-image-preview-container');
-  const imgEl = document.getElementById('p-image-preview');
-  if (currentUploadedImage) {
-    imgEl.src = currentUploadedImage;
-    container.classList.remove('hidden');
-  } else {
-    container.classList.add('hidden');
-  }
-}
-
-export function removeProjectImage() {
-  assignCurrentUploadedImage(null);
-  assignCurrentImageTimestamp(null);
-  updateImagePreview();
-}
-
 export function handlePlanUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -1196,12 +1167,6 @@ export function compressImageFile(file, maxDim, quality, callback, type = 'image
   reader.readAsDataURL(file);
 }
 
-export function openEnlargedPreviewFromModal() {
-  if (!currentUploadedImage) return;
-  document.getElementById('iv-img').src = currentUploadedImage;
-  openModal('image-viewer-modal');
-}
-
 export function openImageViewerModal(projId) {
   const proj = projects.find(p => p.id === projId || p.id === String(projId));
   if (!proj || !proj.imageUrl) return;
@@ -1212,69 +1177,6 @@ export function openImageViewerModalDirect(url) {
   if (!url) return;
   document.getElementById('iv-img').src = url;
   openModal('image-viewer-modal');
-}
-
-// --- PINNING ---
-export function openPinningModal() {
-  const gym = document.getElementById('p-gym').value;
-  const scale = scales[gym];
-  if (!scale || !scale.planUrl) {
-    alert(`Kein Hallenplan für "${gym}" vorhanden.`);
-    return;
-  }
-  document.getElementById('pin-plan-img').src = scale.planUrl;
-  assignTempPinX(currentProjectPinX);
-  assignTempPinY(currentProjectPinY);
-  renderPinMarker();
-  openModal('pinning-modal');
-}
-
-export function handlePlanClick(e) {
-  const img = document.getElementById('pin-plan-img');
-  const rect = img.getBoundingClientRect();
-  const clickX = e.clientX - rect.left;
-  const clickY = e.clientY - rect.top;
-  if (clickX < 0 || clickX > rect.width || clickY < 0 || clickY > rect.height) return;
-  assignTempPinX(Math.round((clickX / rect.width) * 1000) / 10);
-  assignTempPinY(Math.round((clickY / rect.height) * 1000) / 10);
-  renderPinMarker();
-}
-
-export function renderPinMarker() {
-  const marker = document.getElementById('pin-marker');
-  const text = document.getElementById('pin-coords-text');
-  if (tempPinX !== null && tempPinY !== null) {
-    marker.style.left = `${tempPinX}%`;
-    marker.style.top = `${tempPinY}%`;
-    marker.classList.remove('hidden');
-    text.innerText = `X: ${tempPinX}%, Y: ${tempPinY}%`;
-  } else {
-    marker.classList.add('hidden');
-    text.innerText = 'Keine Position gewählt';
-  }
-}
-
-export function clearPinSelection() {
-  assignTempPinX(null); assignTempPinY(null);
-  renderPinMarker();
-}
-
-export function confirmPinSelection() {
-  assignCurrentProjectPinX(tempPinX);
-  assignCurrentProjectPinY(tempPinY);
-  updateProjectPinStatusUI();
-  closeModal('pinning-modal');
-}
-
-export function updateProjectPinStatusUI() {
-  const statusEl = document.getElementById('p-pin-status');
-  if (currentProjectPinX !== null && currentProjectPinY !== null) {
-    statusEl.innerText = `X: ${currentProjectPinX}%, Y: ${currentProjectPinY}%`;
-    statusEl.className = 'block text-[11px] text-emerald-400 font-semibold';
-  } else {
-    statusEl.innerText = 'Noch nicht verortet';
-    statusEl.className = 'block text-[11px] text-slate-400';
-  }
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------

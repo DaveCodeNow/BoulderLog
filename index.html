@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H2V/TT4swtUv9+e/L6QVvoVZseP1yS0GE3MQhb5V+TU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BDReb90RZ9CgFAhKLD3c0bq0t9INl6Zcmmflaau7XxU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=dcdd3d6b93"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=e6906dc200","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=561410cefc","./js/merkmale.js":"./js/merkmale.js?v=b42c071fbd","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=ea18593e0b","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=2a01f128ff","./js/routen.js":"./js/routen.js?v=4d0abfccba","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=a6b9771df2","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=7a87b69776","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=509af081c6","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=8977034415","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=16ef686e13","./js/icons.js":"./js/icons.js?v=7e1b3df373","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=b86372b63f"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=e6906dc200","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=ea18593e0b","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=2a01f128ff","./js/routen.js":"./js/routen.js?v=4d0abfccba","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=42adea66ae","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=8977034415","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=16ef686e13","./js/icons.js":"./js/icons.js?v=7e1b3df373","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=b86372b63f"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=2bde38d95b">
+  <link rel="stylesheet" href="css/app.css?v=1e3734ce7c">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1984,182 +1984,6 @@
         <button type="button" data-on-click="closeModal('delete-route-modal')" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs text-slate-300">Abbrechen</button>
         <button type="button" data-on-click="confirmDeleteMapRoute()" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-1.5 rounded text-xs text-white">Entfernen</button>
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL 1: PROJEKT -->
-  <div id="project-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto">
-      <h3 class="text-lg font-bold text-slate-100" id="project-modal-title">Projekt anlegen</h3>
-      <form id="project-form" data-on-submit="saveProject(event)" class="space-y-3 text-sm">
-        <input type="hidden" id="p-edit-id" value="">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Boulderhalle</label>
-          <select id="p-gym" data-on-change="onGymSelectChange()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Wandbereich / Sektor</label>
-            <select id="p-zone" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Schwierigkeit / Level</label>
-            <select id="p-level" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100"></select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Name des Boulderdurchstiegs</label>
-          <input type="text" id="p-name" required placeholder="z. B. Gelber Sprung an der Volumenecke" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Projektnotiz / Lösung / Beschreibung</label>
-          <textarea id="p-entry-note" rows="2" placeholder="z. B. Schlüsselzug ist der Heelhook links..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs"></textarea>
-        </div>
-        <div id="p-pinning-section" class="form-teil flex items-center justify-between">
-          <div>
-            <span class="block text-xs font-semibold text-slate-300">Verortung auf Hallenplan</span>
-            <span id="p-pin-status" class="block text-[11px] text-slate-400">Noch nicht verortet</span>
-          </div>
-          <button type="button" data-on-click="openPinningModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded text-xs transition">📍 Projekt verorten</button>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Wandneigung</label>
-          <input type="hidden" id="p-incline" value="">
-          <div data-incline-picker="p-incline"></div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Grifftyp</label>
-            <select id="p-holdtype" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs">
-              <option value="Crimps">Leisten</option>
-              <option value="Sloper">Aufleger</option>
-              <option value="Jugs">Henkel</option>
-              <option value="Pinch">Zangen</option>
-              <option value="Pockets">Taschen</option>
-              <option value="Volumes">Volumen</option>
-              <option value="Crack">Riss</option>
-              <option value="Edge">Kante</option><option value="Footchips">Footchips</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Stil</label>
-            <select id="p-style" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs">
-              <option value="Balance">Balance</option>
-              <option value="Dyno">Dynamisch</option>
-              <option value="Technik">Technik</option>
-              <option value="Finger">Finger</option>
-              <option value="Kraft">Kraft</option>
-              <option value="Crack">Riss</option>
-              <option value="TopOut">Top Out</option>
-              <option value="Mantle">Ausstützen</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-teil space-y-2">
-          <label class="block text-xs font-semibold text-slate-300">Routenbild hochladen</label>
-          <input type="file" id="p-image-input" accept="image/*" data-on-change="handleImageUpload(event)" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-xs text-slate-300 cursor-pointer">
-          <div id="p-image-preview-container" class="hidden mt-2 p-2 bg-slate-800 rounded border border-slate-700 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img id="p-image-preview" data-on-click="openEnlargedPreviewFromModal()" alt="Vorschau" class="w-12 h-12 object-cover rounded border border-slate-700 cursor-pointer">
-              <div>
-                <span class="text-xs font-semibold text-slate-200 block">Bild verknüpft</span>
-                <span id="p-image-timestamp-display" class="text-[10px] text-slate-400 block"></span>
-              </div>
-            </div>
-            <button type="button" data-on-click="removeProjectImage()" class="text-xs bg-slate-700 text-slate-300 hover:text-red-400 px-2 py-1 rounded">Löschen</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Geschraubt am</label>
-            <input type="date" id="p-setdate" required class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Versuche</label>
-            <input type="number" id="p-attempts" value="1" min="1" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100">
-          </div>
-        </div>
-        <div id="p-start-date-section" class="form-teil space-y-2">
-          <div id="p-new-start-toggle" class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Heute gestartet?</label>
-            <div class="flex gap-4 text-xs">
-              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="p-today-radio" value="yes" checked data-on-change="toggleStartDateField()"> Ja</label>
-              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="p-today-radio" value="no" data-on-change="toggleStartDateField()"> Nein (Datum wählen)</label>
-            </div>
-          </div>
-          <div id="p-start-date-container" class="hidden pt-1">
-            <label class="block text-[11px] text-slate-400 mb-1">Startdatum:</label>
-            <input type="date" id="p-custom-start-date" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-100 text-xs">
-          </div>
-        </div>
-        <div id="p-end-date-section" class="hidden form-teil space-y-1">
-          <label class="block text-xs font-semibold text-slate-300">Durchstiegsdatum:</label>
-          <input type="date" id="p-custom-end-date" class="w-full bg-slate-800 border border-slate-700 rounded p-1.5 text-slate-100 text-xs">
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" data-on-click="closeModal('project-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300">Abbrechen</button>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white">Speichern</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL 2: PINNING -->
-  <div id="pinning-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 max-w-3xl w-full space-y-3">
-      <div class="flex justify-between items-center">
-        <div>
-          <h3 class="text-sm font-bold text-slate-100">Projekt verorten</h3>
-          <p class="text-[11px] text-slate-400">Klicke auf den Plan, um die Position festzulegen.</p>
-        </div>
-        <button data-on-click="closeModal('pinning-modal')" class="fenster-zu">✕</button>
-      </div>
-      <div class="relative bg-slate-900 rounded-lg p-1 overflow-hidden max-h-[65vh] flex justify-center items-center cursor-crosshair" id="pin-canvas-container" data-on-click="handlePlanClick(event)">
-        <img id="pin-plan-img" alt="Hallenplan" class="max-h-[60vh] w-auto object-contain select-none">
-        <div id="pin-marker" class="hidden absolute w-6 h-6 -ml-3 -mt-3 bg-emerald-500 text-slate-900 font-bold rounded-full border-2 border-white flex items-center justify-center text-xs shadow-lg pointer-events-none">📍</div>
-      </div>
-      <div class="flex justify-between items-center pt-2 border-t border-slate-700">
-        <span id="pin-coords-text" class="text-xs text-slate-400">Keine Position gewählt</span>
-        <div class="flex gap-2">
-          <button type="button" data-on-click="clearPinSelection()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs text-slate-300">Zurücksetzen</button>
-          <button type="button" data-on-click="confirmPinSelection()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded text-xs">Übernehmen</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 3: ASCEND -->
-  <div id="ascend-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-sm w-full space-y-4">
-      <h3 class="text-lg font-bold text-slate-100">🎉 Durchstieg eintragen</h3>
-      <p class="text-xs text-slate-300" id="ascend-project-name-display"></p>
-      <form id="ascend-form" data-on-submit="confirmAscend(event)" class="space-y-4">
-        <input type="hidden" id="ascend-project-id">
-        <div class="space-y-2">
-          <label class="block text-xs font-semibold text-slate-300">Heute durchstiegen?</label>
-          <div class="flex gap-4 text-xs">
-            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="ascend-today-radio" value="yes" checked data-on-change="toggleAscendDateField()"> Ja</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="ascend-today-radio" value="no" data-on-change="toggleAscendDateField()"> Nein (Datum wählen)</label>
-          </div>
-          <div id="ascend-date-container" class="hidden pt-1">
-            <label class="block text-[11px] text-slate-400 mb-1">Durchstiegsdatum:</label>
-            <input type="date" id="ascend-custom-date" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-slate-100 text-xs">
-          </div>
-        </div>
-        <div class="border-t konto-linie space-y-2 pt-4">
-          <label class="flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer">
-            <input type="checkbox" id="ascend-learned-check" data-on-change="toggleAscendLearnedField()" class="rounded bg-slate-800 border-slate-700 text-emerald-500">
-            Lerneffekt festhalten?
-          </label>
-          <div id="ascend-learned-container" class="hidden pt-1">
-            <textarea id="ascend-learned-text" rows="2" placeholder="Erkenntnis/Lösung..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100 text-xs"></textarea>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2">
-          <button type="button" data-on-click="closeModal('ascend-modal')" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-slate-300 text-xs">Abbrechen</button>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 font-bold px-4 py-2 rounded text-white text-xs">Einloggen</button>
-        </div>
-      </form>
     </div>
   </div>
 

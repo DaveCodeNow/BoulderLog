@@ -4,15 +4,13 @@
 import './hallenstatistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach hallenstatistik.js
 import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
-import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignCurrentImageTimestamp, assignCurrentProjectPinX,
-  assignCurrentProjectPinY, assignCurrentUploadedImage, assignMapEditMode, assignMapFocusedSectorId,
+import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignMapSessionDetailId,
   assignMapSessionView, assignProjectEnds, assignProjectEndsDbMissing, assignProjects, assignRouteActivities,
   assignRouteActsDbMissing, assignSessions, builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser,
-  currentImageTimestamp, currentProjectPinX, currentProjectPinY, currentUploadedImage, ensureProfileExists,
-  holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, levelLabel, loadStorage, mapActiveLevels,
-  mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize,
-  mapView, privacySettings, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
+  ensureProfileExists, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, loadStorage,
+  mapActiveLevels, mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
+  mapStageSize, mapView, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
   routeExtras, routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
   uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
@@ -20,8 +18,7 @@ import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCoun
 import { PIN_STATUS_MARKS, animateWin, applyPinSizeVar, getMapGymName, getVisibleArea, getWinBase, mapEl, mapOrt,
   mapPinsDetailed, pinOrt, pinStatusMarkHtml, renderMapView, resetMapZoom } from './karte-ansicht.js';
 import { renderMapPins, updateMapPinTapMode } from './karte-bau.js';
-import { INCLINE_LABELS, TAG_HOLD_LABELS, escapeHtmlText, jsAttrArg, styleLabel, updateMapRouteList,
-  updateMapSelectionUI } from './routen.js';
+import { escapeHtmlText, jsAttrArg, updateMapRouteList, updateMapSelectionUI } from './routen.js';
 import { closeModal, getActiveUserName, openModal, showAppToast } from './anmeldung.js';
 import { postFeedEvent } from './community.js';
 import { onbGoToGym, renderHomeFocus, renderHomeNeu, renderHomeOnboarding,
@@ -29,7 +26,7 @@ import { onbGoToGym, renderHomeFocus, renderHomeNeu, renderHomeOnboarding,
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { DAY_MS, routeGradeValue } from './hallenstatistik.js';
 import { quickRateOffer, quickToggleHtml } from './schnell.js';
-import { renderEntries, updateImagePreview, updateProjectPinStatusUI } from './logbuch-hallen.js';
+import { renderEntries } from './logbuch-hallen.js';
 import { endGymPauseOnActivity, routeCountsInStats, routeLabel } from './statistik-basis.js';
 import { ownProjectName, routeHangStartTs } from './statistik.js';
 import { celebrateActivity, closeLogbook, goalsCheckReached } from './ziele.js';
@@ -38,197 +35,6 @@ import { endMapHeatView } from './heatmap.js';
 // ---------- Ende Importe ----------
 
 // --- PROJEKTE ---
-export function openProjectModal(editId = null) {
-  const gymSelect = document.getElementById('p-gym');
-  gymSelect.innerHTML = Object.keys(scales).map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
-
-  const endDateSection = document.getElementById('p-end-date-section');
-  const startToggle = document.getElementById('p-new-start-toggle');
-  const startContainer = document.getElementById('p-start-date-container');
-
-  if (editId) {
-    const proj = projects.find(p => p.id === editId || p.id === String(editId) || p.id === Number(editId));
-    if (!proj) return;
-
-    document.getElementById('project-modal-title').innerText = proj.status === 'completed' ? 'Abgeschlossenes Projekt bearbeiten' : 'Projekt bearbeiten';
-    document.getElementById('p-edit-id').value = proj.id;
-    document.getElementById('p-gym').value = proj.gym;
-    onGymSelectChange();
-
-    document.getElementById('p-zone').value = proj.zone || '';
-    document.getElementById('p-level').value = proj.level;
-    document.getElementById('p-name').value = proj.name;
-    document.getElementById('p-incline').value = proj.incline || 'Slab';
-    document.getElementById('p-holdtype').value = proj.holdType || 'Crimps';
-    document.getElementById('p-style').value = proj.style || 'Balance';
-    document.getElementById('p-setdate').value = proj.setDate;
-    document.getElementById('p-attempts').value = proj.attempts;
-    document.getElementById('p-entry-note').value = proj.note || '';
-
-    assignCurrentUploadedImage(proj.imageUrl || null);
-    assignCurrentImageTimestamp(proj.imageTimestamp || null);
-    assignCurrentProjectPinX(proj.pinX);
-    assignCurrentProjectPinY(proj.pinY);
-
-    updateImagePreview();
-    updateProjectPinStatusUI();
-
-    startToggle.classList.add('hidden');
-    startContainer.classList.remove('hidden');
-    document.getElementById('p-custom-start-date').value = proj.createdDate;
-
-    if (proj.status === 'completed') {
-      endDateSection.classList.remove('hidden');
-      document.getElementById('p-custom-end-date').value = proj.completedDate || todayLocalIso();
-    } else {
-      endDateSection.classList.add('hidden');
-    }
-  } else {
-    document.getElementById('project-modal-title').innerText = 'Neues Projekt anlegen';
-    document.getElementById('p-edit-id').value = '';
-    document.getElementById('project-form').reset();
-
-    assignCurrentUploadedImage(null);
-    assignCurrentImageTimestamp(null);
-    assignCurrentProjectPinX(null);
-    assignCurrentProjectPinY(null);
-
-    updateImagePreview();
-    updateProjectPinStatusUI();
-
-    startToggle.classList.remove('hidden');
-    startContainer.classList.add('hidden');
-    endDateSection.classList.add('hidden');
-
-    document.getElementById('p-setdate').valueAsDate = new Date();
-    document.getElementById('p-custom-start-date').valueAsDate = new Date();
-    onGymSelectChange();
-  }
-
-  openModal('project-modal');
-}
-
-export function onGymSelectChange() {
-  const gym = document.getElementById('p-gym').value;
-  const levelSelect = document.getElementById('p-level');
-  const zoneSelect = document.getElementById('p-zone');
-  const scale = scales[gym];
-
-  if (!scale) return;
-
-  levelSelect.innerHTML = Object.entries(scale.mapping || {}).map(([lvl, fb]) => {
-    const label = levelLabel(scale, lvl, fb);
-    return `<option value="${escapeHtmlText(lvl)}">${escapeHtmlText(label)}</option>`;
-  }).join('');
-
-  const zones = scale.zones || ["Standard-Wandbereich"];
-  zoneSelect.innerHTML = zones.map(z => `<option value="${escapeHtmlText(z)}">${escapeHtmlText(z)}</option>`).join('');
-}
-
-export function toggleStartDateField() {
-  const isCustom = document.querySelector('input[name="p-today-radio"]:checked').value === 'no';
-  document.getElementById('p-start-date-container').classList.toggle('hidden', !isCustom);
-}
-
-export async function saveProject(e) {
-  e.preventDefault();
-  const editId = document.getElementById('p-edit-id').value;
-  const noteVal = document.getElementById('p-entry-note').value.trim();
-  const isToday = document.querySelector('input[name="p-today-radio"]:checked').value === 'yes';
-  const createdDateVal = isToday ? todayLocalIso() : document.getElementById('p-custom-start-date').value;
-
-  const existingProj = editId ? projects.find(p => p.id === editId || p.id === Number(editId) || p.id === String(editId)) : null;
-
-  const projectData = {
-    gym: document.getElementById('p-gym').value,
-    zone: document.getElementById('p-zone').value,
-    name: document.getElementById('p-name').value,
-    level: document.getElementById('p-level').value,
-    incline: document.getElementById('p-incline').value,
-    hold_type: document.getElementById('p-holdtype').value,
-    style: document.getElementById('p-style').value,
-    set_date: document.getElementById('p-setdate').value,
-    created_date: createdDateVal,
-    attempts: parseInt(document.getElementById('p-attempts').value) || 1,
-    note: noteVal,
-    image_url: currentUploadedImage,
-    image_timestamp: currentImageTimestamp,
-    pin_x: currentProjectPinX,
-    pin_y: currentProjectPinY,
-    status: existingProj ? existingProj.status : 'active',
-    completed_date: existingProj && existingProj.status === 'completed' 
-      ? (document.getElementById('p-custom-end-date').value || existingProj.completedDate) 
-      : null
-  };
-
-  if (currentAuthUser) {
-    await ensureProfileExists(currentAuthUser);
-    projectData.user_id = currentAuthUser.id;
-    if (editId) projectData.id = editId;
-
-    const { error } = await supabaseClient.from('projects').upsert(projectData).select().single();
-    if (error) {
-      alert("Fehler beim Speichern in Supabase: " + error.message);
-      return;
-    }
-
-    if (!editId && !privacySettings.allOff && privacySettings.shareProjects) {
-      const author = getActiveUserName();
-      const locationDesc = projectData.zone ? `an der ${projectData.zone}` : `in der Halle ${projectData.gym}`;
-      const feedText = `${author} hat ein neues Projekt ${locationDesc} angelegt:\n\n📌 **${projectData.name}** (${projectData.level})\n• Stil: ${styleLabel(projectData.style)}\n• Neigung: ${inclineList(projectData.incline).map(v => INCLINE_LABELS[v] || v).join(', ') || 'k.A.'}\n• Grifftyp: ${TAG_HOLD_LABELS[projectData.hold_type] || projectData.hold_type}`;
-
-      await supabaseClient.from('social_feed').insert({
-        user_id: currentAuthUser.id,
-        username: author,
-        type: 'new_project',
-        title: 'Neues Projekt',
-        text: feedText,
-        date: createdDateVal,
-        image_url: currentUploadedImage
-      });
-    }
-
-    await fetchAllUserDataFromSupabase();
-  } else {
-    if (editId) {
-      const idx = projects.findIndex(p => p.id === editId || p.id === Number(editId) || p.id === String(editId));
-      if (idx !== -1) {
-        projects[idx] = { 
-          ...projects[idx], 
-          ...projectData, 
-          holdType: projectData.hold_type, 
-          setDate: projectData.set_date, 
-          createdDate: projectData.created_date, 
-          completedDate: projectData.completed_date,
-          imageUrl: projectData.image_url, 
-          imageTimestamp: projectData.image_timestamp, 
-          pinX: projectData.pin_x, 
-          pinY: projectData.pin_y 
-        };
-      }
-    } else {
-      projects.push({ 
-        id: Date.now(), 
-        ...projectData, 
-        holdType: projectData.hold_type, 
-        setDate: projectData.set_date, 
-        createdDate: projectData.created_date, 
-        completedDate: projectData.completed_date,
-        imageUrl: projectData.image_url, 
-        imageTimestamp: projectData.image_timestamp, 
-        pinX: projectData.pin_x, 
-        pinY: projectData.pin_y, 
-        status: 'active', 
-        videos: [] 
-      });
-    }
-    saveStorage('boulder_projects', projects);
-    renderAllViews();
-  }
-
-  closeModal('project-modal');
-}
-
 export async function deleteProject(id) {
   if (!await uiConfirm('Möchtest du dieses Projekt wirklich löschen?')) return;
 
@@ -263,89 +69,6 @@ export async function toggleExcludeStats(id) {
     saveStorage('boulder_projects', projects);
     renderAllViews();
   }
-}
-
-// --- ASCEND ---
-export function openAscendModal(id) {
-  const proj = projects.find(p => p.id === id || p.id === String(id));
-  if (!proj) return;
-
-  document.getElementById('ascend-project-id').value = proj.id;
-  document.getElementById('ascend-project-name-display').innerText = `${proj.gym} (${proj.zone}) - ${proj.name} (${proj.level})`;
-  document.getElementById('ascend-learned-check').checked = false;
-  document.getElementById('ascend-learned-text').value = '';
-  toggleAscendLearnedField();
-
-  openModal('ascend-modal');
-}
-
-export function toggleAscendDateField() {
-  const isCustom = document.querySelector('input[name="ascend-today-radio"]:checked').value === 'no';
-  document.getElementById('ascend-date-container').classList.toggle('hidden', !isCustom);
-}
-
-export function toggleAscendLearnedField() {
-  const isChecked = document.getElementById('ascend-learned-check').checked;
-  document.getElementById('ascend-learned-container').classList.toggle('hidden', !isChecked);
-}
-
-export async function confirmAscend(e) {
-  e.preventDefault();
-  const id = document.getElementById('ascend-project-id').value;
-  const proj = projects.find(p => p.id === id || p.id === Number(id));
-
-  if (!proj) return;
-
-  const isToday = document.querySelector('input[name="ascend-today-radio"]:checked').value === 'yes';
-  const completedDateVal = isToday ? todayLocalIso() : document.getElementById('ascend-custom-date').value;
-  const learnedCheck = document.getElementById('ascend-learned-check').checked;
-  const learnedText = document.getElementById('ascend-learned-text').value.trim();
-
-  if (currentAuthUser) {
-    await ensureProfileExists(currentAuthUser);
-    const { error } = await supabaseClient.from('projects').update({ status: 'completed', completed_date: completedDateVal }).eq('id', id);
-    if (error) {
-      alert("Fehler beim Aktualisieren des Projekts: " + error.message);
-      return;
-    }
-
-    if (learnedCheck && learnedText) {
-      await supabaseClient.from('log_entries').insert({
-        user_id: currentAuthUser.id,
-        type: 'project',
-        title: `Lerneffekt / Ascend: ${proj.name}`,
-        content: learnedText,
-        date: completedDateVal,
-        gym: proj.gym,
-        ref_id: proj.id
-      });
-    }
-
-    if (!privacySettings.allOff && privacySettings.shareProjects) {
-      const author = getActiveUserName();
-      const locationDesc = proj.zone ? `an der ${proj.zone}` : `in der Halle ${proj.gym}`;
-      const feedText = `${author} hat ein Projekt ${locationDesc} erfolgreich durchstiegen! 🎉\n\n🏆 **${proj.name}** (${proj.level})\n• Stil: ${proj.style ? styleLabel(proj.style) : 'k.A.'}\n• Neigung: ${inclineList(proj.incline).map(v => INCLINE_LABELS[v] || v).join(', ') || 'k.A.'}\n• Benötigte Versuche: ${proj.attempts || 1}`;
-
-      await supabaseClient.from('social_feed').insert({
-        user_id: currentAuthUser.id,
-        username: author,
-        type: 'ascend',
-        title: 'Durchstieg',
-        text: feedText,
-        date: completedDateVal,
-        image_url: proj.imageUrl || null
-      });
-    }
-
-    await fetchAllUserDataFromSupabase();
-  } else {
-    proj.status = 'completed';
-    proj.completedDate = completedDateVal;
-    saveStorage('boulder_projects', projects);
-    renderAllViews();
-  }
-
-  closeModal('ascend-modal');
 }
 
 export async function addAttempt(id) {

@@ -738,12 +738,6 @@ export function getMapSettingsLayout() { return builderActive ? builderRoot : (m
 export let builderRenderQueued = false;
 export let builderOverlayZoom = 0;
 
-export let currentUploadedImage = null;
-export let currentImageTimestamp = null;
-export let currentProjectPinX = null;
-export let currentProjectPinY = null;
-export let tempPinX = null;
-export let tempPinY = null;
 export let currentUploadedPlan = null;
 
 export let activeFriendData = { id: null, username: '', avatar: null, privacy: {}, routes: [], sessions: [], gyms: [] };
@@ -1200,10 +1194,6 @@ export function assignCommunityMergeOffers(v) { communityMergeOffers = v; }
 export function assignCommunityStatsCache(v) { communityStatsCache = v; }
 export function assignCurrentAuthUser(v) { currentAuthUser = v; }
 export function assignCurrentEntryFilter(v) { currentEntryFilter = v; }
-export function assignCurrentImageTimestamp(v) { currentImageTimestamp = v; }
-export function assignCurrentProjectPinX(v) { currentProjectPinX = v; }
-export function assignCurrentProjectPinY(v) { currentProjectPinY = v; }
-export function assignCurrentUploadedImage(v) { currentUploadedImage = v; }
 export function assignCurrentUploadedPlan(v) { currentUploadedPlan = v; }
 export function assignEntries(v) { entries = v; }
 export function assignExpOpen(v) { expOpen = v; }
@@ -1280,5 +1270,3 @@ export function assignSocialFeed(v) { socialFeed = v; }
 export function assignTempMapCoords(v) { tempMapCoords = v; }
 export function assignTempMapDiscipline(v) { tempMapDiscipline = v; }
 export function assignTempMapSectorName(v) { tempMapSectorName = v; }
-export function assignTempPinX(v) { tempPinX = v; }
-export function assignTempPinY(v) { tempPinY = v; }

@@ -31,9 +31,6 @@ export function merkmaleAufbauen() {
     knopf.textContent = 'Mehr';
     kasten.append(knopf);
   }
-  for (const [id, liste] of [['p-style', MEHR_STILE], ['p-holdtype', MEHR_GRIFFE]]) {
-    document.getElementById(id)?.append(...Object.entries(liste).map(([wert, name]) => new Option(name, wert)));
-  }
 }
 // Zugeklappt bleiben gewählte (und im Filter ausgeschlossene) Chips sichtbar, siehe .chip-mehr in stile.css
 export function merkmaleMehr(knopf) {
