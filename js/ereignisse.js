@@ -1,7 +1,7 @@
 /* Boulderlytics – Ereignis-Verteiler: ersetzt Inline-Handler (onclick & Co.) durch data-on-click="…".
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './helfer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach helfer.js
+import './symbole.js'; // Ladereihenfolge: dieses Modul läuft direkt nach symbole.js
 import { closeModal } from './anmeldung.js';
 // ---------- Ende Importe ----------
 

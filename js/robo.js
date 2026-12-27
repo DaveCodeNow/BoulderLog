@@ -132,7 +132,7 @@ export const ROBO_TIPPS = [
   { id: 'kalender', thema: 'stats', name: 'Aktivitäts-Kalender', btn: 'Hinspringen', run: roboStat('#gs-part-heatmap'),
     text: ['Jedes Feld ist ein Tag: je kräftiger die Farbe, desto mehr war los. Tippe auf ein Feld für Details.'] },
   { id: 'volumen', thema: 'stats', name: 'Tops je Session', btn: 'Hinspringen', run: roboStat('#gs-part-volume'),
-    text: ['Die Säulen sind deine Durchstiege je Session, die Linie zeigt, wie lange du da warst.'] },
+    text: ['Jede Säule ist eine Session, die gestrichelte Linie dein Schnitt. Tippe eine Säule an, dann siehst du die schwerste Route und wie lange du da warst.'] },
   { id: 'filter', thema: 'karte', name: 'Filter & Gradsperre', btn: 'Filter öffnen', run: roboFilter, neu: () => routeActivities.length >= 30,
     text: ['Im Filter blendest du Routen nach Status, Grad, Stil und mehr ein und aus.', 'Mit dem Schloss legst du deinen Gradbereich fest. Alles andere bleibt dann grau, bis du es wieder öffnest.'] },
   { id: 'zeichen', thema: 'karte', name: 'Zeichen auf der Karte', btn: 'Einstellen', run: roboZeichen, neu: () => routeActivities.length >= 15,

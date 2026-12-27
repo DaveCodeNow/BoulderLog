@@ -8,6 +8,7 @@
 import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social.js
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
+import { symPfad } from './symbole.js';
 import { assignPendingMapGym, currentAuthUser, mapRoutes, myCommunities, routeDisplayName } from './kern.js';
 import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
@@ -24,7 +25,7 @@ import { isBlocked } from './melden.js';
 export const RS_EMPFANG = [['friends', 'Freund*innen'], ['groups', 'Kleingruppen'], ['community', 'Übrige Community']];
 export const RS_STANDARD = { friends: true, groups: true, community: false };
 export const RS_MAX = 10;   // Community: höchstens so viele Personen je Sendung (send_route prüft dasselbe)
-export const RS_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>';
+export const RS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symPfad('send')}</svg>`;
 export const RS = { route: null, cid: null, ziele: null, group: null, sel: [], q: '', token: '', busy: false,
   inbox: [], menu: null, mutes: null, mutesUid: null };
 

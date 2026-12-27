@@ -3,6 +3,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './logbuch-hallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach logbuch-hallen.js
 import { supabaseClient } from './supabase-start.js';
+import { symPfad } from './symbole.js';
 import { archivedRoutes, assignPrivacySettings, currentAuthUser, gymOptionsHtml, mapRoutes, privacySettings,
   routeDisplayName, routeIsClimb, saveStorage, scales, sessions, weekStartOf } from './kern.js';
 import { MEHR_GRIFFE } from './merkmale.js';
@@ -234,8 +235,8 @@ export async function endGymPauseOnActivity(gym, ts = Date.now()) {
 }
 
 // Lucide „pause“ / „play“ in der Akzentfarbe
-export const PAUSE_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>';
-export const PLAY_ICON_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+export const PAUSE_ICON_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0">${symPfad('pause')}</svg>`;
+export const PLAY_ICON_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0">${symPfad('play')}</svg>`;
 
 export function sessionCountsInStats(s, extras = null) {
   if (s.hiddenInStats || ((extras || loadSessionExtras())[String(s.id)] || {}).hiddenInStats) return false;

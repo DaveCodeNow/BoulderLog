@@ -5,6 +5,7 @@ import './konto.js'; // Ladereihenfolge: dieses Modul läuft direkt nach konto.j
 import { DEMO_AKTIV, demoBeenden } from './demo.js';
 import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
   supabaseClient } from './supabase-start.js';
+import { symPfad } from './symbole.js';
 import { assignCurrentAuthUser, currentAuthUser, loadStorage, myProfileName, onbCongratsPending, resetMapGymChoice,
   resetToGuestData, saveStorage } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
@@ -114,9 +115,9 @@ export function showAuthInviteHint(on) {
 
 // ---------- Hinweise im Anmeldekasten (statt alert/confirm) ----------
 export const AUTH_NOTICE_ICONS = {
-  error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
-  success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
-  info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+  error:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symPfad('fehler')}</svg>`,
+  success: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symPfad('circlecheck')}</svg>`,
+  info:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symPfad('info')}</svg>`
 };
 // kind: 'error' | 'success' | 'info'; opts: { title, action: { label, run: async () => {} } }
 export function showAuthNotice(kind, text, opts = {}) {

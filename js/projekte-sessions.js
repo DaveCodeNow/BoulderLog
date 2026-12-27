@@ -1172,12 +1172,14 @@ export function routeActGroups(list) {
 export function sessionActStats(s, routeOk) {
   const acts = routeActivities.filter(a => a.sessionId === String(s.id));
   if (!acts.length) return null;
-  let tops = 0, attempts = 0;
+  let tops = 0, flashes = 0, attempts = 0;
+  const topRoutes = [];
   routeActGroups(acts).forEach(g => {
     if (!routeCountsInStats(g.route) || (routeOk && !routeOk(g.route))) return;
-    g.acts.forEach(a => { attempts += a.attempts || 0; if (a.kind === 'top' || a.kind === 'flash') tops++; });
+    g.acts.forEach(a => { attempts += a.attempts || 0; if (a.kind === 'top' || a.kind === 'flash') tops++; if (a.kind === 'flash') flashes++; });
+    if (g.acts.some(a => a.kind === 'top' || a.kind === 'flash')) topRoutes.push(g.route);
   });
-  return { tops, attempts, fails: Math.max(0, attempts - tops) };
+  return { tops, flashes, topRoutes, attempts, fails: Math.max(0, attempts - tops) };
 }
 
 // ---- Session-Dialog: Routen zuordnen ----

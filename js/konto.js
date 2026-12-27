@@ -4,6 +4,7 @@
 import './routen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach routen.js
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
+import { symPfad } from './symbole.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
   assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeIcon, currentAuthUser,
   entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings, routeActivities,
@@ -239,7 +240,7 @@ export function renderAccountSettings() {
 
   const pwInput = (id, text, auto, extra = '') => `
         <label class="${label}">${text}
-          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle data-on-click="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></span>
+          <span class="relative block mt-1"><input id="${id}" type="password" autocomplete="${auto}" ${extra} class="${input.replace("mt-1 ", "")} pr-10"><button type="button" data-pw-toggle data-on-click="togglePasswordVisible(this)" aria-label="Passwort anzeigen" aria-pressed="false" class="pw-toggle absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-slate-200"><svg class="pw-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symPfad('eye')}</svg><svg class="pw-eye-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symPfad('eyeoff')}</svg></button></span>
         </label>`;
   const pwForm = `
         <form data-on-submit="accSavePassword(event)" class="space-y-2 pt-1">

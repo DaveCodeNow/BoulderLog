@@ -1177,7 +1177,7 @@ export const MAP_PREFS_KEY = 'boulder_map_prefs';
 // Status-Chips); Reihenfolge wie dort. Bewusst aus CSS-Formen (Ränder, Kreise, clip-path) statt SVG: wie die Routenpunkte
 // selbst bleiben sie beim Zoomen scharf – Safari zeichnet SVG in der skalierten Kartenebene erst unscharf und lädt nach.
 export const PIN_STATUS_MARKS = {
-  project:   { color: '#a78bfa', label: 'Projekt', parts: 3 },
+  project:   { color: '#a78bfa', label: 'Projekt', parts: 2 },
   attempted: { color: '#38bdf8', label: 'Versucht', parts: 2 },
   topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
   flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }

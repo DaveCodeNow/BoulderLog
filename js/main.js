@@ -2,18 +2,19 @@
    Erzeugt von intern/tools/build.ps1 aus der Modul-Liste dort – nicht von Hand ändern.
    1) import der letzten Datei startet die Kette: jedes Modul importiert als Erstes sein voriges, so laufen alle
       in fester Reihenfolge:
-        demo, supabase-start, helfer, ereignisse, kern, merkmale, sync, navigation, karte-ansicht, karte-canvas,
-        karte-bau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto, anmeldung,
-        freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, projekte-sessions,
-        lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen, roboter, social,
-        route-senden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme, rechtstexte,
-        dialoge, feedback, melden, installieren, website, zurueck, i18n.
+        demo, supabase-start, helfer, symbole, ereignisse, kern, merkmale, sync, navigation, karte-ansicht,
+        karte-canvas, karte-bau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen,
+        konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+        projekte-sessions, lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen,
+        roboter, social, route-senden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme,
+        rechtstexte, dialoge, feedback, melden, installieren, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
 import * as demo from './demo.js';
 import * as supabaseStart from './supabase-start.js';
 import * as helfer from './helfer.js';
+import * as symbole from './symbole.js';
 import * as ereignisse from './ereignisse.js';
 import * as kern from './kern.js';
 import * as merkmale from './merkmale.js';
@@ -69,7 +70,7 @@ import * as website from './website.js';
 import * as zurueck from './zurueck.js';
 import * as i18n from './i18n.js';
 
-uiRegisterActions(demo, supabaseStart, helfer, ereignisse, kern, merkmale, sync, navigation, karteAnsicht,
+uiRegisterActions(demo, supabaseStart, helfer, symbole, ereignisse, kern, merkmale, sync, navigation, karteAnsicht,
   karteCanvas, karteBau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto,
   anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter,

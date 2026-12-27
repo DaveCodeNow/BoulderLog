@@ -3,6 +3,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './statistik-basis.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik-basis.js
 import { supabaseClient } from './supabase-start.js';
+import { SYM, symPfad } from './symbole.js';
 import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
   assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, communityIconHtml, communityStatsCache,
   currentAuthUser, formatDateDe, getDaysUntilReset, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel,
@@ -20,10 +21,10 @@ import { renderPartnerAdminStats } from './hallenstatistik.js';
 import { gravityValue, loadSessionExtras, sessionActStats, sessionDisciplines,
   sessionPunktHtml } from './projekte-sessions.js';
 import { uiInfoBtnHtml } from './logbuch-hallen.js';
-import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_EMERALD, STAT_GRID, STAT_SKY, buildActiveIndex,
-  destroyStatCharts, gsPart, gsRerenderPart, isTopStatus, makeStatChart, routeBeforeCommunityJoin, routeCountsInStats,
-  routeInActiveTime, routeLabel, routeStatusOf, sessionCountsInStats, statChartBox, statCharts, statEmpty,
-  statKpiGrid, statKpiTile, statSection, statTok, statsGymRoutes, tsInRange } from './statistik-basis.js';
+import { ACTIVE_MIN_OVERLAP_DAYS, ACTIVE_WINDOW_DAYS, STAT_EMERALD, STAT_GRID, buildActiveIndex, destroyStatCharts,
+  gsPart, gsRerenderPart, isTopStatus, makeStatChart, routeBeforeCommunityJoin, routeCountsInStats, routeInActiveTime,
+  routeLabel, routeStatusOf, sessionCountsInStats, statChartBox, statCharts, statEmpty, statKpiGrid, statKpiTile,
+  statSection, statTok, statsGymRoutes, tsInRange } from './statistik-basis.js';
 import { renderLogbookProjects, renderStatsGoals } from './ziele.js';
 import { gsRenderSpots } from './heatmap.js';
 // ---------- Ende Importe ----------
@@ -518,10 +519,6 @@ export function gsBinTitle(d, g) {
   return `Quartal ${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;
 }
 
-// Lucide „rocket“ (gleiche Pfade wie in js/icons.js) – für die Canvas-Zeichnung im Progressionsverlauf
-export const GS_ROCKET_D = ['M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z',
-  'm12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z', 'M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0',
-  'M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'];
 export function gsProgressionData(sc) {
   const info = sc.info;
   const all = sc.tops.map(r => ({ r, n: gsNum(r), ts: getRouteStatusTimestamp(r) }));
@@ -604,15 +601,15 @@ export function gsDrawProgression(pd) {
     afterDatasetsDraw(chart) {
       const { ctx, scales: { x, y } } = chart;
       ctx.save();
-      // Lucide-Rakete (wie icons.js) statt Emoji: dunkle Plakette + Umriss in der Akzentfarbe, 18 px
-      const pfade = GS_ROCKET_D.map(d => new Path2D(d)), gr = 18;
+      // Rakete (js/symbole.js): dunkle Plakette, gefüllt in der Akzentfarbe, 18 px
+      const rakete = new Path2D(SYM.rocket), gr = 18;
       bins.forEach((b, i) => {
         if (b.newBest == null) return;
         const cx = x.getPixelForValue(i), cy = y.getPixelForValue(b.newBest) - 14;
         ctx.beginPath(); ctx.arc(cx, cy, gr / 2 + 3, 0, Math.PI * 2); ctx.fillStyle = statTok('--s-900'); ctx.fill();
         ctx.save(); ctx.translate(cx - gr / 2, cy - gr / 2); ctx.scale(gr / 24, gr / 24);
-        ctx.strokeStyle = STAT_EMERALD; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        pfade.forEach(p => ctx.stroke(p)); ctx.restore();
+        ctx.fillStyle = STAT_EMERALD;
+        ctx.fill(rakete, 'evenodd'); ctx.restore();
       });
       ctx.restore();
     }
@@ -932,7 +929,8 @@ export function gsSessionData(sc) {
     const ts = getRouteStatusTimestamp(r);
     if (!ts) return;
     const k = `${gsIso(new Date(ts))}|${r.gymName || ''}`;
-    topMap.set(k, (topMap.get(k) || 0) + 1);
+    if (!topMap.has(k)) topMap.set(k, []);
+    topMap.get(k).push(r);
   });
 
   const used = new Set();
@@ -948,13 +946,13 @@ export function gsSessionData(sc) {
     .map(({ s, ts }) => {
       // Phase 4: zugeordnete Routen der Session; ohne Zuordnung wie bisher Tops vom selben Tag in derselben Halle
       // Versuche/Fehlversuche werden nicht mehr ausgewertet (freiwillige Angabe, Statistik-Analyse 19.12.2026)
-      let tops = 0;
+      let tops = 0, flashes = 0, routes = [];
       const key = `${s.date}|${s.gym || ''}`;
       const own = sessionActStats(s, r => { const n = gsNum(r); return n > 0 && n >= sc.window.lo && n <= sc.window.hi && (gStats.disc === 'climb') === routeIsClimb(r); });
-      if (own) { tops = own.tops; used.add(key); }
-      else if (topMap.has(key) && !used.has(key)) { used.add(key); tops = topMap.get(key); }
+      if (own) { tops = own.tops; flashes = own.flashes; routes = own.topRoutes; used.add(key); }
+      else if (topMap.has(key) && !used.has(key)) { used.add(key); routes = topMap.get(key); tops = routes.length; flashes = routes.filter(r => routeStatusOf(r) === 'flash').length; }
       const dur = parseInt(s.durationMinutes, 10) || 0;
-      return { id: s.id, date: s.date, ts, gym: s.gym || '', dur, tops, gravity: gravityValue(s.rating) };
+      return { id: s.id, date: s.date, ts, gym: s.gym || '', dur, tops, flashes, hardest: Math.max(0, ...routes.map(gsNum)), gravity: gravityValue(s.rating) };
     });
   return list;
 }
@@ -1100,45 +1098,40 @@ window.addEventListener('resize', () => {
 });
 
 // ----- 3B: Tops je Session -----
-// Statistik-Analyse 19.12.2026: nur noch Tops (Säulen) und Dauer (Linie) – Fehlversuche und „Versuche pro Stunde“
-// beruhten auf freiwilligen Versuchsangaben und waren systematisch zu niedrig
-export function gsRenderVolume(list) {
-  const shown = list.slice(-GS_SESS_CAP);
-  const body = !shown.length ? statEmpty('Noch keine Sessions im gewählten Filter.')
-    : (typeof Chart === 'undefined'
-      ? '<p class="text-[11px] text-slate-400 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">Diagramme konnten nicht geladen werden (keine Verbindung zu Chart.js).</p>'
-      : statChartBox('gs-chart-volume', 290));
-  return { html: gsUCard('Tops je Session', '', body),
-    draw: () => gsDrawVolume(shown) };
+// Seit 27.12.2026 ruhige Säulen als HTML statt Säulen + Dauer-Linie mit zwei Achsen (Nutzer*in: „altbacken und chaotisch“):
+// eine Säule je Session aus Flash (gold) und Top (grün), gestrichelt der Schnitt. Darüber steht die angetippte Session
+// (anfangs die letzte) mit schwerster Route, Datum und Dauer; ältere Sessions per Wischen.
+export const GS_VOL_H = 150;   // Höhe der höchsten Säule in px
+export let gsVolList = [], gsVolInfo = null;
+export function gsRenderVolume(list, sc) {
+  const shown = gsVolList = list.slice(-GS_SESS_CAP);
+  gsVolInfo = sc.info;
+  if (!shown.length) return { html: gsUCard('Tops je Session', '', statEmpty('Noch keine Sessions im gewählten Filter.')) };
+  const max = Math.max(1, ...shown.map(x => x.tops)), px = n => (n / max * GS_VOL_H).toFixed(1);
+  const monate = GS_MONTHS[gsLangKey()], last = shown.length - 1;
+  const saeulen = shown.map((x, i) => {
+    const neuerMonat = !i || shown[i - 1].date.slice(0, 7) !== x.date.slice(0, 7);
+    const teile = (x.flashes ? `<i class="fl" style="height:${px(x.flashes)}px"></i>` : '')
+      + (x.tops > x.flashes ? `<i class="top" style="height:${px(x.tops - x.flashes)}px"></i>` : '');
+    return `<button type="button" class="s" data-on-click="gsVolPick(${i})" aria-pressed="${i === last}" aria-label="${gsIsoDe(x.date)}: ${x.tops} ${x.tops === 1 ? 'Top' : 'Tops'}"><span class="st">${teile || '<i class="leer"></i>'}</span><small>${neuerMonat ? monate[+x.date.slice(5, 7) - 1] : ''}</small></button>`;
+  }).join('');
+  const schnitt = shown.length > 2 ? `<span class="schnitt" style="--h:${px(gsMean(shown.map(x => x.tops)))}px"></span>` : '';
+  const legende = '<span class="gs-legende"><span><i class="fl"></i>Flash</span><span><i class="top"></i>Top</span></span>';
+  return { html: gsUCard('Tops je Session', legende, `<div id="gs-vol-info" class="gs-vol-info" aria-live="polite">${gsVolInfoHtml(shown[last])}</div>
+          <div id="gs-vol-roll" class="gs-vol-roll"><div class="gs-vol">${schnitt}${saeulen}</div></div>`),
+    draw: () => { const el = document.getElementById('gs-vol-roll'); if (el) el.scrollLeft = el.scrollWidth; } };
 }
-export function gsDrawVolume(shown) {
-  if (!shown.length || typeof Chart === 'undefined') return;
-  const lineVals = shown.map(x => x.dur || null);
-  makeStatChart('gs-chart-volume', {
-    data: {
-      labels: shown.map(x => x.date.slice(8, 10) + '.' + x.date.slice(5, 7) + '.'),
-      datasets: [
-        { type: 'bar', label: 'Durchstiege', data: shown.map(x => x.tops), yAxisID: 'y', order: 2, backgroundColor: STAT_EMERALD, borderRadius: 4, maxBarThickness: 26 },
-        { type: 'line', label: 'Dauer (Min)', data: lineVals, yAxisID: 'y1', order: 1, borderColor: STAT_SKY, borderWidth: 2, tension: 0.25, spanGaps: true,
-          pointRadius: 3, pointBackgroundColor: STAT_SKY }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        // Legende wie die Achsen: Durchstiege (linke Achse) links, Dauer (rechte Achse) rechts – Chart.js sortiert sonst nach
-        // „order“ (Linie über den Säulen) und zeigte die Dauer zuerst (22.12.2026)
-        legend: { position: 'bottom', labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex } },
-        tooltip: { enabled: false }
-      },
-      scales: {
-        x: { border: { display: false }, grid: { display: false }, ticks: { color: statTok('--s-500'), maxRotation: 0, autoSkip: true } },
-        y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Durchstiege', color: statTok('--s-500') }, border: { display: false }, grid: { color: STAT_GRID }, ticks: { precision: 0, color: statTok('--s-500') } },
-        y1: { beginAtZero: true, position: 'right', title: { display: true, text: 'Minuten', color: statTok('--s-500') }, border: { display: false }, grid: { drawOnChartArea: false }, ticks: { color: statTok('--s-500') } }
-      }
-    }
-  });
+export function gsVolInfoHtml(x) {
+  const schwerste = x.hardest > 0 ? `<span><span>Schwerste:</span> <b>${escapeHtmlText(gsLabel(gsVolInfo, x.hardest))}</b></span>` : '';
+  return `<strong>${x.tops}</strong>
+          <span class="l"><span><span>${x.tops === 1 ? 'Top' : 'Tops'}</span>${x.flashes ? ` · <span>${x.flashes} Flash</span>` : ''}</span>${schwerste}</span>
+          <span class="r"><span>${gsIsoDe(x.date)}</span><span>${x.dur ? gsFmtDur(x.dur) : 'ohne Dauer'}</span></span>`;
+}
+export function gsVolPick(i) {
+  const x = gsVolList[i], info = document.getElementById('gs-vol-info');
+  if (!x || !info) return;
+  info.innerHTML = gsVolInfoHtml(x);
+  document.querySelectorAll('#gs-vol-roll .s').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
 }
 
 // ----- 3C: Regeneration & Ø Session-Dauer -----
@@ -1202,7 +1195,7 @@ export function gsRenderCards(sc) {
     safe('Ziele', () => ({ html: '<section id="stats-goals" class="kasten-flaeche p-4 space-y-3"></section>', draw: () => renderStatsGoals() })),   // eigene Ziele
     safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd), draw: () => gsDrawProgression(pd) }; }),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
-    safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess()))),
+    safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess(), sc))),
     safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
   ];
   el.innerHTML = parts.map(p => p.html).join('');
@@ -1309,7 +1302,7 @@ export function renderStatsOverview() {
 // Zugeklappt ganz unten; folgt allen Filtern oben. Auf/zu wird nur für diesen Besuch gemerkt.
 export let gsBasisOpen = false;
 // Lucide „database“ (ISC-Lizenz), inline in der Akzentfarbe
-export const DATABASE_ICON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>';
+export const DATABASE_ICON_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">${symPfad('daten')}</svg>`;
 export function gsRenderBasis() {
   const box = document.getElementById('gs-section-basis');
   if (!box) return;
@@ -1617,7 +1610,7 @@ export async function setPrivateRouteName(id, raw) {
 }
 // Routen-Popup: Kopf = Grad (+ eigener Name) auf der Grifffarbe, Stift oben rechts zum Umbenennen;
 // der offizielle Name steht dann im Info-Kasten
-export const MRI_PENCIL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
+export const MRI_PENCIL_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symPfad('pencil')}</svg>`;
 export function mriRenderOwnName(route) {
   if (!route) return;
   const own = ownProjectName(route), id = escapeHtmlText(String(route.id));
