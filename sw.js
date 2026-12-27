@@ -25,8 +25,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('boulderlytics-') && k !== CACHE && k !== DATEIEN).map((k) => caches.delete(k))))
-      // Seitenaufruf schon losschicken, während der Service Worker noch startet
-      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable().catch(() => {}))
+      // Kein Vorab-Laden (navigationPreload) mehr: es nimmt die bis zu 10 Minuten alte index.html aus dem Browser-Cache (28.12.2026)
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.disable().catch(() => {}))
       .then(() => self.clients.claim())
   );
 });
@@ -61,10 +61,11 @@ async function vomGeraet(event, url) {
 }
 
 self.addEventListener('fetch', (event) => {
-  // Seitenaufrufe (App öffnen/neu laden): immer aus dem Netz, nur bei Fehler die Offline-Seite
+  // Seitenaufrufe (App öffnen/neu laden): immer beim Server nachfragen (no-cache; unverändert = kurze 304-Antwort), sonst
+  // zeigt GitHub Pages wegen max-age=600 nach einem Push noch 10 Minuten den alten Stand. Nur bei Fehler die Offline-Seite
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      Promise.resolve(event.preloadResponse).then((r) => r || fetch(event.request)).catch(() => caches.match(OFFLINE_URL))
+      fetch(event.request, { cache: 'no-cache' }).catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
