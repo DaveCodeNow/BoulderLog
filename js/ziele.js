@@ -376,7 +376,8 @@ export function goalStand(g, ev) {
   if (g.type === 'next_level') { ziel = ev.need || 1; n = Math.min(ev.n || 0, ziel); }
   else if (g.type === 'regular') { ziel = Math.ceil(g.target); n = ev.n; }
   else if (g.type === 'repeat') (ev.rows || []).filter(x => x.total).forEach(x => { const z = Math.ceil(g.target / 100 * x.total - 1e-9); ziel += z; n += Math.min(x.done, z); });
-  else { ziel = Math.ceil(g.target / 100 * (ev.total || 0) - 1e-9); n = ev.done || 0; }
+  // Any Percent/Flash: bis zur Erfüllung zählt die Zielmenge (16/18), danach alle hängenden Routen (43/43 statt 43/41)
+  else { ziel = ev.met ? ev.total : Math.ceil(g.target / 100 * (ev.total || 0) - 1e-9); n = ev.done || 0; }
   if (!ziel) return { frac: 0, wert: '', text: g.type === 'repeat' ? 'Noch keine Tops' : 'Gerade hängt keine Route' };
   return { frac: ev.met ? 1 : n / ziel, wert: `${goalNum(n)}/${ziel}`, text: ev.met ? (g.type === 'regular' ? 'Woche erfüllt' : 'Erfüllt') : kurz };
 }
