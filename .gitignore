@@ -21,6 +21,7 @@
 !website/
 !website/*.mp4
 !website/*.jpg
+!website/*.webp
 !website/*.png
 !icons/
 !icons/*.png

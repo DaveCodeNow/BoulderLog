@@ -598,13 +598,17 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 .ws-sec { padding: 5.5rem 0; }
 .ws-sec + .ws-sec { border-top: 1px solid rgb(var(--s-800) / .6); }
 
-/* Handy-Rahmen: Bildschirm 9:16 wie die Clips (1080×1920) */
-.ws-phone { position: relative; border-radius: 2.2rem; padding: .5rem; background: rgb(var(--s-800));
-  box-shadow: 0 0 0 1px rgb(var(--s-700)), 0 30px 70px -20px rgba(0,0,0,.75); }
-.ws-phone.is-hero { width: 300px; max-width: 76vw; box-shadow: 0 0 0 1px rgb(var(--s-700)), 0 40px 90px -20px rgba(0,0,0,.8), 0 0 70px -10px color-mix(in srgb, var(--accent) 35%, transparent); }
-.ws-phone::before { content: ''; position: absolute; top: .95rem; left: 50%; width: 22%; height: .45rem; transform: translateX(-50%); border-radius: 999px; background: rgb(var(--s-950)); z-index: 4; }
-.ws-screen { position: relative; aspect-ratio: 9 / 16; border-radius: 1.75rem; overflow: hidden; background: rgb(var(--s-900)); }
-.ws-screen img, .ws-screen video { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+/* Handy im Kopf der Website, frontal (Nutzer*in 27.12.): 320 × 640 px, das Video liegt genau auf dem Bildschirm (Werte gibt handy-bild.mjs aus) */
+.ws-handy { --g: 1; position: relative; width: calc(320px * var(--g)); height: calc(640px * var(--g)); }
+.ws-handy::before { content: ''; position: absolute; inset: 4% -18%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent); }
+.ws-handy-lage { position: absolute; left: 0; top: 0; width: 320px; height: 640px; transform-origin: 0 0; transform: scale(var(--g)); }
+.ws-handy-lage > img { position: absolute; inset: 0; width: 320px; height: 640px; max-width: none; }
+.ws-handy-lage > img:first-child { filter: drop-shadow(0 30px 34px rgba(0,0,0,.55)); }
+.ws-handy-glanz { pointer-events: none; }
+.ws-screen { position: absolute; left: 23.26px; top: 23.96px; width: 273.48px; height: 592.08px; border-radius: 32.8px; overflow: hidden; background: #1b1b1d; }
+.ws-screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 1023px), (max-height: 820px) { .ws-handy { --g: .92; } }
+@media (max-width: 340px) { .ws-handy { --g: .8; } }
 .ws-hint { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; color: rgb(var(--s-100)); font-size: .95rem; }
 .ws-hint .ws-arrow { color: var(--accent); }
 
