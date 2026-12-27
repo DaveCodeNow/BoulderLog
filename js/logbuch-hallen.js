@@ -3,16 +3,16 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './schnell.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schnell.js
 import { supabaseClient } from './supabase-start.js';
-import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, DEFAULT_ZONES, archivedRoutes, assignArchivedRoutes,
+import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, archivedRoutes, assignArchivedRoutes,
   assignCurrentEntryFilter, assignCurrentImageTimestamp, assignCurrentProjectPinX, assignCurrentProjectPinY,
   assignCurrentUploadedImage, assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignMapRoutes,
   assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, assignTempPinX, assignTempPinY,
   climbConvert, climbUses, communityIconHtml, convertFbToV, convertVToFb, currentAuthUser, currentProjectPinX,
-  currentProjectPinY, currentUploadedImage, currentUploadedPlan, ensureProfileExists, entries, getClimbCfg, goals,
-  goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf, localFriendsList,
-  mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate, privacySettings,
-  projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym, scales, sessions,
-  setHomeGym, tempPinX, tempPinY, uiLocale } from './kern.js';
+  currentProjectPinY, currentUploadedImage, currentUploadedPlan, defaultZones, ensureProfileExists, entries,
+  getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf,
+  localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate,
+  privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym,
+  scales, sessions, setHomeGym, tempPinX, tempPinY, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
@@ -590,8 +590,8 @@ export function openCustomScaleModal(gymName = null) {
     document.getElementById('custom-scale-modal-title').innerText = 'Neue Halle anlegen';
     document.getElementById('cs-edit-old-name').value = '';
     // Defaults: Sektoren A–L, 9 Schwierigkeitsstufen mit FB-Umrechnung (V wird automatisch ergänzt)
-    document.getElementById('cs-gym-zones').value = DEFAULT_ZONES.join(', ');
-    csRenderZones(DEFAULT_ZONES);
+    document.getElementById('cs-gym-zones').value = defaultZones().join(', ');
+    csRenderZones(defaultZones());
     document.getElementById('cs-has-fb').checked = true;
     document.getElementById('cs-auto-convert').checked = true;
     document.getElementById('cs-home-gym').checked = false;

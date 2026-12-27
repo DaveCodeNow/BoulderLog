@@ -19,7 +19,9 @@ export let currentAuthUser = null;
 export const defaultScales = {};
 
 // --- Defaults für neue Hallenprofile ---
-export const DEFAULT_ZONES = ['Sektor A','Sektor B','Sektor C','Sektor D','Sektor E','Sektor F','Sektor G','Sektor H','Sektor I','Sektor J','Sektor K','Sektor L'];
+// Startnamen neuer Hallen in der Sprache der App („Sektor A“ / „Sector A“) – gespeichert bleiben sie, wie sie angelegt wurden
+export const sektorWort = () => (window.getLang?.() === 'en' ? 'Sector' : 'Sektor');
+export const defaultZones = () => [...'ABCDEFGHIJKL'].map(b => `${sektorWort()} ${b}`);
 export const DEFAULT_HALL_TO_FB = [
   { hall_scale: 1, fb: "2a - 3b" }, { hall_scale: 2, fb: "3c - 4b" }, { hall_scale: 3, fb: "4c - 5a" },
   { hall_scale: 4, fb: "5b - 5c" }, { hall_scale: 5, fb: "6a - 6a+" }, { hall_scale: 6, fb: "6b - 6b+" },
@@ -482,6 +484,8 @@ export let projectNameEditId = null;
 export function normOnboarding(o) {
   o = (o && typeof o === 'object') ? o : {};
   o.dismissed = o.dismissed || {}; o.shared = o.shared || {};
+  if (typeof o.dismissed !== 'object') o.dismissed = {};
+  if (o.explore && typeof o.explore !== 'object') o.explore = {};   // alte Stände und Demo-Daten: true statt Objekt
   if (!o.setupSeen || typeof o.setupSeen !== 'object') o.setupSeen = {};   // Hallen, deren Checkliste angezeigt wurde (für den Glückwunsch beim Abschluss)
   return o;
 }

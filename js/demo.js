@@ -524,7 +524,7 @@ Object.assign(demoRpcFunktionen, {
     if (!t.some(x => x.recipient_id === me)) {
       const leute = demoFreunde().filter(u => !demoAnon(u)), offen = demoZeilen('gym_map_routes', r => !r.archived_at && demoInCommunity(r, p_cid)
         && !demoErste('map_route_interactions', i => i.route_id === r.id && i.user_id === me && /topped|flashed/.test(i.status)));
-      ['Der letzte Zug ist fies. Viel Spaß!', 'Genau dein Stil'].forEach((text, i) => {
+      (window.getLang?.() === 'en' ? ['The last move is nasty. Have fun!', 'Totally your style'] : ['Der letzte Zug ist fies. Viel Spaß!', 'Genau dein Stil']).forEach((text, i) => {
         if (leute[i] && offen[i * 7]) t.push({ id: demoId(), sender_id: leute[i], recipient_id: me, route_id: offen[i * 7].id, community_id: p_cid, group_id: null, text, created_at: new Date(Date.now() - (i * 26 + 3) * 36e5).toISOString() });
       });
     }

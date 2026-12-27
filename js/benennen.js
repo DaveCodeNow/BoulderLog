@@ -4,7 +4,7 @@
 import './planschnitt.js'; // Ladereihenfolge: dieses Modul läuft direkt nach planschnitt.js
 import { pointInPolygon, polygonBBox, polygonCentroid } from './helfer.js';
 import { assignBuilderSel, assignBuilderSelVertex, assignMapFocusedSectorId, builderActive, builderLayout,
-  builderRoot, builderSel, builderTool, mapStageSize, mapView, scales } from './kern.js';
+  builderRoot, builderSel, builderTool, mapStageSize, mapView, scales, sektorWort } from './kern.js';
 import { animateWin, clientToMap, getMapGymName, getVisibleArea, getWinBase, mapToScreen,
   resetMapZoom } from './karte-ansicht.js';
 import { addZoneToGym, builderSelectedPolygon, refreshBuilderAll, setBuilderTool } from './karte-bau.js';
@@ -67,8 +67,10 @@ export function bnAutomatisch() {
   const vergeben = bnVergeben(), alle = builderLayout.sectors.map(s => ({ s, m: polygonCentroid(s.points) }));
   const mx = alle.reduce((x, a) => x + a.m.x, 0) / alle.length, my = alle.reduce((y, a) => y + a.m.y, 0) / alle.length;
   const winkel = a => (Math.atan2((a.m.y - my) * mapStageSize.h, (a.m.x - mx) * mapStageSize.w) + Math.PI * 2.75) % (Math.PI * 2);
+  // Hat das Hallenprofil schon solche Namen, deren Wort nehmen (die Halle kann in der anderen Sprache angelegt sein)
+  const wort = (scales[getMapGymName()]?.zones || []).map(n => /^(Sektor|Sector) [A-Z]+$/.exec(n)?.[1]).find(Boolean) || sektorWort();
   let i = 0;
-  const naechster = () => { for (;;) { const n = 'Sektor ' + (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26); i++; if (!vergeben.has(n)) return n; } };
+  const naechster = () => { for (;;) { const n = wort + ' ' + (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26); i++; if (!vergeben.has(n)) return n; } };
   const neu = alle.filter(a => !a.s.name).sort((a, b) => winkel(a) - winkel(b)).map(a => (a.s.name = naechster()));
   addZoneToGym(getMapGymName(), neu);
   vibrateShort();
