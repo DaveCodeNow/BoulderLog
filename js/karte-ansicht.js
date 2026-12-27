@@ -25,6 +25,7 @@ import { builderCancelDraft, builderClearPreview, builderDeleteVertex, builderDr
 import { lupeWeg } from './lupe.js';
 import { zsTipp } from './zauberstab.js';
 import { bvVor, bvZurueck } from './bauhilfen.js';
+import { pzAnzeige } from './planschnitt.js';
 import { bnTipp } from './benennen.js';
 import { closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { askDeleteSectorRoutes, escapeHtmlText, inRouteBuildMode, toggleRouteSelected,
@@ -938,12 +939,13 @@ export function renderMapView() {
 
   const layout = getMapLayout(selectedGym);
   const hasLayout = layoutHasShapes(layout);
-  const planSrc = scale ? activeLevelPlan(selectedGym) : null;
-  const hasPlan = !!planSrc;
+  const planRoh = scale ? activeLevelPlan(selectedGym) : null;
+  const hasPlan = !!planRoh;
+  const planSrc = hasPlan ? pzAnzeige(planRoh, layout) : null;   // zugeschnitten (planschnitt.js); null = wird gerade gerechnet
   // Der hochgeladene Plan dient als Vorlage zum Nachbauen; sobald eine Hallenkarte existiert, wird sie anstelle des Bildes gezeigt
-  const showImg = hasPlan && (builderActive ? builderShowPlan : !hasLayout);
+  const showImg = !!planSrc && (builderActive ? builderShowPlan : !hasLayout);
 
-  if (hasPlan) {
+  if (planSrc) {
     if (imgEl.dataset.src !== planSrc) { imgEl.dataset.src = planSrc; imgEl.src = planSrc; }
   } else {
     imgEl.removeAttribute('src');

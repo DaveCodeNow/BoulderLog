@@ -106,7 +106,7 @@ export function builderLevelLayout(id) {
 export function builderSnapshot() {
   const c = JSON.parse(JSON.stringify(builderRoot));
   if (c.levelLayouts) {
-    Object.keys(c.levelLayouts).forEach(k => { const x = c.levelLayouts[k]; if (!layoutHasShapes(x) && viewportIsDefault(x.viewport)) delete c.levelLayouts[k]; });
+    Object.keys(c.levelLayouts).forEach(k => { const x = c.levelLayouts[k]; if (!layoutHasShapes(x) && !x.schnitt && viewportIsDefault(x.viewport)) delete c.levelLayouts[k]; });
     if (!Object.keys(c.levelLayouts).length) delete c.levelLayouts;
   }
   return JSON.stringify(c);
@@ -175,18 +175,19 @@ export async function builderSave() {
     if (!x) return;
     finishShapes(x);
     const vp = !viewportIsDefault(x.viewport);
-    if (x.mats.length || x.sectors.length || vp) levelOut[l.id] = { aspect: x.aspect || null, mats: x.mats, sectors: x.sectors, viewport: vp ? x.viewport : null };
+    if (x.mats.length || x.sectors.length || vp || x.schnitt) levelOut[l.id] = { aspect: x.aspect || null, mats: x.mats, sectors: x.sectors, viewport: vp ? x.viewport : null, ...(x.schnitt ? { schnitt: x.schnitt } : {}) };
   });
   const hasLevels = Object.keys(levelOut).length > 0;
   const stamp = new Date().toISOString();
   const hasViewport = !viewportIsDefault(L.viewport);
   // Die Startwerte allein sind noch keine eigene Einstellung
   const hasSettings = !!((L.pinZoom && L.pinZoom !== BAU_ANSICHT.pinZoom) || (L.labelZoom && L.labelZoom !== BAU_ANSICHT.labelZoom) || L.labelSize === 'large' || L.pinSizeSmall || L.pinSizeLarge);
-  if (L.mats.length === 0 && L.sectors.length === 0 && !hasViewport && !hasSettings && !hasLevels) {
+  if (L.mats.length === 0 && L.sectors.length === 0 && !hasViewport && !hasSettings && !hasLevels && !L.schnitt) {
     delete mapLayouts[gym];
   } else {
     mapLayouts[gym] = { version: 1, aspect: L.aspect, updatedAt: stamp, mats: L.mats, sectors: L.sectors, viewport: hasViewport ? L.viewport : null, pinZoom: L.pinZoom || null, labelZoom: L.labelZoom || null, labelSize: L.labelSize || 'normal', pinSizeSmall: L.pinSizeSmall || null, pinSizeLarge: L.pinSizeLarge || null };
     if (hasLevels) mapLayouts[gym].levelLayouts = levelOut;
+    if (L.schnitt) mapLayouts[gym].schnitt = L.schnitt;
   }
   saveMapLayouts();
   applySectorInclines();   // geänderte Sektor-Neigungen sofort an Routen ohne eigene Neigung weitergeben
@@ -554,11 +555,13 @@ export function builderDeleteVertex() {
 
 export async function builderDeleteSelected() {
   if (!builderSel) return;
+  // „Rückgängig“ holt die Form zurück, deshalb nur bei Wänden mit Routen nachfragen
   if (builderSel.kind === 'mat') {
-    if (!await uiConfirm('Diesen Mattenbereich wirklich löschen?')) return;
     builderLayout.mats = builderLayout.mats.filter(m => m.id !== builderSel.id);
   } else {
-    if (!await uiConfirm('Diesen Wandsektor wirklich löschen?')) return;
+    const name = builderSelectedPolygon()?.name, n = name ? baRouten().filter(r => r.sectorName === name).length : 0, id = builderSel.id;
+    if (n && !await uiConfirm(n === 1 ? 'An dieser Wand hängt eine Route. Sektor trotzdem löschen?' : `An dieser Wand hängen ${n} Routen. Sektor trotzdem löschen?`)) return;
+    if (builderSel?.id !== id) return;
     builderLayout.sectors = builderLayout.sectors.filter(s => s.id !== builderSel.id);
   }
   assignBuilderSel(null);

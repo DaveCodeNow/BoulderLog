@@ -168,7 +168,7 @@ export const CLIMB_GRADE_TABLE = [
   { uiaa: "10+", french: "8b+/8c" }, { uiaa: "11-", french: "8c+" }, { uiaa: "11", french: "9a" },
   { uiaa: "11+", french: "9a+/9b" }, { uiaa: "12-", french: "9b+" }, { uiaa: "12", french: "9c" }
 ];
-export const CLIMB_BELAY_LABELS = { toprope: 'Toprope', lead: 'Vorstieg (Lead)', autobelay: 'Autobelay (Selbstsicherung)' };
+export const CLIMB_BELAY_LABELS = { toprope: 'Toprope', lead: 'Vorstieg', autobelay: 'Autobelay' };
 // Seit 22.12.2026 haben Kletter- und Bouldermatten dieselbe Standardfarbe (getrennt werden sie durch die Ränder). Der
 // frühere eigene Kletterton bleibt als Konstante, damit gespeicherte Matten mit ihm wie Standard behandelt werden.
 export const DEFAULT_CLIMB_MAT_FILL = '#30343a';   // früherer Kletterton (etwas heller als Boulder-Matte)
@@ -307,59 +307,75 @@ export function disciplineAtPoint(layout, pos) {
 
 // --- Kletterfelder (gemeinsam für Anlegen "mr" und Routenkarte "mri") ---
 export function climbFieldsHtml(p) {
+  const knopf = (wert, text) => `<button type="button" role="radio" aria-checked="false" data-belay="${wert}" data-on-click="setClimbBelay('${p}', '${wert}')" class="seil-chip">${text}</button>`;
+  const zahl = (id, text, max, name) => `<div id="${p}-${id}-wrap"><label for="${p}-${id}" class="block text-xs text-slate-400 mb-1">${text}</label>
+      <div class="att-ticker"><button type="button" data-on-click="stepClimbField('${p}', '${id}', -1)" aria-label="${name} verringern">−</button><input type="number" id="${p}-${id}" min="1" max="${max}" step="any" inputmode="decimal" placeholder="–" data-on-input="onClimbHeightInput('${p}')"><button type="button" data-on-click="stepClimbField('${p}', '${id}', 1)" aria-label="${name} erhöhen">+</button></div></div>`;
+  return `<div class="space-y-3">
+        <div>
+          <span class="block text-xs text-slate-400 mb-1">Sicherung</span>
+          <input type="hidden" id="${p}-belay" value="toprope">
+          <div class="flex gap-1.5" role="radiogroup" aria-label="Sicherung">${knopf('toprope', 'Toprope')}${knopf('lead', 'Vorstieg')}${knopf('autobelay', 'Autobelay')}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">${zahl('height', 'Höhe in m', 80, 'Höhe')}${zahl('exen', 'Exen', 40, 'Exen')}</div>
+        <p id="${p}-seil-info" class="text-[11px] text-slate-500"></p>
+      </div>`;
+}
+// Selten gebraucht: Seillänge (sonst doppelte Höhe) und Umlenker
+export function climbExtraHtml(p) {
   const inp = 'w-full bg-slate-900 border border-slate-700 rounded p-2 text-slate-100';
-  return `<div class="bg-sky-500/5 border border-sky-500/30 rounded-lg p-3 space-y-3">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-sky-300">🧗 Seilklettern</p>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Sicherungsart</label>
-            <select id="${p}-belay" data-on-change="onClimbBelayChange('${p}')" class="${inp}">
-              <option value="toprope">Toprope</option>
-              <option value="lead">Vorstieg (Lead)</option>
-              <option value="autobelay">Autobelay</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Wandhöhe / Länge (m)</label>
-            <input type="number" id="${p}-height" min="1" max="80" step="0.5" placeholder="z. B. 15" data-on-input="onClimbHeightInput('${p}')" class="${inp}">
-          </div>
+  return `<div id="${p}-seil-wrap" class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="${p}-minrope" class="block text-xs text-slate-400 mb-1">Seillänge ab (m)</label>
+          <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="2 × Höhe" data-on-input="onClimbRopeInput('${p}')" class="${inp}">
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div id="${p}-exen-wrap">
-            <label class="block text-xs text-slate-400 mb-1">Anzahl Exen</label>
-            <input type="number" id="${p}-exen" min="1" max="40" step="1" placeholder="z. B. 10" class="${inp}">
-          </div>
-          <div id="${p}-minrope-wrap">
-            <label class="block text-xs text-slate-400 mb-1">Mindestseillänge (m)</label>
-            <input type="number" id="${p}-minrope" min="1" max="200" step="1" placeholder="z. B. 2 × Höhe" data-on-input="uiMarkTouched(this)" class="${inp}">
-          </div>
-        </div>
-        <div id="${p}-anchor-wrap">
-          <label class="block text-xs text-slate-400 mb-1">Umlenker / Standplatz-Typ</label>
-          <input type="text" id="${p}-anchor" list="climb-anchor-list" placeholder="z. B. Doppelring, Saustecker" class="${inp}">
+        <div>
+          <label for="${p}-anchor" class="block text-xs text-slate-400 mb-1">Umlenker</label>
+          <input type="text" id="${p}-anchor" list="climb-anchor-list" placeholder="z. B. Doppelring" class="${inp}">
         </div>
       </div>`;
 }
 export function initClimbFieldPlaceholders() {
-  ['mr', 'mri'].forEach(p => { const el = document.getElementById(`${p}-climb-fields`); if (el && !el.dataset.ready) { el.innerHTML = climbFieldsHtml(p); el.dataset.ready = '1'; } });
+  ['mr', 'mri'].forEach(p => { const el = document.getElementById(`${p}-climb-fields`); if (el && !el.dataset.ready) { el.innerHTML = climbFieldsHtml(p) + (p === 'mri' ? `<div class="mt-3">${climbExtraHtml(p)}</div>` : ''); el.dataset.ready = '1'; } });
+  const mehr = document.getElementById('mr-climb-mehr');
+  if (mehr && !mehr.dataset.ready) { mehr.innerHTML = climbExtraHtml('mr'); mehr.dataset.ready = '1'; }
   const ul = document.getElementById('climb-uiaa-list'), fl = document.getElementById('climb-fr-list');
   if (ul && !ul.children.length) {
     ul.innerHTML = [...new Set(CLIMB_GRADE_TABLE.map(r => r.uiaa))].map(v => `<option value="${v}">`).join('');
     fl.innerHTML = [...new Set(CLIMB_GRADE_TABLE.map(r => r.french))].map(v => `<option value="${v}">`).join('');
   }
 }
-// Autobelay: kein Seil -> keine Exen/Seillänge/Umlenker; Toprope: keine Exen
+// Autobelay: kein Seil → keine Exen, Seillänge und kein Umlenker; Toprope: keine Exen
 export function onClimbBelayChange(p) {
   const b = document.getElementById(`${p}-belay`).value;
+  document.querySelectorAll(`#${p}-climb-fields .seil-chip`).forEach(k => k.setAttribute('aria-checked', String(k.dataset.belay === b)));
   document.getElementById(`${p}-exen-wrap`).classList.toggle('hidden', b !== 'lead');
-  document.getElementById(`${p}-minrope-wrap`).classList.toggle('hidden', b === 'autobelay');
-  document.getElementById(`${p}-anchor-wrap`).classList.toggle('hidden', b === 'autobelay');
+  document.getElementById(`${p}-seil-wrap`).classList.toggle('hidden', b === 'autobelay');
+  climbRopeInfo(p);
 }
-// Mindestseillänge: Vorschlag 2 × Wandhöhe (Ablassen), solange nicht manuell geändert
+export function setClimbBelay(p, wert) { document.getElementById(`${p}-belay`).value = wert; onClimbBelayChange(p); }
+export function stepClimbField(p, id, d) {
+  const el = document.getElementById(`${p}-${id}`), v = parseFloat(el.value);
+  // Leeres Feld: üblicher Hallenwert statt 1, von dort geht es mit − und + weiter
+  el.value = v > 0 ? Math.min(+el.max, Math.max(1, v + d)) : id === 'height' ? 12 : 8;
+  onClimbHeightInput(p);
+}
+// Seillänge: Vorschlag 2 × Höhe (Ablassen), solange nicht selbst geändert
 export function onClimbHeightInput(p) {
   const h = parseFloat(document.getElementById(`${p}-height`).value);
   const ml = document.getElementById(`${p}-minrope`);
   if (!ml.dataset.touched) ml.value = h > 0 ? Math.ceil(h * 2) : '';
+  climbRopeInfo(p);
+}
+export function onClimbRopeInput(p) {
+  const ml = document.getElementById(`${p}-minrope`);
+  if (ml.value) ml.dataset.touched = '1'; else delete ml.dataset.touched;
+  climbRopeInfo(p);
+}
+export function climbRopeInfo(p) {
+  const el = document.getElementById(`${p}-seil-info`), m = parseFloat(document.getElementById(`${p}-minrope`).value);
+  const an = m > 0 && document.getElementById(`${p}-belay`).value !== 'autobelay';
+  el.textContent = an ? `Seil ab ${m} m` : '';
+  el.classList.toggle('hidden', !an);
 }
 export function setClimbFields(p, c) {
   c = c || {};
@@ -368,7 +384,8 @@ export function setClimbFields(p, c) {
   document.getElementById(`${p}-exen`).value = c.quickdraws || '';
   const ml = document.getElementById(`${p}-minrope`);
   ml.value = c.minRope || '';
-  if (c.minRope) ml.dataset.touched = '1'; else delete ml.dataset.touched;
+  // Gespeicherte Seillänge = doppelte Höhe: war der Vorschlag und wandert mit der Höhe weiter mit
+  if (c.minRope && c.minRope !== Math.ceil((c.height || 0) * 2)) ml.dataset.touched = '1'; else delete ml.dataset.touched;
   document.getElementById(`${p}-anchor`).value = c.anchor || '';
   onClimbBelayChange(p);
 }
@@ -383,22 +400,13 @@ export function readClimbFields(p) {
     anchor: belay === 'autobelay' ? null : (document.getElementById(`${p}-anchor`).value.trim() || null)
   };
 }
+// Routenkarte: „Vorstieg 15 m · 10 Exen“, darunter klein Seil und Umlenker. Der Grad steht schon in der Überschrift.
 export function renderClimbDetailsHtml(route) {
   const c = route && route.climb; if (!c) return '';
-  const row = (k, v) => `<p class="text-slate-400">${k}: <span class="text-slate-200 font-medium">${v}</span></p>`;
-  const u = climbUses(scales[route.gymName]);
-  const gradeBits = [], hallLvl = climbHallOf(route, scales[route.gymName]);
-  if (c.uiaa && u.uiaa) gradeBits.push(`UIAA ${escapeHtmlText(c.uiaa)}`);
-  if (c.french && u.french) gradeBits.push(`Fr. ${escapeHtmlText(c.french)}`);
-  let h = `<p class="inline-block text-[10px] font-bold uppercase tracking-wide text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded-full px-2 py-0.5">🧗 Seilklettern</p>`;
-  if (hallLvl) h += row('Hallenlevel', escapeHtmlText(hallLvl));
-  if (gradeBits.length) h += row('Grad', gradeBits.join(' · '));
-  h += row('Sicherung', CLIMB_BELAY_LABELS[c.belay] || 'Toprope');
-  if (c.height) h += row('Wandhöhe', `${c.height} m`);
-  if (c.belay === 'lead' && c.quickdraws) h += row('Exen', c.quickdraws);
-  if (c.minRope) h += row('Seil', `Mindestens ${c.minRope} m erforderlich`);
-  if (c.anchor) h += row('Umlenker', escapeHtmlText(c.anchor));
-  return h;
+  const oben = [c.height ? `${c.height} m` : '', c.belay === 'lead' && c.quickdraws ? `${c.quickdraws} ${c.quickdraws === 1 ? 'Exe' : 'Exen'}` : ''].filter(Boolean);
+  const unten = [c.minRope ? `<span>Seil ab ${c.minRope} m</span>` : '', c.anchor ? `<span>Umlenker:</span> <span data-i18n-skip>${escapeHtmlText(c.anchor)}</span>` : ''].filter(Boolean);
+  return `<div class="seil-zeile"><p class="flex items-baseline gap-2.5"><b>${CLIMB_BELAY_LABELS[c.belay] || 'Toprope'}</b>${oben.length ? `<span>${oben.map(x => `<span>${x}</span>`).join(' · ')}</span>` : ''}</p>${
+    unten.length ? `<p class="seil-klein">${unten.join(' · ')}</p>` : ''}</div>`;
 }
 
 export let scales = loadStorage('boulder_scales', defaultScales);

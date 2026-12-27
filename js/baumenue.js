@@ -111,7 +111,8 @@ export function bmAuswahlHtml() {
   const f = builderSelectedPolygon();
   if (!f) return '';
   const matte = builderSel.kind === 'mat';
-  return `<button type="button" data-on-click="bmAuswahlOeffnen()" class="bau-auswahl">${bmFarbe(f, matte)}${bmName(f, matte)}<span class="bau-mehr">${matte ? 'Art und Farbe' : 'Name und Neigung'} ›</span></button>`;
+  return `<button type="button" data-on-click="bmAuswahlOeffnen()" class="bau-auswahl">${bmFarbe(f, matte)}${bmName(f, matte)}<span class="bau-mehr">${matte ? 'Art und Farbe' : 'Name und Neigung'} ›</span></button>
+    <button type="button" data-on-click="builderDeleteSelected()" class="bau-knopf w-full text-red-400 ico-cur">🗑 <span>${matte ? 'Matte löschen' : 'Sektor löschen'}</span></button>`;
 }
 
 export function renderBuilderMini() {
@@ -179,7 +180,7 @@ export function bmListeHtml() {
   const offen = bmOhneNamen().length;
   return `<button type="button" id="bau-tutorial" data-on-click="bTutMenue()" class="bau-auswahl"><span class="bau-symbol">📖</span>Tutorial-Modus<span class="bau-mehr">${bTut ? 'Neu starten' : 'Starten'} ›</span></button>
     ${offen ? `<button type="button" class="bau-auswahl mt-2" data-on-click="bnStart()"><span id="bau-offen">${offen}</span>Wände ohne Namen<span class="bau-mehr">Benennen ›</span></button>` : ''}
-    ${bmTitel('Kartenansicht')}<div class="zeilen">${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Punktgrößen und ab welchem Zoom', 'view')}</div>
+    ${bmTitel('Kartenansicht')}<div class="zeilen">${activeLevelPlan(getMapGymName()) ? '<button type="button" class="zeile" data-on-click="pzBaumodus()"><span class="bau-symbol">🖼</span><span class="min-w-0"><span class="block">Plan zuschneiden und drehen</span><span class="bau-unter">Ränder wegschneiden, hochkant ausrichten</span></span><span class="bau-mehr">›</span></button>' : ''}${weg(BM_ZUSCHNITT, 'Ausschnitt', 'Ränder der Karte zuschneiden', 'viewport')}${weg('👀', 'Punkte und Wandnamen', 'Punktgrößen und ab welchem Zoom', 'view')}</div>
     ${bmTitel('Beim Zeichnen')}<div class="zeilen">${schalter('Magnet', 'Ecken rasten ein, gemeinsame Ecken wandern mit', builderSnap, builderSnap ? 'builderSetSnap(false)' : 'builderSetSnap(true)')}${
       activeLevelPlan(getMapGymName()) ? schalter('Plan als Vorlage', 'Hallenplan unter der Zeichnung zeigen', builderShowPlan, builderShowPlan ? 'builderTogglePlan(false)' : 'builderTogglePlan(true)') : ''}</div>
     ${bmTitel('Sektoren', L.sectors.length)}<div class="zeilen">${L.sectors.map(s => zeile(s, 'sector')).join('') || leer('Noch keine Wände. Zeichne sie mit „Zauberstab“ oder „Zeichnen“.')}</div>

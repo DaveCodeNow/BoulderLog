@@ -399,7 +399,7 @@ export function maske(B, x, y, opt = {}) {
   if (B.text) for (let j = Math.max(0, y - 4); j <= Math.min(h - 1, y + 4); j++) for (let i = Math.max(0, x - 4); i <= Math.min(w - 1, x + 4); i++) if (B.text[j * w + i]) schrift = true;
   const S0 = saat(B, x, y, schrift ? 14 : 7, null, schrift ? B.gemalt : null), F = { ...rechne(S0), farbe: S0.farbe };
   // Buchstabe getroffen (klein und dünn)? Dann die kleinste Fläche einer Nachbarfarbe nehmen, die den Tipp umschließt
-  const fertig = (K, S) => opt.mauern && K.farbe[0] < 35 ? { t: K.t, farbe: K.farbe, ...flaeche(B, abstaende(B, { ...S, farbe: K.farbe }), K.t, leck, schliessen, { namen: opt.namen && K.n < w * h * 0.08 }) } : K;
+  const fertig = (K, S) => opt.mauern && K.farbe[0] < 35 ? { t: K.t, farbe: K.farbe, ...flaeche(B, abstaende(B, { ...S, farbe: K.farbe }), K.t, leck, schliessen, { namen: opt.namen && K.n < (B.namenBis || w * h * 0.08) }) } : K;
   if (!(schrift && S0.farbe[0] < 35) && (F.n < 1000 || F.n < 2500 && F.dick < 7)) {
     let best = null; 
     for (const f of saat(B, x, y, 26).farben) {
@@ -409,6 +409,45 @@ export function maske(B, x, y, opt = {}) {
     if (best) return fertig(best, best.S);
   }
   return fertig(F, S0);
+}
+
+// ---------- Passende Bildgröße ----------
+// Alle Maße oben sind auf Buchstaben von rund 8–14 Pixeln abgestimmt (ganze Hallenpläne auf 1400 Pixel gebracht). Bei einem eng
+// zugeschnittenen Plan sind sie doppelt so groß, die Schrift würde nicht erkannt und Trennlinien gälten als Wand → Bild verkleinern.
+export function buchstabenGroesse(text, w, h) {
+  const an = text.slice(), g = [];
+  for (let s = 0; s < an.length; s++) {
+    if (!an[s]) continue;
+    const px = [s]; an[s] = 0; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let k = 0; k < px.length; k++) {
+      const p = px[k], x = p % w, y = (p / w) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const u of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (u >= 0 && u < an.length && an[u]) { an[u] = 0; px.push(u); }
+    }
+    if (px.length > 20) g.push(Math.max(x1 - x0, y1 - y0));
+  }
+  return g.length < 25 ? 0 : g.sort((a, b) => a - b)[g.length >> 1];   // zu wenig Schrift: keine Aussage
+}
+export function verkleinern(B, s) {   // Mittelwert über die überdeckte Fläche
+  const w = Math.round(B.w * s), h = Math.round(B.h * s), lab = new Float32Array(w * h * 3), fx = B.w / w, fy = B.h / h;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const xa = x * fx, xb = Math.min(B.w, xa + fx), ya = y * fy, yb = Math.min(B.h, ya + fy); let L = 0, a = 0, b = 0, n = 0;
+    for (let j = ya | 0; j < yb; j++) for (let i = xa | 0; i < xb; i++) {
+      const g = (Math.min(xb, i + 1) - Math.max(xa, i)) * (Math.min(yb, j + 1) - Math.max(ya, j)), q = (j * B.w + i) * 3;
+      L += B.lab[q] * g; a += B.lab[q + 1] * g; b += B.lab[q + 2] * g; n += g;
+    }
+    const p = (y * w + x) * 3; lab[p] = L / n; lab[p + 1] = a / n; lab[p + 2] = b / n;
+  }
+  return { w, h, f: B.f * w / B.w, lab };
+}
+// Bild + Bild ohne Schrift in passender Größe; mass = Verkleinerung gegenüber dem gelieferten Bild
+export function vorbereiten(B) {
+  const blank = ohneSchrift(B), gr = buchstabenGroesse(blank.text, B.w, B.h), s = Math.max(700 / Math.max(B.w, B.h), 12 / gr);
+  // Bis zu welcher Fläche mehrere Namen = mehrere Wände heißt: hängt an der Schriftgröße, im Ausschnitt ist dieselbe Wand anteilig größer
+  const fertig = (bild, blank, gr) => { const g = bild.w * bild.h; blank.namenBis = Math.max(g * 0.08, Math.min(g * 0.3, 1300 * gr * gr)); return { bild, blank, mass: bild.w / B.w }; };
+  if (gr < 14.5 || s > 0.9) return fertig(B, blank, gr);
+  const bild = verkleinern(B, s);
+  return fertig(bild, ohneSchrift(bild), gr * s);
 }
 
 // Mit ausgeblendeter Schrift; kommt dabei nur ein kleiner Fleck heraus (Tipp auf Schriftreste), zählt das Originalbild
@@ -436,17 +475,17 @@ export function zauberstab(B, x, y, opt = {}) {
 }
 
 // ---------- Worker ----------
-let BILD = null, BLANK = null; const speicher = new Map();   // Masken der letzten Tipps: beim Regler „Weniger Ecken“ nicht neu rechnen
+let BILD = null, BLANK = null, MASS = 1; const speicher = new Map();   // Masken der letzten Tipps: beim Regler „Weniger Ecken“ nicht neu rechnen
 function gemerkt(t) {
   const k = JSON.stringify(t); let m = speicher.get(k);
-  if (!m) { const o = { tol: t.tol, leck: t.leck, mauern: t.mauern, namen: t.mauern && t.art !== 'mat' }; m = t.schrift ? maskeOhneSchrift(BILD, BLANK ||= ohneSchrift(BILD), t.x, t.y, o) : maske(BILD, t.x, t.y, o); if (speicher.size > 15) speicher.delete(speicher.keys().next().value); speicher.set(k, m); }
+  if (!m) { const o = { tol: t.tol, leck: t.leck, mauern: t.mauern, namen: t.mauern && t.art !== 'mat' }; m = t.schrift ? maskeOhneSchrift(BILD, BLANK, t.x * MASS, t.y * MASS, o) : maske(BILD, t.x * MASS, t.y * MASS, o); if (speicher.size > 15) speicher.delete(speicher.keys().next().value); speicher.set(k, m); }
   return m;
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = ({ data: d }) => {
-    if (d.typ === 'bild') { BILD = { w: d.w, h: d.h, f: d.f, lab: labBild(new Uint8ClampedArray(d.rgba), d.w * d.h) }; BLANK = null; speicher.clear(); return; }
+    if (d.typ === 'bild') { const V = vorbereiten({ w: d.w, h: d.h, f: d.f, lab: labBild(new Uint8ClampedArray(d.rgba), d.w * d.h) }); BILD = V.bild; BLANK = V.blank; MASS = V.mass; speicher.clear(); return; }
     let punkte = [];
-    try { punkte = ecken(BILD, vereinen(BILD, d.tipps.map(gemerkt)), d.genau); } catch (err) { console.warn('Zauberstab:', err); }
+    try { punkte = ecken(BILD, vereinen(BILD, d.tipps.map(gemerkt)), d.genau).map(q => [q[0] / MASS, q[1] / MASS]); } catch (err) { console.warn('Zauberstab:', err); }
     self.postMessage({ id: d.id, punkte });
   };
 }

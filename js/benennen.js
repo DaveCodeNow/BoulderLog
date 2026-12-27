@@ -1,7 +1,7 @@
 /* Boulderlytics – Baumodus: Wände nacheinander benennen. Die Karte fährt zur Wand, sie leuchtet, der Name wird nur noch angetippt.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './bauhilfen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach bauhilfen.js
+import './planschnitt.js'; // Ladereihenfolge: dieses Modul läuft direkt nach planschnitt.js
 import { pointInPolygon, polygonBBox, polygonCentroid } from './helfer.js';
 import { assignBuilderSel, assignBuilderSelVertex, assignMapFocusedSectorId, builderActive, builderLayout,
   builderRoot, builderSel, builderTool, mapStageSize, mapView, scales } from './kern.js';

@@ -1438,3 +1438,31 @@ body.baumodus #map-fab-top { top: calc(4rem + env(safe-area-inset-top, 0px)) !im
 body.baumodus #demo-pill { display: none !important; }
 .zs-punkt { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 9999px; border: 3px solid #38bdf8; background: rgb(56 189 248 / .25); animation: zs-puls .8s ease-in-out infinite alternate; }
 @keyframes zs-puls { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.25); opacity: .5; } }
+
+/* Kletterrouten: Sicherung als drei Knöpfe, Angaben in der Routenkarte in zwei Zeilen */
+.seil-chip { flex: 1 1 0; min-height: 2.5rem; padding: 0 .25rem; border-radius: .6rem; font-size: 12px; font-weight: 600; color: rgb(var(--s-300)); background: rgb(var(--s-900)); touch-action: manipulation; }
+.seil-chip[aria-checked="true"] { color: var(--seil); background: rgb(14 165 233 / .18); box-shadow: inset 0 0 0 1px rgb(56 189 248 / .55); }
+.seil-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root { --seil: #7dd3fc; }
+[data-theme="light"] { --seil: #0369a1; }
+.seil-zeile { font-size: .9375rem; color: rgb(var(--s-100)); }
+.seil-zeile b { font-size: 1.0625rem; color: var(--seil); }
+.seil-klein { margin-top: .2rem; font-size: .75rem; color: rgb(var(--s-400)); }
+
+/* Hallenplan zuschneiden und drehen */
+.pz { background: rgb(var(--s-900)); padding-top: env(safe-area-inset-top); }
+.pz-kopf { display: flex; align-items: center; min-height: 3.5rem; padding: 0 1rem; }
+.pz-kopf .fenster-zu { margin-top: 0; margin-bottom: 0; }
+#pz-flaeche { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: move; }
+#pz-buehne { position: absolute; }
+#pz-bild { display: block; width: 100%; height: 100%; }
+#pz-rahmen { position: absolute; outline: 2px solid var(--accent); box-shadow: 0 0 0 100vmax rgb(0 0 0 / .6);
+  background: linear-gradient(rgb(0 0 0 / .22), rgb(0 0 0 / .22)) 33.33% 0 / 1px 100% no-repeat, linear-gradient(rgb(0 0 0 / .22), rgb(0 0 0 / .22)) 66.66% 0 / 1px 100% no-repeat,
+    linear-gradient(rgb(0 0 0 / .22), rgb(0 0 0 / .22)) 0 33.33% / 100% 1px no-repeat, linear-gradient(rgb(0 0 0 / .22), rgb(0 0 0 / .22)) 0 66.66% / 100% 1px no-repeat; }
+#pz-rahmen i { position: absolute; width: 1.375rem; height: 1.375rem; border-radius: 9999px; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .5); }
+#pz-rahmen i:nth-child(1) { left: -.6875rem; top: -.6875rem; cursor: nwse-resize; }
+#pz-rahmen i:nth-child(2) { right: -.6875rem; top: -.6875rem; cursor: nesw-resize; }
+#pz-rahmen i:nth-child(3) { left: -.6875rem; bottom: -.6875rem; cursor: nesw-resize; }
+#pz-rahmen i:nth-child(4) { right: -.6875rem; bottom: -.6875rem; cursor: nwse-resize; }
+.pz-fuss { display: flex; flex-direction: column; gap: .75rem; width: 100%; max-width: 32rem; margin: 0 auto; padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.pz-links { transform: scaleX(-1); }

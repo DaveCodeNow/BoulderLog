@@ -13,6 +13,7 @@ import { applyMapTransform, applyPinSizeVar, getMapGymName, getVisibleArea, mapP
 import { builderFinishDraft, builderLevelLayout, builderSave, builderSelectedPolygon, builderSnapshot,
   refreshBuilderAll, setBuilderTool } from './karte-bau.js';
 import { ZS } from './zauberstab.js';
+import { pzKarteNeu } from './planschnitt.js';
 import { bnNachVerlauf, bnStart, bnWaehlen } from './benennen.js';
 import { BM, closeBuilderPanel, renderBuilderContext } from './baumenue.js';
 import { escapeHtmlText } from './routen.js';
@@ -53,7 +54,7 @@ export function bvHerstellen(stand) {
   BV.ruht = true;
   assignBuilderDraft(null);
   if (stand.level !== builderLevelId) setMapLevel(stand.level);
-  const vorher = builderLayout, fenster = JSON.stringify(vorher.viewport || null);
+  const vorher = builderLayout, fenster = JSON.stringify(vorher.viewport || null), schnitt = JSON.stringify(vorher.schnitt || null);
   assignBuilderRoot(JSON.parse(stand.form));
   const ebene = builderLevelLayout(builderLevelId);
   if (!ebene.aspect) ebene.aspect = vorher.aspect;   // leere Ebenen stehen nicht im Stand
@@ -69,7 +70,8 @@ export function bvHerstellen(stand) {
   }
   if (e || !builderSelectedPolygon()) assignBuilderSel(null);
   assignBuilderSelVertex(null);
-  if (fenster !== JSON.stringify(builderLayout.viewport || null)) refreshMapFrame();
+  if (schnitt !== JSON.stringify(builderLayout.schnitt || null)) pzKarteNeu();
+  else if (fenster !== JSON.stringify(builderLayout.viewport || null)) refreshMapFrame();
   applyPinSizeVar(mapPinsDetailed());
   applyMapTransform();
   closeBuilderPanel();

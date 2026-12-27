@@ -8,19 +8,19 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3IwUoq5uD6C5a6KFQjG/IptxzWovzXEym1vTvUhyyVE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WK2p4+Dqx5DXCINEYz2WlHR5PNF0f6MtBDeAiW/UH4U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
-  <meta name="zauberstab" content="js/zauberstab-rechner.js?v=815c5347ce">
+  <meta name="zauberstab" content="js/zauberstab-rechner.js?v=f082f76130">
   <script src="js/kopf.js?v=f973ac7599"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=f052d91e9e","./js/sync.js":"./js/sync.js?v=8687b81397","./js/navigation.js":"./js/navigation.js?v=6769a3aa3a","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=971de78640","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=bd65478ab9","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=6254637479","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=aec27704ea","./js/benennen.js":"./js/benennen.js?v=752315ca2c","./js/baumenue.js":"./js/baumenue.js?v=f0694ffda1","./js/routen.js":"./js/routen.js?v=13e595cdf0","./js/konto.js":"./js/konto.js?v=3e0224d910","./js/anmeldung.js":"./js/anmeldung.js?v=7553addb4b","./js/freunde.js":"./js/freunde.js?v=c02370584b","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=bf37c37991","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=047c00f199","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=7aa4860089","./js/statistik-basis.js":"./js/statistik-basis.js?v=ddc93e9a00","./js/statistik.js":"./js/statistik.js?v=711d1e7ff5","./js/challenges.js":"./js/challenges.js?v=88d597bdfd","./js/ziele.js":"./js/ziele.js?v=6a6d8f183a","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=789a25e12f","./js/listen.js":"./js/listen.js?v=ecacd8baca","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=9a590b96bd","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=3a9a99d2a0","./js/i18n.js":"./js/i18n.js?v=3701273227"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=cd8e0142d2","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=14bc843e28","./js/ereignisse.js":"./js/ereignisse.js?v=e28c734043","./js/kern.js":"./js/kern.js?v=fb95de11c8","./js/sync.js":"./js/sync.js?v=8687b81397","./js/navigation.js":"./js/navigation.js?v=6769a3aa3a","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=5183ff388c","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=9086b30f61","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=6254637479","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=c2221aef1b","./js/baumenue.js":"./js/baumenue.js?v=172099f44b","./js/routen.js":"./js/routen.js?v=93dd5a5ed4","./js/konto.js":"./js/konto.js?v=3e0224d910","./js/anmeldung.js":"./js/anmeldung.js?v=7553addb4b","./js/freunde.js":"./js/freunde.js?v=c02370584b","./js/community.js":"./js/community.js?v=6e119ba81d","./js/startseite.js":"./js/startseite.js?v=6ee64251ae","./js/partnerhallen.js":"./js/partnerhallen.js?v=d5b6998968","./js/hallenplan.js":"./js/hallenplan.js?v=dbe9afca4a","./js/einladungen.js":"./js/einladungen.js?v=9b953a6b93","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=3837178bb2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=047c00f199","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=89636ffb22","./js/statistik-basis.js":"./js/statistik-basis.js?v=ddc93e9a00","./js/statistik.js":"./js/statistik.js?v=711d1e7ff5","./js/challenges.js":"./js/challenges.js?v=88d597bdfd","./js/ziele.js":"./js/ziele.js?v=6a6d8f183a","./js/trophaeen.js":"./js/trophaeen.js?v=2d59a68893","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=789a25e12f","./js/listen.js":"./js/listen.js?v=ecacd8baca","./js/heatmap.js":"./js/heatmap.js?v=38625795ed","./js/robo.js":"./js/robo.js?v=bc898be483","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=dfa87be90f","./js/icons.js":"./js/icons.js?v=9a590b96bd","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=945e485ed0","./js/installieren.js":"./js/installieren.js?v=7886d64dc7","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=3a9a99d2a0","./js/i18n.js":"./js/i18n.js?v=828238352f"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=10641d5896">
+  <link rel="stylesheet" href="css/app.css?v=bf5736c294">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -945,7 +945,7 @@
         <details class="guide-item">
           <summary><span>🏗️ Hallenkarte bauen</span><span class="gc-chevron" aria-hidden="true">›</span></summary>
           <ol data-guide-lang="de" data-i18n-skip>
-            <li><b>Hallenplan hinterlegen:</b> Lade unter <b>Einstellungen › Hallenprofil</b> einen Plan deiner Halle hoch – damit zeichnest du die Halle viel leichter. Schneide das Bild vorher am besten auf ein Rechteck zu, das außen mit den Hallenwänden abschließt, und richte es hochkant aus, damit es den Smartphone-Bildschirm gut ausnutzt. Ohne Plan kannst du andere Vorlagen nutzen oder die Wände grob nach Schätzung einzeichnen.</li>
+            <li><b>Hallenplan hinterlegen:</b> Lade unter <b>Einstellungen › Hallenprofil</b> einen Plan deiner Halle hoch – damit zeichnest du die Halle viel leichter. Ein Screenshot reicht: Nach dem Auswählen schneidest du das Bild direkt in der App zu und drehst es am besten hochkant, damit es den Bildschirm gut ausnutzt. Später geht das auch im Baumodus unter <b>Menü › Plan zuschneiden und drehen</b>, solange noch keine Routen hängen. Ohne Plan kannst du andere Vorlagen nutzen oder die Wände grob nach Schätzung einzeichnen.</li>
             <li><b>Ebenen (optional):</b> Ebenen eignen sich vor allem für voneinander getrennte Hallenbereiche wie unterschiedliche Etagen oder einen Außenbereich – was sich gut in der großen Halle mit darstellen lässt, zeichnest du besser direkt dort ein. Lege Ebenen im Hallenprofil unter <b>„Weitere Ebenen“</b> mit eigenem Plan an. In der Hallenkarte wechselst du dann über <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> oben rechts zwischen den Ebenen – jede Ebene baust du wie hier beschrieben.</li>
             <li><b>Sektoren zeichnen:</b> Tippe in der <b>Hallenkarte</b> auf <b>✏️</b> und wähle <b>„Hallenkarte bauen“</b>. Dein Hallenplan wird automatisch als Vorlage angezeigt. Die Werkzeuge liegen unten, alles Weitere (alle Wände als Liste, Magnet, Ausschnitt) findest du unten rechts unter <b>Menü</b>, und <b>Rückgängig</b> oben links nimmt jeden Schritt zurück. Dort startest du auch jederzeit den <b>Tutorial-Modus</b>, der dich Schritt für Schritt führt. Wähle <b>Zeichnen</b>, tippe die Eckpunkte einer Wand nacheinander an und bestätige mit <b>✓</b>. Schneller geht es mit dem <b>🪄 Zauberstab</b>: Tippe im Plan auf eine Wand, und die App schlägt die Form vor. Hängen mehrere Wände zusammen, trennst du sie mit <b>✂ Schneiden</b>, indem du eine Linie von Rand zu Rand zeichnest und auf <b>Jetzt schneiden</b> tippst. Mit <b>✎ Bearbeiten</b> kannst du Eckpunkte jederzeit noch verschieben; eine neue Ecke entsteht, wenn du ein ○ auf der Kante ziehst. Zum Löschen tippst du die Ecke an und dann auf das <b>✕</b> darüber.</li>
             <li><b>Sektor benennen (optional):</b> Gib dem Sektor einen Namen und eine Wandneigung. Über <b>Menü › Wände ohne Namen</b> gehst du alle offenen Wände nacheinander durch. Hat deine Halle keine eigenen Namen, vergibt <b>„Alle automatisch“</b> dort Sektor A, B, C und so weiter.</li>
@@ -954,7 +954,7 @@
             <li><b>Speichern:</b> Tippe oben rechts auf <b>„Fertig“</b> – deine Hallenkarte steht und kann mit Routen besetzt werden!</li>
           </ol>
           <ol data-guide-lang="en" data-i18n-skip>
-            <li><b>Add a gym plan:</b> Upload a plan of your gym under <b>Settings › Gym profile</b> – it makes drawing the gym much easier. Ideally crop the image beforehand to a rectangle bounded by the outer gym walls, and turn it to portrait so it makes good use of your phone screen. If your gym has no plan, use other references or sketch the walls roughly by eye.</li>
+            <li><b>Add a gym plan:</b> Upload a plan of your gym under <b>Settings › Gym profile</b> – it makes drawing the gym much easier. A screenshot is fine: after choosing the image, you crop it right in the app and ideally turn it to portrait so it makes good use of the screen. You can also do this later in build mode under <b>Menu › Crop and rotate plan</b>, as long as there are no routes yet. If your gym has no plan, use other references or sketch the walls roughly by eye.</li>
             <li><b>Areas (optional):</b> Areas are mainly meant for parts of a gym that are separate from each other, such as different floors or an outdoor area – anything that fits well into the main hall is better drawn directly there. Add areas in the gym profile under <b>“More areas”</b>, each with its own plan. On the gym map you then switch between areas with <b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></b> at the top right – build each area as described here.</li>
             <li><b>Draw sectors:</b> On the <b>Gym map</b>, tap <b>✏️</b> and choose <b>“Build gym map”</b>. Your gym plan is shown automatically as a template. The tools are at the bottom; everything else (a list of all walls, magnet, crop) is under <b>Menu</b> at the bottom right, and <b>Undo</b> at the top left takes back every step. You can also start <b>Tutorial mode</b> there at any time for step-by-step guidance. Choose <b>Draw</b>, tap the corners of a wall one after another and confirm with <b>✓</b>. The <b>🪄 Magic wand</b> is faster: tap a wall on the plan and the app suggests its shape. If several walls are joined, separate them with <b>✂ Cut</b> by drawing a line from edge to edge and tapping <b>Cut now</b>. With <b>✎ Edit</b> you can move corner points at any time; drag a ○ on an edge to add a corner. To delete one, tap the corner and then the <b>✕</b> above it.</li>
             <li><b>Name the sector (optional):</b> Give the sector a name and a wall angle. Under <b>Menu › Walls without a name</b> you go through all open walls one by one. If your gym has no names of its own, <b>“All automatically”</b> there assigns Sektor A, B, C and so on.</li>
@@ -1678,6 +1678,8 @@
           </div>
         </div>
 
+        <div id="mr-climb-fields" class="hidden"></div>
+
         <div>
           <label id="mr-set-label" class="block text-xs text-slate-400 mb-1">Geschraubt</label>
           <!-- Schraubwoche als Chips (renderMrSetWeeks); Partnerhallen: tagesgenaues Datumsfeld -->
@@ -1760,7 +1762,7 @@
           </div>
         </div>
 
-        <div id="mr-climb-fields" class="hidden"></div>
+        <div id="mr-climb-mehr" class="hidden"></div>
 
         <div>
           <label class="block text-xs text-slate-400 mb-1">Neigung (optional) <span id="mr-incline-hint" class="text-slate-500"></span></label>
@@ -2795,7 +2797,7 @@
 
         <section class="hp-g">
           <div class="hp-z hp-plan">
-            <div class="hp-kopf"><span class="hp-titel">🗺️ <span id="cs-plan-label">Hallenplan</span></span><button type="button" data-on-click="removeGymPlan()" class="hp-plan-da hp-leise ml-auto">Löschen</button></div>
+            <div class="hp-kopf"><span class="hp-titel">🗺️ <span id="cs-plan-label">Hallenplan</span></span><button type="button" data-on-click="pzProfil()" class="hp-plan-da hp-leise ml-auto">Zuschneiden</button><button type="button" data-on-click="removeGymPlan()" class="hp-plan-da hp-leise ml-3">Löschen</button></div>
             <input type="text" id="cs-level-base-name" maxlength="40" placeholder="Name der Ebene, z. B. Haupthalle" class="hidden hp-feld w-full">
             <label class="hp-bild">
               <span id="cs-plan-preview-container" class="hidden"><img id="cs-plan-preview" alt="Plan"></span>
@@ -2870,6 +2872,26 @@
   </div>
 
   <!-- MODAL 7: IMAGE VIEWER -->
+  <!-- Hallenplan zuschneiden und drehen (js/planschnitt.js) -->
+  <div id="plan-schnitt-modal" role="dialog" aria-modal="true" aria-labelledby="pz-titel" class="pz fixed inset-0 hidden flex-col z-[80]">
+    <div class="pz-kopf"><h3 id="pz-titel" class="text-lg font-bold text-slate-100">Plan zuschneiden</h3><button type="button" data-on-click="closePlanSchnitt()" class="fenster-zu ml-auto" aria-label="Schließen">✕</button></div>
+    <div id="pz-flaeche" data-on-pointerdown="pzGreifen(event)" data-on-pointermove="pzZiehen(event)" data-on-pointerup="pzLoslassen(event)" data-on-pointercancel="pzLoslassen(event)">
+      <div id="pz-buehne"><canvas id="pz-bild"></canvas><div id="pz-rahmen"><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="pz-fuss">
+      <p id="pz-tipp" class="text-xs text-slate-400 text-center"></p>
+      <div class="flex gap-2">
+        <button type="button" data-on-click="pzDrehen(-1)" class="bau-knopf flex-1"><span class="pz-links" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span><span>Nach links</span></button>
+        <button type="button" data-on-click="pzDrehen(1)" class="bau-knopf flex-1"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span><span>Nach rechts</span></button>
+      </div>
+      <label class="flex items-center gap-3 text-xs text-slate-300"><span>Gerade rücken</span><input type="range" id="pz-gerade" min="-15" max="15" step="0.5" value="0" data-on-input="pzGerade(this.value)" class="flex-1 min-w-0 accent-emerald-500"><span id="pz-grad" class="w-10 text-right tabular-nums"></span></label>
+      <div class="flex gap-2">
+        <button type="button" data-on-click="pzZuruecksetzen()" class="bau-knopf">Zurücksetzen</button>
+        <button type="button" data-on-click="pzUebernehmen()" class="bau-knopf voll flex-1">✓ Übernehmen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="image-viewer-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50" data-on-click="closeModal('image-viewer-modal')">
     <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 max-w-2xl w-full space-y-3" data-on-click="event.stopPropagation()">
       <div class="flex justify-between items-center">
@@ -3856,7 +3878,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=2568d1ad35"></script>
+  <script type="module" src="js/main.js?v=7a96491db9"></script>
 
 </body>
 </html>

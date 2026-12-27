@@ -465,9 +465,9 @@ export function openMapRouteModal(editRoute) {
     }).join('');
   }
   const badge = document.getElementById('mr-discipline-badge');
-  badge.className = 'text-xs font-semibold rounded-lg px-3 py-2 border ' + (isClimb ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'bg-slate-900 border-slate-700 text-slate-300');
-  badge.innerText = isClimb ? '🧗 Kletterroute (Seil) – Sektor liegt im Kletterbereich' : '🪨 Boulder – Sektor liegt im Boulderbereich';
-  badge.classList.toggle('hidden', !isClimb && !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat
+  badge.innerText = '🪨 Boulder – Sektor liegt im Boulderbereich';
+  badge.classList.toggle('hidden', isClimb || !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat; Kletterrouten: steht im Titel
+  document.getElementById('mr-climb-mehr').classList.toggle('hidden', !isClimb);
   document.getElementById('mr-climb-fields').classList.toggle('hidden', !isClimb);
 
   const sectorSelect = document.getElementById('mr-sector');
@@ -476,7 +476,7 @@ export function openMapRouteModal(editRoute) {
 
   document.getElementById('map-route-form').reset();
   document.getElementById('mr-edit-id').value = editRoute ? String(editRoute.id) : '';
-  document.getElementById('mr-modal-title').innerText = editRoute ? '✏️ Route bearbeiten' : '📍 Route auf Karte anlegen';
+  document.getElementById('mr-modal-title').innerText = editRoute ? (isClimb ? '✏️ Kletterroute bearbeiten' : '✏️ Route bearbeiten') : isClimb ? '🧗 Kletterroute setzen' : '📍 Route auf Karte anlegen';
   const ea = document.getElementById('mr-edit-actions');
   ea.classList.toggle('hidden', !editRoute);
   ea.classList.toggle('flex', !!editRoute);
@@ -1239,7 +1239,7 @@ export function openMapInteractionModal(routeId) {
   document.getElementById('mri-topped-unknown').value = routeToppedUnknown(route) ? '1' : '';
   repeatSet('mri', routeRepeatCount(route));
   initClimbFieldPlaceholders();
-  document.getElementById('mri-climb-fields').classList.toggle('hidden', !routeIsClimb(route));
+  document.getElementById('mri-climb-fields').classList.toggle('hidden', !routeIsClimb(route) || !buildMode);   // ändern nur beim Routensetzen, sonst stehen die Angaben oben
   if (routeIsClimb(route)) setClimbFields('mri', route.climb);
   applySectorInclines();
   document.getElementById('mri-incline').value = route.incline || '';

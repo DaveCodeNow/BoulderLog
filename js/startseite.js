@@ -570,7 +570,7 @@ export const CS_TUT_STEPS = [
     ready: () => !!document.getElementById('cs-gym-name')?.value.trim() },
   { id: 'plan', title: 'Dein Hallenplan', text: 'Der Hallenplan ist die Grundlage für deine digitale Halle: Auf ihm zeichnest du gleich Sektoren und Mattenbereiche nach. Noch keinen Plan? Schau auf der Website deiner Halle nach, dort gibt es oft einen. Sonst kann es sich lohnen, selbst eine Skizze des Grundrisses zu zeichnen und sie als Hallenplan hochzuladen.',
     target: () => document.getElementById('cs-plan-label')?.closest('.hp-z'),
-    tip: 'Tipp: Lade den Plan möglichst hochkant hoch – so nutzt er den Bildschirm am besten aus – und schneide ihn vorher auf die Grenzen der Halle zu, ohne viel Fläche drumherum.',
+    tip: 'Ein Screenshot reicht: Zuschneiden und drehen kannst du das Bild gleich hier. Hochkant nutzt den Bildschirm am besten aus.',
     ready: () => !!currentUploadedPlan, skipLabel: 'Ohne Plan weiter' },
   { id: 'grades', title: 'Schwierigkeitsgrade', text: 'Wir haben 9 Level vorbereitet. Passe die Namen an deine Halle an (z. B. Farben statt Zahlen) und lösche, was deine Halle nicht hat. Die Fb-Grade helfen beim Vergleich mit anderen Hallen.',
     target: () => document.getElementById('cs-boulder-details'),
