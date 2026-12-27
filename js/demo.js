@@ -749,14 +749,15 @@ export function demoNichtMoeglich() { return { data: { user: null, session: null
 export function demoBeenden() { location.href = location.pathname + '#landing'; }
 // Begrüßung beim Start (Text mit der Nutzer*in abgestimmt, 21.12.2026): sobald die App bereit ist (html[data-app="bereit"])
 export const DEMO_WILLKOMMEN = 'Willkommen im Gastmodus!\n\nWir sind stolz auf Boulderlytics – deshalb verstecken wir nichts hinter einer Anmeldung. Hier findest du eine von uns angelegte Demo-Community-Halle. Alle Profile, Freund*innen und Kleingruppen sind Demo-Daten.\n\nDer Gastmodus ist so angelegt, dass möglichst viele Features von Boulderlytics zur Geltung kommen. Klick dich einfach mal durch!\n\nDeine Änderungen werden gelöscht, sobald du den Gastmodus beendest.';
+// – und erst, wenn das Logo ganz ausgeblendet und die Startseite kurz zu sehen war (Nutzer*in, 27.12.2026: nicht über dem Logo)
 export function demoBegruessen() {
-  const zeigen = () => setTimeout(() => uiAlert(DEMO_WILLKOMMEN, { ok: 'Los geht\'s' }), 500);
-  if (document.documentElement.dataset.app === 'bereit') return zeigen();
-  const beob = new MutationObserver(() => {
-    if (document.documentElement.dataset.app !== 'bereit') return;
-    beob.disconnect(); zeigen();
-  });
-  beob.observe(document.documentElement, { attributes: true, attributeFilter: ['data-app'] });
+  const html = document.documentElement, k = document.body.classList;
+  const fertig = () => html.dataset.app === 'bereit' && !k.contains('auth-pending') && !k.contains('splash-blende');
+  const zeigen = () => setTimeout(() => uiAlert(DEMO_WILLKOMMEN, { ok: 'Los geht\'s' }), 600);
+  if (fertig()) return zeigen();
+  const beob = new MutationObserver(() => { if (fertig()) { beob.disconnect(); zeigen(); } });
+  beob.observe(html, { attributes: true, attributeFilter: ['data-app'] });
+  beob.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
 if (DEMO_AKTIV) demoBegruessen();
 
