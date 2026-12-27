@@ -463,6 +463,68 @@ export function vereinen(B, masken, fuge = 6) {
   return putzen(m, w, h, 0, 0, 0, fuge).m;
 }
 
+// Dazugenommener Tipp auf einen schmalen Mauerarm: alle Außenmauern hängen zusammen, sonst käme die halbe Halle mit. Genommen wird nur der
+// Arm ohne die dicken Wände daran, ein langer nur von der bisherigen Form bis zum Tipp. null = kein schmaler Arm, die normale Fläche gilt.
+export const ARM_LANG = 60;
+export function mauerArm(B, bisher, F, x, y) {
+  const { lab, w, h } = B, erlaubt = new Uint8Array(w * h);
+  x = Math.max(0, Math.min(w - 1, Math.round(x))); y = Math.max(0, Math.min(h - 1, Math.round(y)));
+  let farbe = F.farbe, tol = F.t;
+  if (farbe[0] >= 35) {   // sehr dünne Mauer: ringsum überwiegt der Hintergrund, es zählt der dunkelste Punkt am Tipp (nur ohne Schrift im Bild)
+    if (!B.text) return null;
+    let b = y * w + x;
+    for (let j = Math.max(0, y - 3); j <= Math.min(h - 1, y + 3); j++) for (let i = Math.max(0, x - 3); i <= Math.min(w - 1, x + 3); i++) if (lab[(j * w + i) * 3] < lab[b * 3]) b = j * w + i;
+    if (lab[b * 3] >= 25) return null;
+    farbe = [lab[b * 3], lab[b * 3 + 1], lab[b * 3 + 2]]; tol = 15;
+  }
+  const [fa, fb, fc] = farbe;
+  for (let i = 0, k = 0; i < erlaubt.length; i++, k += 3) erlaubt[i] = Math.hypot(lab[k] - fa, lab[k + 1] - fb, lab[k + 2] - fc) <= tol ? 1 : 0;
+  const naechster = m => { let s = -1, bd = 1e9; for (let j = Math.max(0, y - 12); j <= Math.min(h - 1, y + 12); j++) for (let i = Math.max(0, x - 12); i <= Math.min(w - 1, x + 12); i++) { const e = Math.hypot(i - x, j - y); if (m[j * w + i] && e < bd) { bd = e; s = j * w + i; } } return s; };
+  const s0 = naechster(erlaubt); if (s0 < 0) return null;
+  const roh = fuellen(erlaubt, s0, w, h).m, d = abstand(roh, 0, w, h), L = mauerDicke(B) + 1.5;
+  let q = s0;   // Dicke am Tipp: den Abstand bergauf laufen
+  for (let weiter = true; weiter;) {
+    weiter = false; const qx = q % w, qy = (q / w) | 0; let b = q;
+    for (let j = Math.max(0, qy - 3); j <= Math.min(h - 1, qy + 3); j++) for (let i = Math.max(0, qx - 3); i <= Math.min(w - 1, qx + 3); i++) if (d[j * w + i] > d[b]) b = j * w + i;
+    if (b !== q) { q = b; weiter = true; }
+  }
+  if (d[q] >= L * 1.4) return null;
+  const G = Math.max(L, d[q] + 1), kern = new Uint8Array(w * h);
+  for (let i = 0; i < kern.length; i++) kern[i] = d[i] > G ? 1 : 0;
+  const dk = abstand(kern, 1, w, h), duenn = new Uint8Array(w * h);
+  for (let i = 0; i < duenn.length; i++) duenn[i] = roh[i] && dk[i] > G + 1.5 ? 1 : 0;
+  const s = duenn[s0] ? s0 : naechster(duenn); if (s < 0) return null;
+  const arm = fuellen(duenn, s, w, h).m, db = abstand(bisher, 1, w, h), weg = new Int32Array(w * h), px = [];
+  for (let i = 0; i < arm.length; i++) if (arm[i] && db[i] <= 12) { weg[i] = 1; px.push(i); }
+  if (!px.length) { weg[s] = 1; px.push(s); }
+  for (let k = 0; k < px.length; k++) { const p = px[k], i = p % w; for (const u of [i ? p - 1 : -1, i < w - 1 ? p + 1 : -1, p - w, p + w]) if (u >= 0 && u < arm.length && arm[u] && !weg[u]) { weg[u] = weg[p] + 1; px.push(u); } }
+  const bis = weg[px[px.length - 1]] <= ARM_LANG ? 1e9 : weg[s] + 4;
+  for (let i = 0; i < arm.length; i++) if (weg[i] > bis || !weg[i]) arm[i] = 0;
+  // Neben einer langen Seite der Form läge der Arm überall an: dann zählt nur das Stück am Tipp
+  if (bis < 1e9) for (let i = 0; i < arm.length; i++) if (arm[i] && weg[i] === 1 && db[i] > 0 && Math.hypot(i % w - x, ((i / w) | 0) - y) > ARM_LANG + weg[s]) arm[i] = 0;
+  return arm;
+}
+
+// Tipps der Reihe nach zusammennehmen. Eine Fläche, die die Form nicht berührt, bleibt weg (ein Umriss kann nur eine Form sein;
+// sonst bliebe die größere übrig und die bisherige verschwände), ebenso eine, die fast die ganze Halle wäre (gross). weg = Nummern der weggelassenen Tipps
+export function zusammen(B, teile) {   // teile: [{ F, x, y, mauern, bild }], bild = Bild, auf dem die Fläche gerechnet wurde
+  const { w, h } = B, weg = []; let m = teile[0].F.m, gross = false;
+  teile.slice(1).forEach((t, i) => {
+    const neu = t.mauern && mauerArm(t.bild, m, t.F, t.x, t.y) || t.F.m;
+    let n = 0; for (let k = 0; k < neu.length; k++) n += neu[k] ? 1 : 0;
+    let alt = 0; for (let k = 0; k < m.length; k++) alt += m[k] ? 1 : 0;
+    if (n > alt * 10 && n > w * h * 0.12) { weg.push(i + 1); gross = true; return; }   // in den Hintergrund ausgelaufen
+    const start = m.indexOf(1);
+    for (const fuge of [6, 12]) {
+      const v = vereinen(B, [{ m }, { m: neu }], fuge), f = fuellen(v, start, w, h).m;
+      let drin = 0; for (let k = 0; k < f.length; k++) if (f[k] && neu[k]) drin++;
+      if (n && drin > n * 0.5) { m = f; return; }
+    }
+    weg.push(i + 1);
+  });
+  return { m, weg, gross };
+}
+
 // Maske → Ecken. Unscharfe, hochgerechnete Pläne (B.f groß) brauchen etwas mehr Glättung
 export function ecken(B, m, genau = 1) {
   const eps = Math.min(4, Math.max(2, 1.2 + 0.6 * B.f)) * genau, c = umriss(m, B.w, B.h);
@@ -484,8 +546,11 @@ function gemerkt(t) {
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = ({ data: d }) => {
     if (d.typ === 'bild') { const V = vorbereiten({ w: d.w, h: d.h, f: d.f, lab: labBild(new Uint8ClampedArray(d.rgba), d.w * d.h) }); BILD = V.bild; BLANK = V.blank; MASS = V.mass; speicher.clear(); return; }
-    let punkte = [];
-    try { punkte = ecken(BILD, vereinen(BILD, d.tipps.map(gemerkt)), d.genau).map(q => [q[0] / MASS, q[1] / MASS]); } catch (err) { console.warn('Zauberstab:', err); }
-    self.postMessage({ id: d.id, punkte });
+    let punkte = [], weg = [], gross = false;
+    try {
+      const Z = zusammen(BILD, d.tipps.map(t => ({ F: gemerkt(t), x: t.x * MASS, y: t.y * MASS, mauern: t.mauern, bild: t.schrift ? BLANK : BILD })));
+      weg = Z.weg; gross = Z.gross; punkte = ecken(BILD, Z.m, d.genau).map(q => [q[0] / MASS, q[1] / MASS]);
+    } catch (err) { console.warn('Zauberstab:', err); }
+    self.postMessage({ id: d.id, punkte, weg, gross });
   };
 }

@@ -8,6 +8,7 @@ import { clampPt, clientToMap, mapEl } from './karte-ansicht.js';
 import { bldRund, builderFinishDraft, refreshBuilderAll, renderBuilderOverlay,
   renderBuilderUI } from './karte-bau.js';
 import { bmArtHtml, closeBuilderPanel } from './baumenue.js';
+import { showAppToast } from './anmeldung.js';
 // ---------- Ende Importe ----------
 
 // Gerechnet wird in js/zauberstab-rechner.js (Web Worker, kein Teil der Modul-Liste), damit die Karte dabei flüssig bleibt.
@@ -91,6 +92,7 @@ export function zsRechnen(ort) {
 export function zsErgebnis(r) {
   if (r.id !== ZS.job || !builderActive || builderTool !== 'wand') return;
   ZS.laeuft = null;
+  if (r.weg?.length) { ZS.tipps = ZS.tipps.filter((t, i) => !r.weg.includes(i)); showAppToast(r.gross ? 'Das wäre fast die ganze Halle geworden. Tippe genauer in die Fläche.' : 'Die Fläche berührt deine Form nicht und wurde nicht dazugenommen.'); }
   const L = zsLage(), punkte = zsAnschliessen(r.punkte.map(p => zsZuKarte(p, L)));
   if (punkte.length >= 3) assignBuilderDraft({ kind: ZS.art, points: punkte, preview: null, wand: true });
   else { ZS.tipps.pop(); if (!ZS.tipps.length) assignBuilderDraft(null); }
