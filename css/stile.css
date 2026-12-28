@@ -605,8 +605,8 @@ body.guest-mode #auth-modal { overscroll-behavior: contain; }
 body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { body.guest-mode #auth-card { animation: none; } }
 
-/* ---------- Website (ws-), zweite Fassung 28.12.2026: Halle selbst bauen, Baumodus-Clip, Route setzen, Funktionen, Tutorials, Fragen, Abschluss
-   (Entwurf: intern/docs/entwuerfe/landing-2). Immer dunkel, unabhängig vom Design der App. Alles unter #ws-site, damit nichts in die App wirkt. ---------- */
+/* ---------- Website (ws-), dritte Fassung 28.12.2026: Tour-Video, Mitmach-Teil auf einer Karte, Funktionen, Tutorials, Fragen, Abschluss.
+   Immer dunkel, unabhängig vom Design der App. Alles unter #ws-site, damit nichts in die App wirkt. ---------- */
 @font-face { font-family: Barlow; font-weight: 700; src: url(../fonts/barlow-700-latin.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Barlow; font-weight: 600; src: url(../fonts/barlow-600-latin.woff2) format("woff2"); font-display: swap; }
 #ws-site { --bg:#121214;--fl:#1c1d20;--li:#33363c;--tx:#f5f5f6;--t2:#c6c9cf;--t3:#9a9ca3;--ac:#10b981;--gold:#fdd835;--lila:#a78bfa;--blau:#38bdf8 }
@@ -651,14 +651,17 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-handy>img { position:absolute;inset:0;width:340px;height:680px;filter:drop-shadow(0 34px 40px rgba(0,0,0,.55)) }
 #ws-site .ws-schirm { position:absolute;left:24.7px;top:25.5px;width:290.6px;height:629px;border-radius:35px;overflow:hidden;background:#1b1b1d }
 #ws-site .ws-schirm video { width:100%;height:100%;object-fit:cover;display:block }
+#ws-site .ws-tour { justify-self:center;width:min(100%,400px,calc((100svh - 130px)*9/16));min-width:300px;aspect-ratio:9/16;border-radius:30px;overflow:hidden;background:var(--fl);box-shadow:0 30px 70px rgba(0,0,0,.5) }
+#ws-site .ws-tour video { display:block;width:100%;height:100%;object-fit:cover }
 /* Hallenkarte (alle Fassungen) */
 #ws-site .ws-matte { fill:#1f2125;stroke:#3a3d43;stroke-width:.8 }
 #ws-site .ws-wand { fill:rgba(255,255,255,.04);stroke:#8d9199;stroke-width:1;stroke-dasharray:3 3;transition:fill .35s,stroke .35s }
 #ws-site .ws-an>.ws-wand { fill:#cfd4da;stroke:#6d7278;stroke-dasharray:none }
 #ws-site .ws-r { transform:scale(0) }
-#ws-site .ws-an>.ws-p>.ws-r { transform:scale(1) }
-#ws-site .ws-r circle { stroke:#101113;stroke-width:.9 }
-#ws-site .ws-r text { font:4.6px "Share Tech Mono",monospace;text-anchor:middle;opacity:0;transition:opacity .4s }
+#ws-site .ws-an>.ws-p>.ws-r { transform:scale(var(--g,1)) }
+/* Rand wie in der App: 1,25 px um einen 28-px-Punkt, außen (paint-order: die innere Hälfte liegt unter der Füllung) */
+#ws-site .ws-r circle { stroke:#17181b;stroke-width:.82;paint-order:stroke }
+#ws-site .ws-r text { font:700 4.2px "Share Tech Mono",monospace;text-anchor:middle;opacity:0;transition:opacity .4s }
 /* Bau-Abschnitt */
 #ws-site .ws-bau { position:relative;padding:110px 0 90px;overflow:hidden }
 #ws-site .ws-bau .ws-bg { opacity:.3;inset:0;-webkit-mask:linear-gradient(transparent,#000 30%,#000 65%,transparent);mask:linear-gradient(transparent,#000 30%,#000 65%,transparent) }
@@ -667,28 +670,30 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-stand { font:23px/1.35 "Share Tech Mono",monospace;min-height:2.7em }
 #ws-site .ws-stand b { color:var(--ac);font-weight:400 }
 #ws-site .ws-rahmen { position:relative;height:min(470px,62svh);margin:26px 0;border-radius:24px;overflow:hidden;background:rgba(18,18,20,.72) }
-#ws-site #ws-karte, #ws-site #ws-setzkarte { display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent }
-#ws-site #ws-karte :focus { outline:none }
-#ws-site #ws-karte .ws-wand:focus-visible, #ws-site #ws-karte .ws-p:focus-visible .ws-r circle { outline:none;stroke:var(--ac);stroke-width:2.4;stroke-dasharray:none }
+#ws-site #ws-karte { display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent }
+#ws-site #ws-karte:focus, #ws-site #ws-karte :focus { outline:none }
+#ws-site #ws-karte:focus-visible { outline:3px solid var(--ac);outline-offset:-4px;border-radius:24px }
+#ws-site #ws-karte .ws-wand:focus-visible { outline:none;stroke:var(--ac);stroke-width:2.4;stroke-dasharray:none }
+#ws-site #ws-karte .ws-an>.ws-wand { transition-delay:.42s }
+/* Zauberstab: der Umriss wird nachgezogen, dann füllt sich die Wand */
+#ws-site .ws-spur { fill:none;stroke:var(--ac);stroke-width:2.6;stroke-linejoin:round;stroke-dasharray:1;opacity:0;pointer-events:none;animation:ws-spur .85s ease-in-out }
+@keyframes ws-spur {from{stroke-dashoffset:1;opacity:1}55%{stroke-dashoffset:0;opacity:1}to{stroke-dashoffset:0;opacity:0}}
+/* herangezoomt (ws-nah): Punkte in der Größe der App, mit Zahl; die eigene Route bleibt auch in der Übersicht erkennbar */
+#ws-site #ws-karte.ws-nah { --g:.74 }
+#ws-site #ws-karte:not(.ws-nah) .ws-mein { --g:1.45 }
+#ws-site #ws-karte.ws-nah .ws-r text { opacity:1 }
+#ws-site #ws-karte .ws-an>.ws-p>.ws-r { transition:transform .5s,opacity .3s;animation:ws-auf .42s cubic-bezier(.3,1.9,.5,1) backwards;animation-delay:calc(var(--i)*38ms) }
+#ws-site #ws-karte .ws-an>.ws-aus>.ws-r { transform:scale(.35);opacity:.22 }
+@keyframes ws-auf {from{transform:scale(0)}}
+#ws-site #ws-karte .ws-p.ws-aktiv .ws-r circle, #ws-site #ws-karte .ws-p:focus-visible .ws-r circle { stroke:var(--ac);stroke-width:2.6 }
 @media(hover:hover) {
   #ws-site #ws-karte.ws-waende .ws-w1:not(.ws-an):hover .ws-wand { fill:rgba(16,185,129,.3) }
-  #ws-site #ws-karte.ws-routen .ws-p:hover .ws-r circle { stroke:var(--ac);stroke-width:1.6 }
+  #ws-site #ws-karte.ws-routen .ws-p:hover .ws-r circle { stroke:var(--ac);stroke-width:2 }
 }
-#ws-site #ws-karte .ws-an>.ws-p>.ws-r { animation:ws-auf .42s cubic-bezier(.3,1.9,.5,1) backwards;animation-delay:calc(var(--i)*26ms + .12s) }
-@keyframes ws-auf {from{transform:scale(0)}}
-#ws-site #ws-setzkarte .ws-r circle { transform:scale(.86) }
-#ws-site #ws-setzkarte .ws-r text { opacity:1 }
-#ws-site #ws-setzkarte:focus { outline:none }
-#ws-site #ws-setzkarte:focus-visible { outline:3px solid var(--ac);outline-offset:-4px;border-radius:24px }
-#ws-site #ws-setzkarte .ws-p.ws-aktiv .ws-r circle { stroke:var(--ac);stroke-width:1.8 }
-#ws-site #ws-setzkarte .ws-p.ws-dazu .ws-r { animation:ws-auf .42s cubic-bezier(.3,1.9,.5,1) backwards }
-#ws-site #ws-setzkarte .ws-kante { fill:none;stroke:var(--ac);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;animation:ws-puls 1.8s ease-in-out infinite alternate }
+#ws-site .ws-kante { fill:none;stroke:var(--ac);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;pointer-events:none;animation:ws-puls 1.8s ease-in-out infinite alternate }
 @keyframes ws-puls {from{opacity:.95}to{opacity:.25}}
-#ws-site #ws-karte .ws-r circle { transition:transform .5s }
-#ws-site #ws-karte.ws-routen .ws-r circle { transform:scale(.86) }
-#ws-site #ws-karte.ws-routen .ws-r text { opacity:1 }
-#ws-site #ws-karte .ws-p.ws-aktiv .ws-r circle { stroke:var(--ac);stroke-width:1.8 }
-#ws-site .ws-zeichen path { stroke:#101113;stroke-width:3.4;paint-order:stroke;stroke-linejoin:round }
+#ws-site .ws-zeichen { animation:ws-zeichen .4s cubic-bezier(.3,1.9,.5,1) backwards }
+@keyframes ws-zeichen {from{transform:scale(0)}}
 #ws-site .ws-tipp { fill:none;stroke:var(--ac);stroke-width:calc(var(--e)*2.4);animation:ws-tippring 1.5s infinite;pointer-events:none }
 @keyframes ws-tippring {from{r:calc(var(--e)*6);opacity:1}to{r:calc(var(--e)*30);opacity:0}}
 #ws-site .ws-route { position:absolute;right:22px;top:50%;width:380px;border-radius:20px;overflow:hidden;background:#232326;box-shadow:0 20px 50px rgba(0,0,0,.55);transform:translateY(-50%);animation:ws-rein .28s ease-out }
@@ -720,12 +725,12 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-farben :checked+span { background:none }
 #ws-site .ws-farben :checked+span:before { box-shadow:0 0 0 3px #232326,0 0 0 6px #f5f5f6 }
 #ws-site .ws-sichern { display:block;width:calc(100% - 32px);margin:12px 16px 16px;padding:16px }
-#ws-site .ws-wandstab { padding:100px 0 60px }
-#ws-site .ws-wandstab .ws-lead { margin:20px 0 34px }
 #ws-site .ws-film { aspect-ratio:16/9;border-radius:28px;overflow:hidden;background:var(--fl) }
 #ws-site .ws-film video { display:block;width:100%;height:100%;object-fit:cover }
-#ws-site .ws-nach { min-height:56px;transition:opacity .4s }
-#ws-site .ws-nach.ws-weg { opacity:0;visibility:hidden }
+/* Text und Abschluss-Knöpfe teilen sich denselben Platz neben (PC) bzw. unter (Handy) der Überschrift, damit nichts springt */
+#ws-site .ws-neben { display:grid;align-items:center }
+#ws-site .ws-neben>* { grid-area:1/1;transition:opacity .4s }
+#ws-site .ws-bau .ws-weg { opacity:0;visibility:hidden }
 /* Funktionen */
 #ws-site .ws-fn { padding:100px 0 }
 #ws-site .ws-fn .ws-w { display:grid;grid-template-columns:1fr minmax(0,520px);gap:40px 90px;align-items:center }
@@ -746,12 +751,9 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @media(hover:hover) {
   #ws-site .ws-wahl button:hover b { color:var(--tx) }
 }
-/* Filter */
-#ws-site .ws-filter .ws-handy { justify-self:center }
-#ws-site #ws-filterkarte { position:absolute;inset:44px 14px 22px;width:calc(100% - 28px);height:calc(100% - 66px) }
-#ws-site #ws-filterkarte .ws-r { transform:none;transition:transform .3s,opacity .3s }
-#ws-site #ws-filterkarte .ws-aus>.ws-r { transform:scale(.35);opacity:.22 }
-#ws-site .ws-regler { position:relative;height:48px;margin:14px 0 4px;max-width:480px }
+/* Filter unter der Karte */
+#ws-site .ws-filter { scroll-margin-bottom:14px;white-space:nowrap;display:grid;grid-template-columns:11.5em minmax(0,1fr) 9.5em;gap:0 34px;align-items:center;font:21px/1.3 "Share Tech Mono",monospace;transition:opacity .4s }
+#ws-site .ws-regler { position:relative;height:48px }
 #ws-site .ws-regler:before, #ws-site .ws-regler i { content:'';position:absolute;top:21px;height:6px;border-radius:3px;background:var(--li);left:0;right:0 }
 #ws-site .ws-regler i { background:var(--ac);left:calc(16px + (100% - 32px)*var(--lo));right:calc(16px + (100% - 32px)*(1 - var(--hi))) }
 #ws-site .ws-regler input { position:absolute;inset:0;width:100%;height:48px;margin:0;appearance:none;-webkit-appearance:none;background:none;pointer-events:none }
@@ -762,14 +764,12 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-regler input:focus-visible { outline:none }
 #ws-site .ws-regler input:focus-visible::-webkit-slider-thumb { outline:3px solid var(--ac);outline-offset:3px }
 #ws-site .ws-regler input:focus-visible::-moz-range-thumb { outline:3px solid var(--ac);outline-offset:3px }
-#ws-site .ws-grad { font:26px/1.2 "Share Tech Mono",monospace;margin-top:38px }
-#ws-site .ws-schalter { display:inline-flex;align-items:center;gap:14px;cursor:pointer;padding:12px 0;color:var(--t2) }
-#ws-site .ws-schalter input { appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:var(--li);position:relative;cursor:pointer;transition:background .2s;margin:0 }
-#ws-site .ws-schalter input:after { content:'';position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s }
-#ws-site .ws-schalter input:checked { background:var(--ac) }
-#ws-site .ws-schalter input:checked:after { transform:translateX(22px) }
-#ws-site .ws-zahl { font:22px/1.4 "Share Tech Mono",monospace;color:var(--t2);margin-top:16px }
-#ws-site .ws-zahl b { color:var(--ac);font-weight:400;font-size:44px }
+#ws-site .ws-zahl { color:var(--t2);text-align:right }
+#ws-site .ws-zahl b { color:var(--ac);font-weight:400 }
+@media(prefers-reduced-motion:no-preference) {
+  #ws-site .ws-winkt input::-webkit-slider-thumb { animation:ws-winkt 1s infinite alternate }
+}
+@keyframes ws-winkt {from{box-shadow:0 0 0 0 rgba(16,185,129,.75)}to{box-shadow:0 0 0 11px rgba(16,185,129,.15)}}
 /* Tutorials, Fragen */
 #ws-site .ws-tut { padding:110px 0;background:#18191c }
 #ws-site .ws-tut .ws-lead { margin:20px 0 46px }
@@ -785,6 +785,9 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-kacheln u { display:inline-block;margin-top:10px;font-size:17px;text-underline-offset:4px;text-decoration-color:#6b6e75 }
 #ws-site .ws-kacheln .ws-r { transform:none }
 #ws-site .ws-kacheln .ws-weg>.ws-r { opacity:.16 }
+#ws-site .ws-stab { display:grid;grid-template-columns:1fr minmax(0,680px);gap:30px 60px;align-items:center;margin-top:84px }
+#ws-site .ws-stab h3 { font:700 38px/1.08 Barlow;letter-spacing:-.02em }
+#ws-site .ws-stab .ws-lead { margin:16px 0 0 }
 #ws-site .ws-faq { padding:110px 0 }
 #ws-site .ws-faq .ws-w { display:grid;grid-template-columns:1fr 1.7fr;gap:40px 80px;align-items:start }
 #ws-site details { border-bottom:1px solid var(--li) }
@@ -820,24 +823,30 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @media(max-width:860px) {
   #ws-site .ws-w { padding:0 24px }
   #ws-site nav .ws-nur-pc { display:none }
-  #ws-site .ws-hero .ws-w { grid-template-columns:1fr;padding-top:104px;padding-bottom:0;gap:34px;align-self:flex-start }
+  #ws-site .ws-hero .ws-w { grid-template-columns:1fr;padding-top:104px;padding-bottom:44px;gap:34px;align-self:flex-start }
   #ws-site .ws-hero { align-items:flex-start }
   #ws-site .ws-bg { background-image:url(../website/halle-hoch.jpg);background-position:50% 40% }
   #ws-site .ws-hero .ws-bg:after { background:linear-gradient(rgba(14,15,17,.82),rgba(14,15,17,.66) 55%,rgba(14,15,17,.2) 75%,#121214 100%) }
   #ws-site .ws-hero .ws-lead { margin:18px 0 24px;font-size:18px }
-  #ws-site .ws-hero .ws-handy { height:470px;overflow:hidden }
+  #ws-site .ws-tour { width:100%;max-width:440px }
   #ws-site .ws-klein { margin-top:14px }
   #ws-site .ws-bau { padding:34px 0 50px }
   #ws-site .ws-stand { font-size:20px;min-height:2.7em }
-  #ws-site .ws-rahmen { height:58svh;margin:18px -24px;border-radius:0 }
+  #ws-site .ws-rahmen { height:max(400px,54svh);margin:16px -24px 12px;border-radius:0 }
   #ws-site .ws-route { left:12px;right:12px;top:auto;bottom:12px;width:auto;transform:none }
   #ws-site .ws-route header { padding:22px 18px 12px }
   #ws-site .ws-stati { padding:12px }
-  #ws-site .ws-nach { min-height:124px }
-  #ws-site .ws-wandstab { padding:64px 0 40px }
+  #ws-site .ws-bau h2 { font-size:clamp(31px,9vw,40px) }
+  #ws-site .ws-bau .ws-kopf { display:block }
+  #ws-site .ws-neben { margin-top:14px }
+  #ws-site .ws-neben .ws-b { padding:16px 22px }
+  #ws-site .ws-neben .ws-z { padding:16px 4px }
+  #ws-site #ws-karte:not(.ws-nah) .ws-mein { --g:2 }
+  #ws-site .ws-filter { grid-template-columns:1fr auto;font-size:clamp(16px,4.6vw,18px) }
+  #ws-site .ws-filter .ws-regler { grid-row:2;grid-column:1/3 }
+  #ws-site .ws-stab { grid-template-columns:minmax(0,1fr);margin-top:56px }
+  #ws-site .ws-stab h3 { font-size:31px }
   #ws-site .ws-film { aspect-ratio:1080/1700;border-radius:22px;max-height:82svh;margin:0 auto }
-  #ws-site #ws-setzen h2 { min-height:2.04em }
-  #ws-site #ws-setzen .ws-rahmen { height:max(400px,56svh) }
   #ws-site #ws-s-karte header { padding:14px 18px 10px }
   #ws-site #ws-s-karte h3 { font-size:27px }
   #ws-site .ws-sichern { margin-top:8px;margin-bottom:12px;padding:14px }
@@ -846,10 +855,6 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
   #ws-site .ws-fn.ws-links .ws-bild { order:0 }
   #ws-site .ws-wahl { margin-top:22px }
   #ws-site .ws-wahl button b { font-size:24px }
-  #ws-site .ws-filter .ws-handy { width:100%;height:56svh }
-  #ws-site .ws-filter .ws-handy>img { display:none }
-  #ws-site .ws-filter .ws-schirm { inset:0;width:auto;height:auto;border-radius:24px }
-  #ws-site #ws-filterkarte { inset:18px;width:calc(100% - 36px);height:calc(100% - 36px) }
   #ws-site .ws-tut, #ws-site .ws-faq { padding:72px 0 }
   #ws-site .ws-schluss { padding:80px 0 }
   #ws-site .ws-schluss .ws-handy { margin-top:10px }

@@ -1,5 +1,5 @@
-/* Boulderlytics – Website für nicht Angemeldete (#landing), zweite Fassung 28.12.2026: Halle selbst bauen und abhaken, Baumodus-Clip,
-   Route setzen, Filter, Clips, Tutorials, Fragen, Abschluss. Entwurf: intern/docs/entwuerfe/landing-2.
+/* Boulderlytics – Website für nicht Angemeldete (#landing), dritte Fassung 28.12.2026: Tour-Video, dann ein Mitmach-Teil auf einer Karte
+   (Halle bauen, Route setzen, abhaken, filtern), Clips, Tutorials, Fragen, Abschluss.
    Läuft nur im Gastmodus (setGuestMode): erst dann werden Clips und Bilder geladen – Angemeldete laden davon nichts.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
@@ -9,6 +9,18 @@ import { WS_MATTEN, WS_WAENDE } from './website-daten.js';
 // ---------- Ende Importe ----------
 
 export let wsInitDone = false, wsAktiv = false;
+
+// Statuszeichen am Routenpunkt: [Farbe, Umriss, Form] für Projekt, Versucht, Durchstiegen, Flash; dieselben Formen wie .psm-… in css/stile.css (Feld 18 × 18)
+export const WS_ZEICHEN = [
+  ['#a78bfa', 'M.4 9A8.6 8.6 0 1 0 17.6 9A8.6 8.6 0 1 0 .4 9Z',
+    'M1.5 9A7.5 7.5 0 1 0 16.5 9A7.5 7.5 0 1 0 1.5 9ZM3.2 9A5.8 5.8 0 1 0 14.8 9A5.8 5.8 0 1 0 3.2 9ZM4.6 9A4.4 4.4 0 1 0 13.4 9A4.4 4.4 0 1 0 4.6 9ZM6.2 9A2.8 2.8 0 1 0 11.8 9A2.8 2.8 0 1 0 6.2 9ZM7.6 9A1.4 1.4 0 1 0 10.4 9A1.4 1.4 0 1 0 7.6 9Z'],
+  ['#38bdf8', 'M6.25 13.33L10.85 8.73A2.62 2.62 0 0 0 7.15 5.02L2.54 9.63A2.62 2.62 0 0 0 6.25 13.33ZM7.15 8.73L11.75 13.33A2.62 2.62 0 0 0 15.46 9.63L10.85 5.02A2.62 2.62 0 0 0 7.15 8.73Z',
+    'M5.2 12.28L9.8 7.68A1.13 1.13 0 0 0 8.2 6.07L3.59 10.68A1.13 1.13 0 0 0 5.2 12.28ZM8.2 7.68L12.8 12.28A1.13 1.13 0 0 0 14.41 10.68L9.8 6.07A1.13 1.13 0 0 0 8.2 7.68Z'],
+  ['#34d399', 'M6.25 10.71L10.85 6.11A2.62 2.62 0 0 0 7.15 2.4L2.54 7.01A2.62 2.62 0 0 0 6.25 10.71ZM7.15 6.11L11.75 10.71A2.62 2.62 0 0 0 15.46 7.01L10.85 2.4A2.62 2.62 0 0 0 7.15 6.11ZM6.25 16.02L10.85 11.42A2.62 2.62 0 0 0 7.15 7.71L2.54 12.32A2.62 2.62 0 0 0 6.25 16.02ZM7.15 11.42L11.75 16.02A2.62 2.62 0 0 0 15.46 12.32L10.85 7.71A2.62 2.62 0 0 0 7.15 11.42Z',
+    'M5.2 9.66L9.8 5.06A1.13 1.13 0 0 0 8.2 3.45L3.59 8.06A1.13 1.13 0 0 0 5.2 9.66ZM8.2 5.06L12.8 9.66A1.13 1.13 0 0 0 14.41 8.06L9.8 3.45A1.13 1.13 0 0 0 8.2 5.06ZM5.2 14.97L9.8 10.37A1.13 1.13 0 0 0 8.2 8.77L3.59 13.37A1.13 1.13 0 0 0 5.2 14.97ZM8.2 10.37L12.8 14.97A1.13 1.13 0 0 0 14.41 13.37L9.8 8.77A1.13 1.13 0 0 0 8.2 10.37Z'],
+  ['#fad63d', 'M11.68 5.54L14.26 5.54L15.21 5.83L15.88 6.57L16.04 7.56L15.64 8.48L8.51 17.26L7.78 17.8L6.86 17.91L6.01 17.55L5.45 16.81L5.35 15.89L5.83 11.93L3.74 11.93L2.79 11.65L2.14 10.93L1.96 9.94L2.32 9.02L8.69 0.77L9.41 0.22L10.31 0.09L11.16 0.41L11.75 1.1L11.92 2Z',
+    'M10.08 7.06L14.26 7.06L14.42 7.09L14.53 7.22L14.54 7.38L14.49 7.54L7.36 16.31L7.24 16.4L7.07 16.42L6.95 16.36L6.84 16.24L6.82 16.09L7.54 10.42L3.74 10.42L3.6 10.39L3.47 10.26L3.46 10.1L3.51 9.94L9.88 1.69L10.01 1.6L10.15 1.58L10.3 1.64L10.4 1.75L10.42 1.89Z']
+];
 
 // Website zeigen (Gastmodus an, Anmeldefenster zu) bzw. anhalten (angemeldet, Anmeldefenster offen)
 export function wsStart() {
@@ -51,11 +63,11 @@ export function wsBaue() {
     const x = Math.min(...X) - rand, y = Math.min(...Y) - rand; return [x, y, Math.max(...X) + rand - x, Math.max(...Y) + rand - y];
   }
   const punkt = (r, i, k, n, text) => `<g class="ws-p" data-w="${i}" data-r="${k}" transform="translate(${r[0]} ${r[1]})"><g class="ws-r" style="--i:${k};--n:${n}"><circle r="4.6" fill="${r[2]}"/>${text ? `<text y="1.6" fill="${hell(r[2]) ? '#141517' : '#fff'}">${r[3].replace('L', '')}</text>` : ''}</g></g>`;
-  function zeichne(svg, { quer = false, an = true, text = false, leer = -1 } = {}) {
+  function zeichne(svg, { quer = false, an = true, text = false } = {}) {
     const T = dreh(quer); let n = 0;
     svg.innerHTML = WS_MATTEN.map(m => `<polygon class="ws-matte" points="${pfad(m, T)}"/>`).join('')
       + WS_WAENDE.map((w, i) => `<g class="ws-w1${an ? ' ws-an' : ''}" data-w="${i}"><polygon class="ws-wand" points="${pfad(w.p, T)}"/></g>`).join('')
-      + WS_WAENDE.map((w, i) => `<g class="ws-w2${an ? ' ws-an' : ''}" data-w="${i}">` + (i === leer ? [] : w.r).map((r, k) => punkt([...T(r), r[2], r[3]], i, k, n++, text)).join('') + '</g>').join('');
+      + WS_WAENDE.map((w, i) => `<g class="ws-w2${an ? ' ws-an' : ''}" data-w="${i}">` + w.r.map((r, k) => punkt([...T(r), r[2], r[3]], i, k, n++, text)).join('') + '</g>').join('');
     svg.setAttribute('viewBox', kasten(quer).join(' '));
   }
 
@@ -83,132 +95,146 @@ export function wsBaue() {
     return k;
   }
 
-  // ---------- Bauen und abhaken ----------
-  const karte = $('#ws-karte'), stand = $('#ws-stand'), nach = $('#ws-nach'), route = $('#ws-route'), rahmen = $('#ws-rahmen'), titel = $('#ws-bautitel');
-  const STATI = [['Project', 'target', '#a78bfa', 'New project. Good luck!'], ['Attempted', 'chevronup', '#38bdf8', 'Logged. You’ll be back.'], ['Top', 'chevronsup', '#10b981', 'Topped. One less to go.'], ['Flash', 'zap', '#fdd835', 'Flashed. First go!']];
+  // ---------- Mitmachen: eine Karte, ein Ablauf. phase: waende → setzen → loggen → filtern (dazwischen „warten“: die Kamera fährt) ----------
+  const karte = $('#ws-karte'), stand = $('#ws-stand'), nach = $('#ws-nach'), route = $('#ws-route'), sf = $('#ws-s-karte'), rahmen = $('#ws-rahmen'), filter = $('#ws-filter'), regler = $('#ws-regler');
+  const STATI = [['Project', 'target', '#a78bfa', 'New project. Good luck!'], ['Attempted', 'chevronup', '#38bdf8', 'You’ll be back.'], ['Top', 'chevronsup', '#10b981', 'Topped. Nice!'], ['Flash', 'zap', '#fdd835', 'Flashed. First go!']];
+  const FARBEN = [['Yellow', '#ffe600'], ['Red', '#ef4444'], ['Blue', '#3b82f6'], ['Green', '#22c55e'], ['Orange', '#f97316'], ['Pink', '#ec4899'], ['Purple', '#a855f7'], ['Brown', '#b45309'], ['White', '#f8fafc'], ['Black', '#090d16']];
   const SELBST = 3;   // so viele Wände tippt man selbst, der Rest füllt sich von allein
-  let phase, gebaut, lauf = 0, aktiv, erste, geloggt, tipp;
-  const cam = kamera(karte, rahmen, route);
-  const warte = ms => new Promise(f => setTimeout(f, ruhig ? 0 : ms));
-  const sagen = (a, b) => { stand.innerHTML = `<b>${a}</b><br>${b}`; };
+  const WS = 4, KANTE = WS_WAENDE[WS].p.slice(2);   // hier setzt man die Route: Wave Wall; Kante = die Seite, an der geklettert wird
+  let phase, gebaut, lauf = 0, aktiv, tipp, mein, meine, ort, punkte = [], fertig;
+  const cam = kamera(karte, rahmen, { get offsetHeight() { return (sf.hidden ? route : sf).offsetHeight; } });
+  const warte = ms => new Promise(f => setTimeout(f, ruhig ? Math.min(ms, 900) : ms));
+  const sagen = (t, a, b) => { if (t) titel.innerHTML = t; stand.innerHTML = `<b>${a}</b><br>${b}`; }, titel = $('#ws-bautitel');
   const T = p => dreh(!schmal.matches)(p);
-  const zeigTipp = p => { tipp.style.display = p ? '' : 'none'; if (p) { tipp.setAttribute('cx', p[0]); tipp.setAttribute('cy', p[1]); } };
-  const mitte = w => T([0, 1].map(k => w.p.reduce((a, p) => a + p[k], 0) / w.p.length));
+  const zeigTipp = p => { tipp.style.display = p ? '' : 'none'; if (p) { karte.append(tipp); tipp.setAttribute('cx', p[0]); tipp.setAttribute('cy', p[1]); } };
+  const mitte = w => T([0, 1].map(k => w.p.reduce((a, p) => a + p[k], 0) / w.p.length)), kanteMitte = () => T([112, 455]);
   const vorschlag = () => { const i = [2, 0, 7, 5].find(i => !gebaut.has(i)); return i === undefined ? null : mitte(WS_WAENDE[i]); };
+  const ganz = () => cam.passend(kasten(!schmal.matches)), nah = an => karte.classList.toggle('ws-nah', an);
+  const daten = g => g === mein ? meine : WS_WAENDE[g.dataset.w].r[g.dataset.r], ortVon = g => g === mein ? ort : T(daten(g));
+  const gewaehlt = n => sf.querySelector(`[name=${n}]:checked`).value;
+  const grad = r => r[3][0] === 'L' ? 'Level ' + r[3].slice(1) : 'Grade ' + r[3];
+
   function neu() {
-    lauf++; cam.halt(); phase = 'waende'; gebaut = new Set(); geloggt = 0; aktiv = null; route.hidden = true; nach.classList.add('ws-weg');
-    zeichne(karte, { quer: !schmal.matches, an: false, text: true }); karte.setAttribute('class', 'ws-waende');
+    lauf++; cam.halt(); clearTimeout(fertig); phase = 'waende'; gebaut = new Set(); aktiv = mein = null; punkte = []; route.hidden = sf.hidden = true; nach.classList.add('ws-weg'); stand.classList.remove('ws-weg'); filter.classList.add('ws-weg');
+    zeichne(karte, { quer: !schmal.matches, an: false, text: true }); karte.setAttribute('class', 'ws-waende'); karte.removeAttribute('tabindex');
     karte.insertAdjacentHTML('beforeend', '<circle class="ws-tipp"/>'); tipp = karte.lastChild;
     karte.querySelectorAll('.ws-wand').forEach((w, i) => { w.setAttribute('tabindex', 0); w.setAttribute('role', 'button'); w.setAttribute('aria-label', 'Build ' + WS_WAENDE[i].n); });
-    cam.blick(cam.passend(kasten(!schmal.matches))); zeigTipp(vorschlag());
-    titel.innerHTML = 'Go on, <em>tap a wall.</em>'; sagen('This is a floor plan.', 'You make it a map.');
+    sf.querySelector('[name=level][value="4"]').checked = sf.querySelector('[name=farbe]').checked = true;
+    cam.blick(ganz()); zeigTipp(vorschlag()); sagen('Go on, <em>tap a wall.</em>', 'This is a floor plan.', 'You make it a map.');
   }
-  function stelle(i) { gebaut.add(i); karte.querySelectorAll(`[data-w="${i}"]:not(.ws-p)`).forEach(g => g.classList.add('ws-an')); karte.querySelectorAll('.ws-wand')[i].removeAttribute('tabindex'); }
-  const summe = () => [...gebaut].reduce((a, i) => a + WS_WAENDE[i].r.length, 0);
+
+  // 1. Wände: der Zauberstab zieht den Umriss nach
+  function stelle(i) {
+    const g = karte.querySelector(`.ws-w1[data-w="${i}"]`), w = g.firstChild; gebaut.add(i); w.removeAttribute('tabindex');
+    g.insertAdjacentHTML('beforeend', `<polygon class="ws-spur" pathLength="1" points="${w.getAttribute('points')}"/>`); g.classList.add('ws-an');
+  }
   async function baue(i) {
     if (phase !== 'waende' || gebaut.has(i)) return;
-    stelle(i); sagen(WS_WAENDE[i].n, `${gebaut.size} of ${WS_WAENDE.length} walls, ${summe()} routes`);
+    stelle(i); sagen('', WS_WAENDE[i].n, `${gebaut.size} of ${WS_WAENDE.length} walls`);
     if (gebaut.size < SELBST) { zeigTipp(vorschlag()); return; }
-    phase = 'warten'; zeigTipp(null); const l = lauf;
-    await warte(900); for (let k = 0; k < WS_WAENDE.length; k++) if (!gebaut.has(k)) { if (l !== lauf) return; stelle(k); await warte(170); }
-    if (l !== lauf) return; sagen(`${summe()} routes.`, 'That’s a whole gym.');
-    await warte(1500); if (l !== lauf) return;
-    const w = WS_WAENDE[i], r = w.r.map(T), m = T([0, 1].map(k => w.r.reduce((a, p) => a + p[k], 0) / w.r.length));
-    erste = r.reduce((a, p, k) => Math.hypot(p[0] - m[0], p[1] - m[1]) < Math.hypot(r[a][0] - m[0], r[a][1] - m[1]) ? k : a, 0);
-    karte.setAttribute('class', 'ws-routen'); await cam.fahre(cam.nah(r[erste]), 1500); if (l !== lauf) return;
-    phase = 'routen'; zeigTipp(r[erste]); titel.innerHTML = 'Now <em>tap a route.</em>'; sagen('You just climbed it.', 'How did it go?');
-    karte.querySelectorAll('.ws-p').forEach(g => { const r = WS_WAENDE[g.dataset.w].r[g.dataset.r], [x, y] = T(r), sicht = cam.sicht; if (x > sicht[0] && x < sicht[0] + sicht[2] && y > sicht[1] && y < sicht[1] + sicht[3]) { g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `${grad(r)}, ${WS_WAENDE[g.dataset.w].n}`); } });
+    phase = 'warten'; karte.classList.remove('ws-waende'); zeigTipp(null); const l = lauf;
+    await warte(900); for (let k = 0; k < WS_WAENDE.length; k++) if (!gebaut.has(k)) { if (l !== lauf) return; stelle(k); await warte(150); }
+    if (l !== lauf) return; await warte(500); if (l !== lauf) return; sagen('', `${WS_WAENDE.length} walls.`, 'That’s a whole gym.');
+    await warte(1300); if (l !== lauf) return;
+    nah(true); await cam.fahre(cam.nah(kanteMitte()), 1500); if (l !== lauf) return;
+    phase = 'setzen'; karte.insertAdjacentHTML('beforeend', `<polyline class="ws-kante" points="${pfad(KANTE, T)}"/>`); zeigTipp(aufKante(kanteMitte())); karte.setAttribute('tabindex', 0);
+    sagen('Now <em>set a route.</em>', 'Tap the glowing edge.', 'That’s where yours goes.');
   }
-  const grad = r => r[3][0] === 'L' ? 'Level ' + r[3].slice(1) : 'Grade ' + r[3];
-  function oeffne(g, fokus) {
-    if (phase !== 'routen') return; aktiv?.classList.remove('ws-aktiv'); aktiv = g; g.parentNode.parentNode.append(g.parentNode); g.parentNode.append(g); g.classList.add('ws-aktiv'); zeigTipp(null);
-    const w = WS_WAENDE[g.dataset.w], r = w.r[g.dataset.r]; $('#ws-r-grad').textContent = grad(r); $('#ws-r-wand').textContent = w.n;
-    $('#ws-r-kopf').style.background = r[2]; $('#ws-r-kopf').classList.toggle('ws-hell', hell(r[2])); markiere();
-    route.hidden = false; cam.fahre(cam.nah(T(r), true), 600); if (fokus) $('#ws-stati').lastElementChild.focus();
-  }
-  const markiere = () => [...$('#ws-stati').children].forEach((b, i) => b.setAttribute('aria-pressed', aktiv?.dataset.s === String(i)));
-  function schliesse() { if (route.hidden) return; const tastatur = route.contains(document.activeElement); route.hidden = true; aktiv?.classList.remove('ws-aktiv'); if (tastatur) aktiv?.focus({ preventScroll: true }); }
-  $('#ws-stati').innerHTML = STATI.map(s => `<button style="--f:${s[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SYM[s[1]]}"/></svg>${s[0]}</button>`).join('');
-  [...$('#ws-stati').children].forEach((b, i) => { b.onclick = async () => {
-    if (!aktiv) return; const g = aktiv, l = lauf, s = STATI[i]; if (g.dataset.s === undefined) geloggt++; g.dataset.s = i; markiere();
-    g.querySelector('.ws-zeichen')?.remove(); g.querySelector('.ws-r').insertAdjacentHTML('beforeend', `<g class="ws-zeichen" transform="translate(1.2 -7.6) scale(.27)"><path fill-rule="evenodd" fill="${s[2]}" d="${SYM[s[1]]}"/></g>`);
-    if (i > 1) regen(g); titel.innerHTML = 'That’s <em>all it takes.</em>'; sagen(s[3], geloggt > 1 ? `${geloggt} routes logged.` : 'Tap another, or try the app.'); nach.classList.remove('ws-weg');
-    await warte(650); if (l === lauf && aktiv === g) schliesse();
-  }; });
-  function regen(g) {   // Konfetti in den Grifffarben
-    if (ruhig) return; const NS = 'http://www.w3.org/2000/svg', F = [...new Set(WS_WAENDE[0].r.map(r => r[2]))];
-    for (let i = 0; i < 22; i++) { const c = document.createElementNS(NS, 'circle'), w = Math.random() * 6.283, d = 14 + Math.random() * 26; c.setAttribute('r', .8 + Math.random()); c.setAttribute('fill', F[i % F.length]); g.append(c);
-      c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(w) * d}px,${Math.sin(w) * d}px)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(w) * d * 1.1}px,${Math.sin(w) * d + 9}px)`, opacity: 0 }], { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => c.remove(); }
-  }
-  const strecke = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
-  karte.addEventListener('click', e => {   // Nächstgelegenes zählt: Wände sind am Handy schmal
-    const p = cam.punkt(e);
-    if (phase === 'waende') {
-      const d = e.target.closest('.ws-w1'); if (d && !gebaut.has(+d.dataset.w)) return baue(+d.dataset.w);
-      const n = WS_WAENDE.map((w, i) => [Math.min(...w.p.map((a, k) => strecke(p, T(a), T(w.p[(k + 1) % w.p.length])))), i]).filter(a => !gebaut.has(a[1])).sort((a, b) => a[0] - b[0])[0]; if (n && n[0] < 32) baue(n[1]);
-    } else if (phase === 'routen') {
-      const n = [...karte.querySelectorAll('.ws-p')].map(g => { const q = T(WS_WAENDE[g.dataset.w].r[g.dataset.r]); return [Math.hypot(q[0] - p[0], q[1] - p[1]), g]; }).sort((a, b) => a[0] - b[0])[0]; if (n[0] < 9) oeffne(n[1]); else schliesse();
-    }
-  });
-  karte.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const w = e.target.closest('.ws-w1'), p = e.target.closest('.ws-p'); if (!w && !p) return; e.preventDefault(); if (w) baue(+w.dataset.w); else oeffne(p, true); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { schliesse(); verwirf(); } });
-  $('#ws-r-zu').onclick = schliesse; $('#ws-neu').onclick = neu; schmal.addEventListener('change', neu); neu();
-  new ResizeObserver(() => { if (!rahmen.clientWidth) return; if (!cam.sicht || phase === 'waende' || phase === 'warten') cam.blick(cam.passend(kasten(!schmal.matches))); else { const [x, y, b, h] = cam.sicht, H = b * rahmen.clientHeight / rahmen.clientWidth; cam.blick([x, y + (h - H) / 2, b, H]); } }).observe(rahmen);
 
-  // ---------- Route setzen: eine frisch abgeschraubte Wand, antippen, Level und Grifffarbe wählen, sichern ----------
-  const WS = 4, KANTE = WS_WAENDE[WS].p.slice(2);   // Wave Wall; Kante = die Seite, an der geklettert wird
-  const FARBEN = [['Yellow', '#ffe600'], ['Red', '#ef4444'], ['Blue', '#3b82f6'], ['Green', '#22c55e'], ['Orange', '#f97316'], ['Pink', '#ec4899'], ['Purple', '#a855f7'], ['Brown', '#b45309'], ['White', '#f8fafc'], ['Black', '#090d16']];
-  const sk2 = $('#ws-setzkarte'), sr = $('#ws-s-rahmen'), sf = $('#ws-s-karte'), sn = $('#ws-s-nach'), cam2 = kamera(sk2, sr, sf);
-  let gesetzt, neuP, ort;
-  const gewaehlt = n => sf.querySelector(`[name=${n}]:checked`).value;
-  const sagen2 = (t, a, b) => { $('#ws-s-titel').innerHTML = t; $('#ws-s-stand').innerHTML = `<b>${a}</b><br>${b}`; };
-  const wandMitte = () => T([112, 455]);
-  $('#ws-s-level').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<label><input type="radio" name="level" value="${l}" aria-label="Level ${l}"><span>${l}</span></label>`).join('');
-  $('#ws-s-farbe').innerHTML = FARBEN.map(f => `<label style="--f:${f[1]}"><input type="radio" name="farbe" value="${f[1]}" aria-label="${f[0]}"><span></span></label>`).join('');
-  function setzNeu() {
-    gesetzt = 0; neuP = null; sf.hidden = true; sn.classList.add('ws-weg'); cam2.halt(); sf.querySelector('[name=level][value="4"]').checked = sf.querySelector('[name=farbe]').checked = true;
-    zeichne(sk2, { quer: !schmal.matches, text: true, leer: WS }); sk2.setAttribute('tabindex', 0); sk2.setAttribute('role', 'button'); sk2.setAttribute('aria-label', 'Set a route on the Wave Wall');
-    sk2.insertAdjacentHTML('beforeend', `<polyline class="ws-kante" points="${pfad(KANTE, T)}"/>`);
-    cam2.blick(cam2.nah(wandMitte())); sagen2('Try it yourself: <em>set a route.</em>', 'Fresh wall, no routes yet.', 'Tap where yours goes.');
-  }
+  // 2. Route setzen: antippen, Level und Grifffarbe wählen, sichern
   function aufKante(p) {   // nächster Punkt auf der Wandkante, mit etwas Abstand zu den Enden
     let best = [1e9]; KANTE.forEach((a, i) => { if (!i) return; const A = T(KANTE[i - 1]), B = T(a), x = B[0] - A[0], y = B[1] - A[1], l = Math.hypot(x, y), t = Math.max(i === 1 ? 5 / l : 0, Math.min(i === KANTE.length - 1 ? 1 - 5 / l : 1, ((p[0] - A[0]) * x + (p[1] - A[1]) * y) / (l * l))), q = [A[0] + t * x, A[1] + t * y], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best[0]) best = [d, q]; });
     return best[1];
   }
   function setzeAn(p, fokus) {
-    ort = aufKante(p); const war = !!neuP; neuP?.remove(); male(!war);
-    if (sf.hidden) { sf.hidden = false; $('#ws-s-wand').textContent = WS_WAENDE[WS].n; sagen2('Try it yourself: <em>set a route.</em>', 'Pick level and holds.', 'Then hit save.'); }
-    cam2.fahre(cam2.nah(ort, true), 600); if (fokus) sf.querySelector('[name=level]:checked').focus();
+    ort = aufKante(p); zeigTipp(null); const war = !!mein; sf.hidden = false; $('#ws-s-wand').textContent = WS_WAENDE[WS].n; male(!war);
+    if (!war) sagen('', 'Pick level and holds.', 'Then hit save.');
+    cam.fahre(cam.nah(ort, true), 600); if (fokus) sf.querySelector('[name=level]:checked').focus();
   }
-  function male(dazu) {   // Vorschau auf Karte und Fensterkopf
-    const f = gewaehlt('farbe'), l = gewaehlt('level'); neuP?.remove();
-    sk2.insertAdjacentHTML('beforeend', `<g class="ws-an">${punkt([...ort, f, 'L' + l], WS, 0, 0, true)}</g>`); neuP = sk2.lastChild; neuP.firstChild.classList.add('ws-aktiv'); if (dazu) neuP.firstChild.classList.add('ws-dazu');
+  function male(auf) {   // Vorschau auf Karte und Fensterkopf
+    const f = gewaehlt('farbe'), l = gewaehlt('level'); mein?.parentNode.remove(); meine = [...ort, f, 'L' + l];
+    karte.insertAdjacentHTML('beforeend', `<g class="ws-an">${punkt(meine, WS, 0, 0, true)}</g>`); mein = karte.lastChild.firstChild; mein.classList.add('ws-aktiv', 'ws-mein'); if (!auf) mein.firstChild.style.animation = 'none';
     $('#ws-s-grad').textContent = 'Level ' + l; $('#ws-s-kopf').style.background = f; $('#ws-s-kopf').classList.toggle('ws-hell', hell(f));
   }
-  function verwirf() { if (sf.hidden) return; const drin = sf.contains(document.activeElement); neuP?.remove(); neuP = null; sf.hidden = true; if (drin) sk2.focus({ preventScroll: true }); if (gesetzt) sagen2('That’s <em>all it takes.</em>', gesetzt > 1 ? `${gesetzt} routes set.` : 'One route set.', 'Tap to set another.'); else sagen2('Try it yourself: <em>set a route.</em>', 'Fresh wall, no routes yet.', 'Tap where yours goes.'); }
-  sf.addEventListener('input', () => male());
-  sf.addEventListener('submit', e => {
-    e.preventDefault(); if (!neuP) return; const g = neuP.firstChild; g.classList.remove('ws-aktiv', 'ws-dazu'); neuP = null; gesetzt++; const drin = sf.contains(document.activeElement); sf.hidden = true; if (drin) sk2.focus({ preventScroll: true });
-    sk2.querySelector('.ws-kante')?.remove(); regen(g); sn.classList.remove('ws-weg');
-    if (gesetzt === 1) sagen2('You just set your <em>first route!</em>', `Level ${gewaehlt('level')}, Wave Wall.`, 'Congratulations!'); else sagen2('That’s <em>all it takes.</em>', `${gesetzt} routes set.`, 'Tap to set another.');
-  });
-  sk2.addEventListener('click', e => setzeAn(cam2.punkt(e)));
-  sk2.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const m = wandMitte(), d = gesetzt * 11 * (gesetzt % 2 ? 1 : -1) / 2; setzeAn(schmal.matches ? [m[0], m[1] + d] : [m[0] + d, m[1]], true); } });
-  $('#ws-s-zu').onclick = verwirf; $('#ws-s-neu').onclick = setzNeu; schmal.addEventListener('change', setzNeu); setzNeu();
-  new ResizeObserver(() => { if (!sr.clientWidth) return; if (!cam2.sicht || sf.hidden && !gesetzt) cam2.blick(cam2.nah(wandMitte())); else { const [x, y, b, h] = cam2.sicht, H = b * sr.clientHeight / sr.clientWidth; cam2.blick([x, y + (h - H) / 2, b, H]); } }).observe(sr);
+  function verwirf() {
+    if (phase !== 'setzen' || sf.hidden) return; const drin = sf.contains(document.activeElement); mein?.parentNode.remove(); mein = null; sf.hidden = true; if (drin) karte.focus({ preventScroll: true });
+    zeigTipp(aufKante(kanteMitte())); sagen('', 'Tap the glowing edge.', 'That’s where yours goes.'); cam.fahre(cam.nah(kanteMitte()), 500);
+  }
+  async function sichern() {
+    if (phase !== 'setzen' || !mein) return; phase = 'warten'; const l = lauf, drin = sf.contains(document.activeElement);
+    mein.classList.remove('ws-aktiv'); sf.hidden = true; if (drin) karte.focus({ preventScroll: true }); karte.querySelector('.ws-kante')?.remove(); regen(mein);
+    sagen('Your <em>first route!</em>', `${grad(meine)}, ${WS_WAENDE[WS].n}.`, 'Your crew adds the rest.'); cam.fahre(cam.nah(ort), 600); await warte(1500); if (l !== lauf) return;
+    karte.querySelectorAll('.ws-w2 .ws-p').forEach(g => { const q = ortVon(g); if (Math.hypot(q[0] - ort[0], q[1] - ort[1]) < 7) g.remove(); });   // Platz um die eigene Route
+    karte.querySelectorAll('.ws-w2').forEach(g => g.classList.add('ws-an')); karte.append(mein.parentNode); await warte(1600); if (l !== lauf) return;
+    phase = 'loggen'; karte.classList.add('ws-routen'); karte.removeAttribute('tabindex'); zeigTipp(ort); sagen('Now <em>log an ascent.</em>', 'You just climbed it?', 'Tap your route.');
+    const [x, y, b, h] = cam.sicht; karte.querySelectorAll('.ws-p').forEach(g => { const q = ortVon(g); if (q[0] > x && q[0] < x + b && q[1] > y && q[1] < y + h) { g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `${grad(daten(g))}, ${WS_WAENDE[g.dataset.w].n}`); } });
+    if (drin) mein.focus({ preventScroll: true });
+  }
 
-  // ---------- Filter ----------
-  const fk = $('#ws-filterkarte'), lo = $('#ws-f-lo'), hi = $('#ws-f-hi'), nurNeu = $('#ws-f-neu'); zeichne(fk);
-  const fp = [...fk.querySelectorAll('.ws-p')].map(g => [g, WS_WAENDE[g.dataset.w].r[g.dataset.r]]);
+  // 3. Abhaken: Status wählen, das Zeichen erscheint wie in der App am Punkt
+  function oeffne(g, fokus) {
+    if (phase !== 'loggen') return; aktiv?.classList.remove('ws-aktiv'); aktiv = g; karte.append(g.parentNode); g.parentNode.append(g); g.classList.add('ws-aktiv'); zeigTipp(null);
+    const r = daten(g); $('#ws-r-grad').textContent = grad(r); $('#ws-r-wand').textContent = WS_WAENDE[g.dataset.w].n;
+    $('#ws-r-kopf').style.background = r[2]; $('#ws-r-kopf').classList.toggle('ws-hell', hell(r[2])); markiere(-1); sagen('', 'How did it go?', 'Pick one.');
+    route.hidden = false; cam.fahre(cam.nah(ortVon(g), true), 600); if (fokus) $('#ws-stati').lastElementChild.focus();
+  }
+  const markiere = i => [...$('#ws-stati').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  function schliesse() { if (route.hidden) return; const tastatur = route.contains(document.activeElement); route.hidden = true; aktiv?.classList.remove('ws-aktiv'); if (tastatur) aktiv?.focus({ preventScroll: true }); if (phase === 'loggen') { zeigTipp(ort); sagen('', 'You just climbed it?', 'Tap your route.'); } }
+  async function logge(i) {
+    if (phase !== 'loggen' || !aktiv) return; phase = 'warten'; const g = aktiv, l = lauf, [f, umriss, form] = WS_ZEICHEN[i]; markiere(i); karte.classList.remove('ws-routen'); g.classList.add('ws-mein');
+    g.querySelector('.ws-r').insertAdjacentHTML('beforeend', `<g transform="translate(3.29 -3.29)"><g class="ws-zeichen"><g transform="scale(.3286) translate(-9 -9)"><path fill="#131316" d="${umriss}"/><path fill="${f}" fill-rule="evenodd" d="${form}"/></g></g></g>`);
+    if (i > 1) regen(g); sagen('That’s <em>logged.</em>', STATI[i][3], 'It’s on your map now.');
+    await warte(700); if (l !== lauf) return; schliesse(); cam.fahre(cam.nah(ortVon(g)), 600);
+    await warte(2000); if (l !== lauf) return; nah(false); await cam.fahre(ganz(), 1500); if (l !== lauf) return; filtern();
+  }
+
+  // 4. Filtern; nach der ersten Bewegung endet der Mitmach-Teil mit dem Weg in die Demo
+  const lo = $('#ws-f-lo'), hi = $('#ws-f-hi');
+  function filtern() {
+    phase = 'filtern'; lo.value = 1; hi.value = 9; punkte = [...karte.querySelectorAll('.ws-p')].map(g => [g, daten(g)]); karte.querySelectorAll('[tabindex]').forEach(g => g.removeAttribute('tabindex')); filtere();
+    filter.classList.remove('ws-weg'); regler.classList.add('ws-winkt'); sagen('Now <em>find your next.</em>', 'Slide to the levels', 'you want to climb today.');
+    const r = rahmen.getBoundingClientRect(); if (r.bottom > 200 && r.top < window.innerHeight - 200) filter.scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'nearest' });   // kleine Handys: Regler in den Blick holen, außer man ist schon weitergescrollt
+  }
   function filtere(wer) {
     let a = +lo.value, b = +hi.value; if (a > b) { if (wer === lo) lo.value = a = b; else hi.value = b = a; }
-    let n = 0; for (const [g, r] of fp) { const l = r[3][0] === 'L' ? +r[3].slice(1) : 0, da = (l ? l >= a && l <= b : a === 1 && b === 9) && !(nurNeu.checked && r[4] > 2); g.classList.toggle('ws-aus', !da); n += da; }
-    $('#ws-regler').style.setProperty('--lo', (a - 1) / 8); $('#ws-regler').style.setProperty('--hi', (b - 1) / 8); lo.style.zIndex = a > 5 ? 2 : 1; hi.style.zIndex = a > 5 ? 1 : 2;
-    $('#ws-f-grad').textContent = a === b ? `Level ${a}` : `Level ${a} to ${b}`; $('#ws-f-zahl').textContent = n; $('#ws-f-von').textContent = `of ${fp.length} routes`;
+    let n = 0; for (const [g, r] of punkte) { const l = r[3][0] === 'L' ? +r[3].slice(1) : 0, da = l ? l >= a && l <= b : a === 1 && b === 9; g.classList.toggle('ws-aus', !da); n += da; }
+    regler.style.setProperty('--lo', (a - 1) / 8); regler.style.setProperty('--hi', (b - 1) / 8); lo.style.zIndex = a > 5 ? 2 : 1; hi.style.zIndex = a > 5 ? 1 : 2;
+    $('#ws-f-grad').textContent = a === b ? `Level ${a}` : `Level ${a} to ${b}`; $('#ws-f-zahl').textContent = n; $('#ws-f-von').textContent = `of ${punkte.length} routes`;
   }
-  let beruehrt = false; [lo, hi, nurNeu].forEach(e => { e.addEventListener('input', () => filtere(e)); ['pointerdown', 'keydown', 'input'].forEach(a => e.addEventListener(a, () => { beruehrt = true; })); }); filtere();
+  function ende() { titel.innerHTML = 'There’s <em>more inside.</em>'; stand.classList.add('ws-weg'); nach.classList.remove('ws-weg'); }
+  [lo, hi].forEach(e => e.addEventListener('input', () => { if (phase !== 'filtern') return; filtere(e); regler.classList.remove('ws-winkt'); clearTimeout(fertig); fertig = setTimeout(ende, 1400); }));
+
+  function regen(g) {   // Konfetti in den Grifffarben
+    if (ruhig) return; const NS = 'http://www.w3.org/2000/svg';
+    for (let i = 0; i < 22; i++) { const c = document.createElementNS(NS, 'circle'), w = Math.random() * 6.283, d = 14 + Math.random() * 26; c.setAttribute('r', .8 + Math.random()); c.setAttribute('fill', FARBEN[i % 9][1]); g.append(c);
+      c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(w) * d}px,${Math.sin(w) * d}px)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(w) * d * 1.1}px,${Math.sin(w) * d + 9}px)`, opacity: 0 }], { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => c.remove(); }
+  }
+
+  // Bedienung: Nächstgelegenes zählt, Wände und Punkte sind am Handy schmal
+  const strecke = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
+  karte.addEventListener('click', e => {
+    const p = cam.punkt(e);
+    if (phase === 'waende') {
+      const d = e.target.closest('.ws-w1'); if (d && !gebaut.has(+d.dataset.w)) return baue(+d.dataset.w);
+      const n = WS_WAENDE.map((w, i) => [Math.min(...w.p.map((a, k) => strecke(p, T(a), T(w.p[(k + 1) % w.p.length])))), i]).filter(a => !gebaut.has(a[1])).sort((a, b) => a[0] - b[0])[0]; if (n && n[0] < 32) baue(n[1]);
+    } else if (phase === 'setzen') setzeAn(p);
+    else if (phase === 'loggen') {
+      const n = [...karte.querySelectorAll('.ws-p')].map(g => { const q = ortVon(g); return [Math.hypot(q[0] - p[0], q[1] - p[1]), g]; }).sort((a, b) => a[0] - b[0])[0]; if (n[0] < 9) oeffne(n[1]); else schliesse();
+    }
+  });
+  karte.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return; const w = e.target.closest('.ws-w1'), p = e.target.closest('.ws-p');
+    if (phase === 'waende' && w) baue(+w.dataset.w); else if (phase === 'setzen') setzeAn(kanteMitte(), true); else if (phase === 'loggen' && p) oeffne(p, true); else return; e.preventDefault();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { schliesse(); verwirf(); } });
+  $('#ws-stati').innerHTML = STATI.map(s => `<button type="button" style="--f:${s[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SYM[s[1]]}"/></svg>${s[0]}</button>`).join('');
+  [...$('#ws-stati').children].forEach((b, i) => { b.onclick = () => logge(i); });
+  $('#ws-s-level').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => `<label><input type="radio" name="level" value="${l}" aria-label="Level ${l}"><span>${l}</span></label>`).join('');
+  $('#ws-s-farbe').innerHTML = FARBEN.map(f => `<label style="--f:${f[1]}"><input type="radio" name="farbe" value="${f[1]}" aria-label="${f[0]}"><span></span></label>`).join('');
+  sf.addEventListener('input', () => male()); sf.addEventListener('submit', e => { e.preventDefault(); sichern(); });
+  $('#ws-s-zu').onclick = verwirf; $('#ws-r-zu').onclick = schliesse; $('#ws-neu').onclick = neu; schmal.addEventListener('change', neu); neu();
+  new ResizeObserver(() => { if (!rahmen.clientWidth) return; if (!cam.sicht || !karte.classList.contains('ws-nah')) cam.blick(ganz()); else { const [x, y, b, h] = cam.sicht, H = b * rahmen.clientHeight / rahmen.clientWidth; cam.blick([x, y + (h - H) / 2, b, H]); } }).observe(rahmen);
   const einmal = (el, f, wieviel = .5) => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); f(); } }, { threshold: wieviel }); o.observe(el); };
-  einmal($('#ws-regler'), async () => { for (const [e, v] of [[lo, 2], [lo, 3], [hi, 8], [lo, 4], [hi, 7], [lo, 5]]) { await warte(240); if (beruehrt) return; e.value = v; filtere(e); } }, 1);   // zeigt einmal selbst, was der Regler tut
 
   // ---------- Clips: laufen nur, solange sie zu sehen sind ----------
   const spiele = v => { if (!wsAktiv) return; if (v.dataset.src && !v.src) v.src = v.dataset.src; if (ruhig) { v.controls = true; return; } v.play().catch(() => {}); };

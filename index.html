@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XMrH3B0tcwTIvWKhcUBr0217O6kvwU5TO/RMdv/vSdU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8GFpMpIBQq9f1tjVROIHcfJ3MRtFmP8tduIaCg2pN2k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=a8507254d9"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=f687e51704","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=64f0c5860d","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=42adea66ae","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=43b9f82611","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=a67d779127","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=88c3654ce7","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=2f2315e07e"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=f687e51704","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=64f0c5860d","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=42adea66ae","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=43b9f82611","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=a67d779127","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=09e231cb19","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=2f2315e07e"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=8fc4d25354">
+  <link rel="stylesheet" href="css/app.css?v=3877df231e">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -63,15 +63,22 @@
       <div>
         <h1>Your gym has no digital map? <em>Build it.</em></h1>
         <p class="ws-lead">Turn a floor plan into a map of your gym in minutes. Then log every route, see your progress and climb with your friends.</p>
-        <div class="ws-k"><button type="button" class="ws-b" data-on-click="wsScrollTo('bau')">Build one now</button><button type="button" class="ws-b ws-z" data-on-click="openAuthModal('register')">Sign up free</button></div>
+        <div class="ws-k"><button type="button" class="ws-b" data-on-click="wsScrollTo('bau')">Try it right here</button><button type="button" class="ws-b ws-z" data-on-click="openAuthModal('register')">Sign up free</button></div>
         <p class="ws-klein">Free, no ads. No account needed for the <a href="?demo">demo</a>.</p>
       </div>
-      <div class="ws-handy"><img data-src="website/handy.webp" alt=""><div class="ws-schirm"><video data-clip data-src="website/lp-0-hero.mp4" data-poster="website/lp-0-hero.jpg" muted loop playsinline aria-label="Boulderlytics gym map on a phone"></video></div></div>
+      <div class="ws-tour"><video data-clip data-src="website/lp-tour.mp4" data-poster="website/lp-tour.jpg" muted loop playsinline aria-label="A tour of Boulderlytics: build a gym map, add routes, log flashes and projects, find your next route, see your friends and your progress"></video></div>
     </div></section>
     
     <section class="ws-bau" id="ws-bau"><div class="ws-bg"></div><div class="ws-w">
-      <div class="ws-kopf"><h2 id="ws-bautitel">Go on, <em>tap a wall.</em></h2><p class="ws-stand" id="ws-stand" aria-live="polite"></p></div>
+      <div class="ws-kopf"><h2 id="ws-bautitel">Go on, <em>tap a wall.</em></h2>
+        <div class="ws-neben"><p class="ws-stand" id="ws-stand" aria-live="polite"></p><div class="ws-k ws-nach ws-weg" id="ws-nach"><a class="ws-b" href="?demo">Open the demo</a><button type="button" class="ws-b ws-z" id="ws-neu">Start over</button></div></div></div>
       <div class="ws-rahmen" id="ws-rahmen"><svg id="ws-karte" role="group" aria-label="Floor plan of a climbing gym"></svg>
+        <form class="ws-route" id="ws-s-karte" role="dialog" aria-labelledby="ws-s-grad" hidden>
+          <header id="ws-s-kopf"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" opacity=".17" d="M42 0 66 22 82 0Z"/><path fill="#fff" opacity=".09" d="M82 0 66 22 100 28V0Z"/><path fill="#000" opacity=".09" d="M0 0H42L25 40H0Z"/></svg><h3 id="ws-s-grad"></h3><p id="ws-s-wand"></p><button type="button" class="ws-zu" id="ws-s-zu" aria-label="Discard route"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4 16 16M16 4 4 16"/></svg></button></header>
+          <fieldset><legend>Level</legend><div class="ws-reihe" id="ws-s-level"></div></fieldset>
+          <fieldset><legend>Holds</legend><div class="ws-reihe ws-farben" id="ws-s-farbe"></div></fieldset>
+          <button type="submit" class="ws-b ws-sichern">Save</button>
+        </form>
         <div class="ws-route" id="ws-route" role="dialog" aria-labelledby="ws-r-grad" hidden>
           <header id="ws-r-kopf"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" opacity=".17" d="M42 0 66 22 82 0Z"/><path fill="#fff" opacity=".09" d="M82 0 66 22 100 28V0Z"/><path fill="#000" opacity=".09" d="M0 0H42L25 40H0Z"/></svg>
             <h3 id="ws-r-grad"></h3><p id="ws-r-wand"></p>
@@ -79,49 +86,12 @@
           <div class="ws-stati" id="ws-stati"></div>
         </div>
       </div>
-      <div class="ws-k ws-nach ws-weg" id="ws-nach"><a class="ws-b" href="?demo">Open this gym in the demo</a><button type="button" class="ws-b ws-z" id="ws-neu">Start over</button></div>
-    </div></section>
-    
-    <section class="ws-wandstab" id="ws-baumodus"><div class="ws-w">
-      <h2>The magic wand <em>does the tracing.</em></h2><p class="ws-lead">Add your floor plan and tap a wall. Building mode finds the outline for you.</p>
-      <div class="ws-film"><video data-clip data-quer="website/lp-bau-quer" data-hoch="website/lp-bau-hoch" muted loop playsinline preload="none" aria-label="Building mode: tapping walls on a floor plan with the magic wand"></video></div>
-      <p class="ws-klein">Building your gym is easiest on a computer, but building mode is optimized for phones too.</p>
-    </div></section>
-    
-    <section class="ws-bau" id="ws-setzen"><div class="ws-bg"></div><div class="ws-w">
-      <div class="ws-kopf"><h2 id="ws-s-titel"></h2><p class="ws-stand" id="ws-s-stand" aria-live="polite"></p></div>
-      <div class="ws-rahmen" id="ws-s-rahmen"><svg id="ws-setzkarte" role="group" aria-label="An empty wall on the gym map"></svg>
-        <form class="ws-route" id="ws-s-karte" role="dialog" aria-labelledby="ws-s-grad" hidden>
-          <header id="ws-s-kopf"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" opacity=".17" d="M42 0 66 22 82 0Z"/><path fill="#fff" opacity=".09" d="M82 0 66 22 100 28V0Z"/><path fill="#000" opacity=".09" d="M0 0H42L25 40H0Z"/></svg><h3 id="ws-s-grad"></h3><p id="ws-s-wand"></p><button type="button" class="ws-zu" id="ws-s-zu" aria-label="Discard route"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4 16 16M16 4 4 16"/></svg></button></header>
-          <fieldset><legend>Level</legend><div class="ws-reihe" id="ws-s-level"></div></fieldset>
-          <fieldset><legend>Holds</legend><div class="ws-reihe ws-farben" id="ws-s-farbe"></div></fieldset>
-          <button type="submit" class="ws-b ws-sichern">Save</button>
-        </form>
-      </div>
-      <div class="ws-k ws-nach ws-weg" id="ws-s-nach"><a class="ws-b" href="?demo">Set more in the demo</a><button type="button" class="ws-b ws-z" id="ws-s-neu">Start over</button></div>
-    </div></section>
-    
-    <section class="ws-fn" id="ws-funktionen"><div class="ws-w">
-      <div><h2>Every route, right where it <em>belongs.</em></h2>
-        <div class="ws-wahl" data-fuer="ws-clip-routen">
-          <button type="button" aria-pressed="true"><b>Tick off your routes</b><span>Tap a route on the map and log how it went: flash, top, attempt or project.</span></button>
-          <button type="button" aria-pressed="false"><b>Work your projects</b><span>Count your attempts and celebrate when it finally goes.</span></button>
-        </div></div>
-      <div class="ws-bild ws-clip" id="ws-clip-routen">
-        <video class="ws-da" data-src="website/lp-1-routen.mp4" data-poster="website/lp-1-routen.jpg" muted playsinline preload="none" aria-label="Logging a flash on the gym map"></video>
-        <video data-src="website/lp-2-projekte.mp4" data-poster="website/lp-2-projekte.jpg" muted playsinline preload="none" aria-label="Topping a project"></video></div>
-    </div></section>
-    
-    <section class="ws-fn ws-links ws-filter" id="ws-filter"><div class="ws-w">
-      <div><h2>Only see what’s <em>on for you.</em></h2><p class="ws-lead">Slide to the levels you want to climb today. Everything else steps back.</p>
-        <p class="ws-grad" id="ws-f-grad">Level 1 to 9</p>
+      <div class="ws-filter ws-weg" id="ws-filter"><p id="ws-f-grad">Level 1 to 9</p>
         <div class="ws-regler" id="ws-regler"><i></i><input type="range" id="ws-f-lo" min="1" max="9" value="1" aria-label="Lowest level"><input type="range" id="ws-f-hi" min="1" max="9" value="9" aria-label="Highest level"></div>
-        <label class="ws-schalter"><input type="checkbox" id="ws-f-neu" role="switch">Hide what I’ve already climbed</label>
         <p class="ws-zahl"><b id="ws-f-zahl"></b> <span id="ws-f-von"></span></p></div>
-      <div class="ws-bild ws-handy"><img data-src="website/handy.webp" alt=""><div class="ws-schirm"><svg id="ws-filterkarte" role="img" aria-label="Gym map showing the filtered routes"></svg></div></div>
     </div></section>
-    
-    <section class="ws-fn"><div class="ws-w">
+
+    <section class="ws-fn" id="ws-funktionen"><div class="ws-w">
       <div><h2>Watch yourself <em>get stronger.</em></h2><p class="ws-lead">Your grade pyramid, your hardest tops, your flash rate and what you’re good at. All of it comes from the routes you log, so there’s nothing extra to fill in.</p></div>
       <div class="ws-bild ws-clip"><video class="ws-da" data-src="website/lp-3-statistik.mp4" data-poster="website/lp-3-statistik.jpg" muted loop playsinline preload="none" aria-label="Statistics with route status and grade pyramid"></video></div>
     </div></section>
@@ -145,6 +115,9 @@
         <li><a href="https://youtu.be/B66X9ZnR40o" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"></svg><h3>3. Set routes</h3><p>Place them with level, colour and style in seconds.</p><u>Watch on YouTube</u></a></li>
         <li><a href="https://youtu.be/iFwA7TAfsiA" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"></svg><h3>4. Strip old routes</h3><p>Wall reset? Clear it in one go. Your history stays.</p><u>Watch on YouTube</u></a></li>
       </ol>
+      <div class="ws-stab"><div><h3>The magic wand <em>does the tracing.</em></h3><p class="ws-lead">Add your floor plan and tap a wall. Building mode finds the outline for you.</p>
+        <p class="ws-klein">Building your gym is easiest on a computer, but building mode is optimized for phones too.</p></div>
+        <div class="ws-film"><video data-clip data-quer="website/lp-bau-quer" data-hoch="website/lp-bau-hoch" muted loop playsinline preload="none" aria-label="Building mode: tapping walls on a floor plan with the magic wand"></video></div></div>
     </div></section>
     
     <section class="ws-faq" id="ws-fragen"><div class="ws-w">
