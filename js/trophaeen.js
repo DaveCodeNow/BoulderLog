@@ -1,5 +1,6 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './ziele.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ziele.js
+import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { symPfad } from './symbole.js';
@@ -281,7 +282,7 @@ export function trophyCheck() {
     st.init = true;
     troStoreSave(st);
     const n = Object.values(st.best).reduce((a, b) => a + b, 0);
-    if (n && troPrefs.on && !seenFlag(TRO_HINT, TRO_HINT_KEY)) showAppToast(`Du hast schon ${n} Trophäen gesammelt – schau mal in deine Trophäenkammer 🏆\uFE0E`);
+    if (n && !DEMO_AKTIV && troPrefs.on && !seenFlag(TRO_HINT, TRO_HINT_KEY)) showAppToast(`Du hast schon ${n} Trophäen gesammelt – schau mal in deine Trophäenkammer 🏆\uFE0E`);
     if (n) setSeenFlag(TRO_HINT, TRO_HINT_KEY, true);   // im Konto: der Hinweis kommt nur einmal, nicht je Gerät (25.12.2026)
     trophyAnzeigen();
     return;

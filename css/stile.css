@@ -560,6 +560,7 @@ body.auth-pending #ws-site, body.splash-blende #ws-site { display: none; }
 /* Logo weich in die App überblenden (splashWeg in js/anmeldung.js, Dauer = SPLASH_BLENDE) */
 body.splash-blende #landing { display: block; position: fixed; inset: 0; z-index: 9999; pointer-events: none; animation: splash-blende .35s ease-out forwards; }
 body.splash-blende #lp-splash { display: flex; height: 100%; align-items: center; justify-content: center; background: rgb(var(--s-950)); }
+html[data-theme="dark"] body #lp-splash { background: #121214; }   /* wie Website und App-Hintergrund, kein Sprung beim Überblenden */
 @keyframes splash-blende { to { opacity: 0; } }
 .lp-logo { position: relative; }
 .lp-logo::before { content: ''; position: absolute; inset: -15%; z-index: -1; border-radius: 50%;
@@ -2055,3 +2056,7 @@ html[data-theme="light"] .gs-vol .fl { background: rgb(224 176 20); }
 html[data-theme="light"] .gs-mini .m { fill: #dcdcdc; }
 html[data-theme="light"] .gs-mini .s { fill: #8c8f92; }
 :is(.gs-weiter, .gs-mini-knopf, .gs-ring-knopf, #gs-head):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .5rem; }
+
+/* Hauptknöpfe im dunklen Design wie auf der Website (28.12.2026): leuchtende Akzentfarbe, dunkle Schrift. Hell bleibt wie bisher */
+html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt) { background-color: rgb(var(--ac-400)); color: rgb(var(--ac-950)); --ico: currentColor; }
+@media (hover: hover) { html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt):hover { background-color: rgb(var(--ac-300)); } }

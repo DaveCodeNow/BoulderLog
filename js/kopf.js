@@ -21,6 +21,8 @@
     Object.defineProperty(window, 'localStorage', { value: speicher(), configurable: true });
     Object.defineProperty(window, 'sessionStorage', { value: speicher(), configurable: true });
   } catch (e) {}
+  // Die Demo beginnt auf der Hallenkarte, passend zur Website (LAST_VIEW_KEY in js/navigation.js)
+  try { sessionStorage.setItem('boulder_last_view', 'map'); } catch (e) {}
   document.documentElement.setAttribute('data-demo', '1');
 })();
 

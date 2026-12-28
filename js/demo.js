@@ -752,8 +752,8 @@ export function demoNichtMoeglich() { return { data: { user: null, session: null
 
 // Demo beenden: zurück zur Website (Startseite ohne ?demo), der Speicher im RAM ist damit weg
 export function demoBeenden() { location.href = location.pathname + '#landing'; }
-// Begrüßung beim Start (Text mit der Nutzer*in abgestimmt, 21.12.2026): sobald die App bereit ist (html[data-app="bereit"])
-export const DEMO_WILLKOMMEN = 'Willkommen im Gastmodus!\n\nWir sind stolz auf Boulderlytics – deshalb verstecken wir nichts hinter einer Anmeldung. Hier findest du eine von uns angelegte Demo-Community-Halle. Alle Profile, Freund*innen und Kleingruppen sind Demo-Daten.\n\nDer Gastmodus ist so angelegt, dass möglichst viele Features von Boulderlytics zur Geltung kommen. Klick dich einfach mal durch!\n\nDeine Änderungen werden gelöscht, sobald du den Gastmodus beendest.';
+// Begrüßung beim Start (gekürzt 28.12.2026): sobald die App bereit ist (html[data-app="bereit"])
+export const DEMO_WILLKOMMEN = 'Willkommen in der Demo!\n\nDas ist eine Beispielhalle mit erfundenen Personen. Probier alles aus, gespeichert wird nichts.';
 // – und erst, wenn das Logo ganz ausgeblendet und die Startseite kurz zu sehen war (Nutzer*in, 27.12.2026: nicht über dem Logo)
 export function demoBegruessen() {
   const html = document.documentElement, k = document.body.classList;
