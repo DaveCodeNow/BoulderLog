@@ -68,11 +68,12 @@
   // Double-Tap-Zoom (Fallback für ältere iOS-Versionen).
   // Ausnahmen: Chips im Kartenfilter (Doppeltippen = Merkmal ausblenden) und Merkmal-Chips beim Routesetzen
   // (Doppeltippen = Crux) – beide brauchen den zweiten Klick. Zoom bleibt trotzdem aus (touch-action auf html/body und den Chips).
+  // Ebenso #ws-site (Website): Wände der Mitmach-Karte darf man schnell hintereinander antippen.
   // Ebenso .bau-knopf im Baumodus: „Rückgängig“ mehrmals schnell hintereinander.
   var lastTouchEnd = 0;
   document.addEventListener('touchend', function (e) {
     var now = Date.now();
-    if (now - lastTouchEnd < 300 && !(e.target.closest && e.target.closest('input, textarea, select, #map-filter-drawer label, #map-route-modal label, .rt-star, .qk-karte, .repeat-toggle, .repeat-minus, .bau-knopf, .bau-wz, #map-builder-mini button'))) e.preventDefault();
+    if (now - lastTouchEnd < 300 && !(e.target.closest && e.target.closest('input, textarea, select, #ws-site, #map-filter-drawer label, #map-route-modal label, .rt-star, .qk-karte, .repeat-toggle, .repeat-minus, .bau-knopf, .bau-wz, #map-builder-mini button'))) e.preventDefault();
     lastTouchEnd = now;
   }, { passive: false });
   // Strg + Mausrad / Trackpad-Pinch zoomt nicht die Seite

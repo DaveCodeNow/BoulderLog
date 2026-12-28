@@ -605,113 +605,270 @@ body.guest-mode #auth-modal { overscroll-behavior: contain; }
 body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { body.guest-mode #auth-card { animation: none; } }
 
-/* ---------- Website (ws-), Konzept 21.12.2026: Hero-Clip · Feature-Karussell · How it works · FAQ (Entwurf: intern/docs/entwuerfe/website.html) ---------- */
-#ws-site { background: rgb(var(--s-950)); color: rgb(var(--s-200)); }
-.ws-wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.25rem; }
-.ws-nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); background: rgb(var(--s-950) / .75); border-bottom: 1px solid rgb(var(--s-800) / .7); }
-.ws-nav-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
-.ws-brand { display: flex; align-items: center; gap: .6rem; }
-.ws-brand svg path, .ws-brand svg polygon, .ws-brand svg rect, .ws-brand svg circle { fill: var(--logo-fg); }
-.ws-brand svg .gl-grey { fill: var(--logo-grey); }
-.ws-brand svg .gl-accent { fill: var(--accent); }
-.ws-links { display: none; gap: 1.75rem; font-size: .85rem; color: rgb(var(--s-400)); }
-@media (hover: hover) { .ws-links button:hover { color: rgb(var(--s-100)); } }
-@media (min-width: 860px) { .ws-links { display: flex; } }
-
-.ws-btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; font-weight: 700; border-radius: .9rem; transition: transform .15s, filter .15s, border-color .15s, color .15s; }
-.ws-btn:active { transform: scale(.97); }
-.ws-btn-main { background: var(--accent); color: rgb(var(--s-950)); padding: .85rem 1.5rem; font-size: 1rem; box-shadow: 0 10px 30px -10px var(--accent); }
-@media (hover: hover) { .ws-btn-main:hover { filter: brightness(1.08); } }
-.ws-btn-ghost { border: 1px solid rgb(var(--s-700)); color: rgb(var(--s-200)); padding: .85rem 1.4rem; font-size: 1rem; }
-@media (hover: hover) { .ws-btn-ghost:hover { border-color: var(--accent); color: var(--accent); } }
-.ws-btn-sm { padding: .5rem 1rem; font-size: .82rem; border-radius: .75rem; }
-
-.ws-hero { position: relative; overflow: hidden; padding: 4rem 0 4.5rem; }
-.ws-hero::before { content: ''; position: absolute; inset: -20% -10% auto; height: 85%; z-index: 0; pointer-events: none;
-  background: radial-gradient(ellipse 50% 60% at 60% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
-.ws-hero > * { position: relative; z-index: 1; }
-.ws-badge { display: inline-flex; align-items: center; gap: .45rem; font-size: .75rem; font-weight: 600; padding: .35rem .8rem; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: rgb(var(--s-200)); }
-.ws-badge b { color: var(--accent); }
-.ws-h1 { font-size: clamp(2.3rem, 5.5vw, 4.3rem); line-height: 1.04; font-weight: 800; letter-spacing: -.02em; color: rgb(var(--s-50)); }
-.ws-h1 em, .ws-h2 em { font-style: normal; color: var(--accent); }
-.ws-lead { font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.55; color: rgb(var(--s-400)); max-width: 34rem; }
-.ws-h2 { font-size: clamp(1.7rem, 3.4vw, 2.7rem); line-height: 1.08; font-weight: 800; letter-spacing: -.015em; color: rgb(var(--s-50)); }
-.ws-kicker { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--accent); }
-.ws-sec { padding: 5.5rem 0; }
-.ws-sec + .ws-sec { border-top: 1px solid rgb(var(--s-800) / .6); }
-
-/* Handy im Kopf der Website, frontal (Nutzer*in 27.12.): 320 × 640 px, das Video liegt genau auf dem Bildschirm (Werte gibt handy-bild.mjs aus) */
-.ws-handy { --g: 1; position: relative; width: calc(320px * var(--g)); height: calc(640px * var(--g)); }
-.ws-handy::before { content: ''; position: absolute; inset: 4% -18%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent); }
-.ws-handy-lage { position: absolute; left: 0; top: 0; width: 320px; height: 640px; transform-origin: 0 0; transform: scale(var(--g)); }
-.ws-handy-lage > img { position: absolute; inset: 0; width: 320px; height: 640px; max-width: none; }
-.ws-handy-lage > img:first-child { filter: drop-shadow(0 30px 34px rgba(0,0,0,.55)); }
-.ws-handy-glanz { pointer-events: none; }
-.ws-screen { position: absolute; left: 23.26px; top: 23.96px; width: 273.48px; height: 592.08px; border-radius: 32.8px; overflow: hidden; background: #1b1b1d; }
-.ws-screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
-@media (max-width: 1023px), (max-height: 820px) { .ws-handy { --g: .92; } }
-@media (max-width: 340px) { .ws-handy { --g: .8; } }
-.ws-hint { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; color: rgb(var(--s-100)); font-size: .95rem; }
-.ws-hint .ws-arrow { color: var(--accent); }
-
-/* Feature-Karussell */
-.ws-car { position: relative; overflow: hidden; padding: 1.5rem 0; touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.ws-car-track { --w: clamp(240px, 32vw, 380px); position: relative; height: calc(var(--w) * 1.25); }
-.ws-slide { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); aspect-ratio: 4 / 5; border-radius: 1.25rem; overflow: hidden; cursor: pointer;
-  background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-800)); opacity: .3; filter: grayscale(.85);
-  transform: translateX(calc(var(--d, 0) * (var(--w) + 1.5rem))) scale(.86);
-  transition: opacity .5s, filter .5s, transform .6s cubic-bezier(.2,.8,.2,1), border-color .4s, box-shadow .5s; }
-.ws-slide.is-far { opacity: 0; pointer-events: none; }
-.ws-slide.is-jump { transition: none; }
-.ws-slide video { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; pointer-events: none; }
-.ws-slide.is-active { opacity: 1; filter: none; transform: translateX(0) scale(1); cursor: default; border-color: color-mix(in srgb, var(--accent) 50%, rgb(var(--s-800)));
-  box-shadow: 0 30px 60px -24px rgba(0,0,0,.8), 0 0 50px -14px color-mix(in srgb, var(--accent) 45%, transparent); }
-.ws-car-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 3rem; height: 3rem; border-radius: 999px;
-  font-size: 1.9rem; line-height: 1; padding-bottom: .2rem; color: rgb(var(--s-50)); background: rgb(var(--s-900) / .85);
-  border: 1px solid rgb(var(--s-700)); backdrop-filter: blur(8px); transition: border-color .25s, color .25s, opacity .25s; }
-@media (hover: hover) { .ws-car-btn:hover { border-color: var(--accent); color: var(--accent); } }
-.ws-car-btn.is-prev { left: calc(50% - clamp(240px, 32vw, 380px) / 2 - 4.25rem); }
-.ws-car-btn.is-next { right: calc(50% - clamp(240px, 32vw, 380px) / 2 - 4.25rem); }
-@media (max-width: 640px) { .ws-car-btn { display: none; } }
-.ws-car-dots { display: flex; justify-content: center; gap: .5rem; margin-top: .5rem; }
-.ws-car-dots button { width: .55rem; height: .55rem; border-radius: 999px; background: rgb(var(--s-700)); transition: width .35s, background .35s; }
-.ws-car-dots button { position: relative; overflow: hidden; }
-.ws-car-dots button.is-on { width: 2.2rem; background: color-mix(in srgb, var(--accent) 30%, rgb(var(--s-700))); }
-.ws-car-dots button.is-on::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--accent); border-radius: inherit; }
-/* Bildunterschrift unter dem aktiven Clip (wechselt mit Überblendung) */
-.ws-car-cap { max-width: 30rem; margin: .25rem auto 0; text-align: center; min-height: 6.5rem; transition: opacity .3s, transform .3s; }
-.ws-car-cap.is-out { opacity: 0; transform: translateY(6px); }
-.ws-car-num { font-size: .7rem; font-weight: 700; letter-spacing: .14em; color: var(--accent); font-variant-numeric: tabular-nums; }
-.ws-car-title { font-size: 1.35rem; font-weight: 800; color: rgb(var(--s-50)); margin-top: .2rem; }
-.ws-car-text { font-size: .95rem; line-height: 1.55; color: rgb(var(--s-400)); margin-top: .35rem; }
-@media (prefers-reduced-motion: reduce) { .ws-slide, .ws-car-cap { transition: none; } }
-
-/* How it works: 16:9-Ausschnitte */
-.ws-howto { background: rgb(var(--s-900)); border: 1px solid rgb(var(--s-800)); border-radius: 1.25rem; overflow: hidden; display: flex; flex-direction: column; }
-.ws-howto .ws-media { position: relative; aspect-ratio: 16 / 9; background: rgb(var(--s-950)); }
-.ws-howto .ws-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ws-howto .ws-body { padding: 1rem 1.1rem 1.15rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; }
-.ws-howto h3 { font-weight: 800; color: rgb(var(--s-50)); }
-.ws-howto p { font-size: .88rem; line-height: 1.5; color: rgb(var(--s-400)); flex: 1; }
-.ws-yt { font-size: .82rem; font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: .35rem; }
-@media (hover: hover) { .ws-yt:hover { text-decoration: underline; } }
-
-.ws-faq details { border-bottom: 1px solid rgb(var(--s-800)); }
-.ws-faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: 1.15rem 0; font-weight: 600; color: rgb(var(--s-100)); }
-.ws-faq summary::-webkit-details-marker { display: none; }
-.ws-faq summary::after { content: '+'; color: var(--accent); font-size: 1.35rem; line-height: 1; transition: transform .2s; }
-.ws-faq details[open] summary::after { transform: rotate(45deg); }
-.ws-faq p { padding: 0 0 1.15rem; color: rgb(var(--s-400)); line-height: 1.6; font-size: .93rem; max-width: 46rem; }
-.ws-faq details p + p { margin-top: -.4rem; }
-.ws-faq ol { list-style: decimal; padding: 0 0 1.15rem 1.25rem; margin-top: -.4rem; color: rgb(var(--s-400)); line-height: 1.6; font-size: .93rem; max-width: 46rem; }
-.ws-faq li + li { margin-top: .35rem; }
-.ws-faq li b { color: rgb(var(--s-200)); font-weight: 600; }
-
-.ws-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease-out, transform .7s ease-out; }
-.ws-reveal.is-in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .ws-reveal { opacity: 1; transform: none; transition: none; } }
+/* ---------- Website (ws-), zweite Fassung 28.12.2026: Halle selbst bauen, Baumodus-Clip, Route setzen, Funktionen, Tutorials, Fragen, Abschluss
+   (Entwurf: intern/docs/entwuerfe/landing-2). Immer dunkel, unabhängig vom Design der App. Alles unter #ws-site, damit nichts in die App wirkt. ---------- */
+@font-face { font-family: Barlow; font-weight: 700; src: url(../fonts/barlow-700-latin.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../fonts/barlow-600-latin.woff2) format("woff2"); font-display: swap; }
+#ws-site { --bg:#121214;--fl:#1c1d20;--li:#33363c;--tx:#f5f5f6;--t2:#c6c9cf;--t3:#9a9ca3;--ac:#10b981;--gold:#fdd835;--lila:#a78bfa;--blau:#38bdf8 }
+#ws-site { background:var(--bg);color:var(--tx);font:600 19px/1.5 Barlow,sans-serif;overflow-x:clip }
+#ws-site a { color:inherit;text-decoration:none }
+#ws-site button { font:inherit;color:inherit }
+#ws-site [hidden] { display:none!important }
+#ws-site :focus-visible { outline:3px solid var(--ac);outline-offset:3px }
+#ws-site .ws-w { max-width:1240px;margin:0 auto;padding:0 28px }
+#ws-site h1, #ws-site h2 { font-weight:700;letter-spacing:-.028em;text-wrap:balance }
+#ws-site h1 { font-size:clamp(46px,6.6vw,92px);line-height:.98 }
+#ws-site h2 { font-size:clamp(38px,4.9vw,68px);line-height:1.02 }
+#ws-site em { font-style:normal;color:var(--ac) }
+#ws-site .ws-lead { color:var(--t2);max-width:33em;text-wrap:pretty }
+#ws-site .ws-k { display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center }
+#ws-site .ws-b { display:inline-block;border-radius:14px;padding:17px 28px;font:700 20px/1 Barlow;border:0;cursor:pointer;background:var(--ac);color:#06281d;transition:background .15s,transform .1s }
+#ws-site .ws-b:active { transform:scale(.97) }
+#ws-site .ws-b.ws-z { background:none;color:var(--tx);padding:17px 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#6b6e75 }
+@media(hover:hover) {
+  #ws-site .ws-b:hover { background:#2bd19a }
+  #ws-site .ws-b.ws-z:hover { background:none;text-decoration-color:var(--ac) }
+}
+/* Kopf */
+#ws-site nav { position:fixed;z-index:10;left:0;right:0;top:0;transition:background .25s }
+#ws-site nav.ws-fest { background:var(--bg) }
+#ws-site nav .ws-w { display:flex;align-items:center;gap:30px;height:68px;font-size:18px }
+#ws-site .ws-marke { padding:6px 0;display:flex;align-items:center;gap:10px;margin-right:auto }
+#ws-site .ws-marke svg { display:block }
+#ws-site .ws-logo path, #ws-site .ws-logo polygon, #ws-site .ws-logo rect, #ws-site .ws-logo circle { fill:#f5f5f6 }
+#ws-site .ws-logo .gl-grey { fill:#9a9ca3 }
+#ws-site .ws-logo .gl-accent { fill:var(--ac) }
+#ws-site nav button:not(.ws-marke) { padding:10px 0 }
+/* Einstieg */
+#ws-site .ws-hero { position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden }
+#ws-site .ws-bg { position:absolute;inset:-30px;background:url(../website/halle.jpg) 60% 50%/cover }
+#ws-site .ws-hero .ws-bg:after { content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,15,17,.86),rgba(14,15,17,.62) 45%,rgba(14,15,17,.12) 75%),linear-gradient(transparent 72%,#121214 98%),linear-gradient(rgba(14,15,17,.8),transparent 130px) }
+#ws-site .ws-hero .ws-w { position:relative;width:100%;display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;padding-top:84px;padding-bottom:40px }
+#ws-site .ws-hero .ws-lead { margin:26px 0 34px }
+#ws-site .ws-klein { font-size:16px;color:var(--t2);margin-top:22px }
+#ws-site .ws-klein a { padding:12px 4px;margin:0 -4px;text-decoration:underline;text-underline-offset:4px }
+#ws-site .ws-handy { position:relative;width:340px;height:680px;justify-self:center;flex:none }
+#ws-site .ws-handy>img { position:absolute;inset:0;width:340px;height:680px;filter:drop-shadow(0 34px 40px rgba(0,0,0,.55)) }
+#ws-site .ws-schirm { position:absolute;left:24.7px;top:25.5px;width:290.6px;height:629px;border-radius:35px;overflow:hidden;background:#1b1b1d }
+#ws-site .ws-schirm video { width:100%;height:100%;object-fit:cover;display:block }
+/* Hallenkarte (alle Fassungen) */
+#ws-site .ws-matte { fill:#1f2125;stroke:#3a3d43;stroke-width:.8 }
+#ws-site .ws-wand { fill:rgba(255,255,255,.04);stroke:#8d9199;stroke-width:1;stroke-dasharray:3 3;transition:fill .35s,stroke .35s }
+#ws-site .ws-an>.ws-wand { fill:#cfd4da;stroke:#6d7278;stroke-dasharray:none }
+#ws-site .ws-r { transform:scale(0) }
+#ws-site .ws-an>.ws-p>.ws-r { transform:scale(1) }
+#ws-site .ws-r circle { stroke:#101113;stroke-width:.9 }
+#ws-site .ws-r text { font:4.6px "Share Tech Mono",monospace;text-anchor:middle;opacity:0;transition:opacity .4s }
+/* Bau-Abschnitt */
+#ws-site .ws-bau { position:relative;padding:110px 0 90px;overflow:hidden }
+#ws-site .ws-bau .ws-bg { opacity:.3;inset:0;-webkit-mask:linear-gradient(transparent,#000 30%,#000 65%,transparent);mask:linear-gradient(transparent,#000 30%,#000 65%,transparent) }
+#ws-site .ws-bau .ws-w { position:relative }
+#ws-site .ws-bau .ws-kopf { display:flex;justify-content:space-between;align-items:end;gap:24px 50px;flex-wrap:wrap }
+#ws-site .ws-stand { font:23px/1.35 "Share Tech Mono",monospace;min-height:2.7em }
+#ws-site .ws-stand b { color:var(--ac);font-weight:400 }
+#ws-site .ws-rahmen { position:relative;height:min(470px,62svh);margin:26px 0;border-radius:24px;overflow:hidden;background:rgba(18,18,20,.72) }
+#ws-site #ws-karte, #ws-site #ws-setzkarte { display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent }
+#ws-site #ws-karte :focus { outline:none }
+#ws-site #ws-karte .ws-wand:focus-visible, #ws-site #ws-karte .ws-p:focus-visible .ws-r circle { outline:none;stroke:var(--ac);stroke-width:2.4;stroke-dasharray:none }
+@media(hover:hover) {
+  #ws-site #ws-karte.ws-waende .ws-w1:not(.ws-an):hover .ws-wand { fill:rgba(16,185,129,.3) }
+  #ws-site #ws-karte.ws-routen .ws-p:hover .ws-r circle { stroke:var(--ac);stroke-width:1.6 }
+}
+#ws-site #ws-karte .ws-an>.ws-p>.ws-r { animation:ws-auf .42s cubic-bezier(.3,1.9,.5,1) backwards;animation-delay:calc(var(--i)*26ms + .12s) }
+@keyframes ws-auf {from{transform:scale(0)}}
+#ws-site #ws-setzkarte .ws-r circle { transform:scale(.86) }
+#ws-site #ws-setzkarte .ws-r text { opacity:1 }
+#ws-site #ws-setzkarte:focus { outline:none }
+#ws-site #ws-setzkarte:focus-visible { outline:3px solid var(--ac);outline-offset:-4px;border-radius:24px }
+#ws-site #ws-setzkarte .ws-p.ws-aktiv .ws-r circle { stroke:var(--ac);stroke-width:1.8 }
+#ws-site #ws-setzkarte .ws-p.ws-dazu .ws-r { animation:ws-auf .42s cubic-bezier(.3,1.9,.5,1) backwards }
+#ws-site #ws-setzkarte .ws-kante { fill:none;stroke:var(--ac);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;animation:ws-puls 1.8s ease-in-out infinite alternate }
+@keyframes ws-puls {from{opacity:.95}to{opacity:.25}}
+#ws-site #ws-karte .ws-r circle { transition:transform .5s }
+#ws-site #ws-karte.ws-routen .ws-r circle { transform:scale(.86) }
+#ws-site #ws-karte.ws-routen .ws-r text { opacity:1 }
+#ws-site #ws-karte .ws-p.ws-aktiv .ws-r circle { stroke:var(--ac);stroke-width:1.8 }
+#ws-site .ws-zeichen path { stroke:#101113;stroke-width:3.4;paint-order:stroke;stroke-linejoin:round }
+#ws-site .ws-tipp { fill:none;stroke:var(--ac);stroke-width:calc(var(--e)*2.4);animation:ws-tippring 1.5s infinite;pointer-events:none }
+@keyframes ws-tippring {from{r:calc(var(--e)*6);opacity:1}to{r:calc(var(--e)*30);opacity:0}}
+#ws-site .ws-route { position:absolute;right:22px;top:50%;width:380px;border-radius:20px;overflow:hidden;background:#232326;box-shadow:0 20px 50px rgba(0,0,0,.55);transform:translateY(-50%);animation:ws-rein .28s ease-out }
+@keyframes ws-rein {from{opacity:0;translate:0 18px}}
+#ws-site .ws-route header { position:relative;padding:34px 20px 16px;color:#fff;isolation:isolate }
+#ws-site .ws-route header>svg { position:absolute;inset:0;width:100%;height:100%;z-index:-1 }
+#ws-site .ws-route h3 { font:400 32px/1.1 "Share Tech Mono",monospace }
+#ws-site .ws-route header p { font:17px/1.3 "Share Tech Mono",monospace }
+#ws-site .ws-route header.ws-hell { color:#141517 }
+#ws-site .ws-zu { position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.42);color:#fff;cursor:pointer;display:grid;place-items:center }
+#ws-site .ws-stati { display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px }
+#ws-site .ws-stati button { border:0;border-radius:14px;background:#3d3e43;padding:14px 2px 11px;font:15px/1 "Share Tech Mono",monospace;cursor:pointer;display:grid;gap:9px;justify-items:center;transition:background .15s }
+#ws-site .ws-stati svg { width:26px;height:26px;fill:currentColor }
+@media(hover:hover) {
+  #ws-site .ws-stati button:not([aria-pressed=true]):hover { background:#505158 }
+}
+#ws-site .ws-stati [aria-pressed=true] { background:var(--f);color:#141517 }
+#ws-site fieldset { border:0;padding:0 16px;min-width:0 }
+#ws-site legend { font:16px/1 "Share Tech Mono",monospace;color:var(--t2);padding:13px 0 8px }
+#ws-site .ws-reihe { display:grid;grid-template-columns:repeat(9,1fr);gap:5px }
+#ws-site .ws-reihe label { position:relative;cursor:pointer }
+#ws-site .ws-reihe input { position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer }
+#ws-site .ws-reihe span { display:grid;place-items:center;height:44px;border-radius:10px;background:#3d3e43;font:20px/1 "Share Tech Mono",monospace }
+#ws-site .ws-reihe :checked+span { background:#cfd4da;color:#141517 }
+#ws-site .ws-reihe :focus-visible+span { outline:3px solid var(--ac);outline-offset:2px }
+#ws-site .ws-farben { gap:3px;grid-template-columns:repeat(10,1fr) }
+#ws-site .ws-farben span { background:none;height:44px }
+#ws-site .ws-farben span:before { content:'';width:min(28px,82%);aspect-ratio:1;border-radius:50%;background:var(--f);box-shadow:0 0 0 1.5px #5b5e66 }
+#ws-site .ws-farben :checked+span { background:none }
+#ws-site .ws-farben :checked+span:before { box-shadow:0 0 0 3px #232326,0 0 0 6px #f5f5f6 }
+#ws-site .ws-sichern { display:block;width:calc(100% - 32px);margin:12px 16px 16px;padding:16px }
+#ws-site .ws-wandstab { padding:100px 0 60px }
+#ws-site .ws-wandstab .ws-lead { margin:20px 0 34px }
+#ws-site .ws-film { aspect-ratio:16/9;border-radius:28px;overflow:hidden;background:var(--fl) }
+#ws-site .ws-film video { display:block;width:100%;height:100%;object-fit:cover }
+#ws-site .ws-nach { min-height:56px;transition:opacity .4s }
+#ws-site .ws-nach.ws-weg { opacity:0;visibility:hidden }
+/* Funktionen */
+#ws-site .ws-fn { padding:100px 0 }
+#ws-site .ws-fn .ws-w { display:grid;grid-template-columns:1fr minmax(0,520px);gap:40px 90px;align-items:center }
+#ws-site .ws-fn.ws-links .ws-w { grid-template-columns:minmax(0,520px) 1fr }
+#ws-site .ws-fn.ws-links .ws-bild { order:-1 }
+#ws-site .ws-fn .ws-lead { margin-top:22px }
+#ws-site .ws-clip { position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:var(--fl) }
+#ws-site .ws-clip video { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s }
+#ws-site .ws-clip video.ws-da { opacity:1 }
+#ws-site .ws-wahl { margin-top:34px;display:grid;gap:6px }
+#ws-site .ws-wahl button { position:relative;text-align:left;border:0;background:none;cursor:pointer;padding:18px 0 20px;color:var(--t3);transition:color .2s }
+#ws-site .ws-wahl button b { display:block;font:700 27px/1.15 Barlow }
+#ws-site .ws-wahl button span { display:block;margin-top:6px;max-width:30em }
+#ws-site .ws-wahl button:after, #ws-site .ws-wahl button:before { content:'';position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--li) }
+#ws-site .ws-wahl button:after { background:var(--ac);transform-origin:0 0;transform:scaleX(var(--z,0));z-index:1 }
+#ws-site .ws-wahl [aria-pressed=true] { color:var(--t2) }
+#ws-site .ws-wahl [aria-pressed=true] b { color:var(--tx) }
+@media(hover:hover) {
+  #ws-site .ws-wahl button:hover b { color:var(--tx) }
+}
+/* Filter */
+#ws-site .ws-filter .ws-handy { justify-self:center }
+#ws-site #ws-filterkarte { position:absolute;inset:44px 14px 22px;width:calc(100% - 28px);height:calc(100% - 66px) }
+#ws-site #ws-filterkarte .ws-r { transform:none;transition:transform .3s,opacity .3s }
+#ws-site #ws-filterkarte .ws-aus>.ws-r { transform:scale(.35);opacity:.22 }
+#ws-site .ws-regler { position:relative;height:48px;margin:14px 0 4px;max-width:480px }
+#ws-site .ws-regler:before, #ws-site .ws-regler i { content:'';position:absolute;top:21px;height:6px;border-radius:3px;background:var(--li);left:0;right:0 }
+#ws-site .ws-regler i { background:var(--ac);left:calc(16px + (100% - 32px)*var(--lo));right:calc(16px + (100% - 32px)*(1 - var(--hi))) }
+#ws-site .ws-regler input { position:absolute;inset:0;width:100%;height:48px;margin:0;appearance:none;-webkit-appearance:none;background:none;pointer-events:none }
+#ws-site .ws-regler input::-webkit-slider-runnable-track { height:48px;background:none }
+#ws-site .ws-regler input::-webkit-slider-thumb { -webkit-appearance:none;pointer-events:auto;width:32px;height:32px;margin-top:8px;border-radius:50%;background:#fff;border:0;cursor:grab;box-shadow:0 2px 8px rgba(0,0,0,.5) }
+#ws-site .ws-regler input::-moz-range-track { background:none }
+#ws-site .ws-regler input::-moz-range-thumb { pointer-events:auto;width:32px;height:32px;border-radius:50%;background:#fff;border:0;cursor:grab }
+#ws-site .ws-regler input:focus-visible { outline:none }
+#ws-site .ws-regler input:focus-visible::-webkit-slider-thumb { outline:3px solid var(--ac);outline-offset:3px }
+#ws-site .ws-regler input:focus-visible::-moz-range-thumb { outline:3px solid var(--ac);outline-offset:3px }
+#ws-site .ws-grad { font:26px/1.2 "Share Tech Mono",monospace;margin-top:38px }
+#ws-site .ws-schalter { display:inline-flex;align-items:center;gap:14px;cursor:pointer;padding:12px 0;color:var(--t2) }
+#ws-site .ws-schalter input { appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:var(--li);position:relative;cursor:pointer;transition:background .2s;margin:0 }
+#ws-site .ws-schalter input:after { content:'';position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s }
+#ws-site .ws-schalter input:checked { background:var(--ac) }
+#ws-site .ws-schalter input:checked:after { transform:translateX(22px) }
+#ws-site .ws-zahl { font:22px/1.4 "Share Tech Mono",monospace;color:var(--t2);margin-top:16px }
+#ws-site .ws-zahl b { color:var(--ac);font-weight:400;font-size:44px }
+/* Tutorials, Fragen */
+#ws-site .ws-tut { padding:110px 0;background:#18191c }
+#ws-site .ws-tut .ws-lead { margin:20px 0 46px }
+#ws-site .ws-kacheln { list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:34px 24px }
+#ws-site .ws-kacheln a { display:block }
+#ws-site .ws-kacheln svg { display:block;width:100%;aspect-ratio:6/5;border-radius:18px;background:var(--bg);transition:background .2s }
+@media(hover:hover) {
+  #ws-site .ws-kacheln a:hover svg { background:#222428 }
+  #ws-site .ws-kacheln a:hover u { text-decoration-color:var(--ac) }
+}
+#ws-site .ws-kacheln h3 { font:700 23px/1.15 Barlow;margin:18px 0 6px }
+#ws-site .ws-kacheln p { color:var(--t2);font-size:17px;line-height:1.4 }
+#ws-site .ws-kacheln u { display:inline-block;margin-top:10px;font-size:17px;text-underline-offset:4px;text-decoration-color:#6b6e75 }
+#ws-site .ws-kacheln .ws-r { transform:none }
+#ws-site .ws-kacheln .ws-weg>.ws-r { opacity:.16 }
+#ws-site .ws-faq { padding:110px 0 }
+#ws-site .ws-faq .ws-w { display:grid;grid-template-columns:1fr 1.7fr;gap:40px 80px;align-items:start }
+#ws-site details { border-bottom:1px solid var(--li) }
+#ws-site summary { cursor:pointer;padding:22px 44px 22px 0;font:700 22px/1.25 Barlow;list-style:none;position:relative }
+#ws-site summary::-webkit-details-marker { display:none }
+#ws-site summary:after { content:'';position:absolute;right:8px;top:28px;width:10px;height:10px;border:solid var(--t3);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s }
+#ws-site [open]>summary:after { transform:translateY(5px) rotate(225deg) }
+#ws-site details p { color:var(--t2);padding:0 44px 24px 0;max-width:38em }
+/* Abschluss wie in den Videos */
+#ws-site .ws-schluss { position:relative;padding:110px 0;overflow:hidden }
+#ws-site .ws-schluss .ws-bg { inset:0 }
+#ws-site .ws-schluss .ws-bg:after { content:'';position:absolute;inset:0;background:linear-gradient(var(--bg),transparent 25%,transparent 75%,var(--bg)),rgba(14,15,17,.55) }
+#ws-site .ws-schluss .ws-w { position:relative;display:grid;grid-template-columns:1.15fr 1fr;gap:50px;align-items:center }
+#ws-site .ws-schluss h2 { font-size:clamp(52px,7.4vw,104px);line-height:.96;margin:34px 0 38px }
+#ws-site #ws-schlusskarte { position:absolute;left:38px;top:70px;width:264px;height:560px;overflow:visible }
+#ws-site #ws-schlusskarte .ws-r { transform:translate(var(--x),var(--y));opacity:0 }
+#ws-site #ws-schlusskarte.ws-los .ws-r { transform:none;opacity:1;transition:transform 1.1s cubic-bezier(.2,.9,.25,1),opacity .25s;transition-delay:calc(var(--n)*7ms) }
+#ws-site footer { padding:34px 0 46px;color:var(--t3);font-size:16px }
+#ws-site footer .ws-w { display:flex;flex-wrap:wrap;gap:6px 26px }
+#ws-site footer span { margin-right:auto;padding:8px 0 }
+#ws-site footer a { padding:8px 0 }
+@media(hover:hover) {
+  #ws-site footer :is(a, button):hover, #ws-site nav button:hover { color:#fff }
+}
+@media(min-width:861px) and (max-height:800px) {
+  #ws-site .ws-bau { padding-top:46px }
+  #ws-site .ws-rahmen { margin:18px 0;height:min(470px,56svh) }
+}
+@media(max-width:1060px) {
+  #ws-site .ws-kacheln { grid-template-columns:1fr 1fr }
+  #ws-site .ws-fn .ws-w, #ws-site .ws-fn.ws-links .ws-w { gap:40px 44px }
+}
+@media(max-width:860px) {
+  #ws-site .ws-w { padding:0 24px }
+  #ws-site nav .ws-nur-pc { display:none }
+  #ws-site .ws-hero .ws-w { grid-template-columns:1fr;padding-top:104px;padding-bottom:0;gap:34px;align-self:flex-start }
+  #ws-site .ws-hero { align-items:flex-start }
+  #ws-site .ws-bg { background-image:url(../website/halle-hoch.jpg);background-position:50% 40% }
+  #ws-site .ws-hero .ws-bg:after { background:linear-gradient(rgba(14,15,17,.82),rgba(14,15,17,.66) 55%,rgba(14,15,17,.2) 75%,#121214 100%) }
+  #ws-site .ws-hero .ws-lead { margin:18px 0 24px;font-size:18px }
+  #ws-site .ws-hero .ws-handy { height:470px;overflow:hidden }
+  #ws-site .ws-klein { margin-top:14px }
+  #ws-site .ws-bau { padding:34px 0 50px }
+  #ws-site .ws-stand { font-size:20px;min-height:2.7em }
+  #ws-site .ws-rahmen { height:58svh;margin:18px -24px;border-radius:0 }
+  #ws-site .ws-route { left:12px;right:12px;top:auto;bottom:12px;width:auto;transform:none }
+  #ws-site .ws-route header { padding:22px 18px 12px }
+  #ws-site .ws-stati { padding:12px }
+  #ws-site .ws-nach { min-height:124px }
+  #ws-site .ws-wandstab { padding:64px 0 40px }
+  #ws-site .ws-film { aspect-ratio:1080/1700;border-radius:22px;max-height:82svh;margin:0 auto }
+  #ws-site #ws-setzen h2 { min-height:2.04em }
+  #ws-site #ws-setzen .ws-rahmen { height:max(400px,56svh) }
+  #ws-site #ws-s-karte header { padding:14px 18px 10px }
+  #ws-site #ws-s-karte h3 { font-size:27px }
+  #ws-site .ws-sichern { margin-top:8px;margin-bottom:12px;padding:14px }
+  #ws-site .ws-fn { padding:64px 0 }
+  #ws-site .ws-fn .ws-w, #ws-site .ws-fn.ws-links .ws-w, #ws-site .ws-faq .ws-w, #ws-site .ws-schluss .ws-w { grid-template-columns:minmax(0,1fr) }
+  #ws-site .ws-fn.ws-links .ws-bild { order:0 }
+  #ws-site .ws-wahl { margin-top:22px }
+  #ws-site .ws-wahl button b { font-size:24px }
+  #ws-site .ws-filter .ws-handy { width:100%;height:56svh }
+  #ws-site .ws-filter .ws-handy>img { display:none }
+  #ws-site .ws-filter .ws-schirm { inset:0;width:auto;height:auto;border-radius:24px }
+  #ws-site #ws-filterkarte { inset:18px;width:calc(100% - 36px);height:calc(100% - 36px) }
+  #ws-site .ws-tut, #ws-site .ws-faq { padding:72px 0 }
+  #ws-site .ws-schluss { padding:80px 0 }
+  #ws-site .ws-schluss .ws-handy { margin-top:10px }
+}
+@media(max-width:560px) {
+  #ws-site .ws-kacheln { grid-template-columns:1fr;gap:28px }
+  #ws-site .ws-kacheln a { display:grid;grid-template-columns:132px 1fr;column-gap:18px;grid-template-rows:auto auto 1fr }
+  #ws-site .ws-kacheln svg { grid-row:1/4 }
+  #ws-site .ws-kacheln h3 { margin:0 0 4px;font-size:21px }
+  #ws-site .ws-kacheln u { justify-self:start;align-self:start;margin-top:6px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #ws-site *, #ws-site *:before, #ws-site *:after { animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important }
+  #ws-site .ws-tipp { animation:none;r:calc(var(--e)*14) }
+}
+#ws-site { min-height: 100vh; }
+#ws-site section { scroll-margin-top: calc(67px + env(safe-area-inset-top, 0px)); }
+#ws-site nav { padding-top: env(safe-area-inset-top, 0px); }
+#ws-site footer button { padding: 8px 0; }
 
 /* Anmeldebox: Fokus in der Akzentfarbe statt des schwarzen Browser-Rahmens */
 #auth-card input[type="email"], #auth-card input[type="password"], #auth-card input[type="text"] { transition: border-color .15s, box-shadow .15s; }

@@ -29,6 +29,7 @@
 !fonts/
 !fonts/*.woff2
 !fonts/OFL.txt
+!fonts/OFL-Barlow.txt
 # Lokal eingebundene Bibliotheken (statt CDNs) samt Lizenzhinweis
 !vendor/
 !vendor/*.js

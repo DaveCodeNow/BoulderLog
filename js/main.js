@@ -7,7 +7,7 @@
         konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
         projekte-sessions, lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen,
         roboter, social, route-senden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme,
-        rechtstexte, dialoge, feedback, melden, installieren, website, zurueck, i18n.
+        rechtstexte, dialoge, feedback, melden, installieren, website-daten, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -66,6 +66,7 @@ import * as dialoge from './dialoge.js';
 import * as feedback from './feedback.js';
 import * as melden from './melden.js';
 import * as installieren from './installieren.js';
+import * as websiteDaten from './website-daten.js';
 import * as website from './website.js';
 import * as zurueck from './zurueck.js';
 import * as i18n from './i18n.js';
@@ -75,5 +76,5 @@ uiRegisterActions(demo, supabaseStart, helfer, symbole, ereignisse, kern, merkma
   anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
   projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter,
   social, routeSenden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme, rechtstexte,
-  dialoge, feedback, melden, installieren, website, zurueck, i18n);
+  dialoge, feedback, melden, installieren, websiteDaten, website, zurueck, i18n);
 document.documentElement.dataset.app = 'bereit';   // alle Module gelaufen (Signal u. a. für intern/tools/schnelltest)
