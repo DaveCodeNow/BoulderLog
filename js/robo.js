@@ -1,10 +1,12 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './heatmap.js'; // Ladereihenfolge: dieses Modul läuft direkt nach heatmap.js
-import { CH, currentAuthUser, friendsCount, loadStorage, localFriendsList, myCommunities, routeActivities,
-  saveStorage, scales, sessions, todayLocalIso } from './kern.js';
-import { closeMapPopovers, currentTab, mapGoalFilterItems, partnerUiRole, switchSubView, switchView,
-  toggleMapFilterDrawer, toggleMapPopover } from './navigation.js';
+import { CH, builderActive, currentAuthUser, friendsCount, loadStorage, localFriendsList, mapLayouts, myCommunities,
+  routeActivities, saveStorage, scales, sessions, todayLocalIso } from './kern.js';
+import { closeMapPopovers, currentTab, darfHalleBauen, kartenAnsichtenBeenden, mapGoalFilterItems, partnerUiRole,
+  switchSubView, switchView, toggleMapFilterDrawer, toggleMapPopover } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
+import { openMapBuilder } from './karte-bau.js';
+import { openBuilderPanel } from './baumenue.js';
 import { escapeHtmlText } from './routen.js';
 import { showAppToast } from './anmeldung.js';
 import { expAction, expGym, expSteps, homeRoboGruss, saveSeenToAccount, seenAccount } from './startseite.js';
@@ -79,6 +81,8 @@ export const roboStat = sel => () => roboSprung(sel, () => switchView('stats'));
 export const roboKarte = () => switchView('map');
 export const roboFilter = () => { switchView('map'); if (document.getElementById('map-filter-drawer')?.classList.contains('translate-x-full')) toggleMapFilterDrawer(); };
 export const roboZeichen = () => roboSprung('#flt-marks-fold', () => { roboFilter(); document.getElementById('flt-marks-fold').open = true; });
+// Baumodus mit offenem Menü, Abschnitt „Kartenansicht“ (Punkte, Zoom, Ausschnitt; darunter Sektoren und Matten mit ihrer Farbe)
+export const roboKartenlook = () => roboSprung('#bau-ansicht', () => { switchView('map'); if (!builderActive) { kartenAnsichtenBeenden(); openMapBuilder(); } if (builderActive) openBuilderPanel(); });
 export const roboTimer = () => { switchView('map'); if (document.getElementById('map-timer-popover')?.classList.contains('hidden')) toggleMapPopover('map-timer-popover'); };
 export const roboZielOhneListe = () => currentAuthUser && !goalLists.missing
   ? goalsActiveSorted().find(g => scales[g.gym] && mapGoalFilterItems(g.gym).some(x => String(x.id) === String(g.id)) && !goalLists.byGoal.has(String(g.id))) : null;
@@ -137,6 +141,9 @@ export const ROBO_TIPPS = [
     text: ['Im Filter blendest du Routen nach Status, Grad, Stil und mehr ein und aus.', 'Mit dem Schloss legst du deinen Gradbereich fest. Alles andere bleibt dann grau, bis du es wieder öffnest.'] },
   { id: 'zeichen', thema: 'karte', name: 'Zeichen auf der Karte', btn: 'Einstellen', run: roboZeichen, neu: () => routeActivities.length >= 15,
     text: ['Zoomst du in die Karte, siehst du an jeder Route deinen Status: Projekt, Versucht, Top oder Flash. Auch Beta-Videos und Challenges haben ein Zeichen.', 'Dir ist das zu viel? Im Filter schaltest du jedes Zeichen einzeln aus.'] },
+  { id: 'kartenlook', thema: 'karte', name: 'Look deiner Karte', btn: 'Hinspringen', run: roboKartenlook,
+    da: () => { const g = getMapGymName(); return darfHalleBauen(g) && !!mapLayouts[g]?.sectors?.length; }, neu: () => routeActivities.length >= 10,
+    text: ['Nicht ganz zufrieden mit dem Look deiner Karte? Im Baumodus stellst du sie auf deinen Geschmack und deine Halle ein.', 'Unter „Punkte und Wandnamen“ wählst du, wie groß die Punkte sind und ab welchem Zoom sie wachsen. Oder du lässt die App alles passend zur Halle einstellen.', 'Auch die Farben gehören dir: Tippe im Menü einen Sektor oder eine Matte an und such dir eine aus.'] },
   { id: 'nachtragen', thema: 'karte', name: 'Alte Routen nachtragen', btn: 'Menü öffnen', run: roboTimer,
     text: ['Routen von früher trägst du ohne Session und Datum nach. Den Schalter findest du im Timer-Menü der Karte.'] },
   { id: 'gruppen', thema: 'leute', name: 'Kleingruppen', da: () => !!socCurrentCid(), btn: 'Social Tab öffnen', run: () => { switchView('map'); socOpenDrawer(); },

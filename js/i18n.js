@@ -139,6 +139,11 @@ import { renderHomeGreeting } from './startseite.js';
   /* Robo: Zeichen auf der Karte (25.12.2026) */
   Object.assign(I18N_X, {"Zoomst du in die Karte, siehst du an jeder Route deinen Status: Projekt, Versucht, Top oder Flash. Auch Beta-Videos und Challenges haben ein Zeichen.": "Zoom into the map and every route shows your status: project, attempted, top or flash. Beta videos and challenges have a badge too.",
     "Dir ist das zu viel? Im Filter schaltest du jedes Zeichen einzeln aus.": "Too much at once? You can turn off each badge in the filter.", "Einstellen": "Adjust", "Quick Mode erklären": "Explain Quick Mode"});
+  /* Robo: Look der Karte (28.12.2026) */
+  Object.assign(I18N_X, {"Look deiner Karte": "Look of your map",
+    "Nicht ganz zufrieden mit dem Look deiner Karte? Im Baumodus stellst du sie auf deinen Geschmack und deine Halle ein.": "Not quite happy with the look of your map? In build mode you can tune it to your taste and your gym.",
+    "Unter „Punkte und Wandnamen“ wählst du, wie groß die Punkte sind und ab welchem Zoom sie wachsen. Oder du lässt die App alles passend zur Halle einstellen.": "Under “Points and wall names” you choose how big the dots are and at which zoom they grow. Or let the app set everything to suit your gym.",
+    "Auch die Farben gehören dir: Tippe im Menü einen Sektor oder eine Matte an und such dir eine aus.": "The colours are yours too: tap a sector or a mat in the menu and pick one."});
   /* Halten/Tippen, Zeichen im Filter und Texte, deren Emoji jetzt ein Symbol ist (25.12.2026) */
   Object.assign(I18N_X, {"Tippen hakt eine Route direkt ab, Halten öffnet die Routenkarte. Ausgeschaltet ist es umgekehrt.": "Tap to log a route right away, hold to open the route card. When off, it's the other way round.",
     "Zeichen auf der Karte": "Badges on the map", "Alle angezeigten einblenden": "Show all shown", "Neu anfangen …": "Start over …", "Zusätzlich in der Uhr-App starten": "Also start in clock app",
