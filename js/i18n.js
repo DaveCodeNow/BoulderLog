@@ -688,6 +688,9 @@ import { renderHomeGreeting } from './startseite.js';
   function rebuild(){
     keys=Object.keys(I18N_EN).sort(function(a,b){return b.length-a.length;});
     rx=keys.map(function(k){ return {re:new RegExp('(?<!'+B+')'+esc(k)+'(?!'+B+')','g'),to:I18N_EN[k]}; });
+    /* Emoji am Satzende macht icons.js oft vor der Übersetzung zum Symbol, übrig bleibt der Satz ohne Emoji: auch den kennen */
+    var SCHLUSS=/\s+\p{Extended_Pictographic}\uFE0F?$/u;
+    [I18N_EN,I18N_X].forEach(function(o){ Object.keys(o).forEach(function(k){ var ohne=k.replace(SCHLUSS,''); if(ohne!==k) mehrzeilig[ohne]=o[k].replace(SCHLUSS,''); }); });
     keys.forEach(function(k){ if(/\s\s|[\n\t]/.test(k)) mehrzeilig[k.replace(/\s+/g,' ').trim()]=I18N_EN[k]; });
     pats=I18N_PAT.map(function(p){return {re:new RegExp(p[0]),to:p[1],raw:p[2],dot:p[0].indexOf('·')>-1};});
   }

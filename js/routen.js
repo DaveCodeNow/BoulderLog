@@ -1357,7 +1357,8 @@ export async function celebrateWithConfetti(palette) {
   setTimeout(() => {
     const end = Date.now() + 1600;
     (function rain() {
-      confetti({ ...base, particleCount: 2, angle: 270, spread: 70, startVelocity: 6, gravity: 0.7, drift: (Math.random() - 0.5) * 0.8,
+      // je Aufruf eine zufällige Farbe: bei nur 2 Teilchen nähme die Bibliothek sonst immer die ersten beiden (nur Grün)
+      confetti({ ...base, colors: [colors[Math.floor(Math.random() * colors.length)]], particleCount: 2, angle: 270, spread: 70, startVelocity: 6, gravity: 0.7, drift: (Math.random() - 0.5) * 0.8,
         ticks: 320, scalar: 0.9, origin: { x: Math.random(), y: -0.05 } });
       if (Date.now() < end) requestAnimationFrame(rain);
     })();
