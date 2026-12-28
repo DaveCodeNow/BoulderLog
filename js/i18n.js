@@ -528,7 +528,7 @@ import { renderHomeGreeting } from './startseite.js';
   Object.assign(I18N_EN, {"Letzte": "Last", "Stile": "Styles", "Griffe": "Holds", "(noch mal tippen =": "(tap again =", "(noch mal tippen = 🔥 Crux)": "(tap again = 🔥 crux)", "(höchstens 2 Crux)": "(2 crux at most)",
     "Neigung, Stile, Griffe, Beta": "Angle, styles, holds, beta", "wie die Wand": "same as the wall", "Wie schwer für den Grad?": "How hard for the grade?", "Name und Beta (optional)": "Name and beta (optional)",
     "Routenname": "Route name", "Link zum Beta-Video": "Link to beta video", "Weiteres Video": "Another video", "Beta-Video 1": "Beta video 1", "Beta-Video 2": "Beta video 2", "Beta-Video 3": "Beta video 3",
-    "Kletterroute bearbeiten": "Edit climbing route", "Kletterroute setzen": "Set climbing route", "Versuche, Datum und Wiederholungen ändern": "Change attempts, date and repeats",
+    "Kletterroute bearbeiten": "Edit climbing route", "Kletterroute setzen": "Set climbing route", "Versuche und Datum ändern": "Change attempts and date",
     "Für Challenge abhaken": "Tick off for challenge", "✓ Für Challenge abhaken": "✓ Tick off for challenge", "Für die Challenge": "For the challenge", "Zurücknehmen": "Undo"});
   /* Kachel „Neue Routen“/„Letzte Session“, Robo dazu, Trophäenkammer in der Statistik (28.12.2026) */
   Object.assign(I18N_EN, {"Neue Route": "New route", "Neue Routen": "New routes", "seit deinem Besuch": "since your last visit", "diese Woche": "this week", "Letzte Session": "Last session", "Neu!": "New!", "Jetzt ansehen": "Take a look",

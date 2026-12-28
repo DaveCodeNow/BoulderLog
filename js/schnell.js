@@ -27,7 +27,7 @@ export const QUICK_ST = {
   project: { color: '#a78bfa', icon: '🎯', label: 'Projekt' },
   repeat: { color: '#34d399', icon: '🔁', label: 'Wiederholt' }
 };
-export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, info: false, finish: null, rate: [] };
+export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, info: false, finish: null, rate: [], serie: null };
 export function quickOn() { return !!mapPrefs.quick; }
 export async function setQuickMode(on) {
   quickClose();
@@ -69,6 +69,39 @@ export function quickSave(route, patch) {
   if (gym) renderMapPins(gym);   // Punkt zeigt den neuen Status sofort (mriSavedStatus)
   return done;
 }
+// Versuche und Wiederholungen am Stück (28.12.2026): die Karten bleiben offen, jedes Tippen zählt sofort hoch. Gespeichert wird
+// gebündelt nach kurzer Pause bzw. beim Schließen; „Rückgängig“ nimmt die ganze Reihe zurück.
+export const QUICK_SERIE_MS = 700;
+export function quickSerieSave() {
+  const x = quickUi.serie; if (!x?.patch) return;
+  clearTimeout(x.timer);
+  const patch = x.patch, route = mapRoutes.find(r => String(r.id) === x.id);
+  x.patch = null;
+  if (route) { quickSave(route, patch); quickRemember(x.id); }
+}
+export function quickCount(route, card, repeat) {
+  const id = String(route.id), kind = repeat ? 'repeat' : 'attempted';
+  let x = quickUi.serie;
+  if (!x || x.id !== id || x.kind !== kind) { quickSerieSave(); x = quickUi.serie = { id, kind, back: quickState(route), patch: null, timer: null }; }
+  const s = { ...quickState(route), ...x.patch };
+  x.patch = repeat ? { repeats: s.repeats + 1 } : { status: s.status === 'project' ? 'project' : 'attempted', attempts: s.attempts + 1 };   // ein Projekt bleibt Projekt
+  const now = { ...s, ...x.patch }, n = repeat ? now.repeats : now.attempts;
+  clearTimeout(x.timer); x.timer = setTimeout(quickSerieSave, QUICK_SERIE_MS);
+  vibrateShort();
+  const pop = document.getElementById('quick-pop');
+  pop.querySelectorAll('.qk-karte').forEach(el => {
+    const k = el.dataset.qk;
+    el.classList.toggle('ist', k === now.status);
+    el.classList.remove('an');
+    if (k !== kind && !(k === 'project' && now.status === 'project' && !repeat)) return;
+    const num = el.querySelector('.qk-n');
+    num.textContent = n; num.classList.remove('hopp'); void num.offsetWidth; num.classList.add('hopp');
+  });
+  void card.offsetWidth; card.classList.add('an');   // Rand läuft bei jedem Tippen neu herum
+  clearTimeout(quickUi.glow); quickUi.glow = setTimeout(() => card.classList.remove('an'), 480);
+  quickToast(route, [repeat ? `${n}× wiederholt` : `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`], QUICK_ST[kind].color,
+    { id, back: { status: x.back.status, attempts: x.back.attempts, repeats: x.back.repeats } });
+}
 // Erst wenn ein paar Sekunden Ruhe ist einmal neu laden – nicht nach jedem Tipp
 export function quickReloadLater() {
   clearTimeout(quickUi.reload);
@@ -98,13 +131,14 @@ export function quickOpen(routeId, pinEl) {
     const c = QUICK_ST[k], n = count[k];
     return `<button type="button" data-qk="${k}" ${top && k === 'project' ? 'disabled' : ''} data-on-click="quickPick('${k}')" class="qk-karte${s.status === k ? ' ist' : ''}" style="--c:${c.color}">
         <svg class="qk-rand" viewBox="0 0 68 78" aria-hidden="true"><rect x="1.5" y="1.5" width="65" height="75" rx="12" pathLength="1"/></svg>
-        <span class="qk-ico">${c.icon}</span><span class="qk-txt">${escapeHtmlText(c.label)}</span>${n ? `<span class="qk-n" data-i18n-skip>${n}</span>` : ''}</button>`;
+        <span class="qk-ico">${c.icon}</span><span class="qk-txt">${escapeHtmlText(c.label)}</span><span class="qk-n" data-i18n-skip>${n || ''}</span></button>`;
   }).join('')}</div>`;
   el.classList.remove('hidden');
   quickUi.id = id;
 }
 export function quickClose() {
   if (quickUi.id == null) return false;
+  quickSerieSave(); quickUi.serie = null;
   quickUi.closedId = quickUi.id; quickUi.closedAt = Date.now();
   quickUi.id = null; quickUi.busy = false;
   const el = document.getElementById('quick-pop');
@@ -114,10 +148,12 @@ export function quickClose() {
 export async function quickPick(kind) {
   const id = quickUi.id, route = mapRoutes.find(r => String(r.id) === String(id));
   if (!route || quickUi.busy) return;
+  const card = document.querySelector(`#quick-pop [data-qk="${kind}"]`), open = quickState(route).status;
+  // Zählen: Karten bleiben offen. Top bzw. Flash noch einmal antippen = eine Wiederholung
+  if (kind === 'attempted' || kind === 'repeat' || (kind === open && goalIsTop(open))) { quickCount(route, card, kind !== 'attempted'); return; }
+  quickSerieSave(); quickUi.serie = null;   // vorher gezählte Versuche zuerst
   const s = quickState(route), patch = {};
-  if (kind === 'attempted') { patch.status = s.status === 'project' ? 'project' : 'attempted'; patch.attempts = s.attempts + 1; }   // ein Projekt bleibt Projekt
-  else if (kind === 'repeat') patch.repeats = s.repeats + 1;
-  else if (kind === s.status) { quickClose(); return; }   // steht schon so da
+  if (kind === s.status) { quickClose(); return; }   // steht schon so da
   else {
     patch.status = kind;
     if (kind === 'flashed') patch.attempts = 1;
@@ -129,9 +165,8 @@ export async function quickPick(kind) {
   if (s.status === 'project' && goalIsTop(patch.status) && !await confirmProjectTop(patch.status)) { quickUi.busy = false; quickClose(); return; }
   vibrateShort();
   // Rand läuft einmal leuchtend herum, dann verschwinden die Karten; gespeichert wird danach (sonst ruckelt es)
-  const pop = document.getElementById('quick-pop'), card = pop.querySelector(`[data-qk="${kind}"]`), num = card?.querySelector('.qk-n');
-  const n = kind === 'repeat' ? patch.repeats : kind === 'attempted' ? patch.attempts : 0;
-  if (num && n) num.textContent = n;
+  const pop = document.getElementById('quick-pop'), zahl = pop.querySelector('.qk-karte.an');
+  clearTimeout(quickUi.glow); zahl?.classList.remove('an');
   card?.classList.add('an');
   pop.firstElementChild?.style.setProperty('--c', QUICK_ST[kind].color);
   pop.classList.add('gewaehlt');
@@ -145,7 +180,7 @@ export async function quickPick(kind) {
     quickRemember(id);
     const now = { ...s, ...patch };
     const tries = now.attempts ? `${now.attempts} ${now.attempts === 1 ? 'Versuch' : 'Versuche'}` : '';
-    const txt = kind === 'repeat' ? `${patch.repeats}× wiederholt` : kind === 'attempted' ? tries : kind === 'topped' && tries ? ['Top', tries] : QUICK_ST[kind].label;
+    const txt = kind === 'topped' && tries ? ['Top', tries] : QUICK_ST[kind].label;
     quickToast(route, [].concat(txt), QUICK_ST[kind].color, { id, back: { status: s.status, attempts: s.attempts, repeats: s.repeats } });
   };
 }
@@ -157,6 +192,10 @@ export function quickToast(route, parts, color, undo) {
   el.innerHTML = `<span class="min-w-0 truncate text-[13px] text-slate-200"><span>${escapeHtmlText(routeLabel(route))}</span> <span class="text-slate-600">·</span> ${parts.map(x => `<b style="color:${color}">${escapeHtmlText(x)}</b>`).join(' <span class="text-slate-600">·</span> ')}</span>
     <button type="button" data-on-click="quickUndo()" class="flex-shrink-0 px-3 py-2.5 text-xs font-bold text-emerald-400">Rückgängig</button>`;
   el.classList.remove('hidden'); el.classList.add('flex');
+  // Beim Zählen bleiben die Karten offen: der Hinweis darf sie nicht verdecken, sonst rückt er darüber
+  el.style.translate = '';
+  const k = document.querySelector('#quick-pop .qk-karten')?.getBoundingClientRect(), h = el.getBoundingClientRect();
+  if (k && k.bottom > h.top - 8 && k.top < h.bottom + 8) el.style.translate = `0 ${Math.round(k.top - 12 - h.bottom)}px`;
   clearTimeout(quickUi.toastTimer);
   quickUi.toastTimer = setTimeout(quickToastHide, 5000);
 }
@@ -167,6 +206,7 @@ export function quickToastHide() {
   quickUi.undo = null;
 }
 export function quickUndo() {
+  quickClose();   // offene Reihe erst abschließen
   const u = quickUi.undo, route = u && mapRoutes.find(r => String(r.id) === u.id);
   quickToastHide();
   if (route) quickSave(route, u.back);
@@ -213,6 +253,8 @@ export function quickInit() {
   box.addEventListener('contextmenu', e => { if (quickOn() || e.target.closest?.('[data-route-id]')) e.preventDefault(); });
 }
 quickInit();
+// App in den Hintergrund oder zu: gezählte Versuche nicht verlieren
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quickSerieSave(); });
 
 // ---------- Session-Ende: Sterne und Soft/Fair/Hard gesammelt nachtragen (alles freiwillig) ----------
 // Gemerkt wird je Gerät, welche Routen per Quick Mode eingetragen wurden und noch keine Bewertung haben

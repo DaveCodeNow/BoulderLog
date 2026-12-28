@@ -8,19 +8,19 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1J/Eb0k5ohP3XxK52JkXNaZ8+4tm4/0HrF+ySJJ9x8E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jiGFouzk/GHSXmnprfRdi9SfulwVmaxsR2eLMaxtMhU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <meta name="zauberstab" content="js/zauberstab-rechner.js?v=e05f3881cd">
-  <script src="js/kopf.js?v=dcdd3d6b93"></script>
+  <script src="js/kopf.js?v=51d77a6256"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=e6906dc200","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=ea18593e0b","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=2a01f128ff","./js/routen.js":"./js/routen.js?v=64f0c5860d","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=42adea66ae","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=ae8bbac156","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=8977034415","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=16ef686e13","./js/icons.js":"./js/icons.js?v=7e1b3df373","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=649a9443bc"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=5bec052019","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=e6906dc200","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=ea18593e0b","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=2a01f128ff","./js/routen.js":"./js/routen.js?v=64f0c5860d","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=42adea66ae","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=1221a41b44","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=8977034415","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=16ef686e13","./js/icons.js":"./js/icons.js?v=7e1b3df373","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website.js":"./js/website.js?v=3cd244159d","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=81baf4de79"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=1e3734ce7c">
+  <link rel="stylesheet" href="css/app.css?v=67e41eaf13">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1787,7 +1787,7 @@
           <button type="button" data-on-click="closeMriModal()" class="rk-knopf" title="Schließen" aria-label="Schließen">✕</button></div>
         <h3 class="rk-titel" id="mri-title">Route</h3>
         <div class="rk-unter"><p id="mri-subtitle"></p>
-          <button type="button" id="mri-verlauf-btn" data-on-click="mriVerlaufToggle()" class="hidden" aria-controls="mri-verlauf" title="Versuche, Datum und Wiederholungen ändern"><span id="mri-verlauf-txt"></span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.89 3.69L16.27 2.32Q17.35 1.06 19.02 .99Q20.72 .92 21.91 2.12Q23.11 3.32 23.03 5.01Q22.95 6.67 21.67 7.74L20.31 9.11L14.89 3.69ZM13.69 4.89L2.79 15.79Q2.61 15.98 2.54 16.24L1.04 21.74Q.83 22.48 1.5 22.87Q1.86 23.07 2.26 22.96L7.76 21.46Q8.02 21.39 8.21 21.21L19.11 10.31L13.69 4.89Z"/></svg></button></div>
+          <button type="button" id="mri-verlauf-btn" data-on-click="mriVerlaufToggle()" class="hidden" aria-controls="mri-verlauf" title="Versuche und Datum ändern"><span id="mri-verlauf-txt"></span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M14.89 3.69L16.27 2.32Q17.35 1.06 19.02 .99Q20.72 .92 21.91 2.12Q23.11 3.32 23.03 5.01Q22.95 6.67 21.67 7.74L20.31 9.11L14.89 3.69ZM13.69 4.89L2.79 15.79Q2.61 15.98 2.54 16.24L1.04 21.74Q.83 22.48 1.5 22.87Q1.86 23.07 2.26 22.96L7.76 21.46Q8.02 21.39 8.21 21.21L19.11 10.31L13.69 4.89Z"/></svg></button></div>
       </div>
 
       <!-- eigener Name, Seilkletter-Angaben, Projekt-Restzeit -->
@@ -1805,6 +1805,18 @@
             <label class="inc-chip st-chip" style="--stc:#34d399"><input type="radio" name="mri-status-r" class="mri-status-radio" value="topped" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">🏆</span><span>Top</span></label>
             <label class="inc-chip st-chip" style="--stc:rgb(var(--gold))"><input type="radio" name="mri-status-r" class="mri-status-radio" value="flashed" data-on-change="setMriStatus(this.value)"><span class="st-ico" aria-hidden="true">⚡</span><span>Flash</span></label>
           </div>
+          <!-- Wiederholt: direkt unter dem Status, nur bei Top/Flash (syncRouteStatusFields); jedes Tippen = eine Begehung, − nimmt die letzte zurück -->
+          <div id="mri-repeat-wrap" class="hidden">
+            <input type="hidden" id="mri-repeats" value="0">
+            <div class="flex items-stretch gap-2">
+              <button type="button" id="mri-repeat-btn" data-on-click="repeatAdd('mri')" class="repeat-toggle flex-1 flex items-center gap-2 select-none text-left">
+                <span>🔁 Wiederholt</span>
+                <span id="mri-repeat-count" class="repeat-count"></span>
+                <span class="repeat-plus ml-auto">＋1</span>
+              </button>
+              <button type="button" id="mri-repeat-minus" data-on-click="repeatRemove('mri')" class="repeat-minus hidden" title="Letzte Wiederholung zurücknehmen" aria-label="Letzte Wiederholung zurücknehmen">−</button>
+            </div>
+          </div>
           <p id="mri-status-pending" class="hidden mt-1 text-[11px] text-slate-400">Neuer Status wird beim Schließen gespeichert.</p>
         </div>
 
@@ -1817,7 +1829,7 @@
         </div>
         </div>
 
-        <!-- Top/Flash: Versuche, Datum, Wiederholungen; öffnet über die kleine Zeile im Kopf (mriVerlaufSync) -->
+        <!-- Top/Flash: Versuche, Datum; öffnet über die kleine Zeile im Kopf (mriVerlaufSync) -->
         <div id="mri-verlauf">
           <div id="mri-attempts-wrap" class="hidden mri-z mri-row">
             <label for="mri-attempts" class="text-[13px] text-slate-400">Versuche <span id="mri-attempts-hint" class="sr-only"></span></label>
@@ -1839,18 +1851,6 @@
               <button type="button" data-when="unknown" data-on-click="mriSetToppedWhen('unknown')" title="Weiß nicht mehr wann">Früher</button>
             </div>
             <p id="mri-topped-unknown-hint" class="hidden mt-1.5 text-[11px] text-slate-400 leading-snug">Weiß nicht mehr wann: zählt für deinen Stand und die Pyramide, aber nicht für Sessions, Challenges und Zeiträume.</p>
-          </div>
-          <!-- Wiederholt: nur bei Durchstiegen/Flash sichtbar (syncRouteStatusFields); jedes Tippen = eine Begehung, − nimmt die letzte zurück -->
-          <div id="mri-repeat-wrap" class="hidden mri-z">
-            <input type="hidden" id="mri-repeats" value="0">
-          <div class="flex items-stretch gap-2">
-            <button type="button" id="mri-repeat-btn" data-on-click="repeatAdd('mri')" class="repeat-toggle flex-1 flex items-center gap-2 select-none text-left">
-              <span class="text-xs font-semibold text-slate-200">🔁 Wiederholt</span>
-              <span id="mri-repeat-count" class="repeat-count"></span>
-              <span class="repeat-plus ml-auto text-[11px] font-semibold">＋1</span>
-            </button>
-            <button type="button" id="mri-repeat-minus" data-on-click="repeatRemove('mri')" class="repeat-minus hidden" title="Letzte Wiederholung zurücknehmen" aria-label="Letzte Wiederholung zurücknehmen">−</button>
-          </div>
           </div>
         </div>
 

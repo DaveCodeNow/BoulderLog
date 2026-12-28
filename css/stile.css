@@ -965,8 +965,13 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); color: var(--stc); }   
 #mri-card .topped-seg { border: 0; background: none; padding: 0; margin: 0 -.5rem; }
 #mri-card .topped-seg > * { height: 2.6rem; font-weight: 400; font-size: 13px; }
 #mri-card .topped-seg > .on { background: none; box-shadow: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-#mri-card .repeat-toggle, #mri-card .repeat-toggle.on { border: 0; background: none; box-shadow: none; min-height: 3.1rem; }
-#mri-card .repeat-minus { border: 0; background: none; }
+/* Wiederholt: gefüllter Knopf direkt unter dem Status, gleiche Fläche wie die Statusknöpfe (28.12.2026, war im Verlauf versteckt) */
+#mri-repeat-wrap { margin-top: .4rem; }
+#mri-card .repeat-toggle, #mri-card .repeat-toggle.on { border: 0; background: rgb(var(--s-700)); box-shadow: none; min-height: 2.9rem; padding: 0 1rem; border-radius: .85rem; font-size: .84rem; font-weight: 700; color: rgb(var(--s-100)); }
+#mri-card .repeat-toggle.on > span:first-child { color: inherit; }
+#mri-card .repeat-toggle .repeat-plus { color: rgb(var(--s-300)); }
+#mri-card .repeat-toggle .repeat-count { background: var(--mrc); font-size: 11px; }
+#mri-card .repeat-minus { border: 0; background: rgb(var(--s-700)); width: 2.9rem; border-radius: .85rem; }
 /* Bewertung: links Sterne, rechts Soft/Fair/Hard mit einem durchgehenden geteilten Balken (alle Stimmen) */
 #mri-card .mri-bew { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1rem; padding: .5rem 0 .75rem; }
 #mri-card .rt-star { width: 1.75rem; height: 2.6rem; padding: .25rem .15rem; }
@@ -1125,6 +1130,8 @@ body.stat-modus #map-fab-group, body.stat-modus #map-onboarding, body.stat-modus
 .qk-ico svg { stroke: var(--c); color: var(--c); }
 .qk-txt { font-size: 11px; line-height: 1; font-weight: 700; }
 .qk-n { position: absolute; top: 5px; right: 7px; font-size: 11px; line-height: 1; font-weight: 700; }
+.qk-n:empty { display: none; }
+.qk-n.hopp { animation: repeat-bump .25s ease-out; }
 .qk-rand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .qk-rand rect { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 5px var(--c)); }
 .qk-karte.an .qk-rand rect { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .38s cubic-bezier(.45,.05,.35,1); }
@@ -1397,6 +1404,13 @@ html[data-theme="light"] #map-filter-drawer :is(.flt-chips > label, label.inc-ch
 .leiste-fuss { display: flex; gap: .6rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900)); }
 .leiste-fuss > .leiste-zweit { width: auto; min-height: 3rem; flex-shrink: 0; }
 .leiste-fuss > .leiste-zweit:disabled { opacity: .4; }
+/* Filter in der schmaleren Leiste (28.12.2026): fünf Knöpfe je Reihe und die Trefferzahl passen auch bei 360 px in eine Zeile */
+#map-filter-drawer .flt-karte { padding: 1rem .85rem; }
+#map-filter-drawer .inc-grid { gap: .3rem; }
+#map-filter-drawer .inc-chip.st-chip { font-size: min(.7rem, 2.75vw); }
+#map-filter-drawer .inc-chip:not(.st-chip) { font-size: min(.6rem, 2.35vw); padding-left: 0; padding-right: 0; }
+#map-filter-drawer .leiste-fuss > button { padding: 0 .8rem; font-size: .875rem; white-space: nowrap; }
+#map-filter-drawer .flt-chips > .flt-repeat-chip { padding: 0 .6rem; }
 /* Challenges, Listen, Ziele, Sessions: Zeilen mit Linie, gewählt = Akzentfarbe + Haken */
 .flt-liste { margin-top: .35rem; }
 .flt-liste > label { display: block; }
@@ -1739,8 +1753,8 @@ html[data-theme="light"] .gs-filter-knopf.an { background: rgb(var(--s-200)); co
 .ansicht-wahl > button { min-height: 2.75rem; padding: 0 .6rem; font-size: 11px; color: rgb(var(--s-500)); }
 .ansicht-wahl > button[aria-pressed="true"] { color: rgb(var(--s-300)); }
 /* Seitenleisten (27.12.2026): Logbuch, Filter, Social im gleichen Aufbau wie Startseite und Statistik – Hintergrund s-900, darin Kästen */
-.leiste { width: 26rem; max-width: 100%; background: rgb(var(--s-900)); }
-@media (min-width: 420px) { .leiste { border-left: 1px solid rgb(var(--s-700)); } }
+/* Ragt nur teilweise ins Bild (Nutzer*in 28.12.2026): links bleibt immer ein Streifen Karte bzw. Seite sichtbar, Antippen schließt */
+.leiste { width: min(22rem, 100% - 2.75rem); background: rgb(var(--s-900)); border-left: 1px solid rgb(var(--s-700)); }
 .leiste.translate-x-full { box-shadow: none; }
 .leiste-kopf { display: flex; align-items: center; gap: .75rem; padding: 1rem 1rem .85rem; }
 .leiste-titel { flex: 1; min-width: 0; font-size: 1.6rem; line-height: 1.15; font-weight: 700; color: rgb(var(--s-100)); }
