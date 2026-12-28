@@ -751,6 +751,15 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 @media(hover:hover) {
   #ws-site .ws-wahl button:hover b { color:var(--tx) }
 }
+/* Freies Erkunden nach dem Filtern: in der Übersicht scrollt ein Finger die Seite, herangezoomt verschiebt er die Karte */
+#ws-site #ws-karte.ws-frei { touch-action:pan-y }
+#ws-site #ws-karte.ws-frei.ws-gezoomt { touch-action:none;cursor:grab }
+#ws-site #ws-karte.ws-zieht .ws-an>.ws-p>.ws-r { transition:none }
+#ws-site .ws-ganz { position:absolute;left:14px;top:14px;border:0;border-radius:12px;padding:14px 18px;background:#232326;box-shadow:0 6px 18px rgba(0,0,0,.45);font:700 17px/1 Barlow;cursor:pointer }
+#ws-site .ws-weiter { padding:24px 22px 12px;text-align:center }
+#ws-site .ws-weiter h3 { font:700 28px/1.1 Barlow;letter-spacing:-.02em }
+#ws-site .ws-weiter p { color:var(--t2);font-size:17px;line-height:1.4;margin:10px 0 18px }
+#ws-site .ws-weiter .ws-b { display:block;width:100% }
 /* Filter unter der Karte */
 #ws-site .ws-filter { scroll-margin-bottom:14px;white-space:nowrap;display:grid;grid-template-columns:11.5em minmax(0,1fr) 9.5em;gap:0 34px;align-items:center;font:21px/1.3 "Share Tech Mono",monospace;transition:opacity .4s }
 #ws-site .ws-regler { position:relative;height:48px }

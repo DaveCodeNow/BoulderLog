@@ -95,13 +95,13 @@ export function wsBaue() {
     return k;
   }
 
-  // ---------- Mitmachen: eine Karte, ein Ablauf. phase: waende → setzen → loggen → filtern (dazwischen „warten“: die Kamera fährt) ----------
-  const karte = $('#ws-karte'), stand = $('#ws-stand'), nach = $('#ws-nach'), route = $('#ws-route'), sf = $('#ws-s-karte'), rahmen = $('#ws-rahmen'), filter = $('#ws-filter'), regler = $('#ws-regler');
+  // ---------- Mitmachen: eine Karte, ein Ablauf. phase: waende → setzen → loggen → filtern → frei (dazwischen „warten“: die Kamera fährt) ----------
+  const karte = $('#ws-karte'), stand = $('#ws-stand'), nach = $('#ws-nach'), route = $('#ws-route'), sf = $('#ws-s-karte'), rahmen = $('#ws-rahmen'), filter = $('#ws-filter'), regler = $('#ws-regler'), ganzKnopf = $('#ws-ganz'), weiter = $('#ws-weiter');
   const STATI = [['Project', 'target', '#a78bfa', 'New project. Good luck!'], ['Attempted', 'chevronup', '#38bdf8', 'You’ll be back.'], ['Top', 'chevronsup', '#10b981', 'Topped. Nice!'], ['Flash', 'zap', '#fdd835', 'Flashed. First go!']];
   const FARBEN = [['Yellow', '#ffe600'], ['Red', '#ef4444'], ['Blue', '#3b82f6'], ['Green', '#22c55e'], ['Orange', '#f97316'], ['Pink', '#ec4899'], ['Purple', '#a855f7'], ['Brown', '#b45309'], ['White', '#f8fafc'], ['Black', '#090d16']];
   const SELBST = 3;   // so viele Wände tippt man selbst, der Rest füllt sich von allein
   const WS = 4, KANTE = WS_WAENDE[WS].p.slice(2);   // hier setzt man die Route: Wave Wall; Kante = die Seite, an der geklettert wird
-  let phase, gebaut, lauf = 0, aktiv, tipp, mein, meine, ort, punkte = [], fertig;
+  let phase, gebaut, lauf = 0, aktiv, tipp, mein, meine, ort, punkte = [], fertig, einladung, eingeladen, geloggt;
   const cam = kamera(karte, rahmen, { get offsetHeight() { return (sf.hidden ? route : sf).offsetHeight; } });
   const warte = ms => new Promise(f => setTimeout(f, ruhig ? Math.min(ms, 900) : ms));
   const sagen = (t, a, b) => { if (t) titel.innerHTML = t; stand.innerHTML = `<b>${a}</b><br>${b}`; }, titel = $('#ws-bautitel');
@@ -115,7 +115,7 @@ export function wsBaue() {
   const grad = r => r[3][0] === 'L' ? 'Level ' + r[3].slice(1) : 'Grade ' + r[3];
 
   function neu() {
-    lauf++; cam.halt(); clearTimeout(fertig); phase = 'waende'; gebaut = new Set(); aktiv = mein = null; punkte = []; route.hidden = sf.hidden = true; nach.classList.add('ws-weg'); stand.classList.remove('ws-weg'); filter.classList.add('ws-weg');
+    lauf++; cam.halt(); clearTimeout(fertig); clearTimeout(einladung); eingeladen = false; geloggt = 0; weiter.hidden = ganzKnopf.hidden = true; karte.style.removeProperty('--g'); phase = 'waende'; gebaut = new Set(); aktiv = mein = null; punkte = []; route.hidden = sf.hidden = true; nach.classList.add('ws-weg'); stand.classList.remove('ws-weg'); filter.classList.add('ws-weg');
     zeichne(karte, { quer: !schmal.matches, an: false, text: true }); karte.setAttribute('class', 'ws-waende'); karte.removeAttribute('tabindex');
     karte.insertAdjacentHTML('beforeend', '<circle class="ws-tipp"/>'); tipp = karte.lastChild;
     karte.querySelectorAll('.ws-wand').forEach((w, i) => { w.setAttribute('tabindex', 0); w.setAttribute('role', 'button'); w.setAttribute('aria-label', 'Build ' + WS_WAENDE[i].n); });
@@ -173,18 +173,18 @@ export function wsBaue() {
 
   // 3. Abhaken: Status wählen, das Zeichen erscheint wie in der App am Punkt
   function oeffne(g, fokus) {
-    if (phase !== 'loggen') return; aktiv?.classList.remove('ws-aktiv'); aktiv = g; karte.append(g.parentNode); g.parentNode.append(g); g.classList.add('ws-aktiv'); zeigTipp(null);
+    if (phase !== 'loggen' && phase !== 'frei') return; weiter.hidden = true; aktiv?.classList.remove('ws-aktiv'); aktiv = g; karte.append(g.parentNode); g.parentNode.append(g); g.classList.add('ws-aktiv'); zeigTipp(null);
     const r = daten(g); $('#ws-r-grad').textContent = grad(r); $('#ws-r-wand').textContent = WS_WAENDE[g.dataset.w].n;
-    $('#ws-r-kopf').style.background = r[2]; $('#ws-r-kopf').classList.toggle('ws-hell', hell(r[2])); markiere(-1); sagen('', 'How did it go?', 'Pick one.');
-    route.hidden = false; cam.fahre(cam.nah(ortVon(g), true), 600); if (fokus) $('#ws-stati').lastElementChild.focus();
+    $('#ws-r-kopf').style.background = r[2]; $('#ws-r-kopf').classList.toggle('ws-hell', hell(r[2])); markiere(+(g.dataset.s ?? -1)); sagen('', 'How did it go?', 'Pick one.');
+    route.hidden = false; if (phase === 'frei') stufe(rahmen.clientWidth / STARK()); cam.fahre(cam.nah(ortVon(g), true), 600); if (fokus) $('#ws-stati').lastElementChild.focus();
   }
   const markiere = i => [...$('#ws-stati').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-  function schliesse() { if (route.hidden) return; const tastatur = route.contains(document.activeElement); route.hidden = true; aktiv?.classList.remove('ws-aktiv'); if (tastatur) aktiv?.focus({ preventScroll: true }); if (phase === 'loggen') { zeigTipp(ort); sagen('', 'You just climbed it?', 'Tap your route.'); } }
+  function schliesse() { if (route.hidden) return; const tastatur = route.contains(document.activeElement); route.hidden = true; aktiv?.classList.remove('ws-aktiv'); if (tastatur) aktiv?.focus({ preventScroll: true }); if (phase === 'loggen') { zeigTipp(ort); sagen('', 'You just climbed it?', 'Tap your route.'); } else if (phase === 'frei') sagen('', schmal.matches ? 'Drag or pinch to explore.' : 'Drag to explore.', 'Tap a route to log it.'); }
   async function logge(i) {
-    if (phase !== 'loggen' || !aktiv) return; phase = 'warten'; const g = aktiv, l = lauf, [f, umriss, form] = WS_ZEICHEN[i]; markiere(i); karte.classList.remove('ws-routen'); g.classList.add('ws-mein');
-    g.querySelector('.ws-r').insertAdjacentHTML('beforeend', `<g transform="translate(3.29 -3.29)"><g class="ws-zeichen"><g transform="scale(.3286) translate(-9 -9)"><path fill="#131316" d="${umriss}"/><path fill="${f}" fill-rule="evenodd" d="${form}"/></g></g></g>`);
-    if (i > 1) regen(g); sagen('That’s <em>logged.</em>', STATI[i][3], 'It’s on your map now.');
-    await warte(700); if (l !== lauf) return; schliesse(); cam.fahre(cam.nah(ortVon(g)), 600);
+    if (phase !== 'loggen' && phase !== 'frei' || !aktiv) return; const frei = phase === 'frei'; phase = 'warten'; const g = aktiv, l = lauf, [f, umriss, form] = WS_ZEICHEN[i]; markiere(i); karte.classList.remove('ws-routen'); g.classList.add('ws-mein');
+    geloggt++; g.dataset.s = i; g.querySelector('.ws-stz')?.remove(); g.querySelector('.ws-r').insertAdjacentHTML('beforeend', `<g class="ws-stz" transform="translate(3.29 -3.29)"><g class="ws-zeichen"><g transform="scale(.3286) translate(-9 -9)"><path fill="#131316" d="${umriss}"/><path fill="${f}" fill-rule="evenodd" d="${form}"/></g></g></g>`);
+    if (i > 1) regen(g); sagen(eingeladen ? '' : 'That’s <em>logged.</em>', STATI[i][3], frei ? `${geloggt} logged so far.` : 'It’s on your map now.');
+    await warte(700); if (l !== lauf) return; schliesse(); if (frei) { phase = 'frei'; karte.classList.add('ws-routen'); if (geloggt > 2) { clearTimeout(einladung); einladung = setTimeout(einladen, 1300); } return; } cam.fahre(cam.nah(ortVon(g)), 600);
     await warte(2000); if (l !== lauf) return; nah(false); await cam.fahre(ganz(), 1500); if (l !== lauf) return; filtern();
   }
 
@@ -201,8 +201,51 @@ export function wsBaue() {
     regler.style.setProperty('--lo', (a - 1) / 8); regler.style.setProperty('--hi', (b - 1) / 8); lo.style.zIndex = a > 5 ? 2 : 1; hi.style.zIndex = a > 5 ? 1 : 2;
     $('#ws-f-grad').textContent = a === b ? `Level ${a}` : `Level ${a} to ${b}`; $('#ws-f-zahl').textContent = n; $('#ws-f-von').textContent = `of ${punkte.length} routes`;
   }
-  function ende() { titel.innerHTML = 'There’s <em>more inside.</em>'; stand.classList.add('ws-weg'); nach.classList.remove('ws-weg'); }
-  [lo, hi].forEach(e => e.addEventListener('input', () => { if (phase !== 'filtern') return; filtere(e); regler.classList.remove('ws-winkt'); clearTimeout(fertig); fertig = setTimeout(ende, 1400); }));
+
+  // 5. Frei erkunden: Wand antippen zoomt heran, ziehen und zwei Finger bewegen die Karte, Routen lassen sich abhaken. Danach die Einladung in die Demo.
+  const STARK = () => schmal.matches ? 4.4 : 5;   // px je Karteneinheit, herangezoomt (wie cam.nah)
+  function stufe(breite) {   // Punkte bleiben wie in der App beim Zoomen gleich groß; in groben Schritten, damit nicht jedes Bild alle Punkte neu rechnet
+    const s = rahmen.clientWidth / breite, an = s > STARK() * .6; nah(an); ganzKnopf.hidden = breite > ganz()[2] * .97; karte.classList.toggle('ws-gezoomt', !ganzKnopf.hidden);
+    if (an) karte.style.setProperty('--g', (Math.round(.74 * STARK() / s * 20) / 20).toFixed(2)); else karte.style.removeProperty('--g');
+  }
+  function freigeben() {
+    if (phase !== 'filtern') return; clearTimeout(fertig); regler.classList.remove('ws-winkt'); phase = 'frei'; karte.classList.add('ws-frei', 'ws-routen'); zeigTipp(mitte(WS_WAENDE[7])); tasten();
+    sagen('Now <em>look around.</em>', 'Tap a wall to zoom in.', 'It’s your gym.'); einladung = setTimeout(einladen, 30000);
+  }
+  function tasten() {   // Tastatur: in der Übersicht die Wände, herangezoomt die sichtbaren Routen
+    const an = karte.classList.contains('ws-nah'), [x, y, b, h] = cam.sicht; karte.querySelectorAll('[tabindex]').forEach(g => g.removeAttribute('tabindex'));
+    const auf = (g, text) => { g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', text); };
+    if (!an) karte.querySelectorAll('.ws-wand').forEach((w, i) => auf(w, 'Zoom in on ' + WS_WAENDE[i].n));
+    else karte.querySelectorAll('.ws-p:not(.ws-aus)').forEach(g => { const q = ortVon(g); if (q[0] > x && q[0] < x + b && q[1] > y && q[1] < y + h) auf(g, `${grad(daten(g))}, ${WS_WAENDE[g.dataset.w].n}`); });
+  }
+  const grenzen = ([x, y, b, h]) => { const G = ganz(), k = (p, l, a, L) => l >= L ? a + (L - l) / 2 : Math.max(a, Math.min(a + L - l, p)); return [k(x, b, G[0], G[2]), k(y, h, G[1], G[3]), b, h]; };
+  async function hin(ziel) { zeigTipp(null); const l = lauf; stufe(ziel[2]); await cam.fahre(ziel, 700); if (l === lauf && phase === 'frei') tasten(); }
+  function heran(p) {   // zur nächsten sichtbaren Route der angetippten Stelle
+    const n = [...karte.querySelectorAll('.ws-p:not(.ws-aus)')].map(ortVon).sort((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) - Math.hypot(b[0] - p[0], b[1] - p[1]))[0] || p;
+    if (Math.hypot(n[0] - p[0], n[1] - p[1]) > 45) n.splice(0, 2, ...p); if (!eingeladen) sagen('', schmal.matches ? 'Drag or pinch to explore.' : 'Drag to explore.', 'Tap a route to log it.'); return hin(cam.nah(n));
+  }
+  function einladen() {   // einmal je Durchgang, nie über einer offenen Routenkarte
+    if (phase !== 'frei' || eingeladen) return; if (!route.hidden) { einladung = setTimeout(einladen, 3000); return; }
+    eingeladen = true; weiter.hidden = false; titel.innerHTML = 'There’s <em>more inside.</em>'; stand.classList.add('ws-weg'); nach.classList.remove('ws-weg');
+  }
+  $('#ws-w-zu').onclick = () => { weiter.hidden = true; }; ganzKnopf.onclick = () => { schliesse(); hin(ganz()); };
+  // Gesten: ein Finger bzw. Maus verschiebt (nur herangezoomt), zwei Finger zoomen, am PC Strg + Mausrad bzw. Touchpad; das normale Mausrad scrollt weiter die Seite
+  const finger = new Map(); let gezogen = false, start;
+  function zoome(faktor, px, py, vx = px, vy = py) {   // Bildpunkt (vx, vy) der jetzigen Sicht wandert nach (px, py)
+    const R = rahmen.getBoundingClientRect(), [x, y, b, h] = cam.sicht, G = ganz(), nb = Math.max(R.width / (STARK() * 1.7), Math.min(G[2], b * faktor)), nh = nb * R.height / R.width;
+    const s = grenzen([x + (vx - R.left) / R.width * b - (px - R.left) / R.width * nb, y + (vy - R.top) / R.height * h - (py - R.top) / R.height * nh, nb, nh]); if (faktor !== 1) stufe(nb); cam.blick(s);
+  }
+  const lage = () => { const f = [...finger.values()], m = [0, 1].map(k => f.reduce((a, p) => a + p[k], 0) / f.length); return [...m, f.length > 1 ? Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]) : 0]; };
+  karte.addEventListener('pointerdown', e => { if (phase !== 'frei' || e.button) return; if (!finger.size) gezogen = false; finger.set(e.pointerId, [e.clientX, e.clientY]); start = lage(); });
+  window.addEventListener('pointermove', e => {
+    if (!finger.has(e.pointerId) || phase !== 'frei') return; const an = !ganzKnopf.hidden; finger.set(e.pointerId, [e.clientX, e.clientY]); const n = lage();
+    if (!gezogen) { if (finger.size < 2 && (!an || Math.hypot(n[0] - start[0], n[1] - start[1]) < 7)) return; gezogen = true; start = n; cam.halt(); zeigTipp(null); weiter.hidden = true; karte.classList.add('ws-zieht'); return; }
+    zoome(n[2] && start[2] ? start[2] / n[2] : 1, n[0], n[1], start[0], start[1]); start = n;
+  });
+  const los = e => { if (!finger.delete(e.pointerId)) return; if (finger.size) start = lage(); else { karte.classList.remove('ws-zieht'); if (gezogen && phase === 'frei') tasten(); } };
+  window.addEventListener('pointerup', los); window.addEventListener('pointercancel', los);
+  karte.addEventListener('wheel', e => { if (phase !== 'frei' || !e.ctrlKey) return; e.preventDefault(); cam.halt(); zeigTipp(null); zoome(Math.exp(e.deltaY * .01), e.clientX, e.clientY); }, { passive: false });
+  [lo, hi].forEach(e => e.addEventListener('input', () => { if (phase !== 'filtern' && phase !== 'frei') return; filtere(e); schliesse(); if (phase === 'frei') { tasten(); return; } regler.classList.remove('ws-winkt'); clearTimeout(fertig); fertig = setTimeout(freigeben, 1300); }));
 
   function regen(g) {   // Konfetti in den Grifffarben
     if (ruhig) return; const NS = 'http://www.w3.org/2000/svg';
@@ -213,18 +256,19 @@ export function wsBaue() {
   // Bedienung: Nächstgelegenes zählt, Wände und Punkte sind am Handy schmal
   const strecke = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
   karte.addEventListener('click', e => {
-    const p = cam.punkt(e);
+    if (gezogen) { gezogen = false; return; } const p = cam.punkt(e); if (phase === 'filtern') freigeben();
     if (phase === 'waende') {
       const d = e.target.closest('.ws-w1'); if (d && !gebaut.has(+d.dataset.w)) return baue(+d.dataset.w);
       const n = WS_WAENDE.map((w, i) => [Math.min(...w.p.map((a, k) => strecke(p, T(a), T(w.p[(k + 1) % w.p.length])))), i]).filter(a => !gebaut.has(a[1])).sort((a, b) => a[0] - b[0])[0]; if (n && n[0] < 32) baue(n[1]);
     } else if (phase === 'setzen') setzeAn(p);
-    else if (phase === 'loggen') {
-      const n = [...karte.querySelectorAll('.ws-p')].map(g => { const q = ortVon(g); return [Math.hypot(q[0] - p[0], q[1] - p[1]), g]; }).sort((a, b) => a[0] - b[0])[0]; if (n[0] < 9) oeffne(n[1]); else schliesse();
+    else if (phase === 'frei' && !karte.classList.contains('ws-nah')) heran(p);
+    else if (phase === 'loggen' || phase === 'frei') {
+      const n = [...karte.querySelectorAll('.ws-p:not(.ws-aus)')].map(g => { const q = ortVon(g); return [Math.hypot(q[0] - p[0], q[1] - p[1]), g]; }).sort((a, b) => a[0] - b[0])[0]; if (n && n[0] < 9) oeffne(n[1]); else schliesse();
     }
   });
   karte.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return; const w = e.target.closest('.ws-w1'), p = e.target.closest('.ws-p');
-    if (phase === 'waende' && w) baue(+w.dataset.w); else if (phase === 'setzen') setzeAn(kanteMitte(), true); else if (phase === 'loggen' && p) oeffne(p, true); else return; e.preventDefault();
+    if (phase === 'waende' && w) baue(+w.dataset.w); else if (phase === 'setzen') setzeAn(kanteMitte(), true); else if ((phase === 'loggen' || phase === 'frei') && p) oeffne(p, true); else if (phase === 'frei' && w) heran(mitte(WS_WAENDE[w.dataset.w])).then(() => karte.querySelector('.ws-p[tabindex]')?.focus({ preventScroll: true })); else return; e.preventDefault();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { schliesse(); verwirf(); } });
   $('#ws-stati').innerHTML = STATI.map(s => `<button type="button" style="--f:${s[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SYM[s[1]]}"/></svg>${s[0]}</button>`).join('');
@@ -233,7 +277,7 @@ export function wsBaue() {
   $('#ws-s-farbe').innerHTML = FARBEN.map(f => `<label style="--f:${f[1]}"><input type="radio" name="farbe" value="${f[1]}" aria-label="${f[0]}"><span></span></label>`).join('');
   sf.addEventListener('input', () => male()); sf.addEventListener('submit', e => { e.preventDefault(); sichern(); });
   $('#ws-s-zu').onclick = verwirf; $('#ws-r-zu').onclick = schliesse; $('#ws-neu').onclick = neu; schmal.addEventListener('change', neu); neu();
-  new ResizeObserver(() => { if (!rahmen.clientWidth) return; if (!cam.sicht || !karte.classList.contains('ws-nah')) cam.blick(ganz()); else { const [x, y, b, h] = cam.sicht, H = b * rahmen.clientHeight / rahmen.clientWidth; cam.blick([x, y + (h - H) / 2, b, H]); } }).observe(rahmen);
+  new ResizeObserver(() => { if (!rahmen.clientWidth) return; if (!cam.sicht || !karte.classList.contains('ws-nah') && ganzKnopf.hidden) cam.blick(ganz()); else { const [x, y, b, h] = cam.sicht, H = b * rahmen.clientHeight / rahmen.clientWidth; cam.blick([x, y + (h - H) / 2, b, H]); } }).observe(rahmen);
   const einmal = (el, f, wieviel = .5) => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); f(); } }, { threshold: wieviel }); o.observe(el); };
 
   // ---------- Clips: laufen nur, solange sie zu sehen sind ----------
