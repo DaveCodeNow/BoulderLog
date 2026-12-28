@@ -75,6 +75,7 @@ export function setGuestMode(on, keepSplash) {
   if (on) splashEnde = null;   // nächste Anmeldung zeigt das Logo wieder
   if (!keepSplash) endSplash(on);
   else if (!splashEnde && !document.body.classList.contains('auth-pending')) { splashSeit = performance.now(); document.body.classList.add('auth-pending'); }
+  document.documentElement.removeAttribute('data-ws-frueh');   // ab hier entscheidet guest-mode (früher Start der Website: js/kopf.js)
   // Seit 21.12.2026 ist die Startseite die Website (js/website.js); Anmelden/Registrieren öffnet #auth-modal darüber
   if (on) wsStart(); else { wsStop(); hideAuthNotice(); }
   if (on) {

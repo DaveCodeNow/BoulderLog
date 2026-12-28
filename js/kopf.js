@@ -99,4 +99,44 @@
   }
 })();
 
+/* Website für Gäste sofort zeigen und das Tour-Video starten, statt mit dem Logo auf alle App-Module zu warten (schwaches Netz:
+   mehrere Sekunden früher). Nur ohne gespeicherte Anmeldung und beim einfachen Aufruf – Demo, installierte App, Einladungs- und
+   Mail-Links starten wie gehabt. html[data-ws-frueh] (css/stile.css) gilt, bis setGuestMode (js/anmeldung.js) übernimmt. */
+(function () {
+  var d = document.documentElement;
+  try {
+    if (d.hasAttribute('data-demo') || d.hasAttribute('data-app-play') || matchMedia('(display-mode: standalone)').matches) return;
+    if (location.hash || !/^(\?((utm_\w+|fbclid|gclid|igsh|igshid)=[^&]*(&|$))*)?$/.test(location.search)) return;
+    if (Object.keys(localStorage).some(function (n) { return /^sb-.+-auth-token/.test(n); })) return;
+  } catch (e) { return; }
+  d.setAttribute('data-ws-frueh', '1');
+  var ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wache = new MutationObserver(function () {
+    var v = document.querySelector('.ws-tour video');
+    if (!v) return;
+    wache.disconnect();
+    // Logo im Kopf der Website (wsInit setzt später dasselbe ein)
+    var logo = document.querySelector('#landing-logo .gl-logo');
+    if (logo) document.querySelectorAll('#ws-kopf svg[data-logo]').forEach(function (s) { s.innerHTML = logo.innerHTML.replace(/\sid="[^"]*"/g, ''); });
+    v.poster = v.dataset.poster;
+    if (ruhig) return;
+    v.preload = 'auto';
+    v.src = v.dataset.src;
+    var p = v.play();
+    if (p) p.catch(function () {});
+  });
+  wache.observe(d, { childList: true, subtree: true });
+  // Knöpfe funktionieren erst mit den App-Modulen: letzten frühen Klick merken und dann nachholen
+  var knopf = null;
+  var merke = function (e) { knopf = e.target.closest && e.target.closest('#ws-site [data-on-click]') || knopf; };
+  document.addEventListener('click', merke, true);
+  var bereit = new MutationObserver(function () {
+    if (d.dataset.app !== 'bereit' || d.hasAttribute('data-ws-frueh')) return;
+    bereit.disconnect();
+    document.removeEventListener('click', merke, true);
+    if (knopf && document.body.classList.contains('guest-mode')) knopf.click();
+  });
+  bereit.observe(d, { attributes: true, attributeFilter: ['data-app', 'data-ws-frueh'] });
+})();
+
 window.__installPrompt = null; addEventListener('beforeinstallprompt', function (e) { window.__installPrompt = e; });

@@ -45,7 +45,11 @@ export function wsInit(site) {
   const logo = document.querySelector('main .gl-logo'), innen = logo ? logo.innerHTML.replace(/\sid="[^"]*"/g, '') : '';
   site.querySelectorAll('svg[data-logo]').forEach(s => { s.innerHTML = innen; });
   // Bilder erst jetzt laden; Clips lädt wsBaue, sobald sie zu sehen sind
-  site.querySelectorAll('[data-poster]').forEach(v => { v.poster = v.dataset.poster; });
+  // Vorschaubilder: das der Tour sofort, die übrigen erst kurz bevor man hinscrollt – sonst bremsen sie das Tour-Video aus
+  const zeigPoster = v => { if (v.dataset.poster) v.poster = v.dataset.poster; };
+  const nah = new IntersectionObserver(es => es.forEach(({ target: k, isIntersecting: da }) => { if (da) { nah.unobserve(k); k.querySelectorAll('video').forEach(zeigPoster); } }), { rootMargin: '1000px 0px' });
+  site.querySelectorAll('.ws-tour video').forEach(zeigPoster);
+  site.querySelectorAll('.ws-clip').forEach(k => nah.observe(k));
   site.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; });
   wsBaue();
 }
