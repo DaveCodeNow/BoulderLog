@@ -3,11 +3,10 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruhetimer.js
 import { builderActive, homeGym, scales } from './kern.js';
-import { darfHalleBauen, hasActiveMapFilters, kartenAnsichtenBeenden, resetMapFilters } from './navigation.js';
+import { darfHalleBauen, kartenAnsichtenBeenden } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
 import { openMapBuilder } from './karte-bau.js';
 import { vibrateShort } from './routen.js';
-import { showAppToast } from './anmeldung.js';
 import { askSessionNotifications, beginActiveSession, loadActiveSession } from './projekte-sessions.js';
 import { timerErlaubnis, timerNeuStarten } from './ruhetimer.js';
 // ---------- Ende Importe ----------
@@ -21,8 +20,6 @@ export const HALTEN = {
   bau: { darf: () => !builderActive && darfHalleBauen(getMapGymName()), tun: () => { kartenAnsichtenBeenden(); openMapBuilder(); } },
   // Timer-Knopf: Pause sofort (neu) starten, mit der zuletzt gewählten Zeit
   timer: { darf: () => true, tun: () => timerNeuStarten(), los: () => timerErlaubnis() },
-  // Filter-Knopf: Filter zurücksetzen
-  filter: { darf: () => hasActiveMapFilters(), tun: () => { resetMapFilters(); showAppToast('Filter zurückgesetzt'); } },
   // „Session starten“: sofort in der Stammhalle, ohne Fenster
   session: { darf: () => !!scales[homeGym] && !loadActiveSession(), tun: () => beginActiveSession(homeGym, ''), los: () => askSessionNotifications() }
 };

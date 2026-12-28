@@ -467,13 +467,6 @@ export function resetMapFilters() {
   }
 }
 
-// „Zurücksetzen“ in der Filterleiste; beim ersten Mal der Hinweis auf die Abkürzung (js/halten.js)
-export function fltZuruecksetzen() {
-  resetMapFilters();
-  if (loadStorage('boulder_tipp_filter_halten', false)) return;
-  saveStorage('boulder_tipp_filter_halten', true);
-  showAppToast('Schneller: Filter-Knopf halten = zurücksetzen');
-}
 export function hasActiveMapFilters() {
   return !!(
     mapFilters.minLevel ||
@@ -736,6 +729,7 @@ export function updateFilterResetFabUI() {
     filterBtn.appendChild(lockBadge);
   } else if (!locked && lockBadge) lockBadge.remove();
 
+  document.getElementById('map-fab-reset-filter-btn')?.classList.toggle('hidden', !hasActiveMapFilters());
   if (hasActiveMapFilters()) {
     filterBtn.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-950/80');
   } else {
