@@ -572,8 +572,9 @@ export function getActiveUserName() {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('s-date').valueAsDate = new Date();
   document.getElementById('e-date').valueAsDate = new Date();
+  const start = initialView();   // vor dem Zeichnen: legt bei laufender Session auch die Halle der Karte fest
   renderAllViews();
-  switchView(initialView());
+  switchView(start);
 });
 
 export function openModal(id) {

@@ -178,12 +178,22 @@ export const MAP_GYM_KEY = 'boulder_map_gym';
 export let savedMapGym = loadStorage(MAP_GYM_KEY, '') || '';
 export let mapGymManual = !!savedMapGym;
 
+// App bei laufender Session geöffnet: die Karte zeigt deren Halle, bis man selbst eine andere wählt (nur in diesem Browser-Tab)
+export const MAP_START_KEY = 'boulder_map_start';
+export let mapStartGym = '';
+export function setMapStartGym(name) {
+  mapStartGym = name || '';
+  try { if (name) sessionStorage.setItem(MAP_START_KEY, name); else sessionStorage.removeItem(MAP_START_KEY); } catch (e) { /* Speicher nicht verfügbar */ }
+}
+
 export function rememberMapGym(name) {
+  if (name) setMapStartGym('');
   savedMapGym = name || '';
   mapGymManual = !!savedMapGym;
   saveStorage(MAP_GYM_KEY, savedMapGym);
 }
 export function resetMapGymChoice() {
+  setMapStartGym('');
   rememberMapGym('');
   const select = document.getElementById('map-gym-select');
   if (select) select.value = '';

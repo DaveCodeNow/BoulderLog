@@ -448,11 +448,11 @@ export const fmtClock = ts => { const d = new Date(ts); return `${String(d.getHo
 
 // Halle, die „Session starten“ vorschlägt: Stammhalle, sonst die der Karte, sonst die erste; '' = noch keine Halle
 export const sessionStartGym = () => [homeGym, getMapGymName()].find(g => g && scales[g]) || Object.keys(scales)[0] || '';
-// Knopf „Session starten“ (Startseite, Logbuch): Uhrzeit und Halle stehen drin, ein Tipp startet; der Pfeil öffnet das Fenster zum Ändern
+// Knopf „Session starten“ (Startseite, Logbuch): die Halle steht drin, ein Tipp startet jetzt; der Pfeil öffnet das Fenster zum Ändern
 export function sessionStartKnopfHtml() {
   const gym = sessionStartGym(), farbe = 'bg-emerald-600 hover:bg-emerald-500 text-white transition';
   if (!gym) return `<button type="button" data-on-click="openSessionStart()" class="hb-start ${farbe}">⏵ Session starten</button>`;
-  return `<div class="hb-teil"><button type="button" data-on-click="sessionSofort(${jsAttrArg(gym)})" class="hb-start ${farbe}">⏵ <span class="hb-text"><span>Session starten</span><small data-i18n-skip><span data-ss-uhr>${fmtClock(Date.now())}</span> · ${escapeHtmlText(gym)}</small></span></button>
+  return `<div class="hb-teil"><button type="button" data-on-click="sessionSofort(${jsAttrArg(gym)})" class="hb-start ${farbe}">⏵ <span class="hb-text"><span>Session starten</span><small data-i18n-skip>${escapeHtmlText(gym)}</small></span></button>
       <button type="button" data-on-click="openSessionStart()" class="hb-start hb-mehr ${farbe}" title="Halle oder Startzeit ändern" aria-label="Halle oder Startzeit ändern"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>`;
 }
 export async function sessionSofort(gym) { if (!loadActiveSession()) await beginActiveSession(gym, ''); }
@@ -487,7 +487,7 @@ export function sessionStartFromClock(hhmm) {
 export async function beginActiveSession(gym, hhmm) {
   const startedAt = sessionStartFromClock(hhmm);
   if (Date.now() - startedAt >= SESSION_MAX_MS) { alert('Die Startzeit darf höchstens 6 Stunden zurückliegen.'); return false; }
-  saveActiveSession({ uid: currentAuthUser ? currentAuthUser.id : null, gym, startedAt, pausedAt: null, pausedMs: 0 });
+  saveActiveSession({ uid: currentAuthUser ? currentAuthUser.id : null, gym, profil: !!scales[gym], startedAt, pausedAt: null, pausedMs: 0 });   // profil: gibt es dazu eine Karte? (initialView)
   askSessionNotifications();
   return true;
 }
@@ -567,12 +567,10 @@ export function renderActiveSession() {
   if (dot) dot.classList.toggle('hidden', !a);
   clearInterval(activeSessionTick);
   activeSessionTick = null;
-  // ohne laufende Session: Uhrzeit im Knopf aktuell halten
+  // ohne laufende Session: Stammhalle oder Halle der Karte gewechselt → Knopf neu zeichnen
   const gym = a ? '' : sessionStartGym();
   if (!a) activeSessionTick = setInterval(() => {
-    if (sessionStartGym() !== gym) return renderActiveSession();   // Stammhalle oder Halle der Karte gewechselt
-    const txt = fmtClock(Date.now());
-    document.querySelectorAll('[data-ss-uhr]').forEach(el => { if (el.textContent !== txt) el.textContent = txt; });
+    if (sessionStartGym() !== gym) renderActiveSession();
   }, 5000);
   if (a && !paused) activeSessionTick = setInterval(() => {
     const cur = loadActiveSession();

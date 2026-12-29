@@ -4,14 +4,14 @@
 import './sync.js'; // Ladereihenfolge: dieses Modul läuft direkt nach sync.js
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
-import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
-  assignBuilderLevelId, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter, assignMapEditMode,
-  assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft, builderLayout,
-  currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gradName, gradStufe, gymHasLevels, gymHoldColors,
-  gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode, mapFilters,
-  mapGymManual, mapHeatView, mapLayouts, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
-  refreshColorPickers, rememberMapGym, routeHatGrad, routeIsClimb, routeLevel, saveStorage, savedMapGym,
-  scales } from './kern.js';
+import { CH, GOAL_TYPES, HOLD_COLOR_MAP, MAP_START_KEY, activeLevelPlan, activeMapLevel, assignBuilderDraft,
+  assignBuilderLayout, assignBuilderLevelId, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter,
+  assignMapEditMode, assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft,
+  builderLayout, currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gradName, gradStufe, gymHasLevels,
+  gymHoldColors, gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode,
+  mapFilters, mapGymManual, mapHeatView, mapLayouts, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView,
+  mapStartGym, pendingMapGym, refreshColorPickers, rememberMapGym, routeHatGrad, routeIsClimb, routeLevel,
+  saveStorage, savedMapGym, scales, setMapStartGym } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapViewBeimWechsel, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
 import { kcModusPruefen } from './karte-canvas.js';
@@ -30,8 +30,8 @@ import { canCreatePartnerRoute, canEditPartnerGym, canSetSectorStatus, partnerPr
   renderPartnerRoleUi } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
-import { endMapBackfill, endMapSessionView, fitMapSessionRoutes, mapBackfill, renderMapSessionBox,
-  renderMapSessionFilter, updateMapSessionViewUI } from './projekte-sessions.js';
+import { ACTIVE_SESSION_KEY, SESSION_MAX_MS, endMapBackfill, endMapSessionView, fitMapSessionRoutes, mapBackfill,
+  renderMapSessionBox, renderMapSessionFilter, updateMapSessionViewUI } from './projekte-sessions.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { renderStatsBeimWechsel } from './statistik.js';
 import { chCountFlash, chCountFlashState, chCountGradeText, chGradeMatch, chProgressText, chRouteDoneAt, chState,
@@ -62,7 +62,17 @@ export const LAST_VIEW_KEY = 'boulder_last_view';
 export function initialView() {
   let saved = null;
   try { saved = sessionStorage.getItem(LAST_VIEW_KEY); } catch (e) { /* Speicher nicht verfügbar */ }
-  return ALL_VIEWS.includes(saved) ? saved : 'home';
+  // Laufende Session: neu geöffnet → Hallenkarte in deren Halle; neu geladen → bleibt, wo man war.
+  // Direkt aus dem Speicher: Angemeldete sind hier noch nicht erkannt, loadActiveSession() gäbe noch nichts zurück.
+  const a = loadStorage(ACTIVE_SESSION_KEY, null);
+  const laeuft = !!(a && a.startedAt && a.gym && !a.endedAt && a.profil !== false && Date.now() - a.startedAt < SESSION_MAX_MS);
+  if (ALL_VIEWS.includes(saved)) {
+    try { if (laeuft && sessionStorage.getItem(MAP_START_KEY) === a.gym) setMapStartGym(a.gym); } catch (e) { /* Speicher nicht verfügbar */ }
+    return saved;
+  }
+  if (!laeuft) return 'home';
+  setMapStartGym(a.gym);
+  return 'map';
 }
 export const PARTNER_UI_ROLES = ['user', 'hall_admin', 'routesetter', 'counter_staff'];
 export let partnerUiRole = loadStorage('boulder_partner_ui_preview', 'user');
@@ -87,7 +97,7 @@ export function switchView(viewName) {
 
   // Sichtbare Views bestimmen
   const visibleViews = group.sub ? [lastSubView[tab]] : group.views;
-  // Für das Neuladen merken (nur in diesem Browser-Tab; ein neuer Tab startet auf der Startseite)
+  // Für das Neuladen merken (nur in diesem Browser-Tab; ein neuer Tab startet auf der Startseite, bei laufender Session auf der Karte)
   try { sessionStorage.setItem(LAST_VIEW_KEY, visibleViews[0]); } catch (e) { /* Speicher nicht verfügbar */ }
 
   ALL_VIEWS.forEach(v => {
@@ -172,6 +182,7 @@ export function initMapGymDropdown() {
   if (builderActive && current && scales[current]) { select.value = current; return; }
   let target = null;
   if (pendingMapGym && scales[pendingMapGym]) { target = pendingMapGym; rememberMapGym(target); }   // gezielter Sprung zu einer Halle
+  else if (mapStartGym && scales[mapStartGym]) target = mapStartGym;   // App bei laufender Session geöffnet
   else if (mapGymManual && savedMapGym && scales[savedMapGym]) target = savedMapGym;   // selbst gewählte Halle (auch nach Neuladen)
   else if (!mapGymManual && homeGym && scales[homeGym]) target = homeGym;   // Stammhalle, bis bewusst umgestellt wird
   else if (current && scales[current]) target = current;            // bewusst gewählte Halle bleibt bestehen

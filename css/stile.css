@@ -108,14 +108,13 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 .hb-links { flex: 1; min-width: 0; }
 .hb-start { display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; min-height: 3.1rem; padding: 0 1.1rem; border-radius: .9rem; font-size: 1rem; font-weight: 700; }
 .robo-spricht #home-active-session > .hb-start { width: auto; }
-/* Uhrzeit + Halle im Knopf, daneben der Pfeil zum Ändern */
+/* Halle im Knopf, daneben der Pfeil zum Ändern */
 .hb-teil { display: flex; gap: 2px; width: 100%; min-width: 0; }
 .hb-teil > .hb-start { flex: 1; min-width: 0; min-height: 3.6rem; padding: 0 .8rem; border-radius: .9rem 0 0 .9rem; justify-content: flex-start; }
 .hb-teil > .hb-mehr { flex: none; width: 2.75rem; padding: 0; justify-content: center; border-radius: 0 .9rem .9rem 0; }
 .hb-text { min-width: 0; text-align: left; line-height: 1.25; }
 .hb-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-text > small { font-size: .72rem; font-weight: 500; }
-.hb-text > small > span { display: inline; }
 .hb-platz { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s; }
 .hb-platz > div { min-height: 0; overflow: hidden; margin-right: -.85rem; padding-right: .85rem; }
 .robo-spricht .hb-platz { grid-template-rows: 1fr; }
