@@ -350,7 +350,7 @@ export async function handleRegisterSubmit(e) {
   const email = document.getElementById('auth-reg-email').value.trim();
   const password = document.getElementById('auth-reg-password').value;
   const username = document.getElementById('auth-reg-username').value.trim();
-  const isAdult = document.getElementById('auth-reg-adult').checked;
+  const alterOk = document.getElementById('auth-reg-adult').checked;
 
   if (!username) {
     showAuthNotice('error', 'Bitte gib einen Benutzernamen ein.');
@@ -367,8 +367,8 @@ export async function handleRegisterSubmit(e) {
     document.getElementById('auth-reg-password').focus();
     return;
   }
-  if (!isAdult) {
-    showAuthNotice('error', 'Die Nutzung ist erst ab 18 Jahren gestattet.');
+  if (!alterOk) {
+    showAuthNotice('error', 'Die Nutzung ist erst ab 16 Jahren gestattet.');
     return;
   }
 
@@ -379,7 +379,7 @@ export async function handleRegisterSubmit(e) {
   const { data, error } = await supabaseClient.auth.signUp({
     email,
     password,
-    options: { data: Object.assign({ username, is_adult: isAdult },
+    options: { data: Object.assign({ username, min_age: 16 },
       pendingFriendInviteToken() ? { invite_token: pendingFriendInviteToken() } : {},
       pendingCommunityLinkToken() ? { community_link_token: pendingCommunityLinkToken(), ...(pendingRouteId() ? { shared_route_id: pendingRouteId() } : {}) } : {}), emailRedirectTo: authRedirectUrl() }
   });
