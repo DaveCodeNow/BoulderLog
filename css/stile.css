@@ -662,8 +662,8 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-handy>img { position:absolute;inset:0;width:340px;height:680px;filter:drop-shadow(0 34px 40px rgba(0,0,0,.55)) }
 #ws-site .ws-schirm { position:absolute;left:24.7px;top:25.5px;width:290.6px;height:629px;border-radius:35px;overflow:hidden;background:#1b1b1d }
 #ws-site .ws-schirm video { width:100%;height:100%;object-fit:cover;display:block }
-#ws-site .ws-tour { justify-self:center;width:min(100%,400px,calc((100svh - 130px)*9/16));min-width:300px;aspect-ratio:9/16;border-radius:30px;overflow:hidden;background:var(--fl);box-shadow:0 30px 70px rgba(0,0,0,.5) }
-#ws-site .ws-tour video { display:block;width:100%;height:100%;object-fit:cover }
+#ws-site .ws-tour { justify-self:center;width:min(100%,400px,calc((100svh - 130px)*9/16));min-width:300px;aspect-ratio:9/16;border-radius:30px;background:var(--fl);box-shadow:0 30px 70px rgba(0,0,0,.5) }
+#ws-site .ws-tour video { display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit }
 /* Hallenkarte (alle Fassungen) */
 #ws-site .ws-matte { fill:#1f2125;stroke:#3a3d43;stroke-width:.8 }
 #ws-site .ws-wand { fill:rgba(255,255,255,.04);stroke:#8d9199;stroke-width:1;stroke-dasharray:3 3;transition:fill .35s,stroke .35s }
@@ -810,6 +810,14 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-stab .ws-lead { margin:16px 0 0 }
 #ws-site .ws-faq { padding:110px 0 }
 #ws-site .ws-faq .ws-w { display:grid;grid-template-columns:1fr 1.7fr;gap:40px 80px;align-items:start }
+#ws-site .ws-hero h1+.ws-k { margin-top:34px }
+/* Robo im Kopf: PC links neben dem Video, Handy rechts neben der Überschrift; ohne Platz (schmales Fenster, 320 px) weggelassen */
+#ws-site .ws-tour, #ws-site .ws-hero h1 { position:relative }
+#ws-site #ws-hallo, #ws-site #ws-hallo-handy { position:absolute;display:none;line-height:0;pointer-events:none }
+#ws-site :is(#ws-hallo,#ws-hallo-handy) svg { display:block;width:100%;height:auto }
+@media(min-width:1180px) { #ws-site #ws-hallo { display:block;width:178px;bottom:0;right:calc(100% + 6px) } }
+@media(min-width:360px) and (max-width:860px) { #ws-site #ws-hallo-handy { display:block;width:66px;right:-6px;bottom:0 } }
+@media(max-width:374px) { #ws-site #ws-hallo-handy { width:52px } #ws-site .ws-hero .ws-k { column-gap:14px } }
 #ws-site .ws-robo { display:flex;align-items:flex-start;gap:20px;margin-top:46px }
 #ws-site .ws-robo svg { display:block;width:177px;height:auto }
 #ws-site .ws-robo p { position:relative;max-width:190px;margin-top:4px;padding:9px 13px;font:17px/1.35 "Share Tech Mono",monospace;background:#f7f5ec;color:#222226;border:3px solid #222226;border-radius:10px;box-shadow:0 0 0 2px #f7f5ec }

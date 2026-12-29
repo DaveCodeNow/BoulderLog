@@ -52,7 +52,9 @@ export function wsInit(site) {
   site.querySelectorAll('.ws-tour video').forEach(zeigPoster);
   site.querySelectorAll('.ws-clip').forEach(k => nah.observe(k));
   site.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; });
-  document.getElementById('ws-robo').innerHTML = roboFigurSvg('sitzen', 1);   // Größe: css/stile.css
+  // Robo: winkt oben (PC neben dem Video, Handy neben der Überschrift), sitzt unten bei den Fragen. Größe: css/stile.css
+  document.getElementById('ws-robo').innerHTML = roboFigurSvg('sitzen', 1);
+  for (const id of ['ws-hallo', 'ws-hallo-handy']) document.getElementById(id).innerHTML = roboFigurSvg('winken', 1);
   wsBaue();
 }
 
