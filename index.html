@@ -8,15 +8,15 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ncjubMWuWXGBYh/2qPNEuIyWljllLDAf0vjHYraUM54='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T0mGLq1/UthT1qO41K7b1GiDoAZfQJESan6Z4rwGCs8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
+  <title>Boulderlytics – Map your gym</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <meta name="zauberstab" content="js/zauberstab-rechner.js?v=e05f3881cd">
   <script src="js/kopf.js?v=0b423c0fc4"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=44a88cb8b7","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=64a4e284bd","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=895d8084c6","./js/navigation.js":"./js/navigation.js?v=c9734624e9","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=ba878f7bf9","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=017fc00281","./js/konto.js":"./js/konto.js?v=648351b212","./js/anmeldung.js":"./js/anmeldung.js?v=4e77fcb9b6","./js/freunde.js":"./js/freunde.js?v=b4690e575c","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=5f9a8c6fc8","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=53dfb93942","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=8190b054b8","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f9cfa73b48","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=a6195e2f7e","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=429bc8f323","./js/challenges.js":"./js/challenges.js?v=5e3b5758e1","./js/ziele.js":"./js/ziele.js?v=af5ad2304e","./js/trophaeen.js":"./js/trophaeen.js?v=04dc06e014","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=2c425a8084","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=43b9f82611","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=10c09d2e75"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=44a88cb8b7","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=4ea62a0ca2","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=895d8084c6","./js/navigation.js":"./js/navigation.js?v=5279c036c5","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=ba878f7bf9","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=017fc00281","./js/konto.js":"./js/konto.js?v=98d3a51490","./js/anmeldung.js":"./js/anmeldung.js?v=4e77fcb9b6","./js/freunde.js":"./js/freunde.js?v=b4690e575c","./js/community.js":"./js/community.js?v=87aff0b910","./js/startseite.js":"./js/startseite.js?v=a88c146ef7","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=53dfb93942","./js/einladungen.js":"./js/einladungen.js?v=b721ccc4cf","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=8190b054b8","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=f9cfa73b48","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=fc983460e3","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=429bc8f323","./js/challenges.js":"./js/challenges.js?v=5e3b5758e1","./js/ziele.js":"./js/ziele.js?v=185c091cf9","./js/trophaeen.js":"./js/trophaeen.js?v=04dc06e014","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=2c425a8084","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=3179af98f8","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=779275bfa3"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
@@ -173,7 +173,7 @@
         <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
           Anmelden
         </button>
-        <button type="button" id="logbook-fab" data-on-click="openLogbook()" class="home-rund" title="Logbuch öffnen" aria-label="Logbuch öffnen"><span>📖</span></button>
+        <button type="button" id="logbook-fab" data-on-click="openLogbook()" class="home-rund" title="Training öffnen" aria-label="Training öffnen"><span>📖</span></button>
       </div>
       <p id="home-subline" class="text-sm text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
 
@@ -1167,7 +1167,7 @@
   <div id="logbook-backdrop" data-on-click="closeLogbook()" class="fixed inset-0 bg-black/60 z-50 hidden"></div>
   <aside id="logbook-drawer" aria-hidden="true" class="leiste fixed inset-y-0 right-0 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl" style="padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);">
     <div class="leiste-kopf">
-      <h3 class="leiste-titel">Logbuch</h3>
+      <h3 class="leiste-titel">Training</h3>
       <button data-on-click="closeLogbook()" class="leiste-zu" aria-label="Schließen">✕</button>
     </div>
     <div class="px-4">
@@ -1858,7 +1858,7 @@
       <p id="dam-partner" class="hidden text-xs text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-lg px-3 py-2">Du bist Admin einer Partnerhalle. Damit die Halle nicht für alle Nutzer*innen verloren geht, kannst du dein Konto erst löschen, wenn die Partnerhalle übergeben oder aufgelöst ist. Melde dich dafür bitte bei uns.</p>
       <div id="dam-body" class="space-y-3 text-xs text-slate-300">
         <ul class="list-disc pl-4 space-y-1.5 text-[11px] text-slate-400">
-          <li>Gelöscht werden dein Konto, dein Profil, Sessions, Projekte, Logbuch, Routenstatus, Bewertungen, Kommentare, Feed-Beiträge, Freundschaften und deine eigenen Hallenprofile mit Karte und Routen.</li>
+          <li>Gelöscht werden dein Konto, dein Profil, Sessions, Projekte, Notizen, Routenstatus, Bewertungen, Kommentare, Feed-Beiträge, Freundschaften und deine eigenen Hallenprofile mit Karte und Routen.</li>
           <li>Hallen, die du in eine Community eingebracht hast, gehen an die Community über und bleiben für die Mitglieder erhalten.</li>
           <li>Routen, die du in Hallen anderer gesetzt hast, und Challenges mit anderen Teilnehmenden bleiben bestehen – ohne deinen Namen.</li>
           <li>Das lässt sich nicht rückgängig machen. Lade deine Daten vorher herunter, wenn du sie behalten möchtest.</li>
@@ -2054,7 +2054,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ZIEL SETZEN / BEARBEITEN (Logbuch › Ziele) -->
+  <!-- MODAL: ZIEL SETZEN / BEARBEITEN (Training › Ziele) -->
   <div id="goal-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[60]" data-on-click.self="closeModal('goal-modal')">
     <div class="hp-karte bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-3">
@@ -3139,7 +3139,7 @@
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 2 Datenarten und betroffene Personen</h4>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Datenarten: E-Mail-Adressen eingeladener Personen, Benutzernamen und Konto-Kennungen, Rollen im Team, Einteilungen im Schraubplan (Tag, Sektor, eingeteilte Personen), Wünsche und Notizen, Zeitpunkte von Einladungen und Änderungen.</li>
 <li>Betroffene: Personen, die für die Halle tätig sind, insbesondere Routesetter*innen und Thekenpersonal, sowie die Admin-Person.</li>
-<li>Nicht umfasst sind die eigenen Boulderlytics-Daten dieser Personen (Logbuch, Sessions usw.); dafür ist der Anbieter selbst verantwortlich.</li></ul>
+<li>Nicht umfasst sind die eigenen Boulderlytics-Daten dieser Personen (Notizen, Sessions usw.); dafür ist der Anbieter selbst verantwortlich.</li></ul>
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 3 Weisungen</h4>
 <p class="mb-3">Der Anbieter verarbeitet die Daten nur auf dokumentierte Weisung der Halle. Die Weisungen ergeben sich aus diesem Vertrag und der Bedienung der App durch die Halle; weitere Weisungen erteilt die Halle per E-Mail. Hält der Anbieter eine Weisung für rechtswidrig, weist er die Halle unverzüglich darauf hin.</p>
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 4 Vertraulichkeit und Sicherheit</h4>
@@ -3187,7 +3187,7 @@
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 2 Types of data and data subjects</h4>
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Types of data: email addresses of invited people, usernames and account identifiers, team roles, assignments in the setting schedule (day, sector, assigned people), wishes and notes, times of invitations and changes.</li>
 <li>Data subjects: people working for the Gym, in particular route setters and counter staff, and the admin.</li>
-<li>Not included is these people’s own Boulderlytics data (logbook, sessions etc.), for which the Provider is the controller.</li></ul>
+<li>Not included is these people’s own Boulderlytics data (notes, sessions etc.), for which the Provider is the controller.</li></ul>
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 3 Instructions</h4>
 <p class="mb-3">The Provider only processes the data on the Gym’s documented instructions. The instructions follow from this agreement and the Gym’s use of the app; the Gym gives further instructions by email. If the Provider considers an instruction unlawful, it will inform the Gym without delay.</p>
 <h4 class="font-bold text-slate-300 mt-3 mb-1">§ 4 Confidentiality and security</h4>
@@ -3299,7 +3299,7 @@
 <p class="mb-3">David Leander Terhalle<br>Milchgasse 3<br>44135 Dortmund, Deutschland<br>E-Mail: <a href="mailto:davidterhallebusiness@gmail.com" class="underline underline-offset-2 hover:text-slate-100">davidterhallebusiness@gmail.com</a></p>
 <p class="mb-3">Weitere Angaben findest du im Impressum. Ein*e Datenschutzbeauftragte*r ist nicht bestellt, da keine gesetzliche Pflicht besteht.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">2. Überblick</h3>
-<p class="mb-3">Boulderlytics ist ein Logbuch für Bouldern und Klettern. Für die Nutzung brauchst du ein Konto. Deine Daten werden in unserer Datenbank (Supabase) gespeichert, damit du sie auf mehreren Geräten nutzen und mit Freund*innen, Communities und Partnerhallen teilen kannst.</p>
+<p class="mb-3">Mit Boulderlytics hältst du fest, was du beim Bouldern und Klettern in deiner Halle schaffst. Für die Nutzung brauchst du ein Konto. Deine Daten werden in unserer Datenbank (Supabase) gespeichert, damit du sie auf mehreren Geräten nutzen und mit Freund*innen, Communities und Partnerhallen teilen kannst.</p>
 <p class="mb-3">Wir setzen <b>keine</b> Analyse- oder Tracking-Werkzeuge, keine Werbung und keine Cookies zu Marketingzwecken ein.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">3. Aufruf der App (Hosting)</h3>
 <p class="mb-3">Die App wird über <b>GitHub Pages</b> bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten, insbesondere deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite und Angaben zu Browser und Betriebssystem, um die Seite auszuliefern und die Sicherheit zu gewährleisten.</p>
@@ -3316,7 +3316,7 @@
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Profil: Benutzername, optional ein Profilbild, deine Privatsphäre-Einstellungen</li>
 <li>Hallenprofile, Hallenkarten, Hallenpläne und Routen, die du anlegst</li>
 <li>deine Aktivität an Routen: Status (Projekt, Top, Flash), Versuche, Zeitpunkte, Sternebewertungen, Kommentare</li>
-<li>Sessions (Halle, Datum, Uhrzeit, Dauer, Bewertung, Anzahl Boulder, Kommentar), Logbucheinträge, Projekte und Links zu Projekt-Videos</li>
+<li>Sessions (Halle, Datum, Uhrzeit, Dauer, Bewertung, Anzahl Boulder, Kommentar), Notizen, Projekte und Links zu Projekt-Videos</li>
 <li>Freundschaften und -anfragen, Feed-Beiträge, Challenges und Teilnahmen, Communities, Einladungen und Nachrichten im Postfach</li></ul>
 <p class="mb-3">Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von dir genutzten Funktionen). Die Daten werden gespeichert, solange dein Konto besteht; Einträge, die du löschst, werden sofort aus der Datenbank entfernt.</p>
 <p class="mb-3"><b>Sicherungskopien:</b> Damit bei einem technischen Fehler keine Daten verloren gehen, erstellen wir von Zeit zu Zeit eine Kopie der Datenbank. Sie enthält auch Konto- und Anmeldedaten; Passwörter sind darin nur als nicht lesbarer Hashwert enthalten. Wir speichern die Kopien auf eigenen Datenträgern, geben sie nicht weiter und nutzen sie nur, um Daten wiederherzustellen. Einträge und Konten, die du löschst, können darin noch bis zu 30 Tage enthalten sein, danach wird die Kopie gelöscht. Müssen wir eine Kopie einspielen, löschen wir zwischenzeitlich gelöschte Konten erneut. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Datenverlust).</p>
@@ -3346,9 +3346,9 @@
 <li>die Anmeldesitzung von Supabase, damit du angemeldet bleibst</li></ul>
 <p class="mb-3">Diese Daten dienen ausschließlich der Funktion der App und werden nur an unsere Datenbank übertragen, soweit sie ohnehin zu deinem Konto gehören. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von dir gewünschten Dienst). Du kannst sie jederzeit über die Browsereinstellungen löschen. Löschst du dein Konto, entfernt die App sie auf dem Gerät, auf dem du löschst; nur Sprache und Farbschema bleiben erhalten.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">10. Löschen deiner Daten</h3>
-<ul class="list-disc pl-5 mb-3 space-y-1"><li>Einzelne Einträge, Sessions und Logbucheinträge kannst du jederzeit in der App löschen.</li>
+<ul class="list-disc pl-5 mb-3 space-y-1"><li>Einzelne Einträge, Sessions und Notizen kannst du jederzeit in der App löschen.</li>
 <li>Unter <b>Einstellungen › Privatsphäre › Meine Aktivitätsdaten</b> kannst du Einträge aus deiner Statistik ausblenden, Zeiträume löschen oder mit dem Aktivitätsreset komplett neu anfangen.</li>
-<li><b>Konto löschen:</b> Unter <b>Einstellungen › Privatsphäre › Mein Konto</b> kannst du dein Konto jederzeit selbst endgültig löschen. Dabei werden sofort gelöscht: dein Konto und Profil, Sessions, Projekte, Logbuch, dein Routenstatus, Bewertungen, Kommentare, Feed-Beiträge, Freundschaften, Einladungen und Nachrichten sowie deine eigenen Hallenprofile mit Karten und Routen. Damit andere Nutzer*innen ihre Daten nicht verlieren, gilt:
+<li><b>Konto löschen:</b> Unter <b>Einstellungen › Privatsphäre › Mein Konto</b> kannst du dein Konto jederzeit selbst endgültig löschen. Dabei werden sofort gelöscht: dein Konto und Profil, Sessions, Projekte, Notizen, dein Routenstatus, Bewertungen, Kommentare, Feed-Beiträge, Freundschaften, Einladungen und Nachrichten sowie deine eigenen Hallenprofile mit Karten und Routen. Damit andere Nutzer*innen ihre Daten nicht verlieren, gilt:
 <ul class="list-[circle] pl-5 mt-1 space-y-1"><li>Hallen, die du in eine Community eingebracht hast, gehen an die Community über (an die Person, die sie gegründet hat, bzw. eine Person mit Hallenrecht).</li>
 <li>Routen, die du in Hallen anderer gesetzt hast, und Challenges mit anderen Teilnehmenden bleiben bestehen, ohne Bezug zu deiner Person.</li>
 <li>Bist du Admin einer Partnerhalle, kannst du dein Konto erst löschen, wenn die Partnerhalle übergeben oder aufgelöst ist. Melde dich dafür bei uns.</li></ul></li>
@@ -3369,7 +3369,7 @@
 <p class="mb-3">David Leander Terhalle<br>Milchgasse 3<br>44135 Dortmund, Germany<br>Email: <a href="mailto:davidterhallebusiness@gmail.com" class="underline underline-offset-2 hover:text-slate-100">davidterhallebusiness@gmail.com</a></p>
 <p class="mb-3">Further details can be found in the legal notice. No data protection officer has been appointed, as there is no legal obligation to do so.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">2. Overview</h3>
-<p class="mb-3">Boulderlytics is a logbook for bouldering and climbing. You need an account to use it. Your data is stored in our database (Supabase) so that you can use it on several devices and share it with friends, communities and partner gyms.</p>
+<p class="mb-3">Boulderlytics lets you map your climbing gym and keep track of what you climb. You need an account to use it. Your data is stored in our database (Supabase) so that you can use it on several devices and share it with friends, communities and partner gyms.</p>
 <p class="mb-3">We do <b>not</b> use any analytics or tracking tools, advertising or marketing cookies.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">3. Accessing the app (hosting)</h3>
 <p class="mb-3">The app is provided via <b>GitHub Pages</b> (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). When you open it, GitHub processes technically necessary data, in particular your IP address, date and time, the page requested and information about your browser and operating system, in order to deliver the page and keep it secure.</p>
@@ -3386,7 +3386,7 @@
 <ul class="list-disc pl-5 mb-3 space-y-1"><li>Profile: username, optionally a profile picture, your privacy settings</li>
 <li>Gym profiles, gym maps, floor plans and routes you create</li>
 <li>Your activity on routes: status (project, top, flash), attempts, timestamps, star ratings, comments</li>
-<li>Sessions (gym, date, time, duration, rating, number of boulders, comment), logbook entries, projects and links to project videos</li>
+<li>Sessions (gym, date, time, duration, rating, number of boulders, comment), notes, projects and links to project videos</li>
 <li>Friendships and friend requests, feed posts, challenges and participations, communities, invitations and inbox messages</li></ul>
 <p class="mb-3">The legal basis is Art. 6(1)(b) GDPR (providing the features you use). The data is stored for as long as your account exists; entries you delete are removed from the database immediately.</p>
 <p class="mb-3"><b>Backups:</b> To make sure no data is lost if something goes wrong technically, we make a copy of the database from time to time. It also contains account and sign-in data; passwords are only included as unreadable hashes. We keep these copies on our own storage devices, do not share them and only use them to restore data. Entries and accounts you delete may remain in a copy for up to 30 days, after which the copy is deleted. If we ever have to restore a copy, we delete again any accounts that were deleted in the meantime. The legal basis is Art. 6(1)(f) GDPR (protection against data loss).</p>
@@ -3416,9 +3416,9 @@
 <li>Your Supabase sign-in session, so you stay signed in</li></ul>
 <p class="mb-3">This data is used solely for the app to work and is only sent to our database where it belongs to your account anyway. The legal basis is Section 25(2) no. 2 TDDDG (strictly necessary for the service you requested). You can delete it at any time in your browser settings. If you delete your account, the app removes it on the device you delete it from; only language and colour scheme are kept.</p>
 <h3 class="font-bold text-slate-200 mt-5 mb-1">10. Deleting your data</h3>
-<ul class="list-disc pl-5 mb-3 space-y-1"><li>You can delete individual entries, sessions and logbook entries in the app at any time.</li>
+<ul class="list-disc pl-5 mb-3 space-y-1"><li>You can delete individual entries, sessions and notes in the app at any time.</li>
 <li>Under <b>Settings › Privacy › My activity data</b> you can hide entries from your statistics, delete time periods or start over completely with the activity reset.</li>
-<li><b>Delete account:</b> Under <b>Settings › Privacy › My account</b> you can permanently delete your account yourself at any time. This immediately deletes your account and profile, sessions, projects, logbook, route status, ratings, comments, feed posts, friendships, invitations and messages as well as your own gym profiles with their maps and routes. So that other users do not lose their data:
+<li><b>Delete account:</b> Under <b>Settings › Privacy › My account</b> you can permanently delete your account yourself at any time. This immediately deletes your account and profile, sessions, projects, notes, route status, ratings, comments, feed posts, friendships, invitations and messages as well as your own gym profiles with their maps and routes. So that other users do not lose their data:
 <ul class="list-[circle] pl-5 mt-1 space-y-1"><li>Gyms you contributed to a community are handed over to the community (to its creator or an admin).</li>
 <li>Routes you set in other people’s gyms and challenges with other participants remain, without any link to you.</li>
 <li>If you are an admin of a partner gym, you can only delete your account once the partner gym has been handed over or closed. Please contact us for this.</li></ul></li>

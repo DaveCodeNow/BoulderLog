@@ -101,7 +101,7 @@ export const ROBO_TIPPS = [
     text: ['Für eine Session reichen Halle und Datum. Routen, die du an dem Tag abgehakt hast, kommen automatisch mit.'] },
   { id: 'ziel', thema: 'ziele', name: 'Ziele', btn: 'Ziel setzen', run: () => expAction('goal'), neu: () => !goalsActiveSorted().length,
     neuText: ['Lust auf ein Ziel? Zum Beispiel den nächsten Grad oder einen festen Rhythmus.'],
-    text: ['Ziele gibt es für den nächsten Grad, für Flashes, für einen festen Rhythmus und mehr. Im Logbuch siehst du, wie nah du dran bist.'] },
+    text: ['Ziele gibt es für den nächsten Grad, für Flashes, für einen festen Rhythmus und mehr. Unter „Training“ siehst du, wie nah du dran bist.'] },
   { id: 'projekt', thema: 'karte', name: 'Projekte', btn: 'Zur Karte', run: () => expSteps()[2].done || !expGym() ? roboKarte() : expAction('project'), neu: () => !!expGym() && !expSteps()[2].done,
     text: ['Kennst du schon Projekte? Setz eine Route auf „Projekt“, dann zähle ich Versuche und Tage mit.'] },
   { id: 'quick', thema: 'karte', name: 'Quick Mode', btn: () => quickOn() ? 'Zur Karte' : 'Einschalten', neu: () => !quickOn() && routeActivities.length >= 5,

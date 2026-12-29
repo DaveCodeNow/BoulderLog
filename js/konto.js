@@ -582,12 +582,12 @@ export function renderActivityDanger(items) {
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
           <span class="font-bold text-slate-200 block">Angezeigte Einträge löschen</span>
           <span class="text-slate-400 text-[11px] block">Löscht alles, was oben bei „Meine Aktivitätsdaten“ angezeigt wird (${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}).</span>
-          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} data-on-change="adSetWithLog(this.checked)" class="accent-red-500"> Logbucheinträge im selben Zeitraum mitlöschen</label>` : ''}
+          ${AD.kind === 'all' ? `<label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" ${AD.withLog ? 'checked' : ''} data-on-change="adSetWithLog(this.checked)" class="accent-red-500"> Notizen im selben Zeitraum mitlöschen</label>` : ''}
           ${redBtn('🗑️ Löschen …', "adAskConfirm('period')", !items.length && !(AD.withLog && AD.kind === 'all' && adLogEntries().length))}
         </div>
         <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3 space-y-2">
           <span class="font-bold text-slate-200 block">Aktivitätsreset</span>
-          <span class="text-slate-400 text-[11px] block">Komplett neu anfangen in ${gymTxt}: löscht alle deine Tops, Projekte, Versuche, Bewertungen, Sessions und Logbucheinträge sowie die abgebauten Routen vergangener Umschraubzyklen deiner eigenen Hallen. In Community- und Partnerhallen bleiben abgebaute Routen für die anderen erhalten, zählen in deiner Statistik aber nicht mehr. Aktuelle Routen, die vorher geschraubt wurden, zählen erst wieder, wenn du sie erneut kletterst. Hallenprofile und aktuelle Routen bleiben erhalten.</span>
+          <span class="text-slate-400 text-[11px] block">Komplett neu anfangen in ${gymTxt}: löscht alle deine Tops, Projekte, Versuche, Bewertungen, Sessions und Notizen sowie die abgebauten Routen vergangener Umschraubzyklen deiner eigenen Hallen. In Community- und Partnerhallen bleiben abgebaute Routen für die anderen erhalten, zählen in deiner Statistik aber nicht mehr. Aktuelle Routen, die vorher geschraubt wurden, zählen erst wieder, wenn du sie erneut kletterst. Hallenprofile und aktuelle Routen bleiben erhalten.</span>
           ${redBtn('♻️ Neu anfangen …', "adAskConfirm('reset')")}
         </div>`;
   if (AD.confirm) {
@@ -636,7 +636,7 @@ export function adPlanLines(plan, type) {
   }
   if (del) lines.push(`${n(del, 'abgebaute Route', 'abgebaute Routen')} deiner eigenen Hallen ${del === 1 ? 'wird' : 'werden'} endgültig gelöscht`);
   if (plan.routes.some(r => !adGymIsPrivate(r.gymName))) lines.push('Routen in Community- und Partnerhallen bleiben für alle anderen unverändert');
-  lines.push(`${n(plan.sessions.length, 'Session', 'Sessions')}, ${n(plan.logs.length, 'Logbucheintrag', 'Logbucheinträge')}`);
+  lines.push(`${n(plan.sessions.length, 'Session', 'Sessions')}, ${n(plan.logs.length, 'Notiz', 'Notizen')}`);
   if (active) lines.push(acceptedCommunities().length
     ? 'Gelöschte Tops zählen auch in laufenden Challenges und in der gemeinsamen Community-Statistik nicht mehr'
     : 'Gelöschte Tops zählen auch in laufenden Challenges nicht mehr');

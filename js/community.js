@@ -555,7 +555,7 @@ export function renderInboxCommunityMerges() {
       ? 'In deiner Halle gibt es keine eigenen Einträge.'
       : `${matched} von ${total} deiner Einträge passen zu Routen der gemeinsamen Halle.${rest ? ` ${rest} gehören zu Routen, die es dort nicht gibt.` : ''}`;
     return socKarteHtml('hinweis', socKreis('🔗'), `Deine Halle ${q(o.own_name)} und ${q(o.community_gym_name)} aus der Community ${q(o.community_name)} stammen von derselben Halle.`,
-      `<p class="mt-0.5 text-[11px] text-slate-400 leading-snug">${detail} Beim Zusammenführen wandern deine Einträge, Sessions, Projekte und das Logbuch in die gemeinsame Halle; bei doppelten Einträgen gilt der bessere Status.</p>`,
+      `<p class="mt-0.5 text-[11px] text-slate-400 leading-snug">${detail} Beim Zusammenführen wandern deine Einträge, Sessions, Projekte und Notizen in die gemeinsame Halle; bei doppelten Einträgen gilt der bessere Status.</p>`,
       btn('Getrennt lassen', `dismissCommunityMerge('${k}')`, false)
         + (rest
           ? btn('Zusammenführen, eigene Halle löschen', `mergeCommunityCopy('${k}', false)`, false) + btn('Zusammenführen, Rest als Archiv behalten', `mergeCommunityCopy('${k}', true)`, true)

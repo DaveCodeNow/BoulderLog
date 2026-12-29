@@ -75,7 +75,7 @@ export function renderLogbookProjects() {
   const section = (title, list, extra = '') => list.length ? `<section class="space-y-2.5"><div class="leiste-abschnitt"><h4 class="gs-titel">${title}</h4>${extra}</div><div class="kasten-flaeche zeilen px-4">${list.map(projectRowHtml).join('')}</div></section>` : '';
   container.innerHTML = section('Aktive Projekte', active, projGyms.length === 1 ? karte : '') + (projGyms.length > 1 ? `<div class="flex flex-wrap gap-2">${karte}</div>` : '') + section('Abgeschlossene Projekte', done);
 }
-// --- ZIELE (Logbuch › Ziele) ---
+// --- ZIELE (Training › Ziele) ---
 // Next Level ist einmalig; Any Percent, Flash und Regular sind kontinuierlich und lassen sich über einen Zeitraum auswerten.
 // Ausgewertet werden nur Boulder; in der eigenen Statistik ausgeblendete Routen und Sessions zählen nicht.
 export function goalTopTs(r) {

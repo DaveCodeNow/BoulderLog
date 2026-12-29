@@ -93,7 +93,7 @@ export async function saveEntry(e) {
       const { error } = await supabaseClient.from('log_entries').upsert(entryData);
       if (error) throw error;
       refreshInBackground();
-    }, { modal: 'entry-modal', fehler: 'Der Logbucheintrag konnte nicht gespeichert werden.' });
+    }, { modal: 'entry-modal', fehler: 'Die Notiz konnte nicht gespeichert werden.' });
     return;
   } else {
     if (editId) {

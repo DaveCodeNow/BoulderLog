@@ -1106,7 +1106,7 @@ export function expGym() {
 export function expSteps() {
   return [
     { key: 'goal', label: 'Ziel festlegen', btn: 'Ziel setzen', done: goals.length > 0,
-      text: 'Nächster Grad, Flash-Quote oder regelmäßig bouldern – im Logbuch siehst du, wie nah du dran bist.' },
+      text: 'Nächster Grad, Flash-Quote oder regelmäßig bouldern – unter „Training“ siehst du, wie nah du dran bist.' },
     { key: 'session', label: 'Session anlegen', btn: 'Starten', done: sessions.length > 0 || !!loadActiveSession(),
       text: 'Starte die Session beim Hallenbesuch – Startzeit und Dauer laufen automatisch mit.',
       extra: fn => `<button type="button" data-on-click="event.stopPropagation(); ${fn}('session-log')" class="mt-1 text-[11px] font-semibold transition hover:opacity-80" style="color: var(--accent)">Vergangene Session nachtragen ›</button>` },
@@ -1131,7 +1131,7 @@ export function expHtml() {
     st.finished = true;
     saveOnboarding();
     onbCongrats({ title: 'Alles entdeckt!',
-      text: 'Ziel gesetzt, Session angelegt, Projekt gestartet – du kennst jetzt die wichtigsten Werkzeuge. Alles davon findest du jederzeit im Logbuch.' });
+      text: 'Ziel gesetzt, Session angelegt, Projekt gestartet – du kennst jetzt die wichtigsten Werkzeuge. Alles davon findest du jederzeit unter „Training“.' });
     return '';
   }
   const rows = expRowsHtml(steps);
@@ -1224,7 +1224,7 @@ export function expTipRender() {
   }
   box.innerHTML = `<div class="rounded-2xl border bg-slate-800 p-3.5 space-y-1.5 shadow-2xl" style="border-color: rgb(var(--ac-500) / .5);">
           <p class="text-sm font-semibold text-slate-100">Projekt starten</p>
-          <p class="text-xs text-slate-300 leading-relaxed">Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach im Logbuch.</p>
+          <p class="text-xs text-slate-300 leading-relaxed">Tippe auf eine Route, an der du dranbleiben willst, und wähle als Status „🎯 Projekt“. Deine Projekte findest du danach unter „Training“.</p>
           <div class="flex justify-end pt-1.5">
             <button type="button" data-on-click="expTipClose()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition">Verstanden</button>
           </div>
@@ -1356,7 +1356,7 @@ export function renderHomeHighlights() {
   const zahl = (n, l) => `<span><b>${n}</b><small>${l}</small></span>`;
   zahlen.innerHTML = `<div class="home-kopf">
         <h3 class="home-titel">Letzte 2 Wochen</h3>
-        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Logbuch ›</button>
+        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Training ›</button>
       </div>
       <div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions')}</div>`;
 }

@@ -571,7 +571,7 @@ export function gymOptionsHtml(keys = Object.keys(scales)) {
 export let projects = loadStorage('boulder_projects', []);
 export let sessions = loadStorage('boulder_sessions', []);
 export let entries = loadStorage('boulder_entries', []);
-export let goals = loadStorage('boulder_goals', []);   // Ziele (Logbuch › Ziele); angemeldet aus der Tabelle goals
+export let goals = loadStorage('boulder_goals', []);   // Ziele (Training › Ziele); angemeldet aus der Tabelle goals
 // Eigene Projektnamen { routeId: Name } – privat; angemeldet aus route_private_names, als Gast nur auf diesem Gerät
 export let privateRouteNames = loadStorage('boulder_route_names', {});
 export let routeNamesDbMissing = false;
@@ -601,7 +601,7 @@ export let mapOnbOpen = false;
 export let expOpen = false;                // Karte „Nächste Schritte“ aufgeklappt
 export let onbCongratsPending = null;      // Glückwunsch wartet, bis das offene Fenster geschlossen ist (closeModal)
 export let onbCongratsCrew = false;        // Glückwunsch-Fenster zeigt gerade die Info „Gemeinsam bouldern“
-// Ziele: Typen, Zustand und kleine Helfer hier oben (vor dem ersten Rendern); die Logik steht bei „ZIELE (Logbuch › Ziele)“
+// Ziele: Typen, Zustand und kleine Helfer hier oben (vor dem ersten Rendern); die Logik steht bei „ZIELE (Training › Ziele)“
 export const GOAL_TYPES = {
   next_level: { icon: '🚀', name: 'Next Level', desc: 'Schaffe einen neuen Grad: 1, 5 oder 10 Routen davon.', regeln: 'Es zählen Routen in diesem Grad oder höher in der gewählten Halle. Ist eine Stufe geschafft, gibt es eine Gratulation und das Ziel springt auf die nächste.' },
   any_percent: { icon: '📊', name: 'Any Percent', desc: 'Toppe einen Anteil der Boulder eines Grads, die gerade hängen.', regeln: 'Abgeschraubte Boulder fallen mitsamt ihren Tops heraus.' },

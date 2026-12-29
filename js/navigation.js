@@ -631,7 +631,7 @@ export function renderMapGoalFilter() {
   const later = routeGoals.filter(g => g.gym === gymName && goalNotStarted(g)).length;
   const note = (elsewhere.length ? `<p class="w-full px-0.5 text-[10px] text-slate-500">Weitere Ziele in: ${elsewhere.map(escapeHtmlText).join(', ')}</p>` : '')
     + (later ? `<p class="w-full px-0.5 text-[10px] text-slate-500">${later} ${later === 1 ? 'Ziel startet' : 'Ziele starten'} erst später.</p>` : '');
-  if (!items.length) { box.innerHTML = '<p class="w-full px-0.5 text-[11px] text-slate-500">Für diese Halle hast du gerade kein aktives Ziel mit Routen. Ziele setzt du im Logbuch.</p>' + note + MAP_GOAL_LIST_BTN; return; }
+  if (!items.length) { box.innerHTML = '<p class="w-full px-0.5 text-[11px] text-slate-500">Für diese Halle hast du gerade kein aktives Ziel mit Routen. Ziele setzt du unter „Training“.</p>' + note + MAP_GOAL_LIST_BTN; return; }
   const gymRoutes = mapRoutes.filter(r => r.gymName === gymName && !routeHiddenBySectorStatus(r, gymName));
   const selected = new Set(mapFilters.goals || []);
   box.innerHTML = items.map(g => {

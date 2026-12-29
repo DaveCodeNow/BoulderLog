@@ -132,7 +132,7 @@ export async function renewFriendInvite() {
 }
 export function friendInviteShareText() {
   if (inviteLinkCommunity) return `${t('Komm in unsere Boulderlytics-Community')} „${inviteLinkCommunity.name}“! ${t('Über diesen Link bist du direkt dabei und mit mir vernetzt:')}`;
-  return t('Komm zu Boulderlytics, meinem Boulder-Logbuch! Über diesen Link sind wir direkt vernetzt:');
+  return t('Komm zu Boulderlytics, meiner Boulder-App! Über diesen Link sind wir direkt vernetzt:');
 }
 export async function shareFriendInvite() {
   if (!friendInviteToken) return;
