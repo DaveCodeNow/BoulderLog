@@ -5,6 +5,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './website-daten.js'; // Ladereihenfolge: dieses Modul läuft direkt nach website-daten.js
 import { SYM } from './symbole.js';
+import { roboFigurSvg } from './roboter.js';
 import { WS_MATTEN, WS_WAENDE } from './website-daten.js';
 // ---------- Ende Importe ----------
 
@@ -51,6 +52,7 @@ export function wsInit(site) {
   site.querySelectorAll('.ws-tour video').forEach(zeigPoster);
   site.querySelectorAll('.ws-clip').forEach(k => nah.observe(k));
   site.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; });
+  document.getElementById('ws-robo').innerHTML = roboFigurSvg('sitzen', 1);   // Größe: css/stile.css
   wsBaue();
 }
 

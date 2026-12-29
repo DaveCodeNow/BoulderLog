@@ -446,16 +446,24 @@ export function fmtElapsed(ms) {
 }
 export const fmtClock = ts => { const d = new Date(ts); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
+// Halle, die „Session starten“ vorschlägt: Stammhalle, sonst die der Karte, sonst die erste; '' = noch keine Halle
+export const sessionStartGym = () => [homeGym, getMapGymName()].find(g => g && scales[g]) || Object.keys(scales)[0] || '';
+// Knopf „Session starten“ (Startseite, Logbuch): Uhrzeit und Halle stehen drin, ein Tipp startet; der Pfeil öffnet das Fenster zum Ändern
+export function sessionStartKnopfHtml() {
+  const gym = sessionStartGym(), farbe = 'bg-emerald-600 hover:bg-emerald-500 text-white transition';
+  if (!gym) return `<button type="button" data-on-click="openSessionStart()" class="hb-start ${farbe}">⏵ Session starten</button>`;
+  return `<div class="hb-teil"><button type="button" data-on-click="sessionSofort(${jsAttrArg(gym)})" class="hb-start ${farbe}">⏵ <span class="hb-text"><span>Session starten</span><small data-i18n-skip><span data-ss-uhr>${fmtClock(Date.now())}</span> · ${escapeHtmlText(gym)}</small></span></button>
+      <button type="button" data-on-click="openSessionStart()" class="hb-start hb-mehr ${farbe}" title="Halle oder Startzeit ändern" aria-label="Halle oder Startzeit ändern"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>`;
+}
+export async function sessionSofort(gym) { if (!loadActiveSession()) await beginActiveSession(gym, ''); }
+
 export function openSessionStart() {
-  const gyms = Object.keys(scales);
   const sel = document.getElementById('ss-gym');
   sel.innerHTML = sessionGymOptionsHtml();
-  const preset = [homeGym, getMapGymName()].find(g => g && scales[g]) || gyms[0] || SESSION_OTHER_GYM;
-  sel.value = preset;
+  sel.value = sessionStartGym() || SESSION_OTHER_GYM;
   document.getElementById('ss-gym-other').value = '';
   onSessionStartGymChange();
   ssTimeBack(0);
-  document.getElementById('ss-tipp').classList.toggle('hidden', !scales[homeGym]);
   openModal('session-start-modal');
 }
 // Startzeit in einem Tipp: jetzt oder vor 15/30/60 Minuten. Von Hand geänderte Zeit: keiner der Knöpfe ist gewählt.
@@ -534,7 +542,7 @@ export function renderActiveSession() {
   // Hallenname klein in eigener Zeile: neben „Session läuft“ blieben am Handy nur drei Buchstaben übrig
   const halle = cls => a.gym ? `<span class="block truncate text-[11px] text-slate-400 ${cls}" data-i18n-skip>${escapeHtmlText(a.gym)}</span>` : '';
   if (home) home.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" data-halten="session" class="hb-start bg-emerald-600 hover:bg-emerald-500 text-white transition">⏵ Session starten</button>`
+    ? sessionStartKnopfHtml()
     : `<div class="w-full flex items-center gap-1.5" title="Session${a.gym ? ' · ' + escapeHtmlText(a.gym) : ''}">
             <span class="flex-1 min-w-0 leading-tight"><span class="flex items-center gap-1.5 text-xs text-slate-300"><span class="w-2 h-2 rounded-full flex-shrink-0 ${paused ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'}"></span><span class="truncate">${paused ? 'Pausiert' : 'Session läuft'}</span></span>
               <span data-as-elapsed data-i18n-skip class="block text-2xl font-bold ${paused ? 'text-slate-400' : 'text-slate-100'}">${fmtElapsed(activeSessionMs(a))}</span>${halle('')}</span>
@@ -542,7 +550,7 @@ export function renderActiveSession() {
             <button type="button" data-on-click="endActiveSession()" class="${btn} ico-cur flex-shrink-0 w-11 h-11 bg-slate-700 text-slate-100 hover:bg-red-900/40 hover:text-red-300" title="Session beenden" aria-label="Session beenden">⏹</button>
           </div>`;
   if (lb) lb.innerHTML = !a
-    ? `<button type="button" data-on-click="openSessionStart()" data-halten="session" class="leiste-haupt bg-emerald-600 hover:bg-emerald-500">⏵ Session starten</button>`
+    ? sessionStartKnopfHtml()
     : `<div class="kasten-flaeche p-4 space-y-3">
             <div class="flex items-baseline justify-between gap-2 text-xs">
               <span class="min-w-0"><span class="block text-slate-300 font-semibold truncate">${paused ? '⏸ Pausiert' : '⏱ Session läuft'}</span>${halle('mt-0.5')}</span>
@@ -559,6 +567,13 @@ export function renderActiveSession() {
   if (dot) dot.classList.toggle('hidden', !a);
   clearInterval(activeSessionTick);
   activeSessionTick = null;
+  // ohne laufende Session: Uhrzeit im Knopf aktuell halten
+  const gym = a ? '' : sessionStartGym();
+  if (!a) activeSessionTick = setInterval(() => {
+    if (sessionStartGym() !== gym) return renderActiveSession();   // Stammhalle oder Halle der Karte gewechselt
+    const txt = fmtClock(Date.now());
+    document.querySelectorAll('[data-ss-uhr]').forEach(el => { if (el.textContent !== txt) el.textContent = txt; });
+  }, 5000);
   if (a && !paused) activeSessionTick = setInterval(() => {
     const cur = loadActiveSession();
     if (!cur) return renderActiveSession();

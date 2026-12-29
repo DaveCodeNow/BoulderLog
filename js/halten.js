@@ -2,12 +2,11 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './ruhetimer.js'; // Ladereihenfolge: dieses Modul läuft direkt nach ruhetimer.js
-import { builderActive, homeGym, scales } from './kern.js';
+import { builderActive } from './kern.js';
 import { darfHalleBauen, kartenAnsichtenBeenden } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
 import { openMapBuilder } from './karte-bau.js';
 import { vibrateShort } from './routen.js';
-import { askSessionNotifications, beginActiveSession, loadActiveSession } from './projekte-sessions.js';
 import { timerErlaubnis, timerNeuStarten } from './ruhetimer.js';
 // ---------- Ende Importe ----------
 
@@ -19,9 +18,7 @@ export const HALTEN = {
   // Stift der Karte: Hallenkarte bauen
   bau: { darf: () => !builderActive && darfHalleBauen(getMapGymName()), tun: () => { kartenAnsichtenBeenden(); openMapBuilder(); } },
   // Timer-Knopf: Pause sofort (neu) starten, mit der zuletzt gewählten Zeit
-  timer: { darf: () => true, tun: () => timerNeuStarten(), los: () => timerErlaubnis() },
-  // „Session starten“: sofort in der Stammhalle, ohne Fenster
-  session: { darf: () => !!scales[homeGym] && !loadActiveSession(), tun: () => beginActiveSession(homeGym, ''), los: () => askSessionNotifications() }
+  timer: { darf: () => true, tun: () => timerNeuStarten(), los: () => timerErlaubnis() }
 };
 export let haltenLauf = null;   // { knopf, ring, timer, x, y }
 
@@ -39,7 +36,7 @@ export function haltenRing(knopf) {
 }
 // Der Klick beim Loslassen darf nichts mehr auslösen (weder den Knopf noch das, was inzwischen darunter liegt)
 export function haltenKlickSchlucken(ziel, los) {
-  // tun() kann den Knopf ersetzen (Session starten): touchend kommt dann nur noch am alten Element an, nicht am Fenster
+  // tun() kann den Knopf ersetzen: touchend kommt dann nur noch am alten Element an, nicht am Fenster
   const orte = [window, ziel], arten = ['pointerup', 'touchend', 'touchcancel'];
   const weg = e => { e.stopPropagation(); e.preventDefault(); };
   const frei = () => { window.removeEventListener('click', weg, true); window.removeEventListener('pointerdown', frei, true); };

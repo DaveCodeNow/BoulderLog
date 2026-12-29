@@ -107,7 +107,15 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 #home-buehne.hidden { display: none; }
 .hb-links { flex: 1; min-width: 0; }
 .hb-start { display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; min-height: 3.1rem; padding: 0 1.1rem; border-radius: .9rem; font-size: 1rem; font-weight: 700; }
-.robo-spricht .hb-start { width: auto; }
+.robo-spricht #home-active-session > .hb-start { width: auto; }
+/* Uhrzeit + Halle im Knopf, daneben der Pfeil zum Ändern */
+.hb-teil { display: flex; gap: 2px; width: 100%; min-width: 0; }
+.hb-teil > .hb-start { flex: 1; min-width: 0; min-height: 3.6rem; padding: 0 .8rem; border-radius: .9rem 0 0 .9rem; justify-content: flex-start; }
+.hb-teil > .hb-mehr { flex: none; width: 2.75rem; padding: 0; justify-content: center; border-radius: 0 .9rem .9rem 0; }
+.hb-text { min-width: 0; text-align: left; line-height: 1.25; }
+.hb-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-text > small { font-size: .72rem; font-weight: 500; }
+.hb-text > small > span { display: inline; }
 .hb-platz { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s; }
 .hb-platz > div { min-height: 0; overflow: hidden; margin-right: -.85rem; padding-right: .85rem; }
 .robo-spricht .hb-platz { grid-template-rows: 1fr; }
@@ -157,7 +165,7 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 .hw-kopf > b { flex: 1; min-width: 0; color: rgb(var(--s-100)); }
 .hw-kopf > span { flex-shrink: 0; font-size: .75rem; color: rgb(var(--s-400)); }
 @media (max-width: 375px) { .hw-kopf { font-size: .875rem; } }
-@media (max-width: 345px) { .hw-kopf { font-size: .85rem; gap: .35rem; } .hw-kopf > span { font-size: .68rem; } .hb-start { padding: 0 .7rem; font-size: .9rem; white-space: nowrap; } .robo-spricht .hb-start { width: 100%; }
+@media (max-width: 345px) { .hw-kopf { font-size: .85rem; gap: .35rem; } .hw-kopf > span { font-size: .68rem; } .hb-start { padding: 0 .7rem; font-size: .9rem; white-space: nowrap; } .robo-spricht #home-active-session > .hb-start { width: 100%; } .hb-teil > .hb-start { padding: 0 .55rem; gap: .4rem; font-size: .8rem; } .hb-teil > .hb-mehr { width: 2.4rem; padding: 0; } .hb-text > small { font-size: .68rem; }
   #home-buehne:has([data-as-elapsed]) > #robo-btn { display: none; } .hk-punkte .home-punkt.gross { width: 1.75rem; height: 1.75rem; } }
 .streak-cta .hw-kopf > span { color: var(--accent); }
 .hw-tage { display: flex; justify-content: space-between; margin-top: .6rem; }
@@ -803,6 +811,10 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
 #ws-site .ws-stab .ws-lead { margin:16px 0 0 }
 #ws-site .ws-faq { padding:110px 0 }
 #ws-site .ws-faq .ws-w { display:grid;grid-template-columns:1fr 1.7fr;gap:40px 80px;align-items:start }
+#ws-site .ws-robo { display:flex;align-items:flex-start;gap:20px;margin-top:46px }
+#ws-site .ws-robo svg { display:block;width:177px;height:auto }
+#ws-site .ws-robo p { position:relative;max-width:190px;margin-top:4px;padding:9px 13px;font:17px/1.35 "Share Tech Mono",monospace;background:#f7f5ec;color:#222226;border:3px solid #222226;border-radius:10px;box-shadow:0 0 0 2px #f7f5ec }
+#ws-site .ws-robo p:after { content:'';position:absolute;left:-12px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:9px solid #f7f5ec }
 #ws-site details { border-bottom:1px solid var(--li) }
 #ws-site summary { cursor:pointer;padding:22px 44px 22px 0;font:700 22px/1.25 Barlow;list-style:none;position:relative }
 #ws-site summary::-webkit-details-marker { display:none }
@@ -869,6 +881,9 @@ body.guest-mode #auth-card { overflow-y: auto; overscroll-behavior: contain; }
   #ws-site .ws-wahl { margin-top:22px }
   #ws-site .ws-wahl button b { font-size:24px }
   #ws-site .ws-tut, #ws-site .ws-faq { padding:72px 0 }
+  #ws-site .ws-robo { align-items:center;margin-top:28px }
+  #ws-site .ws-robo svg { width:104px }
+  #ws-site .ws-robo p { margin:0;font-size:15px }
   #ws-site .ws-schluss { padding:80px 0 }
   #ws-site .ws-schluss .ws-handy { margin-top:10px }
 }

@@ -15,7 +15,8 @@ import { LOOSE_DAYS, addActsToSession, looseActGroups, markActsBackfill, openSes
 
 // Weggeklickt: Frage je Tag + Halle (looseSkip), Hinweis bis neue Routen dazukommen (looseBar) – angemeldet im Konto
 export const LOOSE_SKIP_KEY = 'boulder_loose_skip', LOOSE_BAR_KEY = 'boulder_loose_bar';
-export const looseUi = { pick: '', sess: '', more: false, open: '', off: new Set() };   // offene Session-Auswahl, Session, Tag; abgewählte Einträge
+export const looseUi = { pick: '', sess: '', more: false, open: '', off: new Set(), alle: '' };   // offene Session-Auswahl, Session, Tag; abgewählte Einträge; Startseite: Tag mit allen Routen
+export const LOOSE_HOME_MAX = 4;   // so viele Routen stehen auf der Startseite gleich da
 export const looseReady = () => !currentAuthUser || !!seenAccount;
 export function looseSkipped() {
   const l = currentAuthUser ? seenAccount?.looseSkip : loadStorage(LOOSE_SKIP_KEY, []);
@@ -104,6 +105,7 @@ export function renderHomeLoose() {
   const n = g.groups.length, days = Math.round((Date.parse(todayLocalIso() + 'T12:00:00') - Date.parse(g.day + 'T12:00:00')) / 864e5);
   const when = days === 1 ? 'gestern' : days === 2 ? 'vorgestern' : `am ${new Date(g.day + 'T12:00:00').toLocaleDateString(uiLocale(), { weekday: 'long' })}`;
   const unit = g.groups.some(x => routeIsClimb(x.route)) ? (n === 1 ? 'Route' : 'Routen') : 'Boulder';
+  const zeig = looseUi.alle === g.key || n <= LOOSE_HOME_MAX + 1 ? g.groups : g.groups.slice(0, LOOSE_HOME_MAX);   // antippen öffnet die Routenkarte
   const allTops = g.groups.every(x => x.acts.some(a => a.kind !== 'attempt'));
   box.innerHTML = `<div class="kasten space-y-3 !pb-4">
         <div class="flex items-start gap-3">
@@ -113,6 +115,8 @@ export function renderHomeLoose() {
           </div>
           <button type="button" data-on-click="looseDismiss()" class="flex-shrink-0 w-9 h-9 -mt-2 -mr-2 text-slate-500 hover:text-slate-200" title="Nicht mehr fragen" aria-label="Nicht mehr fragen">✕</button>
         </div>
+        <div><div class="lose-routen divide-y divide-slate-700/60">${zeig.map(x => sessionRouteRowHtml(x.route, routeActResultHtml(x.acts), true)).join('')}</div>
+          ${zeig.length < n ? `<button type="button" data-on-click="looseAlleZeigen(${jsAttrArg(g.key)})" class="w-full text-center text-xs font-semibold text-emerald-400 pt-3 pb-1">Alle ${n} zeigen</button>` : ''}</div>
         ${looseButtonsHtml(g)}
         ${total > n ? `<button type="button" data-on-click="openLooseModal()" class="w-full text-center text-xs text-slate-400 hover:text-emerald-400 py-1 transition">${looseCountText(total)}</button>` : ''}
       </div>`;
@@ -128,6 +132,7 @@ export function looseButtonsHtml(g, off = false) {
     ${looseUi.pick === g.key && !off ? looseSessionsHtml(g) : ''}
     <button type="button" ${dis} data-on-click="looseEarlier(${k})" class="w-full border border-slate-600 hover:border-slate-500 hover:bg-slate-700/60 text-slate-300 disabled:opacity-40 px-3 py-2.5 rounded-lg text-xs transition">Weiß nicht mehr – als „Früher“ speichern</button>`;
 }
+export function looseAlleZeigen(key) { looseUi.alle = key; renderHomeLoose(); }
 export function looseDismiss() {
   const g = looseCurrent();
   if (!g) return;
