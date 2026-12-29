@@ -3,14 +3,16 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './schnell.js'; // Ladereihenfolge: dieses Modul läuft direkt nach schnell.js
 import { supabaseClient } from './supabase-start.js';
-import { BASE_LEVEL, CLIMB_GRADE_TABLE, DEFAULT_HALL_TO_FB, archivedRoutes, assignArchivedRoutes,
+import { BASE_LEVEL, DEFAULT_HALL_TO_FB, FB_V_TABLE, HOLD_COLOR_MAP, archivedRoutes, assignArchivedRoutes,
   assignCurrentEntryFilter, assignCurrentUploadedPlan, assignEntries, assignGymSharesIn, assignMapRoutes,
-  assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, climbConvert, climbUses, communityIconHtml,
-  convertFbToV, convertVToFb, currentAuthUser, currentUploadedPlan, defaultZones, ensureProfileExists, entries,
-  getClimbCfg, goals, goalsDbMissing, gymExtras, gymLevelLayouts, gymLevels, gymSharesIn, homeGym, levelLayoutOf,
-  localFriendsList, mapActiveLevels, mapLayouts, mapRoutes, onboardingState, partnerIconHtml, pendingPartnerCreate,
-  privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym,
-  scales, sessions, setHomeGym, todayLocalIso, uiLocale } from './kern.js';
+  assignPendingMapGym, assignPendingPartnerCreate, assignPrivacySettings, climbConvert, climbStandard, climbUses,
+  communityIconHtml, convertFbToV, convertVToFb, currentAuthUser, currentUploadedPlan, defaultZones,
+  ensureProfileExists, entries, fbToDisplay, getClimbCfg, goals, goalsDbMissing, gradArt, gradFarbe, gradNummer,
+  gradOhneZusatz, gradSkala, gradSortiert, gradStufeIn, gymExtras, gymHoldColors, gymLevelLayouts, gymLevels,
+  gymSharesIn, holdColorBg, holdColorLabel, homeGym, levelLayoutOf, localFriendsList, mapActiveLevels, mapLayouts,
+  mapRoutes, normFbGrade, normVGrade, onboardingState, partnerIconHtml, pendingPartnerCreate, privacySettings,
+  projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym, scales, sessions,
+  setHomeGym, splitRange, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
@@ -597,9 +599,10 @@ export function openCustomScaleModal(gymName = null) {
     updatePlanPreview();
     csExtraLevels = [];
     renderGymLevelRows();
-    DEFAULT_HALL_TO_FB.forEach(r => addLevelRowToForm(`Level ${r.hall_scale}`, r.fb, convertFbToV(r.fb) || ''));
+    csZeilenSetzen(csStandardLevel());
   }
   fillClimbForm(gymName && scales[gymName] ? scales[gymName].climb : null);
+  csSkalaErkennen();
   onAutoConvertToggle();   // ältere Profile ohne V-Werte: bei aktiver Umrechnung gleich ergänzt zeigen
   csSpaltenVorher = {};
   toggleFBMappingsInForm();
@@ -698,16 +701,204 @@ export function addLevelRowToForm(lvlName = '', fbVal = '', vVal = '') {
   const row = document.createElement('div');
   row.className = 'flex items-center gap-2 cs-level-row';
   row.innerHTML = `
-        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required class="cs-lvl-name hp-feld w-2/5 min-w-0">
-        <input type="text" value="${fbVal}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb hp-feld w-[30%] min-w-0">
-        <input type="text" value="${vVal}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v hp-feld w-[30%] min-w-0">
-        <button type="button" data-on-click="uiRemoveParent(this)" class="hp-weg" aria-label="Zeile entfernen">✕</button>
+        <input type="text" value="${escapeHtmlText(lvlName)}" placeholder="Level Name" required data-on-input="csNameInput(this)" class="cs-lvl-name hp-feld w-2/5 min-w-0">
+        <input type="text" value="${escapeHtmlText(fbVal)}" placeholder="FB" data-on-input="onLevelScaleInput(this,'fb')" class="cs-lvl-fb hp-feld w-[30%] min-w-0">
+        <input type="text" value="${escapeHtmlText(vVal)}" placeholder="V" data-on-input="onLevelScaleInput(this,'v')" class="cs-lvl-v hp-feld w-[30%] min-w-0">
+        <button type="button" data-on-click="csFarbeHoch(this)" class="hp-weg cs-hoch" aria-label="Eine Stufe leichter" title="Eine Stufe leichter">↑</button>
+        <button type="button" data-on-click="csZeileWeg(this)" class="hp-weg" aria-label="Zeile entfernen">✕</button>
       `;
   container.appendChild(row);
   const hasFB = document.getElementById('cs-has-fb').checked;
   row.querySelector('.cs-lvl-fb').disabled = !hasFB;
   row.querySelector('.cs-lvl-v').disabled = !hasFB;
   csSpaltenKnoepfe();
+}
+
+// ---------- Skala der Halle (29.12.2026): eigene Level, V-Skala, Fontainebleau oder Farben ----------
+// Bei V/Fb/Farben SIND die Grade die Levelnamen („V5“, „6a+“, „3 Grün“) – Karte, Listen, Ziele und Filter zeigen sie dadurch überall. Es gibt
+// keine eigene Einstellung in der Datenbank: Die Skala wird an den Namen erkannt (gradSkala in kern.js).
+// Halle mit Routen → V/Fb: normalerweise je Grad eine Zeile; die vorhandenen Routen heißen nach dem Bereich ihres Levels („6a–6a+“) und
+// verschwinden mit dem Umschrauben. „Einzelne Grade“ aus: Die Level bleiben Zeilen und heißen nach ihrem Bereich.
+export let csSkala = 'level';
+export let csEinzeln = true;
+export let csBasis = { art: 'level', werte: [] };   // Zeilen der Skala, mit der die Halle geöffnet wurde: Ausgangspunkt jeder Umrechnung
+export let csUmbenannt = [];    // [alt, neu]: Routen ohne eigene Zeile, die beim Speichern umbenannt werden
+export let csSkalaStand = {};   // Skala → { werte, umb } vor dem Umschalten: Zurückschalten stellt sie genau wieder her
+export const CS_BEREICH = { v: ['V0', 'V10'], fb: ['4a', '7c+'] };   // Vorschlag für neue Hallen
+export const csGrade = art => art === 'v' ? [...new Set(FB_V_TABLE.map(r => r.v))] : FB_V_TABLE.slice(2).map(r => fbToDisplay(r.fb));   // Fb ab 3
+export const csZeilen = () => [...document.querySelectorAll('.cs-level-row')];
+export const csZeilenWerte = () => csZeilen().map(z => ['name', 'fb', 'v'].map(k => z.querySelector('.cs-lvl-' + k).value).concat(z.dataset.alt || ''));
+export function csZeilenSetzen(werte) {
+  document.getElementById('cs-levels-container').innerHTML = '';
+  werte.forEach(([name, fb, v, alt]) => { addLevelRowToForm(name, fb, v); if (alt) csZeilen().pop().dataset.alt = alt; });
+}
+export const csStandardLevel = () => DEFAULT_HALL_TO_FB.map(r => [`Level ${r.hall_scale}`, r.fb, convertFbToV(r.fb) || '']);
+export const csGym = () => document.getElementById('cs-edit-old-name').value;
+// Boulderrouten dieser Halle, auch abgeschraubte
+export const csRouten = () => mapRoutes.concat(archivedRoutes).filter(r => r.gymName === csGym() && !routeIsClimb(r));
+export const csHatRouten = alt => !!alt && csRouten().some(r => r.grade === alt);   // hängen (oder hingen) Routen an diesem Level?
+// Position [von, bis] eines Namens in der Gradliste, null = kein Grad dieser Skala
+export function csGradLage(name) {
+  const liste = csGrade(csSkala), norm = csSkala === 'v' ? normVGrade : normFbGrade;
+  const p = splitRange(name).map(x => { const g = norm(x); return g ? Math.max(0, liste.indexOf(csSkala === 'v' ? g : fbToDisplay(g))) : -1; });
+  return p.length && p.length < 3 && p.every(i => i >= 0) ? [p[0], p[p.length - 1]] : null;
+}
+export const csIstBereich = name => csSkala !== 'farbe' && csSkala !== 'level' && !csGrade(csSkala).includes(name.trim());
+// Nach dem Öffnen (auch beim Fortsetzen des Tutorials): Skala an den Zeilen erkennen
+export function csSkalaErkennen() {
+  const werte = csZeilenWerte();
+  csSkala = gradSkala(werte.map(w => w[0]).filter(Boolean), gymHoldColors(csGym()));
+  csBasis = { art: csSkala, werte }; csSkalaStand = {}; csUmbenannt = [];
+  csEinzeln = !werte.some(w => csIstBereich(w[0]) && splitRange(w[0]).length > 1);
+  csSkalaAnzeigen();
+}
+export function csBereichZeigen(von, bis) {
+  const liste = csGrade(csSkala);
+  for (const [id, i] of [['cs-von', von], ['cs-bis', bis]]) {
+    const sel = document.getElementById(id);
+    sel.innerHTML = liste.map((g, k) => `<option value="${k}">${g}</option>`).join('');
+    sel.value = String(i);
+  }
+}
+export function csSkalaAnzeigen() {
+  const art = csSkala, stufen = art === 'v' || art === 'fb', zeig = (id, an) => document.getElementById(id).classList.toggle('hidden', !an);
+  document.getElementById('cs-boulder-details').dataset.skala = art;
+  document.querySelectorAll('#cs-skala > button').forEach(b => { const an = b.dataset.skala === art; b.classList.toggle('seg-an', an); b.setAttribute('aria-pressed', String(an)); });
+  document.getElementById('cs-kopf-name').textContent = { level: 'Level', v: 'V-Skala', fb: 'Fontainebleau', farbe: 'Farbe' }[art];
+  document.getElementById('cs-has-fb-text').textContent = { v: 'FB dazu', fb: 'V dazu' }[art] || 'FB und V';
+  document.getElementById('cs-level-neu').textContent = stufen ? '+ Grad' : '+ Level';
+  zeig('cs-level-neu', art !== 'farbe');
+  zeig('cs-bereich', stufen);
+  zeig('cs-farben', art === 'farbe');
+  zeig('cs-einzeln-chip', stufen && csBasis.werte.some(w => csHatRouten(w[3])));
+  document.getElementById('cs-einzeln').checked = csEinzeln;
+  const hinweis = art === 'farbe' ? 'Tippe die Farben von leicht nach schwer an. Beim Setzen wählst du dann nur noch die Farbe, der Grad steht damit fest.'
+    : csUmbenannt.length && stufen ? 'Neue Routen bekommen einen genauen Grad. Vorhandene behalten den Bereich ihres Levels, zum Beispiel „6a–6a+“, bis du sie änderst.' : '';
+  document.getElementById('cs-skala-hinweis').textContent = hinweis;
+  zeig('cs-skala-hinweis', !!hinweis);
+  if (art === 'farbe') csFarbenZeigen();
+  if (!stufen) return;
+  const lagen = csZeilenWerte().map(w => csGradLage(w[0])).filter(Boolean);
+  if (lagen.length) csBereichZeigen(Math.min(...lagen.map(l => l[0])), Math.max(...lagen.map(l => l[1])));
+}
+// Zeilen der geöffneten Skala in eine andere übersetzen (nur Hallen mit Routen: jede Zeile kennt ihren bisherigen Namen)
+export function csUmrechnen(art) {
+  const namen = new Set();
+  return csBasis.werte.map(([name, fb, v, alt], i) => {
+    let neu = art === 'level' ? `Level ${i + 1}` : (art === 'v' ? v || convertFbToV(fb) : fb || convertVToFb(v)) || '';
+    neu = neu.trim().replace(/\s*[-–—]\s*/g, '–');
+    if (namen.has(neu)) neu = `${neu} (${name})`;   // zwei Level im selben Grad: unterscheidbar und trotzdem richtig eingeordnet
+    if (!neu || (art !== 'level' && gradArt(gradNummer(neu)) !== art)) neu = name;
+    namen.add(neu);
+    return [neu, fb, v, alt];
+  });
+}
+export function csSkalaFuellen() {
+  const art = csSkala, belegt = csBasis.werte.some(w => csHatRouten(w[3]));
+  csUmbenannt = [];
+  if (art === 'farbe' || !belegt) {
+    csZeilenSetzen(art === 'level' ? csStandardLevel() : []);
+    if (CS_BEREICH[art]) { csBereichZeigen(...CS_BEREICH[art].map(g => csGrade(art).indexOf(g))); csBereichWahl(); }
+    return;
+  }
+  const zeilen = csUmrechnen(art);
+  if (art === 'level') {   // Routen mit altem Bereich („6a–6a+“) gehen mit ihrem Grad
+    const alte = csBasis.werte.map(w => w[3] || w[0]);
+    new Set(csRouten().map(r => r.grade)).forEach(g => { const i = alte.indexOf(gradStufeIn(alte, g)); if (i >= 0 && !alte.includes(g)) csUmbenannt.push([g, zeilen[i][0]]); });
+  }
+  if (art === 'level' || !csEinzeln) { csZeilenSetzen(zeilen); return; }
+  const lagen = zeilen.map(w => csGradLage(w[0])).filter(Boolean);
+  csUmbenannt = zeilen.filter(w => csIstBereich(w[0]) && csHatRouten(w[3])).map(w => [w[3], w[0]]);
+  csZeilenSetzen(zeilen.filter(w => !csIstBereich(w[0])).map(([n, fb, v, alt]) => art === 'v' ? [n, convertVToFb(n) || fb, n, alt] : [n, n, convertFbToV(n) || v, alt]));   // genauer Grad: Umrechnung aus der Tabelle
+  csBereichZeigen(...(lagen.length ? [Math.min(...lagen.map(l => l[0])), Math.max(...lagen.map(l => l[1]))] : CS_BEREICH[art].map(g => csGrade(art).indexOf(g))));
+  csBereichWahl();
+}
+export function csSkalaWahl(art) {
+  if (art === csSkala) return;
+  const werte = csZeilenWerte();
+  if (csSkala === csBasis.art && !csUmbenannt.length) csBasis.werte = werte;
+  csSkalaStand[csSkala] = { werte, umb: csUmbenannt, einzeln: csEinzeln };
+  csSkala = art;
+  const stand = csSkalaStand[art];
+  if (stand && (art === 'level' || art === 'farbe' || stand.einzeln === csEinzeln)) { csUmbenannt = stand.umb; csZeilenSetzen(stand.werte); }
+  else csSkalaFuellen();
+  csSkalaAnzeigen();
+  csSpaltenVorher = {};
+  csSpaltenKnoepfe();
+}
+export function csEinzelnWahl(an) {
+  csEinzeln = an;
+  if (csSkala === csBasis.art && !csUmbenannt.length && !an) csZeilenSetzen(csBasis.werte); else csSkalaFuellen();
+  csSkalaAnzeigen();
+  csSpaltenKnoepfe();
+}
+// „Von … bis“: fehlende Grade ergänzen, überzählige entfernen; Zeilen mit Routen und eigene Namen bleiben immer stehen
+export function csBereichWahl() {
+  const a = Number(document.getElementById('cs-von').value), b = Number(document.getElementById('cs-bis').value), von = Math.min(a, b), bis = Math.max(a, b);
+  document.getElementById('cs-von').value = String(von); document.getElementById('cs-bis').value = String(bis);
+  const zeilen = csZeilenWerte().filter(w => { const l = csGradLage(w[0]); return !l || (l[1] >= von && l[0] <= bis) || csHatRouten(w[3]); });
+  const lagen = zeilen.map(w => csGradLage(w[0])).filter(Boolean), auto = document.getElementById('cs-auto-convert').checked;
+  csGrade(csSkala).forEach((g, i) => {
+    if (i < von || i > bis || lagen.some(l => i >= l[0] && i <= l[1])) return;
+    zeilen.push(csSkala === 'v' ? [g, auto ? convertVToFb(g) || '' : '', g] : [g, g, auto ? convertFbToV(g) || '' : '']);
+  });
+  csZeilenSetzen(zeilen.sort((x, y) => gradNummer(x[0]) - gradNummer(y[0])));
+}
+// V-/Fb-Halle: Der Name ist zugleich der V- bzw. Fb-Wert, der andere wird umgerechnet
+export function csNameInput(input) {
+  if (csSkala !== 'v' && csSkala !== 'fb') return;
+  const feld = input.closest('.cs-level-row').querySelector('.cs-lvl-' + csSkala);
+  feld.value = input.value;
+  onLevelScaleInput(feld, csSkala);
+}
+// ---- Farben: antippen = hinten anfügen bzw. entfernen; Reihenfolge = Schwierigkeit, ↑ schiebt eine Zeile nach vorn ----
+export const csFarbListe = () => [...Object.keys(HOLD_COLOR_MAP).map(v => ({ v, name: v })), ...gymHoldColors(csGym()).map(c => ({ v: c.v, name: c.name || holdColorLabel(c.v) }))];
+export function csFarbenZeigen() {
+  const farben = csFarbListe(), an = new Set();
+  csZeilen().forEach((z, i) => {
+    const feld = z.querySelector('.cs-lvl-name'), v = z.dataset.farbe || gradFarbe(feld.value, farben);
+    if (!v) return;
+    z.dataset.farbe = v; an.add(v);
+    feld.value = `${i + 1} ${farben.find(f => f.v === v)?.name || holdColorLabel(v)}`;
+    feld.readOnly = true;
+    const bg = holdColorBg(v);
+    feld.style.setProperty('--c', bg.includes('gradient') ? bg : `linear-gradient(${bg}, ${bg})`);   // als Bild, damit nur das kleine Feld gefärbt ist
+  });
+  document.getElementById('cs-farben').innerHTML = farben.map(f =>
+    `<button type="button" class="col-btn" data-v="${escapeHtmlText(f.v)}" data-on-click="csFarbeWahl(this.dataset.v)" aria-pressed="${an.has(f.v)}" aria-label="${escapeHtmlText(f.name)}" title="${escapeHtmlText(f.name)}" style="--c:${holdColorBg(f.v)}"></button>`).join('');
+}
+export function csFarbeWahl(v) {
+  const da = csZeilen().find(z => z.dataset.farbe === v);
+  if (da) da.remove(); else { addLevelRowToForm('?', '', ''); csZeilen().pop().dataset.farbe = v; }
+  csFarbenZeigen();
+  csSpaltenKnoepfe();
+}
+export function csFarbeHoch(btn) {
+  const z = btn.closest('.cs-level-row');
+  if (z.previousElementSibling) z.previousElementSibling.before(z);
+  csFarbenZeigen();
+}
+export function csZeileWeg(btn) {
+  btn.closest('.cs-level-row').remove();
+  if (csSkala === 'farbe') csFarbenZeigen();
+  csSpaltenKnoepfe();
+}
+// Farbskala neu gewählt: vorhandene Routen auf Wunsch nach ihrer Grifffarbe einordnen. false = Fehler (Meldung kam schon)
+export async function csFarbenZuweisen() {
+  if (csSkala !== 'farbe' || csBasis.art === 'farbe') return true;
+  const gym = csGym(), gymId = scales[gym]?.db_id;
+  const grade = new Map(csZeilen().map(z => [z.dataset.farbe, z.querySelector('.cs-lvl-name').value.trim()]));
+  const routen = csRouten().filter(r => grade.has(r.holdColor));
+  if (!routen.length || !await uiConfirm(`Vorhandene Routen nach Farbe einordnen?\n\nBei ${routen.length} Routen ersetzt der Grad ihrer Grifffarbe den bisherigen Grad. Mit „Abbrechen“ behalten sie den alten.`)) return true;
+  if (currentAuthUser && gymId) {
+    for (const [farbe, name] of grade) {
+      const { error } = await supabaseClient.from('gym_map_routes').update({ grade: name }).eq('gym_id', gymId).eq('hold_color', farbe).is('climb_data', null);
+      if (error) { alert('Die Routen konnten nicht umgestellt werden: ' + error.message); return false; }
+    }
+  }
+  routen.forEach(r => { r.grade = grade.get(r.holdColor); });
+  if (!currentAuthUser) { saveStorage('boulder_map_routes', mapRoutes); saveStorage('boulder_archived_routes', archivedRoutes); }
+  return true;
 }
 
 // Eingabe in einem der beiden Felder -> das andere automatisch ergänzen (nur wenn Auto-Umrechnung aktiv ist)
@@ -775,19 +966,21 @@ export function csSpalteLeeren(k) {
 }
 
 // --- Kletter-Skalen im Hallenprofil-Formular ---
+// Wie beim Bouldern (29.12.2026): Hauptskala UIAA oder Französisch mit vorgeladenen Graden, die andere lässt sich dazuschalten;
+// „Eigene“ für Hallen mit eigenen Leveln. Gespeichert in climb_scale: { primary, uiaa, french, auto, hall, rows } – rows leer = Standardtabelle.
+export let csKSkala = 'uiaa';   // 'uiaa' | 'fr' | 'eigen'
+export let csKStand = {};       // Skala → Zeilen und Schalter vor dem Umschalten
+export let csKLeer = false;     // Halle ohne gespeicherte Kletterskala
 export function addClimbRowToForm(uiaa = '', fr = '', hall = '') {
   const box = document.getElementById('cs-climb-container');
   const row = document.createElement('div');
   row.className = 'flex items-center gap-2 cs-climb-row';
-  const hallOn = document.getElementById('cs-climb-hall').checked;
   row.innerHTML = `
-        <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall ${hallOn ? '' : 'hidden'} w-[24%] min-w-0 hp-feld">
-        <input type="text" value="${uiaa}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 hp-feld">
-        <input type="text" value="${fr}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 hp-feld">
+        <input type="text" value="${escapeHtmlText(hall)}" placeholder="z. B. Level 7" class="cs-climb-hall w-[32%] min-w-0 hp-feld">
+        <input type="text" value="${escapeHtmlText(uiaa)}" placeholder="UIAA" list="climb-uiaa-list" data-on-input="onClimbRowInput(this,'uiaa')" class="cs-climb-uiaa flex-1 min-w-0 hp-feld">
+        <input type="text" value="${escapeHtmlText(fr)}" placeholder="Franz." list="climb-fr-list" data-on-input="onClimbRowInput(this,'fr')" class="cs-climb-fr flex-1 min-w-0 hp-feld">
         <button type="button" data-on-click="uiRemoveParent(this)" class="hp-weg" aria-label="Zeile entfernen">✕</button>`;
   box.appendChild(row);
-  row.querySelector('.cs-climb-uiaa').disabled = !document.getElementById('cs-climb-uiaa').checked;
-  row.querySelector('.cs-climb-fr').disabled = !document.getElementById('cs-climb-fr').checked;
   return row;
 }
 export function onClimbRowInput(input, src) {
@@ -810,51 +1003,73 @@ export function onClimbAutoToggle() {
     else if (fEl.value.trim() && !uEl.value.trim()) { const u = climbConvert(fEl.value, 'fr2uiaa'); if (u) uEl.value = u; }
   });
 }
-// Hallenskala (Klettern) ein-/ausschalten: Spalte "Hallenlevel" ein-/ausblenden
-export function applyClimbHallVisibility() {
-  const on = document.getElementById('cs-climb-hall').checked;
-  document.getElementById('cs-climb-head-hall').classList.toggle('hidden', !on);
-  document.querySelectorAll('.cs-climb-hall').forEach(i => i.classList.toggle('hidden', !on));
+export const csKZeilen = () => [...document.querySelectorAll('.cs-climb-row')].map(z => Object.fromEntries([['hall', 'hall'], ['uiaa', 'uiaa'], ['french', 'fr']].map(([k, c]) => [k, z.querySelector('.cs-climb-' + c).value.trim()])));
+export function csKSetzen(zeilen) {
+  document.getElementById('cs-climb-container').innerHTML = '';
+  zeilen.forEach(r => addClimbRowToForm(r.uiaa || '', r.french || '', r.hall || ''));
 }
-export function onClimbHallToggle() {
-  applyClimbHallVisibility();
-  if (document.getElementById('cs-climb-hall').checked && !document.querySelectorAll('.cs-climb-row').length) {
-    addClimbRowToForm('', '', ''); toggleClimbScaleInputs();
+export const csKSchalter = (u, f) => { document.getElementById('cs-climb-uiaa').checked = u; document.getElementById('cs-climb-fr').checked = f; };
+export const csKFeld = () => csKSkala === 'fr' ? 'french' : 'uiaa';
+export const csKGrade = () => climbStandard(csKSkala).map(r => r[csKFeld()]);
+export function csKAnzeigen() {
+  const art = csKSkala, box = document.getElementById('cs-climb-details'), u = document.getElementById('cs-climb-uiaa').checked, f = document.getElementById('cs-climb-fr').checked;
+  Object.assign(box.dataset, { skala: art, uiaa: u ? 'an' : 'aus', fr: f ? 'an' : 'aus' });
+  document.querySelectorAll('#cs-kskala > button').forEach(b => { const an = b.dataset.skala === art; b.classList.toggle('seg-an', an); b.setAttribute('aria-pressed', String(an)); });
+  document.getElementById('cs-climb-uiaa-text').textContent = art === 'eigen' ? 'UIAA' : 'UIAA dazu';
+  document.getElementById('cs-climb-fr-text').textContent = art === 'eigen' ? 'Französisch' : 'Französisch dazu';
+  document.getElementById('cs-climb-neu').textContent = art === 'eigen' ? '+ Level' : '+ Grad';
+  const zeig = (id, an) => document.getElementById(id).classList.toggle('hidden', !an);
+  zeig('cs-climb-auto-chip', u && f);
+  zeig('cs-climb-hall-info', art === 'eigen');
+  zeig('cs-kbereich', art !== 'eigen');
+  if (art === 'eigen') return;
+  const liste = csKGrade(), lagen = csKZeilen().map(r => liste.indexOf(r[csKFeld()])).filter(i => i >= 0);
+  for (const [id, i] of [['cs-kvon', lagen.length ? Math.min(...lagen) : 0], ['cs-kbis', lagen.length ? Math.max(...lagen) : liste.length - 1]]) {
+    const sel = document.getElementById(id);
+    sel.innerHTML = liste.map((g, k) => `<option value="${k}">${g}</option>`).join('');
+    sel.value = String(i);
   }
 }
-export function toggleClimbScaleInputs() {
-  const u = document.getElementById('cs-climb-uiaa').checked, f = document.getElementById('cs-climb-fr').checked;
-  document.querySelectorAll('.cs-climb-uiaa').forEach(i => i.disabled = !u);
-  document.querySelectorAll('.cs-climb-fr').forEach(i => i.disabled = !f);
-  document.getElementById('cs-climb-auto').disabled = !(u && f);
+export function csKSkalaWahl(art) {
+  if (art === csKSkala) return;
+  csKStand[csKSkala] = { zeilen: csKZeilen(), u: document.getElementById('cs-climb-uiaa').checked, f: document.getElementById('cs-climb-fr').checked };
+  const vorher = csKStand[csKSkala], beide = csKSkala !== 'eigen' && vorher.u && vorher.f, stand = csKStand[art];
+  csKSkala = art;
+  if (stand) { csKSetzen(stand.zeilen); csKSchalter(stand.u, stand.f); }
+  else {
+    csKSetzen(art === 'eigen' ? Array.from({ length: 8 }, (_, i) => ({ hall: `Level ${i + 1}` })) : climbStandard(art));
+    csKSchalter(art !== 'fr' || beide, art !== 'uiaa' || beide);
+  }
+  csKAnzeigen();
 }
-export async function loadStandardClimbTable() {
-  if (document.querySelectorAll('.cs-climb-row').length && !await uiConfirm('Die vorhandenen Kletter-Grade durch die Standardtabelle ersetzen?')) return;
-  document.getElementById('cs-climb-container').innerHTML = '';
-  CLIMB_GRADE_TABLE.forEach(r => addClimbRowToForm(r.uiaa, r.french));
-  toggleClimbScaleInputs();
+// „Von … bis“: wie beim Bouldern; eigene Einträge bleiben stehen
+export function csKBereichWahl() {
+  const a = Number(document.getElementById('cs-kvon').value), b = Number(document.getElementById('cs-kbis').value), von = Math.min(a, b), bis = Math.max(a, b);
+  const feld = csKFeld(), liste = csKGrade(), da = csKZeilen(), platz = r => { const i = liste.indexOf(r[feld].split(/\s+bis\s+/)[0].trim()); return i < 0 ? liste.length : i; };
+  const eigene = da.filter(r => r[feld] && !liste.includes(r[feld]));
+  const neu = climbStandard(csKSkala).slice(von, bis + 1).map(s => da.find(r => r[feld] === s[feld]) || s);
+  csKSetzen([...neu, ...eigene].sort((x, y) => platz(x) - platz(y)));
+  csKAnzeigen();
 }
 export function fillClimbForm(climb) {
-  document.getElementById('cs-climb-container').innerHTML = '';
-  document.getElementById('cs-climb-uiaa').checked = !climb || climb.uiaa !== false;
-  document.getElementById('cs-climb-fr').checked = !climb || climb.french !== false;
+  const nutzt = climbUses({ climb });
+  csKLeer = !climb; csKStand = {};
+  csKSkala = nutzt.hall ? 'eigen' : nutzt.primary;
+  csKSchalter(nutzt.uiaa, nutzt.french);
   document.getElementById('cs-climb-auto').checked = !climb || climb.auto !== false;
-  document.getElementById('cs-climb-hall').checked = !!(climb && climb.hall === true);
-  ((climb && climb.rows) || []).forEach(r => addClimbRowToForm(r.uiaa || '', r.french || '', r.hall || ''));
-  applyClimbHallVisibility();
+  csKSetzen(climb?.rows?.length ? climb.rows : climbStandard(csKSkala));
+  csKAnzeigen();
   document.getElementById('cs-boulder-details').open = true;
-  document.getElementById('cs-climb-details').open = !!(climb && climb.rows && climb.rows.length);
-  toggleClimbScaleInputs();
+  document.getElementById('cs-climb-details').open = !!climb && (!!climb.rows?.length || climb.primary === 'fr');
 }
 export function readClimbForm() {
-  const rows = [], hallOn = document.getElementById('cs-climb-hall').checked;
-  document.querySelectorAll('.cs-climb-row').forEach(row => {
-    const uiaa = row.querySelector('.cs-climb-uiaa').value.trim(), french = row.querySelector('.cs-climb-fr').value.trim();
-    const hall = hallOn ? row.querySelector('.cs-climb-hall').value.trim() : '';
-    if (uiaa || french || hall) rows.push(hall ? { hall, uiaa, french } : { uiaa, french });
-  });
-  if (!rows.length) return null;
-  return { uiaa: document.getElementById('cs-climb-uiaa').checked, french: document.getElementById('cs-climb-fr').checked, auto: document.getElementById('cs-climb-auto').checked, hall: hallOn && rows.some(r => r.hall), rows };
+  const eigen = csKSkala === 'eigen', wahl = id => document.getElementById(id).checked;
+  let rows = csKZeilen().filter(r => eigen ? r.hall : r.uiaa || r.french).map(r => eigen ? r : { uiaa: r.uiaa, french: r.french });
+  const standard = climbStandard(csKSkala);
+  if (!eigen && rows.length === standard.length && rows.every((r, i) => r.uiaa === standard[i].uiaa && r.french === standard[i].french)) rows = [];   // unverändert
+  const cfg = { primary: csKSkala === 'fr' ? 'fr' : 'uiaa', uiaa: wahl('cs-climb-uiaa'), french: wahl('cs-climb-fr'), auto: wahl('cs-climb-auto'), hall: eigen && rows.length > 0, rows };
+  // Bestehende Halle ohne Kletterskala, nichts geändert: so lassen
+  return csKLeer && csGym() && !rows.length && cfg.primary === 'uiaa' && !cfg.french ? null : cfg;
 }
 
 // Umbenennen einer Halle: alles mitnehmen, was die Halle über ihren Namen kennt. Sessions, Projekte und Logbuch
@@ -903,9 +1118,16 @@ export function csLevelSchritte(paare) {
 }
 // true = erledigt; false = nicht möglich (Meldung kam schon), dann wird die Halle nicht gespeichert
 export async function csLevelUmbenennen(gym) {
-  const paare = [...document.querySelectorAll('.cs-level-row')].map(r => [r.dataset.alt || '', r.querySelector('.cs-lvl-name').value.trim()]).filter(([a, n]) => a && n && a !== n);
+  const paare = [...document.querySelectorAll('.cs-level-row')].map(r => [r.dataset.alt || '', r.querySelector('.cs-lvl-name').value.trim()]).concat(csUmbenannt).filter(([a, n]) => a && n && a !== n);
   if (!gym || !paare.length) return true;
   const neu = new Map(paare), scale = scales[gym], gymId = scale?.db_id;
+  // Ziele, Gradsperre und Zielvorgaben brauchen ein Level aus der neuen Liste: „6a–6a+“ → „6a“
+  const liste = csZeilenWerte().map(w => w[0].trim()).filter(Boolean), stufe = g => neu.has(g) ? gradStufeIn(liste, neu.get(g)) : g;
+  // Challenges merken sich den Grad als Zahl und finden ihn nach einem Wechsel der Skala nicht mehr
+  if (currentAuthUser && gymId && paare.some(([a, n]) => gradNummer(a) !== gradNummer(n))) {
+    const { count } = await supabaseClient.from('challenges').select('id', { count: 'exact', head: true }).eq('gym_id', gymId).not('grade_filter', 'is', null).gt('end_date', new Date().toISOString());
+    if (count && !await uiConfirm('Grade trotzdem umbenennen?\n\nIn dieser Halle laufen Challenges, die nach Grad zählen. Sie finden ihre Routen danach nicht mehr.')) return false;
+  }
   const routen = mapRoutes.concat(archivedRoutes).filter(r => r.gymName === gym && !routeIsClimb(r) && neu.has(r.grade));
   if (currentAuthUser && gymId) {
     let n = 0;
@@ -919,17 +1141,18 @@ export async function csLevelUmbenennen(gym) {
   routen.forEach(r => { r.grade = neu.get(r.grade); });
   // Zeilen merken den neuen Namen: schlägt das Speichern der Halle danach fehl, stimmt der nächste Versuch
   document.querySelectorAll('.cs-level-row').forEach(r => { if (r.dataset.alt) r.dataset.alt = r.querySelector('.cs-lvl-name').value.trim(); });
+  csUmbenannt = [];
   for (const g of goals.filter(g => g.gym === gym && (neu.has(g.grade) || neu.has(g.gradeTo)))) {
-    g.grade = neu.get(g.grade) || g.grade; g.gradeTo = neu.get(g.gradeTo) || g.gradeTo;
+    g.grade = stufe(g.grade); g.gradeTo = stufe(g.gradeTo);
     await goalPersist(g, true);
   }
   const lock = gymId != null ? mapPrefs.levelLocks?.[String(gymId)] : null;
   if (lock && (neu.has(lock.min) || neu.has(lock.max))) {
-    await saveMapPrefs({ ...mapPrefs, levelLocks: { ...mapPrefs.levelLocks, [String(gymId)]: { min: neu.get(lock.min) || lock.min, max: neu.get(lock.max) || lock.max } } });
+    await saveMapPrefs({ ...mapPrefs, levelLocks: { ...mapPrefs.levelLocks, [String(gymId)]: { min: stufe(lock.min), max: stufe(lock.max) } } });
   }
   const ziel = scale?.isPartner && scale.isOwner && scale.statTargets?.gradeDist;
   if (ziel) {
-    const statTargets = { ...scale.statTargets, gradeDist: Object.fromEntries(Object.entries(ziel).map(([k, v]) => [neu.get(k) || k, v])) };
+    const statTargets = { ...scale.statTargets, gradeDist: Object.entries(ziel).reduce((o, [k, v]) => ({ ...o, [stufe(k)]: (o[stufe(k)] || 0) + Number(v) }), {}) };
     const { error } = await supabaseClient.from('partner_gyms').update({ stat_targets: statTargets }).eq('gym_id', gymId);
     if (error) console.warn('Zielvorgaben nicht umgestellt:', error.message);
   }
@@ -939,6 +1162,10 @@ export async function csLevelUmbenennen(gym) {
 
 export async function saveCustomScale(e) {
   e.preventDefault();
+  const levelNamen = csZeilenWerte().map(w => w[0].trim()).filter(Boolean), doppelt = levelNamen.find((n, i) => levelNamen.indexOf(n) !== i);
+  if (doppelt) { alert(`„${doppelt}“ gibt es doppelt. Jeder Grad darf nur einmal vorkommen.`); return; }
+  if (!levelNamen.length && csSkala === 'farbe') { alert('Wähle mindestens eine Farbe aus.'); return; }
+  if (!await csFarbenZuweisen()) return;
   if (!await csLevelUmbenennen(document.getElementById('cs-edit-old-name').value)) return;
   const oldName = document.getElementById('cs-edit-old-name').value;
   const newName = document.getElementById('cs-gym-name').value.trim();
@@ -947,14 +1174,15 @@ export async function saveCustomScale(e) {
   const cycleWeeks = parseInt(document.getElementById('cs-cycle').value) || 4;
   const hasFB = document.getElementById('cs-has-fb').checked;
 
-  const mapping = {};
+  let mapping = {};
   const mappingV = {};
   document.querySelectorAll('.cs-level-row').forEach(row => {
-    const name = row.querySelector('.cs-lvl-name').value.trim();
-    const fb = row.querySelector('.cs-lvl-fb').value.trim();
-    const v = row.querySelector('.cs-lvl-v').value.trim();
+    const name = row.querySelector('.cs-lvl-name').value.trim(), art = gradArt(gradNummer(name));
+    const fb = csSkala === 'fb' && art === 'fb' ? gradOhneZusatz(name) : row.querySelector('.cs-lvl-fb').value.trim();
+    const v = csSkala === 'v' && art === 'v' ? gradOhneZusatz(name) : row.querySelector('.cs-lvl-v').value.trim();
     if (name) { mapping[name] = fb; if (v) mappingV[name] = v; }
   });
+  mapping = gradSortiert(mapping);
   const autoConvert = document.getElementById('cs-auto-convert').checked;
   const makeHome = document.getElementById('cs-home-gym').checked;
 

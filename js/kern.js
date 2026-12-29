@@ -76,6 +76,92 @@ export function convertVToFb(str) {
   return lo === hi ? fbToDisplay(lo) : `${fbToDisplay(lo)} - ${fbToDisplay(hi)}`;
 }
 
+// ---------- Grade als Zahl (29.12.2026) ----------
+// Die Level einer Halle dürfen selbst V- oder Fontainebleau-Grade sein („V10“, „6a+“, auch Bereiche „6a–6a+“: es gilt der untere).
+// Level 1, 2, 3 … = 1, 2, 3 …; VB = 99, V0 = 100, V1 = 101 …; Fb 6a = 236, 6a+ = 237, 6b = 238 … (200 + 6 × Ziffer + Buchstabe).
+// Dieselbe Rechnung steht in SQL (public.grade_number, supabase_grade_scales.sql) – Änderungen immer an beiden Stellen.
+export const GRAD_V = 100, GRAD_FB = 200;
+export function gradNummer(name) {
+  const s = String(name ?? '');
+  let m = s.match(/^\s*V\s*(B|\d{1,2})(?![A-Za-z0-9])/i);
+  if (m) return /b/i.test(m[1]) ? GRAD_V - 1 : GRAD_V + Number(m[1]);
+  m = s.match(/^\s*(?:Fb\.?\s*)?([1-9])\s*([abc])(\+?)(?![A-Za-z0-9])/i);
+  if (m) return GRAD_FB + 6 * Number(m[1]) + 2 * 'abc'.indexOf(m[2].toLowerCase()) + (m[3] ? 1 : 0);
+  m = s.match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+export const gradArt = n => n >= GRAD_FB ? 'fb' : n >= GRAD_V - 1 ? 'v' : 'level';
+// Zahl zurück zum Namen (Challenges speichern nur die Zahl)
+export function gradName(n) {
+  if (gradArt(n) === 'v') return n < GRAD_V ? 'VB' : `V${n - GRAD_V}`;
+  if (gradArt(n) === 'fb') { const x = n - GRAD_FB, k = x % 6; return `${Math.floor(x / 6)}${'abc'[k >> 1]}${k % 2 ? '+' : ''}`; }
+  return `Level ${n}`;
+}
+export const gradWort = n => gradArt(n) === 'level' ? `${n}er` : gradName(n);   // „5er“, „V5“, „6a+“
+export const gradOhneZusatz = s => String(s).replace(/\s*\(.*\)$/, '');
+// Kurzform für die runden Routenpunkte: „Level 5“ → „5“, „V2–V3“ → „V2–3“, „6a–6a+“ → „6a/+“, „6a–6c“ → „6a–c“
+export function gradKurz(grade) {
+  let s = String(grade ?? '').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  if (GRAD_FARBE_RE.test(s)) return s.match(GRAD_FARBE_RE)[1];   // „3 Grün“ → „3“, die Farbe zeigt der Punkt selbst
+  if (gradArt(gradNummer(s)) !== 'level') s = gradOhneZusatz(s);   // „V3 (Level 6)“ → „V3“
+  const t = splitRange(s);
+  if (t.length !== 2 || t.some(x => gradArt(gradNummer(x)) === 'level') || gradArt(gradNummer(t[0])) !== gradArt(gradNummer(t[1]))) return s;
+  const [a, b] = t.map(x => x.replace(/\s+/g, ''));
+  if (/^v/i.test(b)) return `${a}–${b.slice(1)}`;
+  if (b === a + '+') return `${a}/+`;
+  return a[0] === b[0] ? `${a}–${b.slice(1)}` : `${a}–${b}`;
+}
+// „Level 5“ bzw. nur „V5“ / „6a“
+export const gradMitLevel = grade => GRAD_FARBE_RE.test(grade) ? grade : gradArt(gradNummer(grade)) === 'level' ? `Level ${gradKurz(grade)}` : gradKurz(grade);
+// ---------- Farben als Skala: Der Grad ist die Grifffarbe, der Name ist „Platz Farbe“ („3 Grün“) ----------
+// Der Platz vorn (leicht → schwer) macht den Namen für Filter, Statistik und Challenges (auch in SQL) zur Zahl.
+export const GRAD_FARBE_RE = /^(\d{1,2}) ([#A-Za-zÀ-ž].*)$/;
+// Farbwert (wie route.holdColor) zu einem Levelnamen; null = keine Farbe
+export function gradFarbe(name, holdColors = []) {
+  const f = (String(name || '').match(GRAD_FARBE_RE) || [])[2];
+  if (!f) return null;
+  return HOLD_COLOR_MAP[f] ? f : (holdColors || []).find(c => c?.name === f)?.v || (parseHoldColor(f) ? parseHoldColor(f).join('/') : null);
+}
+// Skala einer Halle an ihren Levelnamen erkennen: 'v' | 'fb' | 'farbe' | 'level'
+export function gradSkala(namen, holdColors = []) {
+  const arten = namen.map(n => gradFarbe(n, holdColors) ? 'farbe' : gradArt(gradNummer(n)));
+  return ['v', 'fb', 'farbe'].find(a => arten.filter(x => x === a).length > namen.length / 2) || 'level';
+}
+// Die Datenbank (jsonb) merkt sich die Reihenfolge nicht („VB“ stünde hinter „V9“, „1 Schwarz“ hinter „9 Rot“): nach Schwierigkeit ordnen,
+// sobald jeder Name eine Zahl hat
+export function gradSortiert(mapping) {
+  const e = Object.entries(mapping || {});
+  return e.some(x => !gradNummer(x[0])) ? mapping || {} : Object.fromEntries(e.sort((a, b) => gradNummer(a[0]) - gradNummer(b[0])));
+}
+// Zu welchem Level der Liste gehört ein Grad, der nicht (mehr) darin steht? Nach dem Wechsel auf einzelne Grade behalten ältere Routen
+// ihren Bereich („6a–6a+“) und zählen zum unteren Grad („6a“), bis sie abgeschraubt werden (29.12.2026).
+export function gradPlatz(name, skala) {
+  const g = splitRange(gradOhneZusatz(name))[0] || '';
+  return skala === 'v' ? FB_V_TABLE.findIndex(r => r.v === normVGrade(g)) : FB_V_TABLE.findIndex(r => r.fb === (normFbGrade(g) || normFbGrade(g.replace('+', ''))));
+}
+export function gradStufeIn(namen, grade) {
+  if (!grade || namen.includes(grade)) return grade;
+  const skala = gradSkala(namen);
+  if (skala !== 'v' && skala !== 'fb') { const n = gradNummer(grade); return (n && namen.find(x => gradNummer(x) === n)) || grade; }
+  const platz = gradPlatz(grade, skala);
+  if (platz < 0) return grade;
+  const liste = namen.map(n => [n, gradPlatz(n, skala)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  return ((liste.filter(x => x[1] <= platz).pop() || liste[0]) || [grade])[0];
+}
+export function gradStufe(gym, grade) {
+  const m = scales[gym]?.mapping;
+  return !m || !grade || grade in m ? grade : gradStufeIn(Object.keys(m), grade);
+}
+export const routeHatGrad = (r, grade) => r.grade === grade || gradStufe(r.gymName, r.grade) === grade;
+
+// Fb- und V-Wert eines Levels ohne den, der schon der Name ist
+export function gradUmrechnung(scale, lvl) {
+  if (!scale || !scale.hasFB) return [];
+  const glatt = x => String(x || '').toLowerCase().replace(/\s+/g, '').replace(/[–—]/g, '-');
+  const fb = scale.mapping?.[lvl], v = scale.mappingV?.[lvl];
+  return [fb && glatt(fb) !== glatt(lvl) ? `FB ${fb}` : '', v && glatt(v) !== glatt(lvl) ? v : ''].filter(Boolean);
+}
+
 // --- Stammhalle & Zusatzdaten pro Halle (V-Skala, Auto-Umrechnung) ---
 // Stammhalle: angemeldet im Konto (Supabase user_metadata.home_gym_id = ID der Halle – gilt auf allen Geräten und
 // übersteht Umbenennen), als Gast nur in diesem Browser (boulder_home_gym). Seit 20.12.2026; vorher nur im Browser.
@@ -148,12 +234,8 @@ export function toggleHomeGym(name) {
 export function saveGymExtras() { saveStorage('boulder_gym_extras', gymExtras); }
 
 // Level-Beschriftung mit FB- und V-Skala
-export function levelLabel(scale, lvl, fb) {
-  if (!scale || !scale.hasFB) return lvl;
-  const v = scale.mappingV && scale.mappingV[lvl];
-  const bits = [];
-  if (fb) bits.push(`FB ${fb}`);
-  if (v) bits.push(v);
+export function levelLabel(scale, lvl) {
+  const bits = gradUmrechnung(scale, lvl);
   return bits.length ? `${lvl} (${bits.join(' · ')})` : lvl;
 }
 
@@ -204,31 +286,36 @@ export function climbConvert(str, dir) {
 }
 
 export function getClimbCfg(scale) { const c = scale && scale.climb; return c && typeof c === 'object' ? c : null; }
-export function climbRowsOf(scale) { const c = getClimbCfg(scale); return c && Array.isArray(c.rows) && c.rows.length ? c.rows : CLIMB_GRADE_TABLE; }
+// Französisch als Hauptskala: jeder Grad einzeln („5a/5b“ der Tabelle steht für zwei), UIAA umgerechnet
+export const CLIMB_FR_ROWS = [...new Set(CLIMB_GRADE_TABLE.flatMap(r => r.french.split('/')))].map(french => ({ uiaa: climbFrToUiaa(french) || '', french }));
+export const climbStandard = primary => primary === 'fr' ? CLIMB_FR_ROWS : CLIMB_GRADE_TABLE;
+export function climbRowsOf(scale) { const c = getClimbCfg(scale); return c && Array.isArray(c.rows) && c.rows.length ? c.rows : climbStandard(climbUses(scale).primary); }
 export function climbUses(scale) {
   const c = getClimbCfg(scale);
-  let u = !c || c.uiaa !== false, f = !c || c.french !== false;
+  let u = !c || c.uiaa !== false, f = !!c && c.french !== false;
+  if (u && f && !c.primary && c.hall !== true) f = false;   // ältere Hallen ohne gewählte Hauptskala: nur UIAA, Französisch lässt sich dazuschalten (29.12.2026)
   if (!u && !f) { u = true; f = true; }
-  return { uiaa: u, french: f, hall: !!(c && c.hall === true) };
+  return { uiaa: u, french: f, hall: !!(c && c.hall === true), primary: !u || (f && c?.primary === 'fr') ? 'fr' : 'uiaa' };   // primary: steht vorn und auf dem Routenpunkt
 }
 export function climbRowLabel(scale, row) {
   const u = climbUses(scale);
   const h = u.hall && row.hall ? row.hall : '';
   const a = u.uiaa && row.uiaa ? row.uiaa : '', b = u.french && row.french ? row.french : '';
-  let g = a || b;
-  if (a && b) g = `UIAA ${a} · Fr. ${b}`;
+  let g = a ? `UIAA ${a}` : b ? `Fr. ${b}` : '';
+  if (a && b) g = u.primary === 'fr' ? `Fr. ${b} · UIAA ${a}` : `UIAA ${a} · Fr. ${b}`;
   return h && g ? `${h} · ${g}` : (h || g);
 }
 export function climbPrimaryGrade(scale, row) {
   const u = climbUses(scale);
   if (u.hall && row.hall) return row.hall;
-  return u.uiaa ? (row.uiaa || row.french) : (row.french || row.uiaa);
+  return u.primary === 'uiaa' ? (row.uiaa || row.french) : (row.french || row.uiaa);
 }
 // Hallenlevel einer Route: über die Zeile der Hallenskala (UIAA+Franz.) ermittelt, sonst gespeicherter Wert
 export function climbHallOf(route, scale) {
   const u = climbUses(scale); if (!u.hall) return '';
   const c = route.climb || {};
-  const row = climbRowsOf(scale).find(r => r.hall && (r.uiaa || '') === (c.uiaa || '') && (r.french || '') === (c.french || ''));
+  const gleich = climbRowsOf(scale).filter(r => r.hall && (r.uiaa || '') === (c.uiaa || '') && (r.french || '') === (c.french || ''));
+  const row = gleich.find(r => r.hall === c.hall) || (c.uiaa || c.french ? gleich[0] : null);   // Level ohne Umrechnung: nur über den Namen
   return (row && row.hall) || c.hall || '';
 }
 export function climbOptionRows(scale) {
@@ -246,6 +333,7 @@ export function climbGradeShort(route) {
   const bits = [], hall = climbHallOf(route, scales[route.gymName]);
   if (c.uiaa && u.uiaa) bits.push(`UIAA ${c.uiaa}`);
   if (c.french && u.french) bits.push(`Fr. ${c.french}`);
+  if (u.primary === 'fr') bits.reverse();
   const g = bits.join(' / ');
   if (hall) return g ? `${hall} · ${g}` : hall;
   return g || climbGradeWithScale(route) || '?';
@@ -256,6 +344,7 @@ export function climbGradeIcon(route) {
   const c = route.climb || {}, u = climbUses(scales[route.gymName]);
   const hall = climbHallOf(route, scales[route.gymName]);
   if (hall) return String(hall).replace(/^Level\s*/i, '');
+  if (c.french && u.primary === 'fr') return c.french;
   if (c.uiaa && u.uiaa) return c.uiaa;
   if (c.french && u.french) return c.french;
   return String(route.grade || '?').replace(/^(UIAA|Fr\.?)\s*/i, '');
@@ -264,7 +353,9 @@ export function climbGradeIcon(route) {
 export function climbGradeWithScale(route) {
   const g = String((route && route.grade) || '').trim();
   if (!g || !routeIsClimb(route)) return g;
-  const c = route.climb || {}, k = normClimb(g);
+  const c = route.climb || {}, k = normClimb(g), cfg = getClimbCfg(scales[route.gymName]);
+  // Hauptskala der Halle gewechselt: ältere Routen zeigen sie auch
+  if (cfg?.primary && !cfg.hall) { const fr = climbUses(scales[route.gymName]).primary === 'fr'; if (fr && c.french) return `Fr. ${c.french}`; if (!fr && c.uiaa) return `UIAA ${c.uiaa}`; }
   if (c.hall && normClimb(c.hall) === k) return g;
   if (c.uiaa && normClimb(c.uiaa) === k) return `UIAA ${g}`;
   if (c.french && normClimb(c.french) === k) return `Fr. ${g}`;
@@ -272,7 +363,11 @@ export function climbGradeWithScale(route) {
   if (climbUiaaToFr(g)) return `UIAA ${g}`;
   return g;
 }
-export const routeDisplayName = r => r.name || `${climbGradeWithScale(r)} ${holdColorLabel(r.holdColor)}`.trim();
+export const routeDisplayName = r => {
+  if (r.name) return r.name;
+  const g = climbGradeWithScale(r), f = holdColorLabel(r.holdColor);
+  return f && g.endsWith(' ' + f) ? g : `${g} ${f}`.trim();   // Farbskala: Farbe nicht doppelt nennen
+};
 
 // --- Mattentyp & Sektor-Zuordnung ---
 export const matType = m => (m && m.type === 'climb') ? 'climb' : 'boulder';

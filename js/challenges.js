@@ -4,8 +4,8 @@
 import './statistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, activeInteractionRouteId, assignChInboxInvites, chInboxInvites, communityGymMeta, currentAuthUser,
-  freshAuthUser, holdColorBg, holdColorIsLight, holdColorLabel, localIsoOf, mapRoutes, myCommunities,
-  refreshColorPickers, routeDisplayName, routeIsClimb, scales, weekStartIso } from './kern.js';
+  freshAuthUser, gradKurz, gradName, gradWort, holdColorBg, holdColorIsLight, holdColorLabel, localIsoOf, mapRoutes,
+  myCommunities, refreshColorPickers, routeDisplayName, routeIsClimb, scales, weekStartIso } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
 import { switchView } from './navigation.js';
 import { getMapGymName, renderMapView } from './karte-ansicht.js';
@@ -35,7 +35,7 @@ export const chIsTop = st => st === 'topped' || st === 'flashed';
 export const chNormId = v => { const s = String(v); return /^\d+$/.test(s) ? Number(s) : s; };
 export const chPad = n => String(n).padStart(2, '0');
 export const chIsRelative = c => c.duration_minutes != null;
-export const chCleanGrade = g => g ? String(g).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+export const chCleanGrade = g => g ? gradKurz(g) : '?';
 export function chFmtDuration(sec) {
   sec = Math.max(0, Math.round(sec));
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
@@ -80,10 +80,10 @@ export function chGradeMatch(c, route) {
 export function chCountGradeText(c) {
   const a = c.grade_filter, b = c.grade_max;
   if (a == null && b == null) return 'Boulder';
-  if (a != null && a === b) return `${a}er`;
-  if (b == null) return `Boulder ab Level ${a}`;
-  if (a == null) return `Boulder bis Level ${b}`;
-  return `Boulder Level ${a}–${b}`;
+  if (a != null && a === b) return gradWort(a);
+  if (b == null) return `Boulder ab ${gradName(a)}`;
+  if (a == null) return `Boulder bis ${gradName(b)}`;
+  return `Boulder ${gradName(a)}–${gradName(b).replace('Level ', '')}`;
 }
 export const chCountUnit = (c, n) => chCountFlash(c) ? (n === 1 ? 'Flash' : 'Flashes') : (n === 1 ? 'Route' : 'Routen');
 // Erste zählende Schraubwoche bzw. (Partnerhalle) erster Schraubtag
@@ -116,8 +116,8 @@ export function chProgressText(x, c) {
 export const chStreakNow = x => `aktuell ${x.streak_current || 0} in Folge`;
 export function chRuleText(c) {
   if (chIsCount(c)) return `Die meisten ${chCountGradeText(c)} ${chCountFlash(c) ? 'flashen' : 'durchsteigen'}${c.target_count ? ` · Ziel: ${c.target_count}` : ''}${c.gym_name ? ' in ' + c.gym_name : ''}`;
-  if (chIsStreak(c)) return `Jede neue ${c.grade_filter}er ${c.streak_mode === 'top' ? 'durchsteigen' : 'flashen'}${c.target_count ? ` · Ziel: ${c.target_count} in Folge` : ' · längste Serie gewinnt'}${c.gym_name ? ' in ' + c.gym_name : ''}`;
-  return c.type === 'generic' ?`${c.target_percent}% aller ${c.grade_filter}er-Routen${c.gym_name ? ' in ' + c.gym_name : ''}` : `Feste Routenauswahl${c.gym_name ? ' in ' + c.gym_name : ''}`;
+  if (chIsStreak(c)) return `Jede neue ${gradWort(c.grade_filter)} ${c.streak_mode === 'top' ? 'durchsteigen' : 'flashen'}${c.target_count ? ` · Ziel: ${c.target_count} in Folge` : ' · längste Serie gewinnt'}${c.gym_name ? ' in ' + c.gym_name : ''}`;
+  return c.type === 'generic' ?`${c.target_percent}% aller ${gradWort(c.grade_filter)}-Routen${c.gym_name ? ' in ' + c.gym_name : ''}` : `Feste Routenauswahl${c.gym_name ? ' in ' + c.gym_name : ''}`;
 }
 export function chTimeText(c) {
   return chIsRelative(c) ? `⏱ ${chFmtMinutes(c.duration_minutes)} ab deinem Start` : `📅 ${chFmtDate(c.start_date)} – ${chFmtDate(c.end_date)}`;
@@ -636,7 +636,7 @@ export async function chLoadRoutes() {
 // Stand im Zeitraum der Challenge (wie die Hallenkarte, chRouteDoneAt): früher geschaffte Routen zählen erst nach einem neuen Durchstieg
 export function chRoutesHtml(canLog, st) {
   const sc = CH.list.find(x => x.challenge.id === CH.activeId)?.challenge;
-  if (chIsStreak(sc) && !CH.lbRoutes.length) return `<p class="text-xs text-slate-500 text-center py-3">Seit dem Start wurde noch keine neue ${sc.grade_filter}er geschraubt – die Serie beginnt mit der ersten.</p>`;
+  if (chIsStreak(sc) && !CH.lbRoutes.length) return `<p class="text-xs text-slate-500 text-center py-3">Seit dem Start wurde noch keine neue ${gradWort(sc.grade_filter)} geschraubt – die Serie beginnt mit der ersten.</p>`;
   if (!CH.lbRoutes.length) return '<p class="text-xs text-slate-500 text-center py-3">Keine Routen gefunden.</p>';
   const item = CH.list.find(x => x.challenge.id === CH.activeId);
   const l = item ? { c: item.challenge, p: item, ascents: CH.lbAscents || new Map() } : null;
@@ -1008,7 +1008,7 @@ export function chSetType(t) {
     document.getElementById(t === 'generic' ? 'ch-generic-satz' : 'ch-count-frage').after(document.getElementById('ch-lvl-zeile'));
     chInitCountRange(true);
   }
-  if (t === 'streak') { chSetTimeMode('fixed'); chSetStreakMode(CH.streakMode); }
+  if (t === 'streak') { chInitCountRange(true); chSetTimeMode('fixed'); chSetStreakMode(CH.streakMode); }
   else if (t === 'count') { chSetCountMode(CH.countMode); }
   else if (t === 'generic') chUpdateGenericHint(); else chRenderRoutePicker();
 }
@@ -1030,6 +1030,10 @@ export function chSetCountMode(m) {
 export function chInitCountRange(keep = false) {
   const levels = gymGradeLevels(document.getElementById('ch-gym')?.value || '');
   const n = levels.length, old = CH.countRange;
+  const serie = document.getElementById('ch-streak-grade'), vorher = serie.value;   // Serie: genau ein Grad dieser Halle
+  const wahl = levels.filter(l => parseLevelNumber(l));
+  serie.innerHTML = wahl.map(l => `<option value="${parseLevelNumber(l)}">${escapeHtmlText(l)}</option>`).join('');
+  serie.value = [...serie.options].some(o => o.value === vorher) ? vorher : String(parseLevelNumber(wahl[Math.floor(wahl.length / 2)]) || '');
   let lo = Math.floor((n - 1) / 2), hi = lo;
   if (keep && old && old.levels.join('|') === levels.join('|')) ({ lo, hi } = old);
   CH.countRange = { levels, lo: Math.max(0, lo), hi: Math.max(0, hi) };
@@ -1169,7 +1173,7 @@ export function chGenericMatches() {
 }
 export function chGenericRuleText(f) {
   const parts = [];
-  if (f.min || f.max) parts.push(f.min && f.max ? (f.min === f.max ? `Level ${f.min}` : `Level ${f.min}–${f.max}`) : f.min ? `ab Level ${f.min}` : `bis Level ${f.max}`);
+  if (f.min || f.max) parts.push(f.min && f.max ? (f.min === f.max ? gradName(f.min) : `${gradName(f.min)}–${gradName(f.max).replace('Level ', '')}`) : f.min ? `ab ${gradName(f.min)}` : `bis ${gradName(f.max)}`);
   if (f.inclines.length) parts.push('Neigung ' + f.inclines.map(v => INCLINE_LABELS[v] || v).join('/'));
   if (f.styles.length) parts.push('Stil ' + f.styles.map(styleLabel).join('/'));
   if (f.holds.length) parts.push('Griffe ' + f.holds.map(h => TAG_HOLD_LABELS[h] || h).join('/'));
@@ -1338,7 +1342,7 @@ export async function chSubmitCreate() {
   let routeIds = null;   // feste Routenliste (spezifisch oder generisch mit Tags)
   if (CH.createType === 'streak') {
     const grade = parseInt(document.getElementById('ch-streak-grade').value);
-    if (!(grade > 0)) return chShowCreateError('Bitte gib das Level der Serie an.');
+    if (!(grade > 0)) return chShowCreateError('Bitte wähle den Grad der Serie.');
     const tgt = parseInt(document.getElementById('ch-streak-target').value);
     row.grade_filter = grade; row.streak_mode = CH.streakMode; row.target_count = tgt > 0 ? Math.min(500, tgt) : null;
   } else if (CH.createType === 'count') {

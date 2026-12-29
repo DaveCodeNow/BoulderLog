@@ -3,9 +3,9 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './listen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach listen.js
 import { activeMapLevel, assignMapEditMode, assignMapHeatView, assignMapHighlightRouteId, assignMapLastDetailed,
-  builderActive, gymLevelLayouts, holdColorBg, holdColorIsLight, mapActiveLevels, mapEditMode, mapHeatView, mapRoutes,
-  mapSelectedRoutes, mapSessionView, mapStageSize, parseHoldColor, routeActivities, routeIsClimb, routeLevel,
-  saveStorage, scales, uiLocale } from './kern.js';
+  builderActive, gradKurz, gymLevelLayouts, holdColorBg, holdColorIsLight, mapActiveLevels, mapEditMode, mapHeatView,
+  mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, parseHoldColor, routeActivities, routeIsClimb,
+  routeLevel, saveStorage, scales, uiLocale } from './kern.js';
 import { closeMapPopovers, currentTab, toggleMapFilterDrawer, updateMapLevelCounts } from './navigation.js';
 import { applyPinSizeVar, getMapGymName, getPlanAspect, mapEl, mapOrt, mapPinsDetailed, pinOrt, renderMapView,
   resetMapZoom } from './karte-ansicht.js';
@@ -237,7 +237,7 @@ export function heatPinEl(route, n, gone, detailed) {
   Object.assign(pin.style, { background: holdColorBg(route.holdColor), color: isLight ? '#1c1c1e' : '#ffffff',
     transform: 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))', boxShadow: '0 0 0 2px rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,0.55)', zIndex: '4' });
   if (gone) pin.style.opacity = '0.55';   // abgeschraubt: leicht transparent an der alten Stelle
-  const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
+  const g = route.grade ? gradKurz(route.grade) : '';
   pin.textContent = g;
   if (g.length > 3) pin.style.fontSize = '8px';
   pin.dataset.routeId = route.id;

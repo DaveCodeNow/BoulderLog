@@ -5,11 +5,11 @@ import './statistik-basis.js'; // Ladereihenfolge: dieses Modul läuft direkt na
 import { supabaseClient } from './supabase-start.js';
 import { SYM, symPfad } from './symbole.js';
 import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
-  assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, communityIconHtml, communityStatsCache,
-  currentAuthUser, formatDateDe, getDaysUntilReset, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel,
-  homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml, privateRouteNames, projectNameEditId, routeDisplayName,
-  routeIsClimb, routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale,
-  weekStartOf } from './kern.js';
+  assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, climbUses, communityIconHtml,
+  communityStatsCache, currentAuthUser, formatDateDe, getDaysUntilReset, gradArt, gradKurz, gradName, gymOptionsHtml,
+  holdColorBg, holdColorIsLight, holdColorLabel, homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml,
+  privateRouteNames, projectNameEditId, routeDisplayName, routeIsClimb, routeNamesDbMissing, saveStorage, scales,
+  sessions, statsDisplayMode, uiLocale, weekStartOf } from './kern.js';
 import { currentTab, partnerUiRole } from './navigation.js';
 import { PIN_STATUS_MARKS, pinStatusMarkHtml } from './karte-ansicht.js';
 import { parseLevelNumber } from './karte-bau.js';
@@ -57,11 +57,15 @@ if (!['asc', 'desc'].includes(gStats.pyrOrder)) gStats.pyrOrder = 'desc';
 if (!['level', 'fb', 'v'].includes(gStats.scale)) gStats.scale = 'level';
 if (!['boulder', 'climb'].includes(gStats.disc)) gStats.disc = 'boulder';   // Bouldern ist der Standard
 if (!['uiaa', 'fr'].includes(gStats.cscale)) gStats.cscale = 'uiaa';
+if (gStats.cscaleWahl == null) gStats.cscaleWahl = gStats.cscale === 'fr';   // selbst gewählt? Sonst gilt die Hauptskala der Halle
+export const gsKletterSkala = () => gStats.cscaleWahl ? gStats.cscale : climbUses(scales[gStats.gym]).primary;
 export const gsN = (b, c) => gStats.disc === 'climb' ? c : b;   // Wortwahl: Boulder / Routen
 // Rang einer Kletterroute in der UIAA/Französisch-Tabelle (1 = leichtester Grad), 0 = unbekannt
 export function climbRankOf(r) {
   const c = (r && r.climb) || {};
-  const nu = normClimb(c.uiaa), nf = normClimb(c.french), T = CLIMB_GRADE_TABLE;
+  // Bereich eines Hallenlevels („7+ bis 8-“): zählt zum unteren Grad, wie beim Bouldern
+  const unten = v => normClimb(String(v || '').split(/\s+(?:bis|to)\s+|\s*–\s*/i)[0]);
+  const nu = unten(c.uiaa), nf = unten(c.french), T = CLIMB_GRADE_TABLE;
   let i = -1;
   if (nu && nf) i = T.findIndex(x => normClimb(x.uiaa) === nu && normClimb(x.french) === nf);
   if (i < 0 && nu) i = T.findIndex(x => normClimb(x.uiaa) === nu);
@@ -123,9 +127,9 @@ export function gsLevelInfo() {
   return { levels: Array.from(labels.keys()).sort((a, b) => a - b), labels, fb, v: vv, profile, hasProfile: profile.size > 0 };
 }
 // Anzeigename eines Levels in der gewählten Skala (Level / Fb / V); fehlt die Umrechnung, gilt der Level-Name
-export const gsLevelName = (info, n) => info.labels.get(n) || (gStats.disc === 'climb' ? `Grad ${n}` : `Level ${n}`);
+export const gsLevelName = (info, n) => info.labels.get(n) || (gStats.disc === 'climb' ? `Grad ${n}` : gradName(n));
 export const gsLabel = (info, n) => {
-  if (gStats.disc === 'climb') return (gStats.cscale === 'fr' ? info.fb.get(n) : info.labels.get(n)) || `Grad ${n}`;
+  if (gStats.disc === 'climb') return (gsKletterSkala() === 'fr' ? info.fb.get(n) : info.labels.get(n)) || `Grad ${n}`;
   if (gStats.scale === 'fb' && info.fb.has(n)) return info.fb.get(n);
   if (gStats.scale === 'v' && info.v.has(n)) return info.v.get(n);
   return gsLevelName(info, n);
@@ -135,7 +139,7 @@ export const gsScaleHasData = info => gStats.disc === 'climb' || gStats.scale ==
 // Trenner zwischen zwei Grenzen (bei Bereichen wie 6A–6B wäre „–“ missverständlich)
 export const gsSpan = (a, b) => (gStats.disc !== 'climb' && gStats.scale === 'level') ? `${a} – ${b}` : `${a} bis ${b}`;
 // Nicht-ganzzahlige Mittelwerte: Level als Dezimalzahl, in Fb/V als „≈ nächster Grad“
-export const gsFmtFrac = (info, v) => (gStats.disc !== 'climb' && gStats.scale === 'level')
+export const gsFmtFrac = (info, v) => (gStats.disc !== 'climb' && gStats.scale === 'level' && gradArt(v) === 'level')
   ? `Level ${v.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })}`
   : `≈ ${gsLabel(info, Math.round(v))}`;
 
@@ -210,7 +214,7 @@ export function routeHungInRange(r, range) {
 }
 
 // ---------- Filter-Aktionen ----------
-export function gsSetScale(k) { if (gStats.disc === 'climb') gStats.cscale = k; else gStats.scale = k; gsSave(); renderStatsAll(); }
+export function gsSetScale(k) { if (gStats.disc === 'climb') { gStats.cscale = k; gStats.cscaleWahl = true; } else gStats.scale = k; gsSave(); renderStatsAll(); }
 export function gsSetDisc(d) {
   if (d === gStats.disc) return;
   gStats.disc = d === 'climb' ? 'climb' : 'boulder';
@@ -316,7 +320,7 @@ export function gsRenderPanel() {
   const scInfo = gsLevelInfo();
   const isClimbMode = gStats.disc === 'climb';
   const scaleItems = isClimbMode ? [['uiaa', 'UIAA'], ['fr', 'Französisch']] : GS_SCALES;
-  const scaleActive = isClimbMode ? gStats.cscale : gStats.scale;
+  const scaleActive = isClimbMode ? gsKletterSkala() : gStats.scale;
   document.getElementById('gs-scale-seg').innerHTML = scaleItems.map(([k, l]) =>
     `<button type="button" data-on-click="gsSetScale('${k}')" aria-pressed="${scaleActive === k}" class="flex-1 px-3 py-1.5 rounded-lg font-semibold ${scaleActive === k ? 'seg-an' : 'text-slate-400 hover:text-slate-200'}">${l}</button>`).join('');
   document.getElementById('gs-scale-hint').innerText = (isClimbMode || gsScaleHasData(scInfo)) ? ''
@@ -1436,9 +1440,13 @@ export function communityStatsHtml(c) {
     const lv = parseLevelNumber(grade);
     if (lv > 0) byLevel.set(lv, (byLevel.get(lv) || 0) + Number(n));
   });
-  const gradedTops = [...byLevel.values()].reduce((a, b) => a + b, 0);
-  const avg = gradedTops ? [...byLevel].reduce((s, [lv, n]) => s + lv * n, 0) / gradedTops : 0;
-  const maxLv = byLevel.size ? Math.max(...byLevel.keys()) : 0;
+  // Level, V- und Fb-Grade lassen sich nicht mitteln: Ø und Höchstwert gelten für die Skala mit den meisten Tops
+  const jeArt = {};
+  byLevel.forEach((n, lv) => { jeArt[gradArt(lv)] = (jeArt[gradArt(lv)] || 0) + n; });
+  const art = Object.keys(jeArt).sort((a, b) => jeArt[b] - jeArt[a])[0], gleiche = [...byLevel].filter(([lv]) => gradArt(lv) === art);
+  const gradedTops = jeArt[art] || 0;
+  const avg = gradedTops ? gleiche.reduce((s, [lv, n]) => s + lv * n, 0) / gradedTops : 0;
+  const maxLv = gleiche.length ? Math.max(...gleiche.map(([lv]) => lv)) : 0;
   const share = c.active_routes ? Math.round(c.active_routes_topped / c.active_routes * 100) : 0;
   const counted = Number(c.members) - Number(c.hidden_members || 0);
 
@@ -1450,7 +1458,7 @@ export function communityStatsHtml(c) {
 
   const tiles = statKpiGrid([
     statKpiTile('Gemeinsame Tops', fmt(c.tops), Number(c.flashes) ? `davon ${fmt(c.flashes)} Flash` : 'ihr alle zusammen'),
-    statKpiTile('Ø Schwierigkeit', gradedTops ? `Level ${fmt(avg, 1)}` : '–', gradedTops ? 'über alle Boulder-Tops' : 'noch keine Boulder-Tops'),
+    statKpiTile('Ø Schwierigkeit', !gradedTops ? '–' : art === 'level' ? `Level ${fmt(avg, 1)}` : `≈ ${gradName(Math.round(avg))}`, gradedTops ? 'über alle Boulder-Tops' : 'noch keine Boulder-Tops'),
     statKpiTile('Halle erobert', c.active_routes ? `${share} %` : '–', c.active_routes ? `${fmt(c.active_routes_topped)} von ${fmt(c.active_routes)} aktuellen Routen` : 'noch keine Routen'),
     statKpiTile('Letzte 30 Tage', fmt(c.tops_30d), Number(c.tops_30d) === 1 ? 'Top' : 'Tops')
   ]);
@@ -1461,14 +1469,14 @@ export function communityStatsHtml(c) {
           <p class="text-[10px] uppercase tracking-wide font-semibold text-slate-500">So verteilen sich eure Tops</p>
           ${[...byLevel].sort((a, b) => a[0] - b[0]).map(([lv, n]) => `
             <div class="flex items-center gap-2 text-[11px]">
-              <span class="w-14 flex-shrink-0 text-slate-400">Level ${lv}</span>
+              <span class="w-14 flex-shrink-0 text-slate-400">${gradName(lv)}</span>
               <span class="flex-1 h-2 rounded-full bg-slate-700/50 overflow-hidden"><span class="block h-full rounded-full" style="width:${Math.max(4, Math.round(n / maxN * 100))}%;background:var(--accent)"></span></span>
               <span class="w-8 text-right tabular-nums text-slate-300">${fmt(n)}</span>
             </div>`).join('')}
         </div>` : '';
 
   const facts = [
-    maxLv ? `🚀 Höchster gemeinsamer Durchstieg: <b class="text-slate-200">Level ${maxLv}</b>` : '',
+    maxLv ? `🚀 Höchster gemeinsamer Durchstieg: <b class="text-slate-200">${gradName(maxLv)}</b>` : '',
     Number(c.projects) ? `<span class="proj-farbe">🎯</span> <b class="text-slate-200">${fmt(c.projects)}</b> laufende ${Number(c.projects) === 1 ? 'Projekt' : 'Projekte'} in der Community` : '',
     `🔥 <b class="text-slate-200">${fmt(c.active_members_30d)} von ${fmt(counted)}</b> ${counted === 1 ? 'Mitglied war' : 'Mitgliedern waren'} in den letzten 30 Tagen aktiv`,
     Number(c.climb_tops) ? `🧗 Dazu <b class="text-slate-200">${fmt(c.climb_tops)}</b> geschaffte Kletterrouten` : ''
@@ -1541,7 +1549,7 @@ export function routeNamesTableMissing(err) { return /route_private_names|relati
 export function projectRowHtml(x) {
   const colorHex = holdColorBg(x.r.holdColor);
   const isLight = holdColorIsLight(x.r.holdColor);
-  const cleanGrade = x.r.grade ? String(x.r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+  const cleanGrade = x.r.grade ? gradKurz(x.r.grade) : '?';
   const hallen = new Set(mapRoutes.map(r => r.gymName)).size > 1;
   const n = parseInt(x.attempts, 10);
   const info = [x.r.sectorName || '', hallen ? x.r.gymName : ''].filter(Boolean).map(t => `<span data-i18n-skip>${escapeHtmlText(t)}</span>`)

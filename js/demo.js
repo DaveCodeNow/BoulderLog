@@ -5,7 +5,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1.
    Läuft als erstes Modul (vor supabase-start.js) – darf beim Laden nichts aus anderen Modulen brauchen. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import { localIsoOf, weekStartIso } from './kern.js';
+import { gradNummer, localIsoOf, weekStartIso } from './kern.js';
 import { actFromRow } from './projekte-sessions.js';
 import { streakOrder } from './ziele.js';
 // ---------- Ende Importe ----------
@@ -379,7 +379,7 @@ export const demoInCommunity = (route, cid) => {
   return !!g && g.community_id === cid;
 };
 export const demoVorTagen = (iso, tage) => iso && Date.parse(iso) >= Date.now() - tage * 864e5;
-export const demoStufe = grade => { const m = String(grade || '').match(/\d+/); return m ? +m[0] : -1; };
+export const demoStufe = grade => gradNummer(grade) || -1;
 
 Object.assign(demoRpcFunktionen, {
   my_communities() {

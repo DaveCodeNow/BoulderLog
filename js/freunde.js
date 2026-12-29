@@ -5,7 +5,7 @@ import './anmeldung.js'; // Ladereihenfolge: dieses Modul läuft direkt nach anm
 import { supabaseClient } from './supabase-start.js';
 import { activeFriendData, assignActiveFriendData, assignFpStatsGym, assignFpStatsSub, assignMyAvatarUrl,
   assignPendingRequests, assignSocialFeed, chInboxInvites, communityCopyNotices, communityMergeOffers,
-  currentAuthUser, ensureProfileExists, fpStatsGym, fpStatsSub, friendsCount, gymSharesIn, holdColorBg,
+  currentAuthUser, ensureProfileExists, fpStatsGym, fpStatsSub, friendsCount, gradKurz, gymSharesIn, holdColorBg,
   holdColorIsLight, localFriendsList, myAvatarUrl, pendingRequests, routeIsClimb, saveStorage, socialFeed,
   todayLocalIso, uiLocale } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
@@ -353,7 +353,7 @@ export function fpProjectRow(x) {
   const r = x.r;
   const colorHex = holdColorBg(r.holdColor);
   const isLight = holdColorIsLight(r.holdColor);
-  const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+  const cleanGrade = r.grade ? gradKurz(r.grade) : '?';
   const where = [r.gymName, r.sectorName].filter(Boolean).join(' • ');
   const daysTxt = x.days == null ? '' : x.kind === 'active' ? (x.days === 1 ? 'seit 1 Tag' : `seit ${x.days} Tagen`) : (x.days === 1 ? '1 Tag' : `${x.days} Tage`);
   const meta = [daysTxt, x.attempts != null ? socTriesText(x.attempts) : ''].filter(Boolean);

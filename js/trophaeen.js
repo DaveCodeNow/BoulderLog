@@ -5,7 +5,7 @@ import { supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { symPfad } from './symbole.js';
 import { archivedRoutes, currentAuthUser, freshAuthUser, goalIsTop, goals, homeGym, isoLocalDate, loadStorage,
-  localFriendsList, mapRoutes, saveStorage, scales, sessions } from './kern.js';
+  localFriendsList, mapRoutes, routeHatGrad, saveStorage, scales, sessions } from './kern.js';
 import { celebrateWithConfetti, cssColorHex, escapeHtmlText } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { renderHomeNeu, seenFlag, setSeenFlag } from './startseite.js';
@@ -79,7 +79,7 @@ export function troStoreKey() { return 'boulder_trophies_' + (currentAuthUser?.i
 export let troMem = {};   // Stand dieser Sitzung je Konto: gilt auch, wenn der Browser nicht speichert (Speicher voll oder gesperrt)
 export function troStoreLoad() {
   const s = loadStorage(troStoreKey(), null) || troMem[troStoreKey()];
-  return s && typeof s === 'object' ? { init: !!s.init, best: s.best || {}, fresh: Array.isArray(s.fresh) ? s.fresh : [], freshAt: s.freshAt || 0, ranks: s.ranks || {} } : { init: false, best: {}, fresh: [], freshAt: 0, ranks: {} };
+  return s && typeof s === 'object' ? { init: !!s.init, best: s.best || {}, fresh: Array.isArray(s.fresh) ? s.fresh : [], freshAt: s.freshAt || 0, ranks: s.ranks || {}, grade: s.grade || {} } : { init: false, best: {}, fresh: [], freshAt: 0, ranks: {}, grade: {} };
 }
 export function troStoreSave(s) { troMem[troStoreKey()] = s; saveStorage(troStoreKey(), s); }
 
@@ -114,7 +114,7 @@ export function troGymSections(gym) {
   // Halle meistern
   const hanging = goalRoutes(gym, false).filter(r => !r.interaction?.hiddenInStats);
   const hangTop = hanging.filter(r => goalIsTop(r.interaction?.status)).length;
-  const missTop = lv.filter(l => !tops.some(r => r.grade === l)), missFl = lv.filter(l => !fl.some(r => r.grade === l));
+  const missTop = lv.filter(l => !tops.some(r => routeHatGrad(r, l))), missFl = lv.filter(l => !fl.some(r => routeHatGrad(r, l)));
   const master = [];
   if (lv.length) {
     master.push({ key: k('all-top'), icon: 'layers', title: 'Alle Level getoppt', fixed: missTop.length ? `Noch offen: ${missTop.slice(0, 3).join(', ')}${missTop.length > 3 ? ' …' : ''} · ${lv.length - missTop.length} von ${lv.length}` : 'In jedem Grad mindestens ein Top', done: !missTop.length });
@@ -274,10 +274,17 @@ export function trophyCheck() {
   if (!troReady || !currentAuthUser) { trophyAnzeigen(); return; }
   const st = troStoreLoad();
   const fresh = [];
-  troScopes().forEach(scope => troFlat(scope).forEach(({ key, it, kind }) => {
+  let umbenannt = false;
+  troScopes().forEach(scope => {
+   // Neue Namen in der Skala der Halle (z. B. „Level 5“ → „V4“, 29.12.2026): dieselben Trophäen heißen nur anders und zählen still weiter
+   const gradeId = String(scales[scope]?.db_id ?? scope), namen = scope === 'all' ? [] : gymGradeLevels(scope), alt = st.grade[gradeId];
+   const neueNamen = new Set(alt ? namen.filter(n => !alt.includes(n)) : []);
+   if (namen.length && namen.join('|') !== (alt || []).join('|')) { st.grade[gradeId] = namen; umbenannt = true; }
+   troFlat(scope).forEach(({ key, it, kind }) => {
     const cur = troItemCur(it, kind), had = st.best[key] || 0;
-    if (cur > had) { if (st.init) fresh.push({ key, it, kind, scope, tier: cur }); st.best[key] = cur; }
-  }));
+    if (cur > had) { if (st.init && !(kind === 'ladder' && neueNamen.has(it.label))) fresh.push({ key, it, kind, scope, tier: cur }); st.best[key] = cur; }
+   });
+  });
   if (!st.init) {
     st.init = true;
     troStoreSave(st);
@@ -294,7 +301,7 @@ export function trophyCheck() {
     st.freshAt = Date.now();
     troStoreSave(st);
     if (troPrefs.on && troPrefs.celebrate) troShowNew(zeigen);
-  }
+  } else if (umbenannt) troStoreSave(st);
   trophyAnzeigen();
 }
 

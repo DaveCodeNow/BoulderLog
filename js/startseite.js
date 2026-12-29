@@ -9,10 +9,10 @@ import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, 
   assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
   builderDraft, builderLayout, builderOriginal, builderPanelOpen, builderShowPlan, builderTool, currentAuthUser,
   currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
-  goals, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView,
-  mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
-  privacySettings, projects, replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb, saveRouteExtras,
-  saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf } from './kern.js';
+  goals, gradMitLevel, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode,
+  mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen,
+  onboardingState, privacySettings, projects, replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb,
+  saveRouteExtras, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapChallenge, openMapFiltered,
   openMapNeue, partnerUiRole, populateFilterLevelDropdowns, routeMatchesMapGoal, startRouteEditMode,
   switchView } from './navigation.js';
@@ -30,7 +30,8 @@ import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown,
   sessionActStats } from './projekte-sessions.js';
 import { quickOn } from './schnell.js';
-import { addLevelRowToForm, openCustomScaleModal, openGymShareModal, updatePlanPreview } from './logbuch-hallen.js';
+import { addLevelRowToForm, csSkalaErkennen, openCustomScaleModal, openGymShareModal,
+  updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
 import { ownProjectName } from './statistik.js';
 import { chCleanGrade, chFetchParticipations, chLiveRunning, chRouteOffen, chWindow,
@@ -497,7 +498,7 @@ export const CS_TUT_STEPS = [
     target: () => document.getElementById('cs-plan-label')?.closest('.hp-z'),
     tip: 'Ein Screenshot reicht: Zuschneiden und drehen kannst du das Bild gleich hier. Hochkant nutzt den Bildschirm am besten aus.',
     ready: () => !!currentUploadedPlan, skipLabel: 'Ohne Plan weiter' },
-  { id: 'grades', title: 'Schwierigkeitsgrade', text: 'Wir haben 9 Level vorbereitet. Passe die Namen an deine Halle an (z. B. Farben statt Zahlen) und lösche, was deine Halle nicht hat. Die Fb-Grade helfen beim Vergleich mit anderen Hallen.',
+  { id: 'grades', title: 'Schwierigkeitsgrade', text: 'Hat deine Halle eigene Level, passe die 9 vorbereiteten an und lösche, was es nicht gibt. Nutzt sie die V-Skala oder Fontainebleau, wähle das oben aus.',
     target: () => document.getElementById('cs-boulder-details'),
     ready: () => document.querySelectorAll('.cs-level-row .cs-lvl-name').length > 0 }
 ];
@@ -524,6 +525,7 @@ export function startGymTutorial(rec) {
     if (Array.isArray(f.levels) && f.levels.length) {
       document.getElementById('cs-levels-container').innerHTML = '';
       f.levels.forEach(l => addLevelRowToForm(l[0], l[1], l[2]));
+      csSkalaErkennen();
     }
   }
   csTut = { step: Math.min(Math.max(rec?.step || 0, 0), CS_TUT_STEPS.length - 1) };
@@ -1407,7 +1409,7 @@ export function homeFocusItems() {
     } else if (g.type === 'next_level') {
       const soll = ev.need || 1, da = ev.n || 0, n = soll - da;
       if (ev.met) continue;
-      const y = { ...x, title: `Level ${chCleanGrade(g.grade)}`, fehlt: n, text: `Noch ${n} ${n === 1 ? 'Top' : 'Tops'}` };
+      const y = { ...x, title: gradMitLevel(g.grade), fehlt: n, text: `Noch ${n} ${n === 1 ? 'Top' : 'Tops'}` };
       // Ein Top reicht: kein Anteil, zählt in der Reihenfolge wie halb geschafft (voller, blasser Ring)
       out.push(soll > 1 ? { ...y, frac: da / soll, ring: `${da}/${soll}` } : { ...y, frac: .5, blass: true, ring: escapeHtmlText(chCleanGrade(g.grade)) });
     } else if (g.type === 'streak') {   // Serie: jede neue Route zählt, also ist sie dran, sobald eine hängt

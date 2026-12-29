@@ -716,7 +716,7 @@ export function renderPartnerPlanAverage() {
     const now = group === 'total' ? current.total : current[group]?.[key];
     const on = now != null;
     const name = group === 'total' ? 'Routen gesamt' : planTargetLabel(group, key);
-    const fb = group === 'grades' ? String(mapping[key] || '').trim().replace(/\s*[-–—]\s*/g, '–') : '';
+    const fb = group === 'grades' && mapping[key] !== key ? String(mapping[key] || '').trim().replace(/\s*[-–—]\s*/g, '–') : '';
     return `<button type="button" data-group="${group}" data-key="${escapeHtmlText(key)}" data-avg="${avg}" data-on-click="togglePartnerPlanAverageChip(this.dataset.group, this.dataset.key, Number(this.dataset.avg))" aria-pressed="${on}"
           class="rounded-full border px-2.5 py-1 text-[11px] transition ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-600 text-slate-200 hover:bg-slate-700'}">${on ? '✓ ' : ''}<b class="font-semibold">${escapeHtmlText(name)}</b>${fb ? ` <span class="text-slate-400">(Fb ${escapeHtmlText(fb)})</span>` : ''} <span class="${on ? 'text-emerald-300' : 'text-slate-400'}">Ø ${avg}×</span>${on && now !== avg ? ` <b>→ ${now}</b>` : ''}</button>`;
   };

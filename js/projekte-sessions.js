@@ -8,7 +8,7 @@ import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignMapEditMode, assignM
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignMapSessionDetailId,
   assignMapSessionView, assignProjectEnds, assignProjectEndsDbMissing, assignProjects, assignRouteActivities,
   assignRouteActsDbMissing, assignSessions, builderActive, climbGradeIcon, climbGradeWithScale, currentAuthUser,
-  ensureProfileExists, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, loadStorage,
+  ensureProfileExists, gradKurz, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, isoLocalDate, loadStorage,
   mapActiveLevels, mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
   mapStageSize, mapView, projectEnds, projectEndsDbMissing, projects, routeActivities, routeActsDbMissing,
   routeExtras, routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso,
@@ -861,7 +861,7 @@ export function routeActResultHtml(list) {
 // Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
 export function sessionRouteRowHtml(r, resultHtml, clickable) {
   const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
-  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : gradKurz(r.grade || '?');
   const own = ownProjectName(r);
   const where = [own ? routeLabel(r) : '', r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' · ');
   const canOpen = clickable && !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
@@ -1097,7 +1097,7 @@ export function sessionPunkteSortiert(groups) {
 export function sessionPunktHtml(g, st = sessionPunktStatus(g)) {
   const r = g.route, light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff';
   const mark = st === 'repeat' ? '<span class="pin-status-mark psm-repeat" style="--c:#34d399" aria-hidden="true">🔁</span>' : pinStatusMarkHtml(st);
-  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '').replace(/^L\b/i, '');
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : gradKurz(r.grade || '?');
   const text = [ownProjectName(r) || routeLabel(r), window.t(st === 'repeat' ? 'Wiederholt' : PIN_STATUS_MARKS[st].label), r.archivedAt ? window.t('abgebaut') : ''].filter(Boolean).join(' · ');
   const canOpen = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id)), tag = canOpen ? 'button' : 'span';
   return `<${tag} ${canOpen ? `type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})"` : 'role="img"'} class="lb-punkt${canOpen ? '' : ' weg'}" title="${escapeHtmlText(text)}" aria-label="${escapeHtmlText(text)}"><span class="home-punkt gross" style="background:${holdColorBg(r.holdColor)};border-color:${ink};color:${ink}${grade.length > 2 ? ';font-size:10px' : ''}">${escapeHtmlText(grade)}</span>${mark}</${tag}>`;
@@ -1238,7 +1238,7 @@ export function mapSessionPinEl(route, detailed, opt) {
     pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px]';
     if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');
     pin.style.color = isLight ? '#1c1c1e' : '#ffffff';
-    const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
+    const g = route.grade ? gradKurz(route.grade) : '';
     pin.textContent = g;
     if (g.length > 3) pin.style.fontSize = '8px';
   } else {

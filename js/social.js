@@ -5,7 +5,7 @@ import './roboter.js'; // Ladereihenfolge: dieses Modul läuft direkt nach robot
 import { supabaseClient } from './supabase-start.js';
 import { CH, MAP_WIN_MAX, activeInteractionRouteId, activeMapLevel, assignMapEditMode, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapLastDetailed, assignPendingRequests, builderActive,
-  climbGradeWithScale, communityFeed, communityGymMeta, currentAuthUser, holdColorBg, holdColorIsLight,
+  climbGradeWithScale, communityFeed, communityGymMeta, currentAuthUser, gradKurz, holdColorBg, holdColorIsLight,
   holdColorLabel, localFriendsList, mapActiveLevels, mapGestureMoved, mapHeatView, mapRoutes, mapSelectedRoutes,
   mapSessionView, mapStageSize, mapView, myAvatarUrl, myCommunities, pendingRequests, privacySettings, routeIsClimb,
   routeLevel, saveStorage, scales, uiLocale } from './kern.js';
@@ -1417,7 +1417,7 @@ export function socViewPinEl(route, detailed, acts) {
     pin.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full flex items-center justify-center font-bold text-[10px]';
     if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');
     pin.style.color = holdColorIsLight(route.holdColor) ? '#1c1c1e' : '#ffffff';
-    const g = route.grade ? String(route.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '';
+    const g = route.grade ? gradKurz(route.grade) : '';
     pin.textContent = g;
     if (g.length > 3) pin.style.fontSize = '8px';
   } else {
@@ -1543,7 +1543,7 @@ export function socRenderViewUi(tab) {
   const r = g.route;
   det.innerHTML = `<div class="rounded-2xl border border-slate-600 bg-slate-800 p-2.5 shadow-2xl space-y-2">
       <div class="flex items-center gap-2.5">
-        <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0" style="background:${holdColorBg(r.holdColor)};color:${holdColorIsLight(r.holdColor) ? '#1c1c1e' : '#fff'}">${escapeHtmlText(String(r.grade || '').replace(/^Level\s*/i, ''))}</span>
+        <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0" style="background:${holdColorBg(r.holdColor)};color:${holdColorIsLight(r.holdColor) ? '#1c1c1e' : '#fff'}">${escapeHtmlText(gradKurz(r.grade || ''))}</span>
         <span class="flex-1 min-w-0"><span class="text-xs font-bold text-slate-100 block truncate">${escapeHtmlText(climbGradeWithScale(r))}</span><span class="text-[10px] text-slate-400 block truncate">${escapeHtmlText(r.sectorName || '')}</span></span>
         <button type="button" data-on-click="socViewOpenRoute(${jsAttrArg(String(r.id))})" class="text-[11px] text-emerald-400 font-semibold px-2">Routenkarte</button>
         <button type="button" data-on-click="socViewSelect(null)" class="w-8 h-8 flex-shrink-0 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold" aria-label="Schließen">✕</button></div>

@@ -10,10 +10,10 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   assignBuilderSel, assignBuilderSelVertex, assignBuilderShowPlan, assignBuilderSnap, assignBuilderTool,
   assignMapEditMode, assignMapGesture, assignMapGestureMoved, assignMapLastDetailed, builderActive, builderDraft,
   builderLayout, builderLevelId, builderMatType, builderOriginal, builderRenderQueued, builderRoot, builderSel,
-  builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gymLevels,
-  holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId,
-  mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes,
-  mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matType,
+  builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gradKurz,
+  gradNummer, gymLevels, holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters,
+  mapFocusedSectorId, mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers,
+  mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matType,
   normalizeLayout, routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
 import { closeMapPopovers, currentTab, hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems,
   partnerUiRole, pruneMapGoalFilter, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
@@ -844,9 +844,7 @@ export function builderSetLabelSize(sz) {
 
 
 export function parseLevelNumber(lvlStr) {
-  if (!lvlStr) return 0;
-  const match = lvlStr.match(/\d+/);
-  return match ? parseInt(match[0], 10) : 0;
+  return gradNummer(lvlStr);
 }
 
 // MAP PINS RENDERING MIT FILTER-UNTERSTÜTZUNG
@@ -1023,7 +1021,7 @@ export function renderMapPins(gymName) {
       pin.style.transform = 'scale(calc(var(--pin-s, 1) * var(--pin-f, 1)))';
       
       // Reine Zahlenanzeige (Entfernt "Level " oder ein führendes "L")
-      const cleanGrade = route.grade ? route.grade.replace(/^Level\s*/i, '').replace(/^L\b/i, '') : statusEmoji;
+      const cleanGrade = route.grade ? gradKurz(route.grade) : statusEmoji;
       pin.innerText = cleanGrade;
       if (routeIsClimb(route)) pin.className = pin.className.replace('rounded-full', 'rounded-lg');   // Kletterrouten: eckigere Pins
       if (cleanGrade.length > 2) pin.style.fontSize = cleanGrade.length > 3 ? '8px' : '10px';

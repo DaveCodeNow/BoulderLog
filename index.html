@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DOJKDwmRzsxlm7t7DWSgpR25ulnBQ5k8Smdcd+3UilQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CesI+i5odaOvYTy03UCndZvTsm7yj8GTxAEKIk4G/2U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Logbuch, Sessions & Auswertung</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=0b423c0fc4"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=d87dd05789","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=e6e1ad3cc1","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=47d93e7bea","./js/navigation.js":"./js/navigation.js?v=f687e51704","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=a6349315a6","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=64f0c5860d","./js/konto.js":"./js/konto.js?v=7d9a03f430","./js/anmeldung.js":"./js/anmeldung.js?v=78025088dc","./js/freunde.js":"./js/freunde.js?v=7cc1d8a52a","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=ca81813868","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=b20ae64ab7","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=407a88f966","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=8d4c6cf5b4","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=2ecc5b5dce","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=7c153240ff","./js/challenges.js":"./js/challenges.js?v=0c7c7f0692","./js/ziele.js":"./js/ziele.js?v=62d9f635d5","./js/trophaeen.js":"./js/trophaeen.js?v=409cfd831c","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=3a0e9d0b2e","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=f56c9c4099","./js/robo.js":"./js/robo.js?v=43b9f82611","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=a67d779127","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=7565dc9ef2","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=f3a7aefb85"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=b396596586","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=2e14777d35","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=895d8084c6","./js/navigation.js":"./js/navigation.js?v=5e3255e5e1","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=102135c46b","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=ba878f7bf9","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=017fc00281","./js/konto.js":"./js/konto.js?v=648351b212","./js/anmeldung.js":"./js/anmeldung.js?v=78025088dc","./js/freunde.js":"./js/freunde.js?v=b4690e575c","./js/community.js":"./js/community.js?v=98ff6681e6","./js/startseite.js":"./js/startseite.js?v=5f9a8c6fc8","./js/partnerhallen.js":"./js/partnerhallen.js?v=25f398a582","./js/hallenplan.js":"./js/hallenplan.js?v=53dfb93942","./js/einladungen.js":"./js/einladungen.js?v=5079fb98fd","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=8190b054b8","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=92e68e85e0","./js/lose.js":"./js/lose.js?v=194a78194d","./js/schnell.js":"./js/schnell.js?v=b9057fa701","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=8570da1e94","./js/statistik-basis.js":"./js/statistik-basis.js?v=aecf9bbd49","./js/statistik.js":"./js/statistik.js?v=2bb6a80b74","./js/challenges.js":"./js/challenges.js?v=63ed334534","./js/ziele.js":"./js/ziele.js?v=af5ad2304e","./js/trophaeen.js":"./js/trophaeen.js?v=04dc06e014","./js/roboter.js":"./js/roboter.js?v=12c7e792d6","./js/social.js":"./js/social.js?v=2c425a8084","./js/route-senden.js":"./js/route-senden.js?v=25a144da33","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=43b9f82611","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=a67d779127","./js/icons.js":"./js/icons.js?v=6d8de7ac6e","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=07ab61be33","./js/rechtstexte.js":"./js/rechtstexte.js?v=43ee4d1dcc","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=7565dc9ef2","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=a1c63b9e06"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=adccebd709">
+  <link rel="stylesheet" href="css/app.css?v=8f547a5ede">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -784,7 +784,7 @@
             <li>Öffne <b>Einstellungen › Hallenprofil</b> und tippe auf <b>„+ Halle“</b>.</li>
             <li>Gib den <b>Namen der Halle</b> ein.</li>
             <li>Trage die <b>Sektoren</b> kommagetrennt ein (z. B. „A, B, C“).</li>
-            <li>Lege unter <b>Schwierigkeitsgrade</b> mit <b>„+ Level“</b> die Level deiner Halle an – die Fb-/V-Umrechnung kann automatisch ergänzt werden.</li>
+            <li>Lege unter <b>Schwierigkeitsgrade</b> mit <b>„+ Level“</b> die Level deiner Halle an oder wähle dort direkt die <b>V-Skala</b> bzw. <b>Fontainebleau</b> – die Umrechnung kann automatisch ergänzt werden.</li>
             <li>Lade unter <b>„Hallenplan hochladen“</b> einen Grundriss der Halle hoch – er ist die Vorlage zum Nachzeichnen. Gibt es keinen Plan (z. B. auf der Website der Halle), zeichne selbst eine Skizze des Grundrisses.</li>
             <li><b>Speichern</b> – fertig!</li>
           </ol>
@@ -792,7 +792,7 @@
             <li>Open <b>Settings › Gym profile</b> and tap <b>“+ Add new gym”</b>.</li>
             <li>Enter the <b>name of the gym</b>.</li>
             <li>Enter the <b>sectors</b> separated by commas (e.g. “A, B, C”).</li>
-            <li>Under <b>Difficulty grades</b>, add your gym's levels with <b>“+ Level”</b> – the Fb/V conversion can be filled in automatically.</li>
+            <li>Under <b>Difficulty grades</b>, add your gym's levels with <b>“+ Level”</b> or pick the <b>V scale</b> or <b>Fontainebleau</b> there – the conversion can be filled in automatically.</li>
             <li>Under <b>“Upload gym plan”</b>, upload a floor plan of the gym – it is the template you trace. If there is no plan (e.g. on the gym's website), draw a sketch of the layout yourself.</li>
             <li><b>Save</b> – done!</li>
           </ol>
@@ -1537,7 +1537,7 @@
           <div id="mr-level-reihe" role="radiogroup" aria-labelledby="mr-level-label"></div>
         </div>
         <div>
-          <label class="mr-l">Grifffarbe</label>
+          <label class="mr-l" id="mr-farbe-label">Grifffarbe</label>
           <input type="hidden" id="mr-hold-color" value="Gelb">
           <div data-color-picker="mr-hold-color" data-required="1" data-allow-add="1"></div>
         </div>
@@ -2477,31 +2477,42 @@
 
         <details id="cs-boulder-details" class="cs-fold hp-g" open>
           <summary class="hp-kopf"><span class="hp-titel">🪨 Bouldern</span><span class="cs-chevron ml-auto text-slate-400 transition-transform">▾</span></summary>
+          <div id="cs-skala" class="umschalter eng flex" role="group" aria-label="Skala der Halle">
+            <button type="button" data-skala="level" data-on-click="csSkalaWahl('level')">Level</button>
+            <button type="button" data-skala="v" data-on-click="csSkalaWahl('v')">V-Skala</button>
+            <button type="button" data-skala="fb" data-on-click="csSkalaWahl('fb')">Fontainebleau</button>
+            <button type="button" data-skala="farbe" data-on-click="csSkalaWahl('farbe')">Farben</button>
+          </div>
+          <div id="cs-bereich" class="hidden cs-bereich"><label for="cs-von">Von</label><select id="cs-von" class="hp-feld" data-on-change="csBereichWahl()"></select><label for="cs-bis">bis</label><select id="cs-bis" class="hp-feld" data-on-change="csBereichWahl()"></select></div>
+          <p id="cs-skala-hinweis" class="hidden hp-hinweis"></p>
+          <div id="cs-farben" class="hidden cs-farben"></div>
           <div class="hp-chips">
-            <label for="cs-has-fb" class="hp-chip"><input type="checkbox" id="cs-has-fb" class="sr-only" checked data-on-change="toggleFBMappingsInForm()">FB und V</label>
+            <label for="cs-has-fb" class="hp-chip"><input type="checkbox" id="cs-has-fb" class="sr-only" checked data-on-change="toggleFBMappingsInForm()"><span id="cs-has-fb-text">FB und V</span></label>
+            <label for="cs-einzeln" id="cs-einzeln-chip" class="hidden hp-chip"><input type="checkbox" id="cs-einzeln" class="sr-only" checked data-on-change="csEinzelnWahl(this.checked)">Einzelne Grade</label>
             <label for="cs-auto-convert" class="hp-chip"><input type="checkbox" id="cs-auto-convert" class="sr-only" checked data-on-change="onAutoConvertToggle()">Automatisch umrechnen</label>
           </div>
-          <div class="hp-tab-kopf"><span class="w-2/5 hp-spalte">Level<button type="button" id="cs-leer-name" data-on-click="csSpalteLeeren('name')" class="hp-weg" aria-label="Alle Level leeren" title="Alle Level leeren">✕</button></span><span class="w-[30%] hp-spalte">FB<button type="button" id="cs-leer-fb" data-on-click="csSpalteLeeren('fb')" class="hp-weg" aria-label="Alle FB-Werte leeren" title="Alle FB-Werte leeren">✕</button></span><span class="w-[30%] hp-spalte">V<button type="button" id="cs-leer-v" data-on-click="csSpalteLeeren('v')" class="hp-weg" aria-label="Alle V-Werte leeren" title="Alle V-Werte leeren">✕</button></span><span class="w-8 flex-shrink-0"></span></div>
+          <div class="hp-tab-kopf"><span class="w-2/5 hp-spalte"><span id="cs-kopf-name">Level</span><button type="button" id="cs-leer-name" data-on-click="csSpalteLeeren('name')" class="hp-weg" aria-label="Alle Level leeren" title="Alle Level leeren">✕</button></span><span class="w-[30%] hp-spalte cs-kopf-fb">FB<button type="button" id="cs-leer-fb" data-on-click="csSpalteLeeren('fb')" class="hp-weg" aria-label="Alle FB-Werte leeren" title="Alle FB-Werte leeren">✕</button></span><span class="w-[30%] hp-spalte cs-kopf-v">V<button type="button" id="cs-leer-v" data-on-click="csSpalteLeeren('v')" class="hp-weg" aria-label="Alle V-Werte leeren" title="Alle V-Werte leeren">✕</button></span><span class="w-8 flex-shrink-0"></span></div>
           <div id="cs-levels-container" data-on-input="csSpaltenKnoepfe()"></div>
-          <button type="button" data-on-click="addLevelRowToForm()" class="hp-knopf mt-[18px]">+ Level</button>
+          <button type="button" id="cs-level-neu" data-on-click="addLevelRowToForm()" class="hp-knopf mt-[18px]">+ Level</button>
         </details>
 
         <details id="cs-climb-details" class="cs-fold hp-g">
           <summary class="hp-kopf"><span class="hp-titel">🧗 Klettern</span><span class="cs-chevron ml-auto text-slate-400 transition-transform">▾</span></summary>
+          <div id="cs-kskala" class="umschalter eng flex" role="group" aria-label="Kletterskala der Halle">
+            <button type="button" data-skala="uiaa" data-on-click="csKSkalaWahl('uiaa')">UIAA</button>
+            <button type="button" data-skala="fr" data-on-click="csKSkalaWahl('fr')">Französisch</button>
+            <button type="button" data-skala="eigen" data-on-click="csKSkalaWahl('eigen')">Eigene</button>
+          </div>
+          <div id="cs-kbereich" class="cs-bereich"><label for="cs-kvon">Von</label><select id="cs-kvon" class="hp-feld" data-on-change="csKBereichWahl()"></select><label for="cs-kbis">bis</label><select id="cs-kbis" class="hp-feld" data-on-change="csKBereichWahl()"></select></div>
+          <p id="cs-climb-hall-info" class="hidden hp-hinweis">Für Hallen mit eigenen Leveln. Ordne jedem Level einen UIAA- oder französischen Bereich zu, zum Beispiel Level 7 = „7+ bis 8-“. Ohne Zuordnung fehlen die Routen in der Statistik.</p>
           <div class="hp-chips">
-            <label for="cs-climb-uiaa" class="hp-chip"><input type="checkbox" id="cs-climb-uiaa" class="sr-only" checked data-on-change="toggleClimbScaleInputs()">UIAA</label>
-            <label for="cs-climb-fr" class="hp-chip"><input type="checkbox" id="cs-climb-fr" class="sr-only" checked data-on-change="toggleClimbScaleInputs()">Französisch</label>
-            <label for="cs-climb-auto" class="hp-chip"><input type="checkbox" id="cs-climb-auto" class="sr-only" checked data-on-change="onClimbAutoToggle()">Automatisch umrechnen</label>
-            <span class="flex items-center"><label for="cs-climb-hall" class="hp-chip"><input type="checkbox" id="cs-climb-hall" class="sr-only" data-on-change="onClimbHallToggle()">Eigene Hallenskala</label><button type="button" data-on-click="uiInfoToggle(this)" aria-controls="cs-climb-hall-info" aria-expanded="false" aria-label="Info anzeigen" class="hp-info">ℹ</button></span>
+            <label for="cs-climb-uiaa" id="cs-climb-uiaa-chip" class="hp-chip"><input type="checkbox" id="cs-climb-uiaa" class="sr-only" checked data-on-change="csKAnzeigen()"><span id="cs-climb-uiaa-text">UIAA</span></label>
+            <label for="cs-climb-fr" id="cs-climb-fr-chip" class="hp-chip"><input type="checkbox" id="cs-climb-fr" class="sr-only" checked data-on-change="csKAnzeigen()"><span id="cs-climb-fr-text">Französisch</span></label>
+            <label for="cs-climb-auto" id="cs-climb-auto-chip" class="hp-chip"><input type="checkbox" id="cs-climb-auto" class="sr-only" checked data-on-change="onClimbAutoToggle()">Automatisch umrechnen</label>
           </div>
-          <p id="cs-climb-hall-info" class="hidden hp-hinweis">Nur nötig, wenn deine Halle eigene Level hat. Ordne jedem Level einen UIAA- oder französischen Bereich zu, zum Beispiel Level 7 = „7+ bis 8-“.</p>
-          <div class="hp-tab-kopf"><span id="cs-climb-head-hall" class="hidden w-[24%]">Hallenlevel</span><span class="flex-1">UIAA</span><span class="flex-1">Französisch</span><span class="w-8 flex-shrink-0"></span></div>
+          <div class="hp-tab-kopf"><span class="cs-kopf-hall w-[32%] pl-2">Level</span><span class="cs-kopf-uiaa flex-1 pl-2">UIAA</span><span class="cs-kopf-fr flex-1 pl-2">Französisch</span><span class="w-8 flex-shrink-0 order-3"></span></div>
           <div id="cs-climb-container" class="max-h-80 overflow-y-auto"></div>
-          <div class="flex flex-wrap gap-2 mt-[18px]">
-            <button type="button" data-on-click="addClimbRowToForm()" class="hp-knopf">+ Grad</button>
-            <button type="button" data-on-click="loadStandardClimbTable()" class="hp-knopf">Standardtabelle laden</button>
-          </div>
-          <p class="hp-hinweis mt-2">Ohne eigene Einträge gilt die Standardtabelle.</p>
+          <button type="button" id="cs-climb-neu" data-on-click="addClimbRowToForm()" class="hp-knopf mt-[18px]">+ Grad</button>
         </details>
         <datalist id="climb-uiaa-list"></datalist>
         <datalist id="climb-fr-list"></datalist>
@@ -2865,7 +2876,7 @@
             <!-- Serie (22.12.2026): jede neu geschraubte Route eines Grads flashen bzw. durchsteigen -->
             <div id="ch-block-streak" class="hidden hp-block">
               <div class="hp-z">
-                <div class="hp-satz"><span>Jede neue Route in Level</span><input id="ch-streak-grade" type="number" min="1" max="12" value="6" class="hp-feld hp-zahl"></div>
+                <div class="hp-satz"><label for="ch-streak-grade">Jede neue Route im Grad</label><select id="ch-streak-grade" class="hp-wert"></select></div>
                 <div class="ss-back zwei">
                   <button type="button" id="ch-streak-flash" data-on-click="chSetStreakMode('flash')">⚡ flashen</button>
                   <button type="button" id="ch-streak-top" data-on-click="chSetStreakMode('top')">✓ durchsteigen</button>

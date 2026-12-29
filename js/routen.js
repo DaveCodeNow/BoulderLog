@@ -9,14 +9,15 @@ import { BASE_LEVEL, CH, MAP_LONGPRESS_MS, MAP_WIN_MAX, activeInteractionRouteId
   archivedRoutes, assignActiveInteractionRouteId, assignArchivedRoutes, assignMapFocusedSectorId,
   assignMapGestureMoved, assignMapHighlightRouteId, assignMapRoutes, assignMrClimbOptions,
   assignPendingDeleteRouteIds, assignTempMapCoords, assignTempMapDiscipline, assignTempMapSectorName, builderActive,
-  climbOptionRows, climbPrimaryGrade, climbUses, communityGymMeta, currentAuthUser, disciplineAtPoint, getClimbCfg,
-  getDaysUntilReset, goalIsTop, hangTimeShort, holdColorBg, holdColorIsLight, holdColorLabel,
-  initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode, mapFilters, mapGestureMoved, mapHighlightRouteId,
-  mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin,
-  mrClimbOptions, normClimb, parseHoldColor, pendingDeleteRouteIds, readClimbFields, refreshColorPickers,
-  renderClimbDetailsHtml, renderMrSetWeeks, renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras,
-  routeIsClimb, routeLevel, saveRouteExtras, saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords,
-  tempMapDiscipline, tempMapSectorName, todayLocalIso, uiLocale, weekStartIsoAgo } from './kern.js';
+  climbOptionRows, climbPrimaryGrade, climbUses, communityGymMeta, currentAuthUser, disciplineAtPoint,
+  getDaysUntilReset, goalIsTop, gradFarbe, gradKurz, gradSkala, gradUmrechnung, gymLevelLayouts, hangTimeShort,
+  holdColorBg, holdColorIsLight, holdColorLabel, initClimbFieldPlaceholders, isoLocalDate, levelLabel, mapEditMode,
+  mapFilters, mapGestureMoved, mapHighlightRouteId, mapRoutes, mapSelectedRoutes, mapSessionDetailId, mapSessionView,
+  mapStageSize, mapStatMode, mapView, mapWin, matType, mrClimbOptions, normClimb, parseHoldColor,
+  pendingDeleteRouteIds, readClimbFields, refreshColorPickers, renderClimbDetailsHtml, renderMrSetWeeks,
+  renderRouteHangHtml, routeActivities, routeDisplayName, routeExtras, routeIsClimb, routeLevel, saveRouteExtras,
+  saveStorage, scales, sectorDiscipline, setClimbFields, tempMapCoords, tempMapDiscipline, tempMapSectorName,
+  todayLocalIso, uiLocale, weekStartIsoAgo } from './kern.js';
 import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground } from './sync.js';
 import { closeMapPopovers } from './navigation.js';
@@ -271,7 +272,7 @@ export function renderMapRouteList() {
       const isLight = holdColorIsLight(r.holdColor);
       const status = r.interaction?.status || 'open';
       const statusEmoji = status === 'project' ? '🎯' : status === 'attempted' ? '🔼' : status === 'topped' ? '🏆' : status === 'flashed' ? '⚡' : '';
-      const cleanGrade = r.grade ? String(r.grade).replace(/^Level\s*/i, '').replace(/^L\b/i, '') : '?';
+      const cleanGrade = r.grade ? gradKurz(r.grade) : '?';
       const own = ownProjectName(r);   // eigener Name (nur für dich); offizieller Name dann klein darunter
       const meta = [own ? routeDisplayName(r) : '', r.sectorName || (own ? '' : holdColorLabel(r.holdColor))].filter(Boolean).join(' · ');
       const isSel = mapSelectedRoutes.has(String(r.id));
@@ -445,17 +446,17 @@ export function openMapRouteModal(editRoute) {
   const isClimb = tempMapDiscipline === 'climb';
   const levelSelect = document.getElementById('mr-level');
   if (isClimb) {
-    assignMrClimbOptions(climbOptionRows(scale));
+    assignMrClimbOptions(climbOptionRows(scale).map(o => ({ ...o, kurz: climbPrimaryGrade(scale, o.row) })));
     levelSelect.innerHTML = mrClimbOptions.map((o, i) => `<option value="${i}">${escapeHtmlText(o.label)}</option>`).join('');
   } else if (scale && scale.mapping) {
-    levelSelect.innerHTML = Object.entries(scale.mapping).map(([lvl, fb]) => {
-      const label = levelLabel(scale, lvl, fb);
+    levelSelect.innerHTML = Object.keys(scale.mapping).map(lvl => {
+      const label = levelLabel(scale, lvl);
       return `<option value="${escapeHtmlText(lvl)}">${escapeHtmlText(label)}</option>`;
     }).join('');
   }
   const badge = document.getElementById('mr-discipline-badge');
   badge.innerText = isClimb ? 'Klettern' : 'Bouldern';
-  badge.classList.toggle('hidden', !getClimbCfg(scale));   // nur nötig, wenn die Halle beides hat
+  badge.classList.toggle('hidden', !isClimb && !gymLevelLayouts(selectedGym).some(x => (x.layout.mats || []).some(m => matType(m) === 'climb')));   // nur nötig, wenn die Halle beides hat
   document.getElementById('mr-climb-mehr').classList.toggle('hidden', !isClimb);
   document.getElementById('mr-climb-fields').classList.toggle('hidden', !isClimb);
 
@@ -511,6 +512,7 @@ export function openMapRouteModal(editRoute) {
   }
   renderMrSetWeeks();
   mrLevelReihe();
+  mrFarbskala(selectedGym, editRoute, isClimb);
   mrOpinion(document.getElementById('mr-grade-opinion').value);
   // Eigener Status (nur das eigene Profil); erweiterte Einstellungen starten zugeklappt
   const own = editRoute?.interaction || {};
@@ -523,6 +525,7 @@ export function openMapRouteModal(editRoute) {
   document.getElementById('mr-advanced').open = false;
   setMrCrux(routeCrux(editRoute));   // Crux-Chips einfärben (Merkmale sind oben schon gesetzt)
   refreshColorPickers();   // Standardfarben + eigene Farben dieser Halle
+  mrFarbenZeigen();
   mrKopfSync();
   openModal('map-route-modal');
   document.getElementById('mr-card').scrollTop = 0;
@@ -541,11 +544,41 @@ export function rkKopfFarbe(id, holdColor) {
 // Setzen: Grad als Knopfreihe; gemeinsamer Anfang („Level “) fällt weg, viele Grade lassen sich wischen
 export function mrLevelReihe() {
   const sel = document.getElementById('mr-level');
-  const namen = [...sel.options].map(o => tempMapDiscipline === 'climb' ? o.textContent : o.value);
+  // Klettern: nur die Hauptskala, die zweite steht oben im Kopf
+  const namen = [...sel.options].map((o, i) => tempMapDiscipline === 'climb' ? mrClimbOptions[i]?.kurz || o.textContent : o.value);
   const vor = (/^\D+ (?=\S)/.exec(namen[0] || '') || [''])[0];
-  const kurz = vor && namen.every(n => n.startsWith(vor)) ? namen.map(n => n.slice(vor.length)) : namen;
-  document.getElementById('mr-level-reihe').innerHTML = kurz.map((n, i) =>
-    `<button type="button" role="radio" aria-label="${escapeHtmlText(namen[i])}" data-on-click="mrLevelWahl(${i})">${escapeHtmlText(n)}</button>`).join('');
+  const kurz = tempMapDiscipline !== 'climb' && gradSkala(namen) !== 'level' ? namen.map(gradKurz)
+    : vor && namen.every(n => n.startsWith(vor)) ? namen.map(n => n.slice(vor.length)) : namen;
+  // Mehr Grade, als in eine Zeile passen: umbrechen statt rechts abschneiden (29.12.2026); nur lange Klettergrade bleiben eine Wischreihe
+  const lang = kurz.some(n => n.length > 5), reihe = document.getElementById('mr-level-reihe');
+  reihe.classList.toggle('raster', kurz.length > 9 && !lang);
+  reihe.classList.toggle('wischen', tempMapDiscipline === 'climb' && lang);
+  reihe.innerHTML = kurz.map((n, i) =>
+    `<button type="button" role="radio" aria-label="${escapeHtmlText(tempMapDiscipline === 'climb' ? sel.options[i].textContent : namen[i])}" data-on-click="mrLevelWahl(${i})">${escapeHtmlText(n)}</button>`).join('');
+}
+// ---------- Halle mit Farben als Skala (29.12.2026): Farbe wählen = Grad wählen ----------
+export let mrFarben = null;   // Farbe → Level; null = Grad und Farbe getrennt wählen
+export function mrFarbskala(gym, route, klettern) {
+  const s = scales[gym], namen = Object.keys(s?.mapping || {});
+  mrFarben = !klettern && gradSkala(namen, s?.holdColors) === 'farbe' ? new Map(namen.map(n => [gradFarbe(n, s.holdColors), n]).filter(x => x[0])) : null;
+  // Ältere Route, deren Farbe nicht zu ihrem Grad passt: beides einzeln zeigen
+  if (mrFarben && route && mrFarben.get(route.holdColor) !== route.grade) mrFarben = null;
+  if (mrFarben && !route) document.getElementById('mr-hold-color').value = [...mrFarben.keys()][0];
+  document.getElementById('mr-level-reihe').parentElement.classList.toggle('hidden', !!mrFarben);
+  document.getElementById('mr-farbe-label').textContent = mrFarben ? 'Farbe und Grad' : 'Grifffarbe';
+  mrFarbeGrad();
+}
+export function mrFarbeGrad() {
+  const grad = mrFarben?.get(document.getElementById('mr-hold-color').value);
+  if (grad) document.getElementById('mr-level').value = grad;
+}
+// Nur die Farben der Skala anbieten, leicht → schwer
+export function mrFarbenZeigen() {
+  const farben = mrFarben && [...mrFarben.keys()];
+  document.querySelectorAll('#mr-card [data-color-picker="mr-hold-color"] .col-btn').forEach(b => {
+    b.classList.toggle('hidden', !!farben && !farben.includes(b.dataset.v));
+    b.style.order = farben ? String(farben.indexOf(b.dataset.v)) : '';
+  });
 }
 export function mrLevelWahl(i) {
   document.getElementById('mr-level').selectedIndex = i;
@@ -554,9 +587,10 @@ export function mrLevelWahl(i) {
 export function mrKopfSync() {
   const sel = document.getElementById('mr-level'), o = sel.options[sel.selectedIndex];
   document.querySelectorAll('#mr-level-reihe > button').forEach((b, i) => b.setAttribute('aria-checked', String(i === sel.selectedIndex)));
-  const zusatz = o && tempMapDiscipline !== 'climb' ? (/\((.*)\)$/.exec(o.textContent) || [])[1] : '';
+  const klettern = tempMapDiscipline === 'climb', teile = o && klettern ? o.textContent.split(' · ') : [];   // Klettern: Hauptskala groß, die zweite klein
+  const zusatz = klettern ? teile.slice(1).join(' · ') : o ? (/\((.*)\)$/.exec(o.textContent) || [])[1] : '';
   document.getElementById('mr-vorschau').classList.toggle('lang', !!o && !zusatz && o.textContent.length > 9);
-  document.getElementById('mr-vorschau').innerHTML = o ? `<span>${escapeHtmlText(zusatz ? o.value : o.textContent)}</span>${zusatz ? `<small>${escapeHtmlText(zusatz)}</small>` : ''}` : '';
+  document.getElementById('mr-vorschau').innerHTML = o ? `<span>${escapeHtmlText(klettern ? teile[0] : zusatz ? o.value : o.textContent)}</span>${zusatz ? `<small>${escapeHtmlText(zusatz)}</small>` : ''}` : '';
   rkKopfFarbe('mr-kopf', document.getElementById('mr-hold-color').value);
 }
 export function mrOpinion(v) {
@@ -571,7 +605,7 @@ export function mrSetInclineHint(sectorName) {
   if (el) el.innerText = sectorName ? 'wie die Wand' : '';
 }
 document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'mr-hold-color') mrKopfSync();
+  if (e.target && e.target.id === 'mr-hold-color') { mrFarbeGrad(); mrKopfSync(); }
   if (e.target && e.target.id === 'mr-incline' && (e.target.value || '') !== (mrInclineDefault || '')) mrSetInclineHint('');
   if (e.target && e.target.id === 'mri-incline') { const h = document.getElementById('mri-incline-hint'); if (h) h.innerText = ''; }
 });
@@ -1217,9 +1251,7 @@ export function openMapInteractionModal(routeId) {
   const detailsBox = document.getElementById('mri-details-box');
   // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit (unten neben „Mehr“); das Schraubdatum steht nur beim Routesetzen
   const gScale = scales[route.gymName];
-  const otherScales = (!routeIsClimb(route) && gScale?.hasFB)
-    ? [gScale.mapping?.[route.grade] ? `FB ${gScale.mapping[route.grade]}` : '', gScale.mappingV?.[route.grade] || ''].filter(Boolean)
-    : [];
+  const otherScales = routeIsClimb(route) ? [] : gradUmrechnung(gScale, route.grade);
   const hang = route.setDate ? hangTimeShort(getDaysUntilReset(route.setDate, route.gymName)) : '';
   document.getElementById('mri-hang').textContent = hang;
   document.getElementById('mri-subtitle').innerHTML = [route.gymName !== getMapGymName() || !route.sectorName ? route.gymName : '', route.sectorName, ...otherScales]

@@ -4,8 +4,9 @@
 import './einladungen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach einladungen.js
 import { supabaseClient } from './supabase-start.js';
 import { hitSector } from './helfer.js';
-import { adminStatsGym, archivedRoutes, assignAdminStatsGym, currentAuthUser, levelLayoutOf, mapLayouts, mapRoutes,
-  routeDisplayName, routeIsClimb, routeLevel, scales, uiLocale } from './kern.js';
+import { adminStatsGym, archivedRoutes, assignAdminStatsGym, currentAuthUser, gradArt, gradStufe, levelLayoutOf,
+  mapLayouts, mapRoutes, routeDisplayName, routeHatGrad, routeIsClimb, routeLevel, scales,
+  uiLocale } from './kern.js';
 import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { currentTab, switchView } from './navigation.js';
 import { parseLevelNumber } from './karte-bau.js';
@@ -56,9 +57,11 @@ export function gymGradeLevels(gym) {
 
 // Grad als Position auf der Hallenskala (1 … n); unbekannte Grade über die Zahl im Namen
 export function routeGradeValue(gym, route) {
-  const idx = gymGradeLevels(gym).indexOf(route.grade);
+  const levels = gymGradeLevels(gym), idx = levels.indexOf(gradStufe(gym, route.grade));
   if (idx >= 0) return idx + 1;
-  return parseLevelNumber(route.grade) || null;
+  const n = parseLevelNumber(route.grade);
+  if (gradArt(n) !== 'level') return levels.filter(l => gradArt(parseLevelNumber(l)) === gradArt(n) && parseLevelNumber(l) <= n).length || null;   // V/Fb: Platz auf der Hallenskala
+  return n || null;
 }
 
 export function routeSectorName(gym, route) {
@@ -115,7 +118,7 @@ export function partnerStatDeviations(gym) {
   };
 
   gymGradeLevels(gym).forEach(lvl => {
-    const value = shareOf(S.boulderActive, r => r.grade === lvl);
+    const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl));
     const target = pasNum(gradeTargets[lvl]);
     add('grades', targetCheck(value, target, tol.pct), lvl, value != null ? pasPct(value) : '–', `${pasPct(target)} ± ${pasFmt(tol.pct, 1)}`, 'zu wenige', 'zu viele');
   });
@@ -262,11 +265,11 @@ export function renderPartnerAdminStats() {
   const levels = gymGradeLevels(gym);
   const gradeTargets = T.gradeDist || {};
   const gradeRows = levels.map(lvl => {
-    const value = shareOf(S.boulderActive, r => r.grade === lvl);
-    const hist = shareOf(S.boulderAll, r => r.grade === lvl);
+    const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl));
+    const hist = shareOf(S.boulderAll, r => routeHatGrad(r, lvl));
     const target = pasNum(gradeTargets[lvl]);
     const check = targetCheck(value, target, tol.pct);
-    return { label: lvl, value, hist, target, check, count: S.boulderActive.filter(r => r.grade === lvl).length };
+    return { label: lvl, value, hist, target, check, count: S.boulderActive.filter(r => routeHatGrad(r, lvl)).length };
   });
   const gradeMax = pasAxisMax(gradeRows.flatMap(r => [r.value, r.hist, r.target != null ? r.target + tol.pct : null]));
   const gradeHasTargets = gradeRows.some(r => r.target != null);

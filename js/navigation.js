@@ -7,10 +7,11 @@ import { supabaseClient } from './supabase-start.js';
 import { CH, GOAL_TYPES, HOLD_COLOR_MAP, activeLevelPlan, activeMapLevel, assignBuilderDraft, assignBuilderLayout,
   assignBuilderLevelId, assignBuilderSel, assignBuilderSelVertex, assignMapChallengeFilter, assignMapEditMode,
   assignMapFilters, assignMapHighlightRouteId, assignPendingMapGym, builderActive, builderDraft, builderLayout,
-  currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gymHasLevels, gymHoldColors, gymLevels,
-  gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode, mapFilters, mapGymManual,
-  mapHeatView, mapLayouts, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
-  refreshColorPickers, rememberMapGym, routeIsClimb, routeLevel, saveStorage, savedMapGym, scales } from './kern.js';
+  currentAuthUser, goalIsDone, goalIsTop, goalNotStarted, goals, gradName, gradStufe, gymHasLevels, gymHoldColors,
+  gymLevels, gymOptionsHtml, homeGym, loadStorage, mapActiveLevels, mapChallengeFilter, mapEditMode, mapFilters,
+  mapGymManual, mapHeatView, mapLayouts, mapLevelName, mapRoutes, mapSelectedRoutes, mapSessionView, pendingMapGym,
+  refreshColorPickers, rememberMapGym, routeHatGrad, routeIsClimb, routeLevel, saveStorage, savedMapGym,
+  scales } from './kern.js';
 import { fitMapView, getMapGymName, mapEl, mapPrefs, renderMapView, renderMapViewBeimWechsel, resetMapZoom,
   saveMapPrefs } from './karte-ansicht.js';
 import { kcModusPruefen } from './karte-canvas.js';
@@ -591,10 +592,10 @@ export function routeMatchesMapGoal(route, g) {
     const ti = gymGradeLevels(g.gym).indexOf(g.grade) + 1;
     return ti > 0 && (routeGradeValue(g.gym, route) || 0) >= ti && !goalIsTop(st);
   }
-  if (g.type === 'any_percent') return route.grade === g.grade && !goalIsTop(st);   // noch nicht getoppt
-  if (g.type === 'flash') return route.grade === g.grade && st === 'open';          // noch unversucht = flashbar
-  if (g.type === 'streak') return route.grade === g.grade && !route.archivedAt && goalStreakRoutes(g).some(r => String(r.id) === String(route.id)) && goalStreakState(g, route) === 'open';
-  if (g.type === 'repeat') return goalRepeatGrades(g).includes(route.grade) && goalIsTop(st) && !route.interaction?.repeatedAt;
+  if (g.type === 'any_percent') return routeHatGrad(route, g.grade) && !goalIsTop(st);   // noch nicht getoppt
+  if (g.type === 'flash') return routeHatGrad(route, g.grade) && st === 'open';          // noch unversucht = flashbar
+  if (g.type === 'streak') return routeHatGrad(route, g.grade) && !route.archivedAt && goalStreakRoutes(g).some(r => String(r.id) === String(route.id)) && goalStreakState(g, route) === 'open';
+  if (g.type === 'repeat') return goalRepeatGrades(g).includes(gradStufe(route.gymName, route.grade)) && goalIsTop(st) && !route.interaction?.repeatedAt;
   return false;
 }
 export const MAP_GOAL_RULE = { streak: 'neu geschraubt, noch offen', next_level: 'noch nicht getoppt', any_percent: 'noch nicht getoppt', flash: 'noch unversucht', repeat: 'getoppt, noch nicht wiederholt' };
@@ -681,9 +682,9 @@ export function mapChallengeChipsHtml(items, gymName) {
     const n = `${count} ${count === 1 ? 'Route' : 'Routen'}`;
     const rule = item.type === 'list' ? `☑ Liste${item.own ? '' : ` von ${escapeHtmlText(item.username || 'Jemand')}`} · ${n}`
       : item.type === 'specific' ? `🎯 Spezifisch · ${n}`
-      : item.type === 'streak' ? `🔗 Serie · Level ${escapeHtmlText(item.gradeFilter)} · ${count} offen`
+      : item.type === 'streak' ? `🔗 Serie · ${gradName(Number(item.gradeFilter))} · ${count} offen`
       : item.type === 'count' ? `🏆︎ Sammeln · ${escapeHtmlText(chCountGradeText(item.challenge))} · ${count} offen`
-      : `🎲 Generisch · Level ${escapeHtmlText(item.gradeFilter)} · ${n}`;
+      : `🎲 Generisch · ${gradName(Number(item.gradeFilter))} · ${n}`;
     const progress = item.type === 'list' ? '' : item.state.key === 'done' ? ' · 🏅 geschafft' : ['streak', 'count'].includes(item.type) ? ` · ${chProgressText(item, item.challenge)}` : item.target ? ` · ${item.progress}/${item.target}` : '';
     // Chip: verstecktes Häkchen + gestaltetes Feld (Auswahlzustand über peer-checked)
     return `

@@ -9,8 +9,8 @@ import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assi
   assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivateRouteNames, assignProjectEnds,
   assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
   assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, builderActive, communityGymMeta,
-  currentAuthUser, ensureProfileExists, freshAuthUser, goalsDbMissing, goalsTableMissing, gymExtras, localFriendsList,
-  myCommunities, partnerGymMeta, partnerOps, routeNamesDbMissing, scales } from './kern.js';
+  currentAuthUser, ensureProfileExists, freshAuthUser, goalsDbMissing, goalsTableMissing, gradSortiert, gymExtras,
+  localFriendsList, myCommunities, partnerGymMeta, partnerOps, routeNamesDbMissing, scales } from './kern.js';
 import { currentTab, initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
 import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
   renderMapViewSpaeter } from './karte-ansicht.js';
@@ -222,7 +222,7 @@ export async function fetchAllUserDataFromSupabase() {
         cycleWeeks: g.cycle_weeks,
         zones: g.zones || [],
         planUrl: g.plan_url,
-        mapping: g.mapping || {},
+        mapping: gradSortiert(g.mapping),
         mappingV: g.mapping_v || (gymExtras[g.name] && gymExtras[g.name].mappingV) || {},
         autoConvert: g.auto_convert != null ? g.auto_convert : (gymExtras[g.name] ? gymExtras[g.name].autoConvert !== false : true),
         climb: g.climb_scale || (gymExtras[g.name] && gymExtras[g.name].climb) || null,

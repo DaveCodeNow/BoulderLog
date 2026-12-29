@@ -6,9 +6,10 @@ import { supabaseClient } from './supabase-start.js';
 import { GOAL_DB_MISSING_MSG, GOAL_NL_STEPS, GOAL_PERIODS, GOAL_REGULAR_STREAK, GOAL_TYPES, archivedRoutes,
   assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
   getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
-  goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gymOptionsHtml, homeGym,
-  isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached, routeActivities, routeIsClimb, saveStorage,
-  scales, sessions, todayLocalIso, uiLocale, weekStartIso, weekStartOf } from './kern.js';
+  goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gradMitLevel, gradStufe,
+  gymOptionsHtml, homeGym, isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached, routeActivities,
+  routeHatGrad, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartIso,
+  weekStartOf } from './kern.js';
 import { imHintergrund } from './sync.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
   renderMapChallengeFilter, routeMatchesMapGoal } from './navigation.js';
@@ -137,7 +138,7 @@ export function goalRepeatSpanLabel(g) {
 // Pro Grad: Tops und davon wiederholte; erfüllt, wenn jeder Grad mit Tops den Zielwert erreicht (mind. einer)
 export function goalRepeatStats(grades, routes, target) {
   const rows = grades.map(grade => {
-    const tops = routes.filter(r => r.grade === grade);
+    const tops = routes.filter(r => routeHatGrad(r, grade));
     const done = tops.filter(r => r.interaction?.repeatedAt).length;
     return { grade, total: tops.length, done, pct: tops.length ? done / tops.length * 100 : null };
   });
@@ -153,7 +154,7 @@ export function goalRepeatStats(grades, routes, target) {
 export function goalStreakRoutes(g) {
   const sc = scales[g.gym] || {};
   const from = sc.isPartner ? String(g.startDate || '').slice(0, 10) : weekStartIso(goalStartMs(g) || Date.now());
-  return goalRoutes(g.gym, true).filter(r => r.grade === g.grade && r.setDate && String(r.setDate).slice(0, 10) >= from);
+  return goalRoutes(g.gym, true).filter(r => routeHatGrad(r, g.grade) && r.setDate && String(r.setDate).slice(0, 10) >= from);
 }
 export function goalStreakState(g, r) {
   const st = r.interaction?.status || 'open';
@@ -200,7 +201,7 @@ export function goalEval(g) {
   if (g.type === 'streak') return goalStreakEval(g);
   if (g.type === 'repeat') {
     const grades = goalRepeatGrades(g);
-    const tops = goalRoutes(g.gym, false).filter(r => grades.includes(r.grade) && goalIsTop(r.interaction?.status));
+    const tops = goalRoutes(g.gym, false).filter(r => grades.includes(gradStufe(r.gymName, r.grade)) && goalIsTop(r.interaction?.status));
     return goalRepeatStats(grades, tops, g.target);
   }
   if (g.type === 'next_level') {
@@ -214,7 +215,7 @@ export function goalEval(g) {
     return { met: tops.length >= need, open, first: tops[0] || null, n: tops.length, need, tops };   // tops nach Zeit sortiert (Zeitpunkt je Stufe)
   }
   if (g.type === 'any_percent') {
-    const pool = goalRoutes(g.gym, false).filter(r => r.grade === g.grade);
+    const pool = goalRoutes(g.gym, false).filter(r => routeHatGrad(r, g.grade));
     const done = pool.filter(r => goalIsTop(r.interaction?.status)).length;
     const pct = pool.length ? done / pool.length * 100 : null;
     return { total: pool.length, done, pct, met: pct != null && pct >= g.target };
@@ -222,7 +223,7 @@ export function goalEval(g) {
   // Flash (Nutzer*in, 23.12.2026): Anteil der aktuell hängenden Boulder des Grads, die geflasht sind – wie Any Percent,
   // nur mit Flashes. lost = hängende Boulder, die schon probiert/getoppt, aber nicht geflasht sind (nicht mehr flashbar).
   if (g.type === 'flash') {
-    const pool = goalRoutes(g.gym, false).filter(r => r.grade === g.grade);
+    const pool = goalRoutes(g.gym, false).filter(r => routeHatGrad(r, g.grade));
     const done = pool.filter(r => r.interaction?.status === 'flashed').length;
     const lost = pool.filter(r => { const s = r.interaction?.status; return s && s !== 'open' && s !== 'flashed'; }).length;
     const pct = pool.length ? done / pool.length * 100 : null;
@@ -286,7 +287,7 @@ export const goalRegularBest = g => goalRegularLauf(g).best;
 
 // Any Percent rückblickend: Anteil an Tag d = getoppt bis d ÷ an d hängend (Schraubdatum ≤ d < Abbaudatum)
 export function goalAnyPercentSeries(g, from, to, onlyFlash) {
-  const pool = goalRoutes(g.gym, true).filter(r => r.grade === g.grade);
+  const pool = goalRoutes(g.gym, true).filter(r => routeHatGrad(r, g.grade));
   const out = [];
   for (let d = from; d <= to; d = goalAddDays(d, 1)) {
     const end = goalAddDays(d, 1) - 1;
@@ -306,7 +307,7 @@ export function goalAnyPercentSeries(g, from, to, onlyFlash) {
 // Doppelt hält besser rückblickend: an Tag d hängende Boulder, bis d getoppt, davon bis d wiederholt
 export function goalRepeatSeries(g, from, to) {
   const grades = goalRepeatGrades(g);
-  const pool = goalRoutes(g.gym, true).filter(r => grades.includes(r.grade));
+  const pool = goalRoutes(g.gym, true).filter(r => grades.includes(gradStufe(r.gymName, r.grade)));
   const out = [];
   for (let d = from; d <= to; d = goalAddDays(d, 1)) {
     const end = goalAddDays(d, 1) - 1;
@@ -694,7 +695,7 @@ export function renderStatsGoals() {
 }
 // Titel in zwei kurzen Zeilen für die Kacheln: [Name, Grad/Anteil]
 export function goalTitelTeile(g) {
-  if (g.type === 'next_level') return ['Next Level', `Level ${chCleanGrade(g.grade || '')}`];
+  if (g.type === 'next_level') return ['Next Level', gradMitLevel(g.grade || '')];
   if (g.type === 'regular') return ['Regular', `${goalNum(g.target, 1)}× pro Woche`];
   if (g.type === 'streak') return ['Serie', g.grade || ''];
   if (g.type === 'repeat') return ['Doppelt', goalRepeatSpanLabel(g)];
@@ -797,7 +798,7 @@ export function goalFormGymChanged(keepGrade) {
   const prev = keepGrade ? sel.value : '';
   const levels = goalGymLevels(gym), sc = scales[gym] || {};
   sel.innerHTML = levels.length
-    ? levels.map(l => `<option value="${escapeHtmlText(l)}">${escapeHtmlText(levelLabel(sc, l, sc.mapping && sc.mapping[l]))}</option>`).join('')
+    ? levels.map(l => `<option value="${escapeHtmlText(l)}">${escapeHtmlText(levelLabel(sc, l))}</option>`).join('')
     : '<option value="">– keine Grade im Hallenprofil –</option>';
   // Levelspanne (Doppelt hält besser): beim Hallenwechsel neu vorschlagen – die drei Grade bis zu deinem besten Top
   const best = goalRoutes(gym, true).filter(r => goalIsTop(r.interaction?.status)).reduce((m, r) => Math.max(m, routeGradeValue(gym, r) || 0), 0);

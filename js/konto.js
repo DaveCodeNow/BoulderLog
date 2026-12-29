@@ -7,9 +7,9 @@ import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
   assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeIcon, currentAuthUser,
-  entries, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings, routeActivities,
-  routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed, todayLocalIso,
-  uiLocale } from './kern.js';
+  entries, gradKurz, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings,
+  routeActivities, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed,
+  todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed, renderAllViews } from './sync.js';
 import { switchSubView } from './navigation.js';
 import { escapeHtmlText } from './routen.js';
@@ -495,7 +495,7 @@ export const AD_STATUS = { flashed: ['⚡ Flash', 'text-amber-300'], topped: ['�
 export function adRouteRowHtml(x) {
   const r = x.r, id = escapeHtmlText(String(r.id));
   const colorHex = holdColorBg(r.holdColor), isLight = holdColorIsLight(r.holdColor);
-  const grade = routeIsClimb(r) ? climbGradeIcon(r) : String(r.grade || '?').replace(/^Level\s*/i, '');
+  const grade = routeIsClimb(r) ? climbGradeIcon(r) : gradKurz(r.grade || '?');
   const st = AD_STATUS[routeStatusOf(r)] || ['Ohne Aktivität', 'text-slate-500'];
   const where = [ownProjectName(r) ? routeLabel(r) : '', [r.gymName, r.sectorName, r.archivedAt ? 'abgebaut' : ''].filter(Boolean).join(' • ')].filter(Boolean).join(' · ');
   const editable = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id));
