@@ -1032,7 +1032,7 @@ export function chInitCountRange(keep = false) {
   const n = levels.length, old = CH.countRange;
   const serie = document.getElementById('ch-streak-grade'), vorher = serie.value;   // Serie: genau ein Grad dieser Halle
   const wahl = levels.filter(l => parseLevelNumber(l));
-  serie.innerHTML = wahl.map(l => `<option value="${parseLevelNumber(l)}">${escapeHtmlText(l)}</option>`).join('');
+  serie.innerHTML = wahl.map(l => `<option value="${escapeHtmlText(parseLevelNumber(l))}">${escapeHtmlText(l)}</option>`).join('');
   serie.value = [...serie.options].some(o => o.value === vorher) ? vorher : String(parseLevelNumber(wahl[Math.floor(wahl.length / 2)]) || '');
   let lo = Math.floor((n - 1) / 2), hi = lo;
   if (keep && old && old.levels.join('|') === levels.join('|')) ({ lo, hi } = old);

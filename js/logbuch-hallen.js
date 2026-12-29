@@ -756,7 +756,7 @@ export function csBereichZeigen(von, bis) {
   const liste = csGrade(csSkala);
   for (const [id, i] of [['cs-von', von], ['cs-bis', bis]]) {
     const sel = document.getElementById(id);
-    sel.innerHTML = liste.map((g, k) => `<option value="${k}">${g}</option>`).join('');
+    sel.innerHTML = liste.map((g, k) => `<option value="${escapeHtmlText(k)}">${escapeHtmlText(g)}</option>`).join('');
     sel.value = String(i);
   }
 }
@@ -1026,7 +1026,7 @@ export function csKAnzeigen() {
   const liste = csKGrade(), lagen = csKZeilen().map(r => liste.indexOf(r[csKFeld()])).filter(i => i >= 0);
   for (const [id, i] of [['cs-kvon', lagen.length ? Math.min(...lagen) : 0], ['cs-kbis', lagen.length ? Math.max(...lagen) : liste.length - 1]]) {
     const sel = document.getElementById(id);
-    sel.innerHTML = liste.map((g, k) => `<option value="${k}">${g}</option>`).join('');
+    sel.innerHTML = liste.map((g, k) => `<option value="${escapeHtmlText(k)}">${escapeHtmlText(g)}</option>`).join('');
     sel.value = String(i);
   }
 }
