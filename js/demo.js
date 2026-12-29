@@ -781,7 +781,7 @@ export function demoLinkAbfangen(e) {
 if (DEMO_AKTIV) document.addEventListener('click', demoLinkAbfangen, true);
 // Plakette „Demo“ (unten links): erklärt die Demo und bietet die Registrierung an
 export async function demoHinweisOeffnen() {
-  const ja = await uiConfirm('Das ist die Demo von Boulderlytics. Probier alles aus – nichts wird gespeichert, beim Neuladen ist alles wieder wie am Anfang.\n\nGefällt dir die App? Leg dir ein kostenloses Konto an und bau deine eigene Halle nach.',
+  const ja = await uiConfirm('Das ist die Demo von Boulderlytics. Probier alles aus – nichts wird gespeichert, beim Neuladen ist alles wieder wie am Anfang.\n\nGefällt dir die App? Leg dir ein kostenloses Konto an und bau deine Halle nach.',
     { ok: 'Kostenlos registrieren', cancel: 'Weiter erkunden' });
   if (ja) demoBeenden();
 }

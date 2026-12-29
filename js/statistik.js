@@ -6,14 +6,14 @@ import { supabaseClient } from './supabase-start.js';
 import { SYM, symPfad } from './symbole.js';
 import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
   assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, climbUses, communityIconHtml,
-  communityStatsCache, currentAuthUser, formatDateDe, getDaysUntilReset, gradArt, gradKurz, gradName, gymOptionsHtml,
-  holdColorBg, holdColorIsLight, holdColorLabel, homeGym, loadStorage, mapRoutes, normClimb, partnerIconHtml,
-  privateRouteNames, projectNameEditId, routeDisplayName, routeIsClimb, routeNamesDbMissing, saveStorage, scales,
-  sessions, statsDisplayMode, uiLocale, weekStartOf } from './kern.js';
+  communityStatsCache, currentAuthUser, formatDateDe, getDaysUntilReset, gradArt, gradKurz, gradName, gradSkala,
+  gymHoldColors, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, loadStorage, mapRoutes,
+  normClimb, partnerIconHtml, privateRouteNames, projectNameEditId, routeDisplayName, routeIsClimb,
+  routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale, weekStartOf } from './kern.js';
 import { currentTab, partnerUiRole } from './navigation.js';
 import { PIN_STATUS_MARKS, pinStatusMarkHtml } from './karte-ansicht.js';
 import { parseLevelNumber } from './karte-bau.js';
-import { INCLINE_LABELS, TAG_HOLD_LABELS, cruxLabel, escapeHtmlText, renderMapRouteList, routeCrux,
+import { INCLINE_LABELS, TAG_HOLD_LABELS, cruxLabel, escapeHtmlText, jsAttrArg, renderMapRouteList, routeCrux,
   styleLabel } from './routen.js';
 import { acceptedCommunities } from './community.js';
 import { getRouteStatusTimestamp, renderHome } from './startseite.js';
@@ -98,7 +98,7 @@ export function gsPool(includeArchived) {
 // Verfügbare Level (als Zahl) samt Anzeigename, abgeleitet aus Hallenskalen und vorhandenen Routen
 // Skalenbereiche wie „6A - 6B“ / „V3-V4“ kompakt und einheitlich darstellen (6A–6B)
 export const gsCompactRange = v => String(v || '').trim().replace(/\s*[-–—]\s*/g, '–');
-export function gsLevelInfo() {
+export function gsLevelInfo(halle = gStats.gym) {
   const labels = new Map(), fb = new Map(), vv = new Map(), profile = new Set();
   if (gStats.disc === 'climb') {   // Kletterskala: UIAA (labels) und Französisch (fb) aus der Gradtabelle
     gsPool(true).forEach(r => {
@@ -107,7 +107,7 @@ export function gsLevelInfo() {
     });
     return { levels: Array.from(labels.keys()).sort((a, b) => a - b), labels, fb, v: vv, profile, hasProfile: false };
   }
-  const gyms = gStats.gym === 'ALL' ? Object.keys(scales) : [gStats.gym];
+  const gyms = halle === 'ALL' ? Object.keys(scales) : [halle];
   gyms.forEach(g => {
     const sc = scales[g] || {};
     Object.keys(sc.mapping || {}).forEach(k => {
@@ -317,6 +317,11 @@ export function gsRenderPanel() {
   document.getElementById('gs-from').value = gStats.from || '';
   document.getElementById('gs-to').value = gStats.to || '';
 
+  // Verschiedene Skalen: ein Gradbereich über alle Hallen hätte keine Bedeutung
+  const gemischt = !!gsGemischt();
+  if (gemischt && (gStats.lo != null || gStats.hi != null)) { gStats.lo = null; gStats.hi = null; gsSave(); }
+  ['gs-scale-wrap', 'gs-level-wrap'].forEach(id => document.getElementById(id).classList.toggle('hidden', gemischt));
+
   const scInfo = gsLevelInfo();
   const isClimbMode = gStats.disc === 'climb';
   const scaleItems = isClimbMode ? [['uiaa', 'UIAA'], ['fr', 'Französisch']] : GS_SCALES;
@@ -453,7 +458,7 @@ export function gsWertHtml(icon, farbe, label, value) {
 // Überblick (27.12.2026, Entwurf D der Design-Erkundung): ein Ring mit dem Status aller Routen, daneben Höchster Grad,
 // Bester Flash und Flash-Anteil als Zahlen. Jede Route zählt genau einmal, Flash gehört zu „Durchstiegen“.
 // Verlauf: Status zählt, wenn er im Zeitraum gesetzt wurde, sonst „Offen“.
-export function gsKpiHtml(sc) {
+export function gsKpiHtml(sc, gemischt = false) {
   const info = sc.info;
   const inRangeOf = st => r => routeStatusOf(r) === st && tsInRange(getRouteStatusTimestamp(r), sc.range);
   const attempted = sc.graded.filter(inRangeOf('attempted'));
@@ -478,8 +483,8 @@ export function gsKpiHtml(sc) {
   // Tippen auf den Ring zeigt die übrigen Anteile (Pfeil im Ring als Hinweis)
   return `<section id="gs-status-kopf" class="kasten-flaeche p-4" aria-label="Routenstatus">
         <div class="gs-ueberblick"><button type="button" class="gs-ring-knopf" data-on-click="gsToggleStatus(this)" aria-expanded="${gsStatusOpen}" aria-controls="gs-rest" title="Alle Anteile anzeigen">${ring}</button><div class="gs-werte">
-          ${best('🏆', 'var(--geschafft)', 'Höchster Grad', gsPickHighest(sc.tops))}
-          ${best('⚡', GOLD, 'Bester Flash', gsPickHighest(sc.flashes))}
+          ${gemischt ? gsWertHtml('🏆', 'var(--geschafft)', 'Tops', total) : best('🏆', 'var(--geschafft)', 'Höchster Grad', gsPickHighest(sc.tops))}
+          ${gemischt ? gsWertHtml('⚡', GOLD, 'Flashes', flashes) : best('⚡', GOLD, 'Bester Flash', gsPickHighest(sc.flashes))}
           ${gsWertHtml('⚡', GOLD, 'Flash-Anteil', total ? pF[0] : '–')}
         </div></div>
         <p id="gs-rest" class="gs-rest${gsStatusOpen ? '' : ' hidden'}">${rest(pinStatusMarkHtml('attempted', 'is-legend'), 'Versucht', pS[1])}${rest(pinStatusMarkHtml('project', 'is-legend'), 'Projekt', pS[2])}${rest('<span class="gs-offen" aria-hidden="true"></span>', 'Offen', pS[3])}</p>
@@ -1110,7 +1115,7 @@ export const GS_VOL_H = 150;   // Höhe der höchsten Säule in px
 export let gsVolList = [], gsVolInfo = null;
 export function gsRenderVolume(list, sc) {
   const shown = gsVolList = list.slice(-GS_SESS_CAP);
-  gsVolInfo = sc.info;
+  gsVolInfo = gsGemischt() ? null : sc.info;   // verschiedene Skalen: schwerste Route in der Skala ihrer Halle
   if (!shown.length) return { html: gsUCard('Tops je Session', '', statEmpty('Noch keine Sessions im gewählten Filter.')) };
   const max = Math.max(1, ...shown.map(x => x.tops)), px = n => (n / max * GS_VOL_H).toFixed(1);
   const monate = GS_MONTHS[gsLangKey()], last = shown.length - 1;
@@ -1127,7 +1132,7 @@ export function gsRenderVolume(list, sc) {
     draw: () => { const el = document.getElementById('gs-vol-roll'); if (el) el.scrollLeft = el.scrollWidth; } };
 }
 export function gsVolInfoHtml(x) {
-  const schwerste = x.hardest > 0 ? `<span><span>Schwerste:</span> <b>${escapeHtmlText(gsLabel(gsVolInfo, x.hardest))}</b></span>` : '';
+  const schwerste = x.hardest > 0 ? `<span><span>Schwerste:</span> <b>${escapeHtmlText(gsLabel(gsVolInfo || gsLevelInfo(x.gym), x.hardest))}</b></span>` : '';
   return `<strong>${x.tops}</strong>
           <span class="l"><span><span>${x.tops === 1 ? 'Top' : 'Tops'}</span>${x.flashes ? ` · <span>${x.flashes} Flash</span>` : ''}</span>${schwerste}</span>
           <span class="r"><span>${gsIsoDe(x.date)}</span><span>${x.dur ? gsFmtDur(x.dur) : 'ohne Dauer'}</span></span>`;
@@ -1166,15 +1171,32 @@ export function gsTrainingLines(list) {
 
 // Kachel „Ø Gravity“ (N/kg) entfernt (19.12.2026): sagte wenig aus und verwirrte eher. Gravity bleibt an den Sessions.
 
-// „Alle Hallen“ mit unterschiedlich definierten Skalen: Level-Zahlen verschiedener Hallen sind nicht gleich schwer –
-// Höchster Grad, Verlauf, Pyramide und Stärken/Schwächen mischen sie trotzdem (Statistik-Analyse 19.12.2026)
-export function gsScaleMixHint(sc) {
-  if (gStats.gym !== 'ALL' || gStats.disc === 'climb') return '';   // Klettergrade folgen einer gemeinsamen Tabelle
-  const gyms = Array.from(new Set(sc.graded.map(r => r.gymName).filter(Boolean)));
-  if (gyms.length < 2) return '';
-  const sig = g => JSON.stringify(Object.entries((scales[g] || {}).mapping || {}).sort((a, b) => parseLevelNumber(a[0]) - parseLevelNumber(b[0])));
-  if (new Set(gyms.map(sig)).size < 2) return '';
-  return `<p class="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">⚠️ Du siehst ${gyms.length} Hallen mit unterschiedlich definierten Skalen – ein Level ist nicht überall gleich schwer. Für genaue Werte oben eine Halle wählen.</p>`;
+// „Alle Hallen“ mit verschiedenen Skalen (Nutzer*in 29.12.2026): was mit Graden rechnet, wird ausgeblendet statt gemischt; dort steht
+// eine Karte mit den Hallen zum Antippen. Zusammen zählen nur V- mit V-Hallen, Fb- mit Fb-Hallen sowie Level- und Farbhallen, deren
+// Grade gleich festgelegt sind (gleiche Namen und Umrechnung; ohne Umrechnung ist die Schwierigkeit unbekannt = verschieden).
+export function gsSkalaKennung(gym, routen) {
+  const sc = scales[gym], namen = Object.keys(sc?.mapping || {});
+  const art = gradSkala(namen.length ? namen : routen.map(r => r.grade), gymHoldColors(gym));
+  if (art === 'v' || art === 'fb') return art;
+  const norm = v => gsCompactRange(v).toLowerCase();
+  const zeilen = namen.map(k => [art === 'farbe' ? k.toLowerCase() : parseLevelNumber(k) || k, norm(sc.mapping[k]), norm(sc.mappingV?.[k])]);
+  if (!zeilen.length || zeilen.some(z => !z[1] && !z[2])) return 'halle:' + gym;
+  return art + JSON.stringify(zeilen.sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+}
+// Hallen der Statistik (meiste Routen zuerst), wenn ihre Skalen nicht zusammenpassen, sonst null. Klettern folgt einer gemeinsamen Tabelle.
+export function gsGemischt() {
+  if (gStats.gym !== 'ALL' || gStats.disc === 'climb') return null;
+  const je = new Map();
+  gsPool(gStats.mode !== 'live').forEach(r => { if (r.gymName && gsNum(r) > 0) je.set(r.gymName, (je.get(r.gymName) || []).concat(r)); });
+  if (je.size < 2 || new Set([...je].map(([g, l]) => gsSkalaKennung(g, l))).size < 2) return null;
+  return [...je].sort((a, b) => b[1].length - a[1].length).map(x => x[0]);
+}
+export function gsGemischtHtml(gyms) {
+  const chips = gyms.filter(g => scales[g]).map(g =>
+    `<button type="button" data-i18n-skip data-on-click="gsSetGym(${jsAttrArg(g)})" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-700/60 text-slate-200">${escapeHtmlText(g)}</button>`).join('');
+  // Die drei Kennungen sind Sprungziele von Robo (js/robo.js)
+  return `<div id="gs-part-pyramid"><div id="gs-progress-body"><div id="gs-part-perf">${gsUCard('Grade je Halle', '',
+    `<p class="text-xs text-slate-300">Deine Hallen nutzen verschiedene Skalen. Wähle eine Halle für höchsten Grad, Gradpyramide, Verlauf und Stärken & Schwächen.</p><div class="flex flex-wrap gap-2">${chips}</div>`)}</div></div></div>`;
 }
 
 // Alle Karten in einer Liste, ohne Bereichsüberschriften (19.12.2026) – Reihenfolge vom Überblick ins Detail:
@@ -1191,18 +1213,18 @@ export function gsRenderCards(sc) {
     }
   };
   let pd = null, sess = null;
+  const gemischt = gsGemischt();
   const getSess = () => sess || (sess = gsSessionData(sc));
   const parts = [
-    safe('Überblick', () => ({ html: gsScaleMixHint(sc)
-      + gsKpiHtml(sc) })),
-    safe('Gradpyramide', () => gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
+    safe('Überblick', () => ({ html: gsKpiHtml(sc, !!gemischt) })),
+    safe('Gradpyramide', () => gemischt ? { html: gsGemischtHtml(gemischt) } : gsPart('gs-part-pyramid', gsRenderPyramid(sc))),
     safe('Wo du kletterst', () => gsPart('gs-part-spots', gsRenderSpots(sc))),
     safe('Ziele', () => ({ html: '<section id="stats-goals" class="kasten-flaeche p-4 space-y-3"></section>', draw: () => renderStatsGoals() })),   // eigene Ziele
     safe('Trophäen', () => ({ html: '<section id="stats-trophies" class="kasten-flaeche p-4 space-y-3 hidden"></section>', draw: () => renderStatsTrophies() })),
-    safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd), draw: () => gsDrawProgression(pd) }; }),
+    gemischt ? { html: '' } : safe('Progression', () => { pd = gsProgressionData(sc); return { html: gsProgressionShell(pd), draw: () => gsDrawProgression(pd) }; }),
     safe('Kalender', () => gsPart('gs-part-heatmap', gsRenderHeatmap(getSess(), sc))),
     safe('Tops je Session', () => gsPart('gs-part-volume', gsRenderVolume(getSess(), sc))),
-    safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
+    gemischt ? { html: '' } : safe('Stärken & Schwächen', () => gsPart('gs-part-perf', gsRenderPerf(sc)))
   ];
   el.innerHTML = parts.map(p => p.html).join('');
   parts.forEach(p => { try { if (p.draw) p.draw(); } catch (e) { console.error('Statistik-Diagramm fehlgeschlagen', e); } });
