@@ -187,6 +187,7 @@ html[data-theme="light"] .chal-kachel.an { background: #ffa661; }   /* Ausnahme:
 .home-zahlen > span:first-child { justify-content: flex-start; }
 .home-zahlen > span:last-child { justify-content: flex-end; }
 .home-zahlen i { display: flex; font-style: normal; font-size: 1.15rem; line-height: 1; color: rgb(var(--s-300)); }
+.home-zahlen > span:last-child i { color: var(--accent); }   /* Kalender (Sessions) in der gewählten Akzentfarbe wie in der Kachel „Letzte Session“; Top und Flash behalten ihre Statusfarben */
 .home-zahlen b { font-size: 1.35rem; line-height: 1.2; color: rgb(var(--s-100)); }
 #home-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
 #home-stats.hidden { display: none; }
