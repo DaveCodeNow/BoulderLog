@@ -66,7 +66,7 @@ button.chal-kachel { cursor: pointer; transition: background .15s, transform .1s
 button.chal-kachel:active { transform: scale(.97); }
 button.chal-kachel:not(.an) > small { color: var(--chal-t); font-weight: 700; }
 .chal-kachel.an { background: #ff8a1f; color: #1c1c1e; }
-html[data-theme="light"] .chal-kachel.an { background: #ff9a4d; }
+html[data-theme="light"] .chal-kachel.an { background: #ffa661; }
 .chal-kachel.an > span > i, .chal-kachel.an > small { color: #1c1c1e; }
 .chal-btn { background: var(--chal); color: #1c1c1e; }
 @media (hover: hover) { .chal-btn:hover { filter: brightness(1.08); } }
@@ -179,6 +179,7 @@ html[data-theme="light"] .chal-kachel.an { background: #ff9a4d; }
 .home-top > small { display: block; margin-bottom: .6rem; font-size: .75rem; color: rgb(var(--s-400)); }
 .home-top > div { display: flex; gap: calc((100% - 7 * 2rem - 6px) / 6); }   /* sieben Punkte füllen die Zeile, weniger stehen links; 6px für das Statuszeichen am letzten */
 .home-top .home-punkt.gross { width: 2rem; height: 2rem; font-size: 12px; }
+.home-top .hl-zeichen { width: 2rem; height: 2rem; border-radius: 9999px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; }
 .home-top button { transition: transform .1s; }
 .home-top button:active { transform: scale(.92); }
 .hl-kreis { position: relative; display: inline-flex; flex-shrink: 0; }
@@ -303,28 +304,30 @@ html[data-theme="light"] {
   color-scheme: light;
   --s-50: 22 22 20; --s-100: 35 34 32; --s-200: 52 50 45; --s-300: 74 71 65; --s-400: 102 98 90; --s-500: 125 121 111; --s-600: 191 187 177; --s-700: 214 211 203; --s-800: 248 247 243; --s-900: 239 237 232; --s-950: 231 229 223;
   --bl-300: 111 149 196; --bl-400: 61 106 158; --bl-500: 79 127 181; --bl-600: 58 102 153; --bl-700: 45 80 120; --bl-900: 178 200 226; --bl-950: 221 232 244;
-  --or-300: 184 82 0; --or-400: 200 90 8; --or-500: 240 126 42; --or-600: 255 154 77; --or-700: 200 90 8; --or-900: 255 214 180; --or-950: 255 236 220;
+  --or-300: 184 82 0; --or-400: 200 90 8; --or-500: 240 126 42; --or-600: 255 166 97; --or-700: 200 90 8; --or-900: 255 214 180; --or-950: 255 236 220;
   --gold: 240 180 0;      /* leuchtend wie im Dark Mode, nicht mehr olivbraun (Nutzer*in 31.12.2026) */
   --gold-t: 146 104 0;    /* Hell: dunkler, damit kleine Schrift lesbar bleibt */
   --beta: #d4119f;   /* Hell: dunkleres Neon-Pink für Schrift auf hellem Grund */
   --proj: #7c3aed;   /* Hell: dunkleres Lila für Schrift auf hellem Grund */
-  --chal: #ec741c;   /* Hell: wie die Symbole der Akzentfarbe Orange (31.12.2026) */
+  --chal: #ed8032;   /* Hell: wie die Symbole der Akzentfarbe Orange (31.12.2026) */
   --chal-t: #b85200;   /* kleine Schrift im Challenge-Orange */
   --list: #4d7c0f;   /* Hell: dunkleres Lime für Schrift auf hellem Grund */
   --logo-fg: #2b2a27; --logo-grey: #8d897e;
   --app-bg: rgb(var(--s-900));
 }
 html[data-theme="dark"][data-accent="purple"] { --ac-300: 216 170 255; --ac-400: 199 125 255; --ac-500: 178 80 255; --ac-600: 147 40 230; --ac-700: 118 30 185; --ac-900: 60 20 100; --ac-950: 38 14 62; }
-html[data-theme="light"][data-accent="purple"] { --ac-300: 140 116 189; --ac-400: 111 82 163; --ac-500: 133 102 184; --ac-600: 107 79 158; --ac-700: 86 63 130; --ac-900: 196 182 222; --ac-950: 232 225 244; }
+html[data-theme="light"][data-accent="purple"] { --ac-300: 114 78 160; --ac-400: 162 123 217; --ac-500: 162 123 217; --ac-600: 201 168 251; --ac-700: 129 90 181; --ac-900: 228 214 253; --ac-950: 242 234 255; --ac-ink: #2b203b; }
 html[data-theme="dark"][data-accent="blue"] { --ac-300: 143 220 255; --ac-400: 76 201 255; --ac-500: 31 178 255; --ac-600: 10 143 224; --ac-700: 10 111 176; --ac-900: 10 60 100; --ac-950: 7 38 61; }
-html[data-theme="light"][data-accent="blue"] { --ac-300: 111 149 196; --ac-400: 61 106 158; --ac-500: 79 127 181; --ac-600: 58 102 153; --ac-700: 45 80 120; --ac-900: 178 200 226; --ac-950: 221 232 244; }
+html[data-theme="light"][data-accent="blue"] { --ac-300: 0 107 155; --ac-400: 47 156 216; --ac-500: 47 156 216; --ac-600: 117 200 252; --ac-700: 0 122 176; --ac-900: 189 228 255; --ac-950: 223 242 254; --ac-ink: #092a3c; }
 html[data-theme="dark"][data-accent="orange"] { --ac-300: 255 195 138; --ac-400: 255 154 61; --ac-500: 255 122 20; --ac-600: 232 93 0; --ac-700: 184 74 0; --ac-900: 110 45 0; --ac-950: 61 25 0; }
 /* Hell-Orange „Mandarine“ (Nutzer*in 31.12.2026): helle Knopffläche (600) mit dunkler Schrift, Symbole (400) kräftiger, kleine Schrift (300) dunkel */
-html[data-theme="light"][data-accent="orange"] { --ac-300: 184 82 0; --ac-400: 236 116 28; --ac-500: 240 126 42; --ac-600: 255 154 77; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; }
+html[data-theme="light"][data-accent="orange"] { --ac-300: 184 82 0; --ac-400: 237 128 50; --ac-500: 237 128 50; --ac-600: 255 166 97; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; --ac-ink: #3b1c04; }
 /* Grün ist die Standard-Akzentfarbe (gilt auch, solange noch kein data-accent gesetzt ist) */
 :root, html[data-theme="dark"][data-accent="emerald"] { --ac-300: 52 211 153; --ac-400: 16 185 129; --ac-500: 5 150 105; --ac-600: 4 120 87; --ac-700: 6 95 70; --ac-900: 6 78 59; --ac-950: 2 44 34; }
-html[data-theme="light"][data-accent="emerald"] { --ac-300: 94 160 135; --ac-400: 31 122 92; --ac-500: 52 145 112; --ac-600: 25 110 82; --ac-700: 18 88 64; --ac-900: 183 222 205; --ac-950: 224 244 234; }
-:root { --accent: rgb(var(--ac-400)); }
+html[data-theme="light"][data-accent="emerald"] { --ac-300: 0 118 79; --ac-400: 5 173 118; --ac-500: 5 173 118; --ac-600: 85 214 159; --ac-700: 0 135 91; --ac-900: 190 234 211; --ac-950: 223 245 233; --ac-ink: #0a2e1f; }
+:root { --accent: rgb(var(--ac-400)); --top: #10b981; }   /* --top: Statusfarbe Durchstiegen, unabhängig von der Akzentfarbe */
+html[data-theme="light"] { --top: #05ad76; }
+.top-farbe { color: var(--top); }
 /* Neon-Details nur im Dark Mode */
 html[data-theme="dark"] .sub-glow { box-shadow: 0 0 12px rgb(var(--ac-500) / .35); }
 html[data-theme="dark"] .gl-logo .gl-accent { filter: drop-shadow(0 0 5px rgb(var(--ac-500) / .55)); }
@@ -1859,7 +1862,7 @@ details.hp-g[open] { padding-bottom: var(--hp); }
 .rp-zeile[aria-pressed="true"] .rp-haken { border-color: var(--accent); background: var(--accent); color: #1c1c1e; }
 /* Alles rund um Challenges in ihrer Farbe: Akzent und Grün-Abstufungen auf Orange umgestellt */
 .chal-farbe { --accent: var(--chal); --ico: var(--chal); --ac-300: 255 184 112; --ac-400: 255 138 31; --ac-500: 255 138 31; --ac-600: 200 84 0; --ac-700: 160 66 0; --ac-900: 110 45 0; --ac-950: 61 25 0; }
-html[data-theme="light"] .chal-farbe { --ac-300: 184 82 0; --ac-400: 236 116 28; --ac-500: 240 126 42; --ac-600: 255 154 77; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; }
+html[data-theme="light"] .chal-farbe { --ac-300: 184 82 0; --ac-400: 237 128 50; --ac-500: 237 128 50; --ac-600: 255 166 97; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; --ac-ink: #3b1c04; }
 #challenges-modal .flt-chips > label { min-height: 2.25rem; padding: .4rem .85rem; border-radius: 9999px; background: none; font-size: 12px; }
 #challenges-modal:has(#ch-panel-create:not(.hidden)) > div > div:first-child { border-bottom-color: transparent; padding-left: 2rem; padding-right: 2rem; }
 
@@ -2096,7 +2099,7 @@ html[data-theme="light"] .umschalter > button.seg-an { background: #fff; color: 
 :is(.gs-legende, .gs-pyr) i.fl { background: rgb(250 214 61); }
 html[data-theme="light"] :is(.gs-legende, .gs-pyr) i.fl { background: rgb(224 176 20); }
 :root { --geschafft: #10b981; }   /* fest grün, auch bei anderer Akzentfarbe: Blau und Lila sind schon Versucht und Projekt */
-html[data-theme="light"] { --geschafft: #1f7a5c; }
+html[data-theme="light"] { --geschafft: var(--top); }
 :is(.gs-legende, .gs-pyr) i.top { background: var(--geschafft); }
 :is(.gs-legende, .gs-pyr) i.off { background: rgb(var(--s-700)); }
 .gs-pyr { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: .75rem; row-gap: .7rem; align-items: center; }
@@ -2106,7 +2109,6 @@ html[data-theme="light"] { --geschafft: #1f7a5c; }
 /* Anteil an allen Routen des Grads, mittig im Balken; passt er nicht hinein, bleibt der Balken leer */
 .gs-pyr .b em { display: block; font-size: 11px; line-height: 18px; font-style: normal; font-weight: 700; text-align: center; white-space: nowrap; color: #131316; }
 @container (max-width: 29px) { .gs-pyr .b em { display: none; } }
-html[data-theme="light"] .gs-pyr .b .top em { color: #fff; }
 .gs-pyr .z { font-size: 13px; line-height: 1; text-align: right; color: rgb(var(--s-400)); }
 /* Tops je Session: eine Säule je Session, seitlich wischbar */
 .gs-vol-info { display: flex; align-items: center; gap: .65rem; font-size: 13px; line-height: 1.35; color: rgb(var(--s-400)); }
@@ -2147,7 +2149,11 @@ html[data-theme="light"] .gs-mini .s { fill: #8c8f92; }
 /* Hauptknöpfe im dunklen Design wie auf der Website (28.12.2026): leuchtende Akzentfarbe, dunkle Schrift. Hell bleibt wie bisher */
 html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt) { background-color: rgb(var(--ac-400)); color: rgb(var(--ac-950)); --ico: currentColor; }
 @media (hover: hover) { html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt):hover { background-color: rgb(var(--ac-300)); } }
-/* Hell mit Orange: dunkle Schrift auf der hellen Mandarine-Fläche (Weiß wäre kaum lesbar), auch rund um Challenges */
-html[data-theme="light"][data-accent="orange"] :is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag), html[data-theme="light"] .chal-farbe :is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag), html[data-theme="light"] .chal-farbe:is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag) { color: #3b1c04; --ico: currentColor; }
-html[data-theme="light"][data-accent="orange"] [class~="text-emerald-400"], html[data-theme="light"] .chal-farbe [class~="text-emerald-400"] { color: rgb(var(--ac-300)); }
-@media (hover: hover) { html[data-theme="light"][data-accent="orange"] [class~="bg-emerald-600"]:hover, html[data-theme="light"] .chal-farbe [class~="bg-emerald-600"]:hover { background-color: rgb(255 168 100); } }
+/* Hell (31.12.2026): helle, leuchtende Knopfflächen (--ac-600) mit dunkler Schrift (--ac-ink), Weiß wäre kaum lesbar.
+   Symbole und Ringe --ac-400, kleine Schrift --ac-300. Rund um Challenges (.chal-farbe) gelten dieselben Regeln mit dem Orange */
+html[data-theme="light"][data-accent] :is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag) { color: var(--ac-ink); --ico: currentColor; }
+html[data-theme="light"][data-accent] :is([class~="text-emerald-400"], .streak-cta .hw-kopf > span, .flt-repeat-chip:has(> input:checked):not(:has(> input.flt-beta-check)), .ws-auth-demo, .gc-btn.primary, .gc-btn.home-on, .soc-chip.on, .ht-sec-new, .tro-tab.on, .punkt-menue.wahl > div button.an, .hp-stand, .hp-wert:focus, .s-zeiten > input:focus, .rp-sort, .bau-neu, .inc-btn[aria-pressed="true"], label.inc-chip:has(> input:checked), label:has(> :is(input.flt-style-check, input.flt-hold-check, input.mri-style-check, input.mri-hold-check, input.ch-style-check, input.ch-hold-check, input[name="mr-styles"], input[name="mr-holds"]):checked)) { color: rgb(var(--ac-300)); }
+/* Menü unten: Zeichen leuchtend, die kleine Schrift eine Stufe dunkler */
+html[data-theme="light"][data-accent] #bottom-nav [class~="text-emerald-400"] { color: rgb(var(--ac-700)); }
+html[data-theme="light"][data-accent] #bottom-nav [class~="text-emerald-400"] > :first-child { color: rgb(var(--ac-400)); }
+@media (hover: hover) { html[data-theme="light"][data-accent] [class~="bg-emerald-600"]:hover { background-color: color-mix(in srgb, rgb(var(--ac-600)) 85%, white); } }

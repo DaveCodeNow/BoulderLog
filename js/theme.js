@@ -12,7 +12,7 @@ import { refreshStatTheme } from './statistik-basis.js';
   const ACCENT_NAMES = { emerald: 'Smaragd', purple: 'Lila', blue: 'Blau', orange: 'Orange' };   // erste = Standard
   const SW = {
     dark:  { purple: '#c77dff', blue: '#4cc9ff', orange: '#ff9a3d', emerald: '#10B981' },
-    light: { purple: '#6f52a3', blue: '#3d6a9e', orange: '#ad6226', emerald: '#1f7a5c' }
+    light: { purple: '#c9a8fb', blue: '#75c8fc', orange: '#ffa661', emerald: '#55d69f' }
   };
   const PREVIEW = {
     dark:  { bg: '#1c1c1e', card: '#232326', text: '#f4f4f5', sub: '#a1a1aa', line: '#3f3f46' },

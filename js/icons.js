@@ -68,13 +68,13 @@ import { SYM, symPfad } from './symbole.js';
   const istProj = (ch, host, danach) => (ch === '🎯' && /^\s*((neue|aktive|laufende|new|active)s?\s+)?proje[ck]t/i.test(danach || '')) || !!host?.closest('.proj-farbe');
   // Weniger Grün (27.12.2026): Symbole nehmen die Schriftfarbe an; Akzentfarbe nur noch für „geschafft“ (Top, Häkchen).
   // --ico setzt eine eigene Farbe für einen Bereich (z. B. .chal-farbe).
-  const GRUEN = new Set(['🏆', '✅', '✓']);
+  const GRUEN = new Set(['✅', '✓']);   // Top (🏆) ist immer grün, egal welche Akzentfarbe (Nutzer*in 31.12.2026)
   function svg(ch, host, danach) {
     const n = M[ch]; const dot = n === 'dot';
     const name = dot ? 'circle' : n.replace(/0$/, '');
     const fill = dot ? DOT[ch] : (FILLED[name] && n !== 'star0' && n !== 'circle0') ? 'currentColor' : 'none';
     const onSolid = host && host.closest('[class*="bg-emerald"],[class*="bg-red"],[class*="bg-amber"],.ico-cur');
-    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : istChal(ch, host) ? 'var(--chal)' : istProj(ch, host, danach) ? 'var(--proj)' : GRUEN.has(ch) ? 'var(--accent)' : ch === '⚡' || ch === '⭐' ? 'rgb(var(--gold))' : 'var(--ico, currentColor)';
+    const col = dot ? DOT[ch] : onSolid ? 'currentColor' : istChal(ch, host) ? 'var(--chal)' : istProj(ch, host, danach) ? 'var(--proj)' : ch === '🏆' ? 'var(--top)' : GRUEN.has(ch) ? 'var(--accent)' : ch === '⚡' || ch === '⭐' ? 'rgb(var(--gold))' : 'var(--ico, currentColor)';
     // Jedes Symbol (je Farbe) nur einmal bauen und danach kopieren – innerHTML je Emoji kostete beim Start und bei jedem
     // Neuaufbau eines Reiters spürbar Zeit (am Handy ~25 ms). Die Kopie ist dasselbe Element.
     const voll = !dot && !!SYM[name] && !FILLED[name];
