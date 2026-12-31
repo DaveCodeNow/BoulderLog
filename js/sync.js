@@ -2,7 +2,7 @@
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './merkmale.js'; // Ladereihenfolge: dieses Modul läuft direkt nach merkmale.js
-import { supabaseClient } from './supabase-start.js';
+import { AUTH_SIGNUP_FROM_URL, supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
 import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount,
   assignGoals, assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities,
@@ -17,13 +17,14 @@ import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
 import { ingestDbMapLayout } from './karte-bau.js';
 import { loadSharedRouteRatings, splitArchivedRoutes } from './routen.js';
 import { renderActivityData, renderPrivacySettingsUI } from './konto.js';
-import { closeModal, endSplash, openModal, showAppToast } from './anmeldung.js';
+import { closeModal, endSplash, openModal, showAppToast, showSignupWelcome } from './anmeldung.js';
 import { renderSocial } from './freunde.js';
 import { loadCommunityCopyNotices, loadCommunityFeed, loadCommunityMergeOffers } from './community.js';
 import { applySeenFromAccount, maybeShowNextStepsPrompt, maybeShowWelcome, privHinweisPruefen,
   renderHome } from './startseite.js';
 import { assignPartnerAccessKnown, loadPartnerAdminData, loadPartnerProfiles } from './partnerhallen.js';
-import { handlePendingCommunityLink, handlePendingFriendInvite, handlePendingPartnerCode } from './einladungen.js';
+import { handlePendingCommunityLink, handlePendingFriendInvite, handlePendingPartnerCode,
+  startEinladung } from './einladungen.js';
 import { actFromRow, loadSessionExtras, projEndFromRow, projectEndsTableMissing, renderActiveSession,
   routeActsLinkImported, routeActsTableMissing } from './projekte-sessions.js';
 import { loadGymShares, renderEntries, renderGymScalesView } from './logbuch-hallen.js';
@@ -114,7 +115,7 @@ export const vorabStarten = anfrage => { const p = Promise.resolve(anfrage); p.c
 export async function fetchAllUserDataFromSupabase() {
   if (!currentAuthUser) return;
   const beimOeffnen = document.body.classList.contains('auth-pending');
-  let gescheitert = null, logoWeg = null;
+  let gescheitert = null, logoWeg = null, links = null;
 
   try {
     const eigene = (tabelle, felder = '*') => vorabStarten(supabaseClient.from(tabelle).select(felder).eq('user_id', currentAuthUser.id));
@@ -370,7 +371,11 @@ export async function fetchAllUserDataFromSupabase() {
     }
 
     await vorab.challenges;
-    if (beimOeffnen) { renderAllViews(); logoWeg = endSplash(); }   // das Wichtigste ist da: Logo weg
+    if (beimOeffnen) {   // das Wichtigste ist da: Logo weg, Fenster liegen dann schon offen
+      renderAllViews();
+      links = startFenster();
+      logoWeg = links ? Promise.race([links, new Promise(r => setTimeout(r, 2500))]).then(() => endSplash()) : endSplash();
+    }
     await Promise.all([loadPartnerAdminData(), loadPartnerProfiles(), loadSharedRouteRatings(), loadFriendsAndSocialFeed(), verknuepft]);
     assignPartnerAccessKnown(true);   // Partnerhallen & Rollen geladen: jetzt steht fest, wer die Testübersicht sieht
     partnerOps.key = null;  // Hallenplan beim nächsten Zeichnen neu laden
@@ -379,15 +384,26 @@ export async function fetchAllUserDataFromSupabase() {
     gescheitert = err;
   }
   if (gescheitert && beimOeffnen && !logoWeg) throw gescheitert;   // anmeldung.js versucht es noch einmal
-  await logoWeg;   // Trophäen und Hinweise erst zeigen, wenn die App zu sehen ist
 
-  renderAllViews();
+  renderAllViews();   // möglichst noch hinter dem Logo
   rsLadeAlle();   // gesendete Routen für den Brief-Knopf, wartet auf nichts
-  trophyAfterSync(!gescheitert);   // Ziele nachholen, dann Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
+  trophyAfterSync(!gescheitert, logoWeg);   // Ziele nachholen, dann Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
+  await logoWeg;   // Hinweise (Toasts) erst zeigen, wenn die App zu sehen ist
   // per QR-Link mitgebrachter Code bzw. Einladung zuerst (Community-Link vor Freundes-Link; der kommt beim nächsten Laden)
-  if (!(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite())) maybeShowWelcome();
+  if (!(await links) && !(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite())) maybeShowWelcome();
   maybeShowNextStepsPrompt();
   privHinweisPruefen();
+}
+
+// Fenster beim Öffnen der App: schon hinter dem Logo öffnen (body.auth-pending blendet sie aus), damit sie zusammen mit der App
+// erscheinen und nicht erst danach (Nutzer*in 31.12.2026). Neue Fenster beim Start gehören hierher. Rückgabe: Zusage, wenn erst
+// noch ein Einladungslink beim Server geprüft wird (das Logo wartet dann höchstens 2,5 s), sonst null.
+export function startFenster() {
+  if (AUTH_SIGNUP_FROM_URL) showSignupWelcome();
+  const wartet = startEinladung();
+  if (wartet === 'link') return (async () => await handlePendingCommunityLink() || await handlePendingFriendInvite())().catch(() => false);
+  if (!wartet) { maybeShowWelcome(); maybeShowNextStepsPrompt(); }
+  return null;
 }
 
 export async function loadFriendsAndSocialFeed() {

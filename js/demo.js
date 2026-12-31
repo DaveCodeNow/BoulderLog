@@ -754,11 +754,12 @@ export function demoNichtMoeglich() { return { data: { user: null, session: null
 export function demoBeenden() { location.href = location.pathname + '#landing'; }
 // Begrüßung beim Start (gekürzt 28.12.2026): sobald die App bereit ist (html[data-app="bereit"])
 export const DEMO_WILLKOMMEN = 'Willkommen in der Demo!\n\nDas ist eine Beispielhalle mit erfundenen Personen. Probier alles aus, gespeichert wird nichts.';
-// – und erst, wenn das Logo ganz ausgeblendet und die Startseite kurz zu sehen war (Nutzer*in, 27.12.2026: nicht über dem Logo)
+// – und zusammen mit der App: Es liegt schon offen, wenn das Logo ausblendet (Nutzer*in 31.12.2026: nicht erst nach der App).
+// Das Logo liegt dabei darüber (z-index von body.splash-blende #landing), das Fenster steht also nie auf dem Logo.
 export function demoBegruessen() {
   const html = document.documentElement, k = document.body.classList;
-  const fertig = () => html.dataset.app === 'bereit' && !k.contains('auth-pending') && !k.contains('splash-blende');
-  const zeigen = () => setTimeout(() => uiAlert(DEMO_WILLKOMMEN, { ok: 'Los geht\'s' }), 600);
+  const fertig = () => html.dataset.app === 'bereit' && !k.contains('auth-pending');
+  const zeigen = () => uiAlert(DEMO_WILLKOMMEN, { ok: 'Los geht\'s' });
   if (fertig()) return zeigen();
   const beob = new MutationObserver(() => { if (fertig()) { beob.disconnect(); zeigen(); } });
   beob.observe(html, { attributes: true, attributeFilter: ['data-app'] });

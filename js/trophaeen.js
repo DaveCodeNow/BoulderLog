@@ -256,10 +256,12 @@ export async function troLoadChallenges() {
   troStoreSave(jetzt);
 }
 // Nach dem Laden der Konto-Daten (sync.js)
-export async function trophyAfterSync(vollstaendig = true) {
+export async function trophyAfterSync(vollstaendig = true, sichtbar = null) {   // sichtbar: Zusage, dass das Logo weg ist
+  const geladen = troLoadPrefs().then(troLoadChallenges);
+  geladen.catch(() => {});   // Fehler kommt unten beim Abwarten an
+  await sichtbar;
   if (vollstaendig && !DEMO_AKTIV) await troErstZiele();   // auch Ziele feiern, die ohne neuen Top erfüllt wurden (Routen abgeschraubt, anderes Gerät)
-  await troLoadPrefs();
-  await troLoadChallenges();
+  await geladen;
   troReady = true;
   trophyCheck();
 }

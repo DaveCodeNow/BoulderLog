@@ -228,6 +228,15 @@ export async function confirmFriendInvite() {
 // befreundet: nur vernetzen. Token liegt bei der Registrierung zusätzlich in user_metadata.community_link_token.
 // Braucht supabase/community/supabase_community_links.sql.
 export let communityLinkAccept = null;   // { token, info }
+// Was beim Öffnen noch ansteht: 'link' (Community/Freund*in), 'code' (Partnercode oder Route, brauchen die sichtbare App) oder null
+export function startEinladung() {
+  const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  if (lies(PENDING_PARTNER_CODE_KEY) || lies(PENDING_ROUTE_KEY)) return 'code';
+  const meta = currentAuthUser?.user_metadata || {};
+  const offen = (key, token, done) => lies(key) || (token && token !== lies(done));
+  return offen(PENDING_COMMUNITY_LINK_KEY, meta.community_link_token, DONE_COMMUNITY_LINK_KEY)
+    || offen(PENDING_FRIEND_INVITE_KEY, meta.invite_token, DONE_FRIEND_INVITE_KEY) ? 'link' : null;
+}
 export async function handlePendingCommunityLink() {
   if (!currentAuthUser) return false;
   let token = null, done = null;

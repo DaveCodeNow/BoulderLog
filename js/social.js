@@ -88,7 +88,7 @@ export const SOC = {
   cid: null, overview: null, feed: [], loadedAt: 0, loading: null, error: '',
   drawerOpen: false, sub: null, tab: 'community',
   q: '', open: { all: false }, select: false, sel: [],
-  roboChoices: null, chScope: 'community', chLoaded: false, chOpen: null, chLb: {},
+  roboChoices: null, chScope: 'community', feedTab: 'community', feedGroup: null, chLoaded: false, chOpen: null, chLb: {},
   view: null,            // Aktivität auf der Karte: { cid, gym, users, title, filter, acts, sel }
   routeReq: 0,           // laufende Abfrage der Routenkarte (veraltete Antworten verwerfen)
   hereKey: null,         // zuletzt gespeicherter „heute da“-Stand
@@ -303,17 +303,24 @@ export async function socLoad(cid, force = false) {
 // Neueste Zeit, die ich noch nicht gesehen habe? Einladungen zählen immer, eigene Einträge nie.
 export function socFeedItems() {
   const cid = SOC.cid;
-  const scope = SOC.settings?.notif_scope === 'groups' ? 'groups' : 'community';
   const items = (SOC.feed || []).filter(x => x.kind !== 'invite').filter(x => {
     if (socIsMe(x.user_id) || isBlocked(x.user_id)) return false;
-    if (x.kind === 'joined') return !!socMember(x.user_id);   // Social Tab aus = unsichtbar
-    return scope === 'community' || socSharesGroup(x.user_id);
+    return x.kind !== 'joined' || !!socMember(x.user_id);   // Social Tab aus = unsichtbar
   });
-  // Neue Routen (Community-Feed) zeigen wir immer – unabhängig von der Auswahl
   (communityFeed || []).filter(f => String(f.communityId) === String(cid) && f.type === 'community_routes' && !socIsMe(f.userId) && !isBlocked(f.userId))
     .forEach(f => items.push({ kind: 'routes', user_id: f.userId, at: f.createdAt, text: f.text || f.title || '', username: f.user }));
   items.push(...rsPost());   // an mich gesendete Routen, unabhängig von der Auswahl
   return items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+// Reiter der Aktivität (Nutzer*in 31.12.2026): Es zählt nur, wie die Person zu mir steht, nie die Art des Eintrags (auch neue
+// Routen). Community = alle, Kleingruppen = Personen aus meinen Gruppen (auf Wunsch nur eine), Freund*innen. Wer mehreres ist, steht in
+// mehreren Reitern. Was ich überhaupt sehe, entscheidet die Datenbank. Nur Ansicht: der grüne Punkt zählt immer alles.
+export function socFeedPasst(x) {
+  if (SOC.feedTab === 'community') return true;
+  if (SOC.feedTab === 'friends') return socIsFriend(x.user_id);
+  const g = SOC.feedGroup && socMyGroups().find(y => String(y.id) === SOC.feedGroup);
+  if (x.kind === 'joined') return !g || String(x.group_id) === String(g.id);
+  return g ? socGroupMemberIds(g).includes(String(x.user_id)) : socSharesGroup(x.user_id);
 }
 export const socSeenAt = () => Date.parse(SOC.settings?.seen_at?.[SOC.cid] || '') || 0;
 export const socInvites = () => socGroups().filter(g => g.my_status === 'invited');
@@ -414,7 +421,7 @@ export function socDrawerHtml() {
   const body = SOC.tab === 'activity' ? socActivityHtml() : SOC.tab === 'challenges' ? socChallengesHtml() : socCommunityHtml();
   // Freunde stehen in der Liste „Freund*innen“, der Hauptschalter unter „Profil & Privatsphäre“ (24.12.2026)
   return head + `<div class="px-4 space-y-3">${socMyCardHtml()}${SOC.overview?.active ? '' : freundeZeileHtml()}
-      <div class="umschalter flex">${tab('community', 'Community')}${tab('activity', 'Aktivität')}${tab('challenges', 'Challenges')}</div></div>
+      <div class="umschalter flex">${tab('community', 'Übersicht')}${tab('activity', 'Aktivität')}${tab('challenges', 'Challenges')}</div></div>
     <div class="flex-1 overflow-y-auto p-4 space-y-4" id="soc-body">${err}${body}</div>`;
 }
 
@@ -1119,19 +1126,24 @@ export function socActivityHtml() {
           <button type="button" data-on-click="socRespondInviteFriend(${jsAttrArg(g.id)})" class="gs-schalter haupt">Beitreten + befreunden</button>`
           : `<button type="button" data-on-click="socRespondInvite(${jsAttrArg(g.id)}, true)" class="gs-schalter haupt">Annehmen</button>`}</div></div>`;
   }).join('');
-  const alle = socFeedItems(), post = alle.filter(x => x.kind === 'send'), items = alle.filter(x => x.kind !== 'send');   // an mich gesendete Routen zuerst
+  const alle = socFeedItems(), post = alle.filter(x => x.kind === 'send'), items = alle.filter(x => x.kind !== 'send' && socFeedPasst(x));   // an mich gesendete Routen zuerst, in jedem Reiter
+  const gruppen = SOC.feedTab === 'groups' ? socMyGroups() : [], wahl = gruppen.some(g => String(g.id) === SOC.feedGroup) ? SOC.feedGroup : null;
+  // Ausklappmenü statt einer dritten Knopfreihe (Nutzer*in 31.12.2026); schließt sich über .punkt-menue nach der Wahl und beim Tippen daneben
+  const zeile = (id, name, an, fremd) => `<button type="button" class="${an ? 'an' : ''}" aria-pressed="${an}" data-on-click="socSetFeedGroup(${jsAttrArg(id)})"><span class="min-w-0 truncate"${fremd ? ' data-i18n-skip' : ''}>${escapeHtmlText(name)}</span>${an ? '<span aria-hidden="true">✓</span>' : ''}</button>`;
+  const gewaehlt = gruppen.find(g => String(g.id) === wahl);
+  const menue = gruppen.length > 1 ? `<details class="punkt-menue wahl"><summary><span class="min-w-0 truncate"${gewaehlt ? ' data-i18n-skip' : ''}>${escapeHtmlText(gewaehlt?.name || 'Alle')}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div>${zeile('', 'Alle', !wahl)}${gruppen.map(g => zeile(String(g.id), g.name, wahl === String(g.id), true)).join('')}</div></details>` : '';
+  const leer = SOC.feedTab === 'groups' && !gruppen.length ? 'Du bist hier noch in keiner Kleingruppe.' : 'In den letzten 14 Tagen noch nichts.';
   return `<div>
-      ${socSeg([['community', 'Ganze Community'], ['groups', 'Nur Kleingruppen']], SOC.settings.notif_scope === 'groups' ? 'groups' : 'community', 'socSetNotifScope')}</div>
+      ${socSeg([['community', 'Community'], ['groups', 'Kleingruppen'], ['friends', 'Freund*innen']], SOC.feedTab, 'socSetFeedTab')}
+      ${menue}</div>
     ${socFriendRequestsHtml()}
     ${invites ? `<div class="space-y-2">${invites}</div>` : ''}
     ${post.length ? `<div class="kasten-flaeche zeilen px-4">${post.map(socActivityItemHtml).join('')}</div>` : ''}
-    ${items.length ? `<div class="kasten-flaeche zeilen px-4">${items.map(socActivityItemHtml).join('')}</div>` : '<p class="text-sm text-slate-400 py-2">In den letzten 14 Tagen noch nichts.</p>'}`;
+    ${items.length ? `<div class="kasten-flaeche zeilen px-4">${items.map(socActivityItemHtml).join('')}</div>` : `<p class="text-sm text-slate-400 py-2">${leer}</p>`}`;
 }
-export function socSetNotifScope(v) {
-  socSaveSettings({ notif_scope: v === 'groups' ? 'groups' : 'community' });
-  renderSocialDrawer();
-  socUpdateFab();
-}
+export function socSetFeedTab(v) { SOC.feedTab = ['groups', 'friends'].includes(v) ? v : 'community'; renderSocialDrawer(); }
+export function socSetFeedGroup(id) { SOC.feedGroup = id || null; renderSocialDrawer(); }
 
 // ---------- Challenges ----------
 export async function socLoadChallenges() {

@@ -567,8 +567,9 @@ body.auth-pending #ws-site, body.splash-blende #ws-site { display: none; }
 /* Gäste ohne gespeicherte Anmeldung: Website sofort, ohne Logo davor (js/kopf.js) */
 html[data-ws-frueh] body.auth-pending #ws-site { display: block; }
 html[data-ws-frueh] body.auth-pending #lp-splash { display: none; }
-/* Logo weich in die App überblenden (splashWeg in js/anmeldung.js, Dauer = SPLASH_BLENDE) */
-body.splash-blende #landing { display: block; position: fixed; inset: 0; z-index: 9999; pointer-events: none; animation: splash-blende .35s ease-out forwards; }
+/* Logo weich in die App überblenden (splashWeg in js/anmeldung.js, Dauer = SPLASH_BLENDE); liegt über allem, auch über #app-dialog,
+   damit ein Fenster beim Öffnen zusammen mit der App erscheint */
+body.splash-blende #landing { display: block; position: fixed; inset: 0; z-index: 2147483600; pointer-events: none; animation: splash-blende .35s ease-out forwards; }
 body.splash-blende #lp-splash { display: flex; height: 100%; align-items: center; justify-content: center; background: rgb(var(--s-950)); }
 html[data-theme="dark"] body #lp-splash { background: #121214; }   /* wie Website und App-Hintergrund, kein Sprung beim Überblenden */
 @keyframes splash-blende { to { opacity: 0; } }
@@ -1578,6 +1579,14 @@ html[data-theme="light"] :is(.kasten, .kasten-flaeche, .guide-list) { box-shadow
 .punkt-menue > div { position: absolute; right: -.5rem; top: 2.3rem; z-index: 5; min-width: 9.5rem; padding: .3rem; border-radius: .75rem; border: 1px solid rgb(var(--s-600)); background: rgb(var(--s-900)); box-shadow: 0 12px 30px -8px rgb(0 0 0 / .6); }
 .punkt-menue > div button { display: block; width: 100%; text-align: left; padding: .6rem .75rem; border-radius: .5rem; font-size: .8125rem; }
 @media (hover: hover) { .punkt-menue > div button:hover { background: rgb(var(--s-700) / .6); } }
+/* Auswahl mit Text und Pfeil (Kleingruppe in der Aktivität) */
+.punkt-menue.wahl { width: fit-content; max-width: 100%; margin-top: .25rem; }
+.punkt-menue.wahl > summary { display: flex; align-items: center; gap: .35rem; width: auto; max-width: 100%; height: 2.75rem; margin: 0; padding: 0 .75rem; font-size: .875rem; color: rgb(var(--s-100)); }
+.punkt-menue.wahl > summary svg { flex-shrink: 0; color: rgb(var(--s-400)); transition: transform .15s; }
+.punkt-menue.wahl[open] > summary svg { transform: rotate(180deg); }
+.punkt-menue.wahl > div { left: 0; right: auto; top: 2.9rem; min-width: 13rem; max-width: 18rem; }
+.punkt-menue.wahl > div button { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; }
+.punkt-menue.wahl > div button.an { font-weight: 700; color: var(--accent); }
 .punkt-menue.hoch > summary { margin: 0; }
 .punkt-menue.hoch > div { top: auto; bottom: 2.8rem; right: 0; min-width: 12rem; }
 /* Kartenfilter (27.12.2026): ein Kasten je Thema, Status und Chips gefüllt wie in der Routenkarte, gewählt = hell; feste Fußleiste */
