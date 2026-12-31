@@ -91,8 +91,8 @@ export function goalTopTs(r) {
 export const goalNeon = g => !!g && g.type === 'next_level';
 export function goalColor(g) {
   if (g && g.type === 'flash') return 'rgb(var(--gold))';
-  if (g && g.type === 'any_percent') return '#34d399';
-  if (g && g.type === 'streak') return g.mode === 'top' ? '#34d399' : 'rgb(var(--gold))';
+  if (g && g.type === 'any_percent') return 'var(--top)';
+  if (g && g.type === 'streak') return g.mode === 'top' ? 'var(--top)' : 'rgb(var(--gold))';
   return 'var(--accent)';
 }
 

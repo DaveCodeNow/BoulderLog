@@ -526,7 +526,7 @@ export function partnerProfileHtml(gymName) {
           </div>`;
     }).join('');
     html += `<div>${head('🏛 Offizielle Challenges')}<div class="space-y-1.5">${rows}</div>
-          <button type="button" data-on-click="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300">Zu den Challenges ›</button></div>`;
+          <button type="button" data-on-click="openPartnerGymChallenges('${id}')" class="mt-1.5 text-[11px] font-semibold chal-count">Zu den Challenges ›</button></div>`;
   }
 
   if (news.length) {

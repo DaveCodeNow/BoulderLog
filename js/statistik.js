@@ -476,7 +476,7 @@ export function gsKpiHtml(sc, gemischt = false) {
   const pS = gsPercents([nTop, nAtt, nProj, nOpen]);
   const pF = gsPercents([flashes, total - flashes]);
   const M = PIN_STATUS_MARKS;
-  const ring = gsDonutSvg([{ n: nTop, color: 'var(--geschafft)' }, { n: nAtt, color: M.attempted.color }, { n: nProj, color: M.project.color }],
+  const ring = gsDonutSvg([{ n: nTop, color: 'var(--geschafft)' }, { n: nAtt, color: M.attempted.color }, { n: nProj, color: 'var(--proj)' }],
     base.length ? pS[0] : '–', 'geschafft', base.length);
   const rest = (mark, label, pct) => `<span class="inline-flex items-center gap-1.5">${mark}<span>${label}</span> <b>${pct}</b></span>`;
   const best = (icon, farbe, label, p) => gsWertHtml(icon, farbe, label, p ? escapeHtmlText(gsLabel(info, p.n)) : '–');   // nur die gewählte Skala, keine Umrechnung
@@ -1381,7 +1381,7 @@ export function gsRenderBasis() {
           <span class="${bar}"><span class="block h-full rounded-full bg-emerald-500/80" style="width:${Math.round(o.routes / max * 100)}%"></span></span>
           <span class="${cell} font-semibold text-slate-100">${fmt(o.routes)}</span>
           <span class="${split} text-slate-400">${fmt(o.current)} / ${fmt(o.archived)}</span>
-          <span class="${cell} text-emerald-400">${fmt(o.tops)}</span>
+          <span class="${cell} top-farbe">${fmt(o.tops)}</span>
         </div>`;
 
   box.innerHTML = `<div class="border-y konto-linie gs-basis"><details class="guide-item" ${gsBasisOpen ? 'open' : ''} data-on-toggle="setGsBasisOpen(this.open)">
@@ -1486,14 +1486,14 @@ export function communityStatsHtml(c) {
     statKpiTile('Letzte 30 Tage', fmt(c.tops_30d), Number(c.tops_30d) === 1 ? 'Top' : 'Tops')
   ]);
 
-  // Verteilung der Tops je Level als ruhige Balken in der Akzentfarbe
+  // Verteilung der Tops je Level als ruhige Balken im Top-Grün (wie im Freundesprofil)
   const maxN = Math.max(1, ...byLevel.values());
   const bars = byLevel.size ? `<div class="space-y-1.5">
           <p class="text-[10px] uppercase tracking-wide font-semibold text-slate-500">So verteilen sich eure Tops</p>
           ${[...byLevel].sort((a, b) => a[0] - b[0]).map(([lv, n]) => `
             <div class="flex items-center gap-2 text-[11px]">
               <span class="w-14 flex-shrink-0 text-slate-400">${gradName(lv)}</span>
-              <span class="flex-1 h-2 rounded-full bg-slate-700/50 overflow-hidden"><span class="block h-full rounded-full" style="width:${Math.max(4, Math.round(n / maxN * 100))}%;background:var(--accent)"></span></span>
+              <span class="flex-1 h-2 rounded-full bg-slate-700/50 overflow-hidden"><span class="block h-full rounded-full" style="width:${Math.max(4, Math.round(n / maxN * 100))}%;background:var(--top)"></span></span>
               <span class="w-8 text-right tabular-nums text-slate-300">${fmt(n)}</span>
             </div>`).join('')}
         </div>` : '';

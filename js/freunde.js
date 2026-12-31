@@ -17,8 +17,8 @@ import { acceptedCommunities, openFriendsListModal, pendingCommunityInvites, ren
   renderSocialFeed } from './community.js';
 import { renderHome } from './startseite.js';
 import { renderInboxGymShares } from './logbuch-hallen.js';
-import { STAT_EMERALD, STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty,
-  statKpiGrid, statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
+import { STAT_GOLD, dayStartMs, isTopStatus, routeCountsInStats, routeLabel, routeStatusOf, statEmpty, statKpiGrid,
+  statKpiTile, statRankRows, statSection, statsSinceFor } from './statistik-basis.js';
 import { renderInboxChallengeInvites } from './challenges.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
 import { SOC, renderSocialDrawer, socFriendNowHtml, socFriendRequestsHtml, socRobotOf, socSaveSettings,
@@ -480,12 +480,12 @@ export function fpStatsRoutesHtml() {
     const bars = `<div class="space-y-1.5">${rows.map(o => `<div class="flex items-center gap-2 text-[11px]">
             <span class="w-16 flex-shrink-0 truncate text-slate-300">${escapeHtmlText(o.grade)}</span>
             <div class="relative flex-1 h-2.5 rounded-full bg-slate-700/40 overflow-hidden">
-              <div class="absolute inset-y-0 left-0 rounded-full" style="width:${(o.tops / max * 100).toFixed(1)}%;background:${STAT_EMERALD}"></div>
+              <div class="absolute inset-y-0 left-0 rounded-full" style="width:${(o.tops / max * 100).toFixed(1)}%;background:var(--top)"></div>
               <div class="absolute inset-y-0 left-0 rounded-full" style="width:${(o.fl / max * 100).toFixed(1)}%;background:${STAT_GOLD}"></div>
             </div>
             <span class="w-14 flex-shrink-0 text-right tabular-nums"><b class="text-slate-100">${o.tops}</b>${o.fl ? `<span class="text-gold"> ⚡${o.fl}</span>` : ''}</span>
           </div>`).join('')}</div>`;
-    return statSection(escapeHtmlText(gym), `Höchster Grad: <b class="text-emerald-400">${escapeHtmlText(rows[0].grade)}</b> · Durchstiege je Grad (⚡ = Flash-Begehung)`, bars);
+    return statSection(escapeHtmlText(gym), `Höchster Grad: <b class="top-farbe">${escapeHtmlText(rows[0].grade)}</b> · Durchstiege je Grad (⚡ = Flash-Begehung)`, bars);
   });
   const climbNote = climbTops ? `<p class="text-[11px] text-slate-500">🧗 Dazu ${climbTops} durchstiegene Kletterroute${climbTops === 1 ? '' : 'n'}.</p>` : '';
   return kpis + cards.join('') + climbNote;

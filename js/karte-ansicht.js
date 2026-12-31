@@ -1173,14 +1173,14 @@ export function renderMapViewBeimWechsel() {
 // im Kartenfilter (bis 25.12.2026: Design) je Status ein-/ausschaltbar (Nutzer*in: zu viele Zeichen machen eine volle Karte unruhig).
 // Angemeldet in user_metadata.map_prefs (gilt auf allen Geräten, nur für die Person selbst sichtbar), als Gast im Browser.
 export const MAP_PREFS_KEY = 'boulder_map_prefs';
-// Symbole wie in der Routenkarte (Lucide: target, chevron-up, chevrons-up, zap) und in deren Neonfarben (--stc der
+// Symbole wie in der Routenkarte (Lucide: target, chevron-up, chevrons-up, zap) und in den leuchtenden Statusfarben (…-l, wie gewählte
 // Status-Chips); Reihenfolge wie dort. Bewusst aus CSS-Formen (Ränder, Kreise, clip-path) statt SVG: wie die Routenpunkte
 // selbst bleiben sie beim Zoomen scharf – Safari zeichnet SVG in der skalierten Kartenebene erst unscharf und lädt nach.
 export const PIN_STATUS_MARKS = {
-  project:   { color: '#a78bfa', label: 'Projekt', parts: 2 },
+  project:   { color: 'var(--proj-l)', label: 'Projekt', parts: 2 },
   attempted: { color: '#38bdf8', label: 'Versucht', parts: 2 },
-  topped:    { color: '#34d399', label: 'Durchstiegen', parts: 2 },
-  flashed:   { color: 'rgb(var(--gold))', label: 'Flash-Begehung', parts: 2 }
+  topped:    { color: 'var(--top-l)', label: 'Durchstiegen', parts: 2 },
+  flashed:   { color: 'rgb(var(--gold-l))', label: 'Flash-Begehung', parts: 2 }
 };
 export let mapPrefs = { statusMarks: { project: true, attempted: true, topped: true, flashed: true }, betaMarks: true, challengeMarks: true, listMarks: {} };
 export let mapPrefsAccount = false;   // true = Stand stammt aus dem Konto und wird dorthin gespeichert

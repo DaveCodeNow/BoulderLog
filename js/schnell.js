@@ -20,12 +20,12 @@ import { SOC, SOC_FEEL } from './social.js';
 // Gespeichert wird über denselben Weg wie die Routenkarte (mriQueueSave → saveMapRouteInteraction, opts.quick).
 
 export const QUICK_HOLD_MS = 450, QUICK_OUT_MS = 620;
-export const QUICK_ST = {
-  attempted: { color: '#38bdf8', icon: '🔼', label: 'Versucht' },
-  topped: { color: '#34d399', icon: '🏆', label: 'Top' },
-  flashed: { color: 'rgb(var(--gold))', icon: '⚡', label: 'Flash' },
-  project: { color: '#a78bfa', icon: '🎯', label: 'Projekt' },
-  repeat: { color: '#34d399', icon: '🔁', label: 'Wiederholt' }
+export const QUICK_ST = {   // color: leuchtend auf der Karte, schrift: im Hinweis unten
+  attempted: { color: '#38bdf8', schrift: '#38bdf8', icon: '🔼', label: 'Versucht' },
+  topped: { color: 'var(--top-l)', schrift: 'var(--top)', icon: '🏆', label: 'Top' },
+  flashed: { color: 'rgb(var(--gold))', schrift: 'rgb(var(--gold-t))', icon: '⚡', label: 'Flash' },
+  project: { color: 'var(--proj-l)', schrift: 'var(--proj)', icon: '🎯', label: 'Projekt' },
+  repeat: { color: 'var(--top-l)', schrift: 'var(--top)', icon: '🔁', label: 'Wiederholt' }
 };
 export const quickUi = { id: null, busy: false, closedId: null, closedAt: 0, undo: null, toastTimer: null, reload: null, hold: null, held: null, info: false, finish: null, rate: [], serie: null };
 export function quickOn() { return !!mapPrefs.quick; }
@@ -99,7 +99,7 @@ export function quickCount(route, card, repeat) {
   });
   void card.offsetWidth; card.classList.add('an');   // Rand läuft bei jedem Tippen neu herum
   clearTimeout(quickUi.glow); quickUi.glow = setTimeout(() => card.classList.remove('an'), 480);
-  quickToast(route, [repeat ? `${n}× wiederholt` : `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`], QUICK_ST[kind].color,
+  quickToast(route, [repeat ? `${n}× wiederholt` : `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`], QUICK_ST[kind].schrift,
     { id, back: { status: x.back.status, attempts: x.back.attempts, repeats: x.back.repeats } });
 }
 // Erst wenn ein paar Sekunden Ruhe ist einmal neu laden – nicht nach jedem Tipp
@@ -181,7 +181,7 @@ export async function quickPick(kind) {
     const now = { ...s, ...patch };
     const tries = now.attempts ? `${now.attempts} ${now.attempts === 1 ? 'Versuch' : 'Versuche'}` : '';
     const txt = kind === 'topped' && tries ? ['Top', tries] : QUICK_ST[kind].label;
-    quickToast(route, [].concat(txt), QUICK_ST[kind].color, { id, back: { status: s.status, attempts: s.attempts, repeats: s.repeats } });
+    quickToast(route, [].concat(txt), QUICK_ST[kind].schrift, { id, back: { status: s.status, attempts: s.attempts, repeats: s.repeats } });
   };
 }
 

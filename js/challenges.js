@@ -135,7 +135,7 @@ export function chState(c, p) {
   if (now > e) return { key: 'ended', label: '⌛ Beendet', deadline: e };
   return { key: 'running', label: '🔥 Läuft', deadline: e };
 }
-export const chCountdown = dl => `<span data-ch-deadline="${dl}" class="font-mono text-emerald-400">noch ${chFmtRemaining((dl - Date.now()) / 1000)}</span>`;
+export const chCountdown = dl => `<span data-ch-deadline="${dl}" class="font-mono" style="color:var(--chal-t)">noch ${chFmtRemaining((dl - Date.now()) / 1000)}</span>`;
 export function chStartTick() {
   if (CH.tick) return;
   CH.tick = setInterval(() => {

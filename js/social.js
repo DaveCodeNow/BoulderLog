@@ -75,8 +75,8 @@ export const SOC_FRIEND_ONLY = [
 export const SOC_FEEL = { soft: { label: 'Soft', color: '#38bdf8' }, fair: { label: 'Fair', color: '#34d399' }, hard: { label: 'Hard', color: '#f87171' } };
 export const SOC_ST = {
   flashed: { label: 'Flash', verb: 'flashte', ico: '⚡', color: 'rgb(var(--gold-t))' },   // Schrift; das Zeichen färbt icons.js
-  topped:  { label: 'Durchstiegen', verb: 'toppte', ico: '🏆', color: '#34d399' },
-  project: { label: 'Projekt', verb: 'hat ein neues Projekt', ico: '🎯', color: '#a78bfa' },
+  topped:  { label: 'Durchstiegen', verb: 'toppte', ico: '🏆', color: 'var(--top)' },
+  project: { label: 'Projekt', verb: 'hat ein neues Projekt', ico: '🎯', color: 'var(--proj)' },
   attempted: { label: 'Versucht', verb: 'versuchte', ico: '🔼', color: '#38bdf8' }
 };
 export const SOC_RELOAD_MS = 120000;   // Daten im Hintergrund höchstens alle 2 Minuten neu holen (grüner Punkt)
@@ -1096,7 +1096,7 @@ export function socActivityItemHtml(x) {
   } else if (x.kind === 'project') {
     // direkt zur Projektroute (Wunsch 25.12.2026); hängt sie nicht mehr, bleibt der Eintrag reiner Text
     if (mapRoutes.some(r => String(r.id) === String(x.route_id) && r.gymName === getMapGymName())) karte = `socViewProject(${jsAttrArg(String(x.user_id))}, ${jsAttrArg(String(x.route_id))})`;
-    text = `<span class="font-semibold" style="color:#a78bfa">🎯 Projekt</span> · ${wo}`;
+    text = `<span class="font-semibold" style="color:var(--proj)">🎯 Projekt</span> · ${wo}`;
   } else if (x.kind === 'goal') {
     let title = '';
     try { title = goalTitle(goalFromRow({ type: x.type, params: x.params || {} })); } catch (e) { title = ''; }
@@ -1320,8 +1320,8 @@ export function socProfileHtml(m, acts) {
   const tops = acts ? acts.filter(a => a.status === 'topped' || a.status === 'flashed').length : null;
   const proj = acts ? acts.filter(a => a.status === 'project').length : null;
   const tile = (n, l, color) => `<div class="bg-slate-900 border border-slate-700 rounded-lg py-2"><p class="text-lg font-bold" style="color:${color}">${n == null ? '…' : n}</p><p class="text-[10px] text-slate-400">${l}</p></div>`;
-  const tiles = [socSees(uid, 'tops') || socSees(uid, 'flash') ? tile(tops, 'Durchstiege · 7 Tage', '#34d399') : '',
-    socSees(uid, 'projects') ? tile(proj, 'offene Projekte', '#a78bfa') : ''].filter(Boolean);
+  const tiles = [socSees(uid, 'tops') || socSees(uid, 'flash') ? tile(tops, 'Durchstiege · 7 Tage', 'var(--top)') : '',
+    socSees(uid, 'projects') ? tile(proj, 'offene Projekte', 'var(--proj)') : ''].filter(Boolean);
   const ig = m.instagram && /^[A-Za-z0-9._]{1,30}$/.test(m.instagram) ? m.instagram : '';
   const since = m.here_since ? new Date(m.here_since).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
   return `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 w-full max-w-sm max-h-full overflow-y-auto space-y-4 shadow-2xl">

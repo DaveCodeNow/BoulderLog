@@ -14,7 +14,6 @@
    Doppelwinkel, Blitz) mit dunklem Umriss. Feld 18 px, die Mitte liegt auf dem Rand des Routenpunkts. Erstes <i> = Umriss, danach Farbe.
    Nur CSS-Formen (kein SVG), damit es beim Zoomen scharf bleibt. */
 .pin-status-mark { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; pointer-events: none; }
-html[data-theme="light"] .pin-status-mark.psm-flashed { --c: rgb(250 214 61) !important; }   /* Neon-Gold statt gedämpftem Hell-Gold (schlägt das Inline-style) */
 /* Beta-Video an der Route (pinBetaMarkHtml): pinkes Dreieck mit dunklem Umriss unten rechts am Routenpunkt */
 .pin-beta-mark { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; pointer-events: none; --c: #ff4fd8; }
 .pin-beta-mark.is-legend { position: relative; right: auto; bottom: auto; flex-shrink: 0; }
@@ -23,7 +22,7 @@ html[data-theme="light"] .pin-status-mark.psm-flashed { --c: rgb(250 214 61) !im
 /* Laufende Challenge, Route fehlt mir dort noch (pinChallengeMarkHtml): Abzeichen oben links, Look wie die Kamera
    (abgerundetes Quadrat), seit 27.12.2026 volles Orange mit dunkler, eingeschnittener Fahne (Nutzer*in: Variante 2 „fürs Erste“). */
 .pin-chal-mark { position: absolute; left: -4px; top: -4px; width: 15px; height: 15px; border-radius: 4.5px;
-  pointer-events: none; --c: #ff8a1f; background: var(--c); box-shadow: 0 0 0 1.25px var(--pin-rand); }
+  pointer-events: none; --c: var(--chal-l); background: var(--c); box-shadow: 0 0 0 1.25px var(--pin-rand); }
 .pin-chal-mark.is-done { --c: #8e8e93; }   /* für die Challenge geschafft: grau */
 .pin-chal-mark.is-legend { position: relative; left: auto; top: auto; flex-shrink: 0; }
 .pin-chal-mark i { position: absolute; display: block; box-sizing: border-box; background: #1c1c1e; }
@@ -56,7 +55,7 @@ html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 
 /* Challenge-Kasten in der Routenkarte (chRenderRouteBox) */
 /* Challenge-Kacheln in der Routenkarte (chRenderRouteBox): die ganze Kachel ist der Knopf; voll orange = zählt schon */
 #mri-challenge-box:not(.hidden) { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); gap: .5rem; }
-.chal-kachel { display: flex; flex-direction: column; gap: .3rem; min-width: 0; padding: .65rem .75rem; border-radius: .9rem; text-align: left; color: rgb(var(--s-100)); background: rgb(255 138 31 / .13); }
+.chal-kachel { display: flex; flex-direction: column; gap: .3rem; min-width: 0; padding: .65rem .75rem; border-radius: .9rem; text-align: left; color: rgb(var(--s-100)); background: color-mix(in srgb, var(--chal) 13%, transparent); }
 .chal-kachel > span { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .chal-kachel > span > i { color: var(--chal); font-style: normal; font-size: 1.05rem; line-height: 1; }
 .chal-kachel > span > b { font-size: 1.15rem; line-height: 1.2; white-space: nowrap; }
@@ -65,8 +64,8 @@ html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 
 button.chal-kachel { cursor: pointer; transition: background .15s, transform .1s; }
 button.chal-kachel:active { transform: scale(.97); }
 button.chal-kachel:not(.an) > small { color: var(--chal-t); font-weight: 700; }
-.chal-kachel.an { background: #ff8a1f; color: #1c1c1e; }
-html[data-theme="light"] .chal-kachel.an { background: #ffa661; }
+.chal-kachel.an { background: var(--chal-l); color: #1c1c1e; }
+html[data-theme="light"] .chal-kachel.an { background: #ffa661; }   /* Ausnahme: große Fläche, „Mandarine hell“ wie die Knöpfe (Nutzer*in 31.12.2026) */
 .chal-kachel.an > span > i, .chal-kachel.an > small { color: #1c1c1e; }
 .chal-btn { background: var(--chal); color: #1c1c1e; }
 @media (hover: hover) { .chal-btn:hover { filter: brightness(1.08); } }
@@ -325,9 +324,15 @@ html[data-theme="light"][data-accent="orange"] { --ac-300: 184 82 0; --ac-400: 2
 /* Grün ist die Standard-Akzentfarbe (gilt auch, solange noch kein data-accent gesetzt ist) */
 :root, html[data-theme="dark"][data-accent="emerald"] { --ac-300: 52 211 153; --ac-400: 16 185 129; --ac-500: 5 150 105; --ac-600: 4 120 87; --ac-700: 6 95 70; --ac-900: 6 78 59; --ac-950: 2 44 34; }
 html[data-theme="light"][data-accent="emerald"] { --ac-300: 0 118 79; --ac-400: 5 173 118; --ac-500: 5 173 118; --ac-600: 85 214 159; --ac-700: 0 135 91; --ac-900: 190 234 211; --ac-950: 223 245 233; --ac-ink: #0a2e1f; }
-:root { --accent: rgb(var(--ac-400)); --top: #10b981; }   /* --top: Statusfarbe Durchstiegen, unabhängig von der Akzentfarbe */
-html[data-theme="light"] { --top: #059669; }   /* dunkler als Minze, damit es nicht wie die Akzentfarbe wirkt */
+/* Statusfarben, je Bedeutung bis zu drei Verwendungen (31.12.2026, Tabelle: intern/team/skills/design-regeln):
+   --gold/--top/--proj/--chal   Symbole, Ringe, Balken, Rahmen; hell so dunkel, dass sie sich vom Untergrund abheben
+   …-t                          kleine Schrift, wo der Symbolton hell nicht lesbar wäre (Gold, Challenge)
+   …-l                          leuchtend, in beiden Designs gleich: Zeichen auf der Hallenkarte (dunkler Umriss) und Flächen mit dunkler Schrift */
+:root { --gold-l: 250 214 61; --top-l: #34d399; --proj-l: #a78bfa; --chal-l: #ff8a1f; }
+:root { --accent: rgb(var(--ac-400)); --top: #34d399; }   /* --top: Statusfarbe Durchstiegen, unabhängig von der Akzentfarbe */
+html[data-theme="light"] { --top: #059669; }   /* das helle Grün hätte auf hellem Grund nur Kontrast 1,8; dunkler als Minze, damit es nicht wie die Akzentfarbe wirkt */
 .top-farbe { color: var(--top); }
+.flash-zeichen { color: rgb(var(--gold)); }   /* nur Symbol und Rahmen; Schrift: .text-gold */
 /* Neon-Details nur im Dark Mode */
 html[data-theme="dark"] .sub-glow { box-shadow: 0 0 12px rgb(var(--ac-500) / .35); }
 html[data-theme="dark"] .gl-logo .gl-accent { filter: drop-shadow(0 0 5px rgb(var(--ac-500) / .55)); }
@@ -1116,9 +1121,9 @@ html[data-theme="light"] .soc-seg button.on { background: #fff; color: rgb(var(-
 /* Routenkarte und „Route setzen“ (27.12.2026, Entwurf D aus docs/entwuerfe/entwuerfe-27-12): Kopf in der Grifffarbe mit
    Facetten, darunter ruhige Zeilen. Rahmen in der eigenen Statusfarbe, leuchtet beim Wählen einmal kurz (.blitz). */
 :is(#mri-card, #mr-card) { border-radius: 1.4rem; --rk: 1rem; }
-#mri-card[data-st="project"] { --mrc: #a78bfa; }
+#mri-card[data-st="project"] { --mrc: var(--proj); }
 #mri-card[data-st="attempted"] { --mrc: #38bdf8; }
-#mri-card[data-st="topped"] { --mrc: #34d399; }
+#mri-card[data-st="topped"] { --mrc: var(--top); }
 #mri-card[data-st="flashed"] { --mrc: rgb(var(--gold)); }
 #mri-card:not([data-st="open"]) { border-color: var(--mrc); }
 #mri-card.blitz { animation: rk-blitz 1.3s ease-out; }
@@ -1167,7 +1172,10 @@ label.inc-chip.st-chip .st-ico svg { stroke: var(--stc); color: var(--stc); }   
 :is(#mri-card, #mr-card) label.inc-chip.st-chip .st-ico svg { width: 1.6rem; height: 1.6rem; stroke: currentColor; color: inherit; }
 :is(#mri-card, #mr-card) label.inc-chip.st-chip:has(> input:checked) { background: var(--stc); color: #101113; box-shadow: none; }
 :is(#mri-card, #mr-card) label.inc-chip.st-chip:has(> input[value="open"]:checked) { background: #cbd5e1; }
-:is(#mri-card, #mr-card) label.inc-chip.st-chip:has(> input[value="flashed"]:checked) { background: #facc15; }   /* auch hell leuchtend, nicht das dunklere Gold */
+/* gewählt = Fläche mit dunkler Schrift, darum auch hell die leuchtenden Töne (…-l) */
+:is(#mri-card, #mr-card, #map-filter-drawer) label.inc-chip.st-chip:has(> input[value="project"]:checked) { background: var(--proj-l); }
+:is(#mri-card, #mr-card, #map-filter-drawer) label.inc-chip.st-chip:has(> input[value="topped"]:checked) { background: var(--top-l); }
+:is(#mri-card, #mr-card, #map-filter-drawer) label.inc-chip.st-chip:has(> input[value="flashed"]:checked) { background: rgb(var(--gold-l)); }
 #mri-card .mri-z { border-top: 1px solid rgb(var(--s-700) / .8); }
 #mri-card .mri-row:not(.hidden) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3.1rem; }
 .mri-zeile { display: flex; align-items: center; gap: .65rem; min-width: 0; font-size: .9375rem; color: rgb(var(--s-100)); }
@@ -1365,6 +1373,8 @@ body.stat-modus #map-fab-group, body.stat-modus #map-onboarding, body.stat-modus
 @media (prefers-reduced-motion: reduce) { .qk-karten, #quick-pop.gewaehlt .qk-karten { animation: none; } .qk-karte.an .qk-rand rect { transition: none; } }
 html[data-theme="light"] .qk-karte { --cd: color-mix(in srgb, var(--c) 62%, #1c1c1e); }
 html[data-theme="light"] .qk-karte[data-qk="flashed"] { --cd: var(--c); }   /* Gold abgedunkelt wird braun */
+html[data-theme="light"] .qk-karte[data-qk="project"] { --cd: var(--proj); }
+html[data-theme="light"] .qk-karte:is([data-qk="topped"], [data-qk="repeat"]) { --cd: var(--top); }
 html[data-theme="light"] .qk-ico svg { stroke: var(--cd); color: var(--cd); }
 html[data-theme="light"] .qk-ring { --c: #1c1c1e; }
 .qk-schalter { flex: none; position: relative; width: 42px; height: 24px; border-radius: 9999px; background: rgb(var(--s-600)); transition: background .15s; }
@@ -1386,6 +1396,7 @@ input:focus-visible + .qk-schalter { outline: 2px solid var(--accent); outline-o
 .topped-seg > .on { color: var(--mrc, var(--accent)); background: color-mix(in srgb, var(--mrc, var(--accent)) 16%, rgb(var(--s-800)));
   box-shadow: inset 0 0 0 1px var(--mrc, var(--accent)); }
 .topped-seg-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#mri-card[data-st="flashed"] .topped-seg > .on { color: rgb(var(--gold-t)) !important; }   /* kleine Schrift, hell sonst zu blass */
 /* Sektorstatus „Routen veraltet“ (23.12.2026): Routen sichtbar, aber blass – evtl. schon abgeschraubt */
 .pin-veraltet { opacity: .5; filter: grayscale(.6); }
 .map-fab-lock { position: absolute; top: -.25rem; right: -.25rem; width: 1.1rem; height: 1.1rem; border-radius: 9999px; display: flex;
@@ -1437,7 +1448,7 @@ html[data-theme="light"] { --tro-bronze: #cf8548; --tro-silver: #a4b0c1; --tro-g
 html[data-theme="light"] :is(.tro-new-kicker, .tro-new-row small, .tro-tile:not(.locked) .tro-lv) { color: color-mix(in srgb, var(--tc) 58%, #000); }
 html[data-theme="light"] .tro-new-h em { color: color-mix(in srgb, var(--tc) 85%, #000); }
 html[data-theme="light"] .tro-wall.got { color: rgb(var(--s-200)); }
-html[data-theme="light"] .lb-werte { --gold: 196 134 0; --tro-bronze: #b0642a; --tro-silver: #6b7686; --tro-gold: #c48600; --tro-diamond: #0e7f9b; }
+html[data-theme="light"] .lb-werte { --tro-bronze: #b0642a; --tro-silver: #6b7686; --tro-gold: #c48600; --tro-diamond: #0e7f9b; }
 html[data-theme="light"] .text-gold { color: rgb(var(--gold-t)); }
 .tro-i { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -.15em; flex-shrink: 0; }
 .tro-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
@@ -1633,7 +1644,6 @@ html[data-theme="light"] #map-filter-drawer :is(.flt-chips > label, label.inc-ch
 #map-filter-drawer .inc-chip.st-chip .st-ico svg { width: 1.6rem; height: 1.6rem; }
 #map-filter-drawer .inc-chip.st-chip:has(> input:checked) { background: var(--stc); color: #101113; box-shadow: none; }
 #map-filter-drawer .inc-chip.st-chip:has(> input[value="open"]:checked) { background: #cbd5e1; }
-#map-filter-drawer .inc-chip.st-chip:has(> input[value="flashed"]:checked) { background: #facc15; }
 #map-filter-drawer .inc-chip.st-chip:has(> input:checked) .st-ico svg { stroke: currentColor; color: inherit; }
 #map-filter-drawer .inc-chip:not(.st-chip) { border-color: transparent; background: rgb(var(--s-700)); color: rgb(var(--s-200)); }
 #map-filter-drawer .inc-chip:not(.st-chip):has(> input:checked) { background: rgb(var(--s-100)); color: rgb(var(--s-900)); font-weight: 700; box-shadow: none; }
@@ -2092,13 +2102,15 @@ html[data-theme="light"] .umschalter > button.seg-an { background: #fff; color: 
 .gs-rest.hidden { display: none; }
 .gs-rest { margin-top: .9rem; display: flex; flex-wrap: wrap; gap: .35rem .8rem; padding-top: .75rem; border-top: 1px solid rgb(var(--s-700) / .55); font-size: 12px; color: rgb(var(--s-400)); }
 .gs-rest b { color: rgb(var(--s-100)); }
+/* Legende steht nicht auf der Karte: normale Symboltöne ohne dunklen Umriss */
+.gs-rest .pin-status-mark > i:first-child { display: none; }
+.gs-rest .psm-project { --c: var(--proj) !important; }
 .gs-offen { width: 1rem; height: 1rem; border-radius: 50%; background: rgb(var(--s-700)); flex-shrink: 0; }
 .gs-legende { display: flex; gap: .7rem; font-size: 12px; line-height: 1.4rem; color: rgb(var(--s-400)); }
 .gs-legende > span { display: inline-flex; align-items: center; gap: .35rem; }
 .gs-legende i { width: 10px; height: 10px; border-radius: 3px; }
 :is(.gs-legende, .gs-pyr) i.fl { background: rgb(var(--gold)); }   /* wie die Blitz-Symbole daneben (Nutzer*in 31.12.2026; das Gelb der Routenpunkte war hell zu blass) */
-:root { --geschafft: #10b981; }   /* fest grün, auch bei anderer Akzentfarbe: Blau und Lila sind schon Versucht und Projekt */
-html[data-theme="light"] { --geschafft: var(--top); }
+:root { --geschafft: var(--top); }   /* fest grün, auch bei anderer Akzentfarbe: Blau und Lila sind schon Versucht und Projekt */
 :is(.gs-legende, .gs-pyr) i.top { background: var(--geschafft); }
 :is(.gs-legende, .gs-pyr) i.off { background: rgb(var(--s-700)); }
 .gs-pyr { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: .75rem; row-gap: .7rem; align-items: center; }

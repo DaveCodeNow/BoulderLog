@@ -864,11 +864,11 @@ export function routeActResultHtml(list) {
   const tries = list.reduce((sum, a) => sum + (a.attempts || 0), 0);
   const nV = n => `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
   const f = has('flash'), t = has('top');
-  if (f) return '<span class="text-amber-300">⚡ Flash</span>';
-  if (t) { const n = t.total || tries; return `<span class="text-emerald-400">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
+  if (f) return '<span class="text-gold">⚡ Flash</span>';
+  if (t) { const n = t.total || tries; return `<span class="top-farbe">🏆 Top</span>${n ? `<span class="block text-[10px] font-normal text-slate-500">${nV(n)}</span>` : ''}`; }
   if (has('project')) return `<span class="proj-farbe">🎯 Neues Projekt</span>${tries ? `<span class="block text-[10px] font-normal text-slate-500">${nV(tries)}</span>` : ''}`;
   const nRep = list.filter(a => a.kind === 'repeat').length;
-  if (nRep) return `<span class="text-emerald-400">🔁 Wiederholt${nRep > 1 ? ` ×${nRep}` : ''}</span>`;
+  if (nRep) return `<span class="top-farbe">🔁 Wiederholt${nRep > 1 ? ` ×${nRep}` : ''}</span>`;
   return `<span class="text-slate-300">${nV(tries)}</span>`;
 }
 // Routenzeile wie bei den Projektkarten (projectRowHtml): Farbkreis mit Grad, Name, Sektor – rechts das Ergebnis
@@ -1109,7 +1109,7 @@ export function sessionPunkteSortiert(groups) {
 }
 export function sessionPunktHtml(g, st = sessionPunktStatus(g)) {
   const r = g.route, light = holdColorIsLight(r.holdColor), ink = light ? '#1c1c1e' : '#ffffff';
-  const mark = st === 'repeat' ? '<span class="pin-status-mark psm-repeat" style="--c:#34d399" aria-hidden="true">🔁</span>' : pinStatusMarkHtml(st);
+  const mark = st === 'repeat' ? '<span class="pin-status-mark psm-repeat" style="--c:var(--top-l)" aria-hidden="true">🔁</span>' : pinStatusMarkHtml(st);
   const grade = routeIsClimb(r) ? climbGradeIcon(r) : gradKurz(r.grade || '?');
   const text = [ownProjectName(r) || routeLabel(r), window.t(st === 'repeat' ? 'Wiederholt' : PIN_STATUS_MARKS[st].label), r.archivedAt ? window.t('abgebaut') : ''].filter(Boolean).join(' · ');
   const canOpen = !r.archivedAt && mapRoutes.some(m => String(m.id) === String(r.id)), tag = canOpen ? 'button' : 'span';
@@ -1233,10 +1233,10 @@ export function sessionPinBadgeHtml(acts) {
   const tries = acts.reduce((sum, a) => sum + (a.attempts || 0), 0);
   const t = has('top');
   let txt, cls;
-  if (has('flash')) { txt = '⚡'; cls = 'text-amber-300'; }
-  else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
+  if (has('flash')) { txt = '⚡'; cls = 'flash-zeichen'; }
+  else if (t) { const n = t.total || tries; txt = '🏆' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'top-farbe'; }
   else if (has('project')) { txt = '🎯' + (tries ? `<span>${tries}</span>` : ''); cls = 'proj-farbe'; }
-  else if (has('repeat')) { const n = acts.filter(a => a.kind === 'repeat').length; txt = '🔁' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'text-emerald-400'; }
+  else if (has('repeat')) { const n = acts.filter(a => a.kind === 'repeat').length; txt = '🔁' + (n > 1 ? `<span>${n}</span>` : ''); cls = 'top-farbe'; }
   else { txt = `${tries}×`; cls = 'text-slate-200'; }
   return `<span class="sess-pin-badge ${cls} bg-slate-900" style="position:absolute;top:-9px;right:-15px;display:flex;align-items:center;gap:1px;height:15px;padding:0 4px;border-radius:9999px;border:1px solid currentColor;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)">${txt}</span>`;
 }
