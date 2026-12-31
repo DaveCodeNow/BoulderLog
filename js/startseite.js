@@ -173,7 +173,7 @@ export function renderHomeActiveProjects() {
   const d = active[0].d, mehr = active.length - 3;
   homeKachel(el, { ico: '🎯', farbe: 'var(--proj)', titel: 'Projekte',
     gross: `<span class="hk-punkte">${active.slice(0, 3).map(({ r }) => homePunktHtml(r, true)).join('')}${mehr > 0 ? `<small>+${mehr}</small>` : ''}</span>`,
-    sub: d == null ? '' : d < 0 ? 'überfällig' : d === 0 ? 'heute letzter Tag' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`, subFarbe: d != null && d <= 7 ? 'var(--chal)' : '' });
+    sub: d == null ? '' : d < 0 ? 'überfällig' : d === 0 ? 'heute letzter Tag' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`, subFarbe: d != null && d <= 7 ? 'var(--chal-t)' : '' });
 }
 export function homeProjekteKlick() {
   if (Number(document.getElementById('home-projekte')?.dataset.anzahl)) openLogbook('projects'); else switchView('map');

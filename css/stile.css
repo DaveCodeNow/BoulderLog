@@ -64,8 +64,9 @@ html[data-theme="light"] .pin-list-mark { --plm-bg: color-mix(in srgb, var(--c) 
 .chal-kachel > small { margin-top: auto; font-size: .75rem; line-height: 1.3; color: rgb(var(--s-400)); }
 button.chal-kachel { cursor: pointer; transition: background .15s, transform .1s; }
 button.chal-kachel:active { transform: scale(.97); }
-button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
+button.chal-kachel:not(.an) > small { color: var(--chal-t); font-weight: 700; }
 .chal-kachel.an { background: #ff8a1f; color: #1c1c1e; }
+html[data-theme="light"] .chal-kachel.an { background: #ff9a4d; }
 .chal-kachel.an > span > i, .chal-kachel.an > small { color: #1c1c1e; }
 .chal-btn { background: var(--chal); color: #1c1c1e; }
 @media (hover: hover) { .chal-btn:hover { filter: brightness(1.08); } }
@@ -137,7 +138,7 @@ button.chal-kachel:not(.an) > small { color: var(--chal); font-weight: 700; }
 .sa-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sa-text > b { font-size: .8rem; font-weight: 700; color: rgb(var(--s-100)); }
 .sa-text > small { margin-top: .15rem; font-size: .72rem; color: rgb(var(--s-400)); }
-.sa-text > .eilig { color: var(--chal); }
+.sa-text > .eilig { color: var(--chal-t); }
 .sa-plus { flex-shrink: 0; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1.5px dashed rgb(var(--s-500)); border-radius: 9999px; color: rgb(var(--s-300)); }
 @media (max-width: 410px) {
   .steht-an > .hk-kopf, .sa-zeile { padding-inline: .7rem; }
@@ -285,6 +286,7 @@ html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-siz
   --gold-t: 250 214 61;   /* kleine Schrift in Gold */
   --beta: #ff2fd2;   /* Beta-Videos: Neon-Pink wie die Kamera an den Routenpunkten */
   --proj: #a78bfa;   /* Projekte: Lila wie der Projekt-Ring am Routenpunkt */
+  --chal-t: #ff8a1f;   /* kleine Schrift im Challenge-Orange (hell dunkler) */
   --chal: #ff8a1f;   /* Laufende Challenges in der Hallenkarte: Neon-Orange (Fähnchen am Routenpunkt, Kasten in der Routenkarte) */
   --list: #b4f03c;   /* Routenlisten: Neon-Lime (Abzeichen unten links am Routenpunkt, Kasten in der Routenkarte) */
   --logo-fg: #ededf0; --logo-grey: #8f8f98;
@@ -298,12 +300,13 @@ html[data-theme="light"] {
   color-scheme: light;
   --s-50: 22 22 20; --s-100: 35 34 32; --s-200: 52 50 45; --s-300: 74 71 65; --s-400: 102 98 90; --s-500: 125 121 111; --s-600: 191 187 177; --s-700: 214 211 203; --s-800: 248 247 243; --s-900: 239 237 232; --s-950: 231 229 223;
   --bl-300: 111 149 196; --bl-400: 61 106 158; --bl-500: 79 127 181; --bl-600: 58 102 153; --bl-700: 45 80 120; --bl-900: 178 200 226; --bl-950: 221 232 244;
-  --or-300: 184 112 56; --or-400: 173 98 38; --or-500: 201 116 58; --or-600: 173 90 38; --or-700: 140 70 32; --or-900: 226 190 160; --or-950: 246 230 218;
+  --or-300: 184 82 0; --or-400: 200 90 8; --or-500: 240 126 42; --or-600: 255 154 77; --or-700: 200 90 8; --or-900: 255 214 180; --or-950: 255 236 220;
   --gold: 240 180 0;      /* leuchtend wie im Dark Mode, nicht mehr olivbraun (Nutzer*in 31.12.2026) */
   --gold-t: 146 104 0;    /* Hell: dunkler, damit kleine Schrift lesbar bleibt */
   --beta: #d4119f;   /* Hell: dunkleres Neon-Pink für Schrift auf hellem Grund */
   --proj: #7c3aed;   /* Hell: dunkleres Lila für Schrift auf hellem Grund */
-  --chal: #d65f00;   /* Hell: dunkleres Orange für Schrift auf hellem Grund */
+  --chal: #ec741c;   /* Hell: wie die Symbole der Akzentfarbe Orange (31.12.2026) */
+  --chal-t: #b85200;   /* kleine Schrift im Challenge-Orange */
   --list: #4d7c0f;   /* Hell: dunkleres Lime für Schrift auf hellem Grund */
   --logo-fg: #2b2a27; --logo-grey: #8d897e;
   --app-bg: rgb(var(--s-900));
@@ -313,7 +316,8 @@ html[data-theme="light"][data-accent="purple"] { --ac-300: 140 116 189; --ac-400
 html[data-theme="dark"][data-accent="blue"] { --ac-300: 143 220 255; --ac-400: 76 201 255; --ac-500: 31 178 255; --ac-600: 10 143 224; --ac-700: 10 111 176; --ac-900: 10 60 100; --ac-950: 7 38 61; }
 html[data-theme="light"][data-accent="blue"] { --ac-300: 111 149 196; --ac-400: 61 106 158; --ac-500: 79 127 181; --ac-600: 58 102 153; --ac-700: 45 80 120; --ac-900: 178 200 226; --ac-950: 221 232 244; }
 html[data-theme="dark"][data-accent="orange"] { --ac-300: 255 195 138; --ac-400: 255 154 61; --ac-500: 255 122 20; --ac-600: 232 93 0; --ac-700: 184 74 0; --ac-900: 110 45 0; --ac-950: 61 25 0; }
-html[data-theme="light"][data-accent="orange"] { --ac-300: 184 112 56; --ac-400: 173 98 38; --ac-500: 201 116 58; --ac-600: 173 90 38; --ac-700: 140 70 32; --ac-900: 226 190 160; --ac-950: 246 230 218; }
+/* Hell-Orange „Mandarine“ (Nutzer*in 31.12.2026): helle Knopffläche (600) mit dunkler Schrift, Symbole (400) kräftiger, kleine Schrift (300) dunkel */
+html[data-theme="light"][data-accent="orange"] { --ac-300: 184 82 0; --ac-400: 236 116 28; --ac-500: 240 126 42; --ac-600: 255 154 77; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; }
 /* Grün ist die Standard-Akzentfarbe (gilt auch, solange noch kein data-accent gesetzt ist) */
 :root, html[data-theme="dark"][data-accent="emerald"] { --ac-300: 52 211 153; --ac-400: 16 185 129; --ac-500: 5 150 105; --ac-600: 4 120 87; --ac-700: 6 95 70; --ac-900: 6 78 59; --ac-950: 2 44 34; }
 html[data-theme="light"][data-accent="emerald"] { --ac-300: 94 160 135; --ac-400: 31 122 92; --ac-500: 52 145 112; --ac-600: 25 110 82; --ac-700: 18 88 64; --ac-900: 183 222 205; --ac-950: 224 244 234; }
@@ -956,6 +960,7 @@ html[data-theme="light"] .auth-notice.is-error { color: rgb(185 28 28); }
 .pw-strength.strong .pw-bars span { background: #22c55e; }
 .pw-strength.weak .pw-label { color: #f87171; }
 .pw-strength.medium .pw-label { color: #fbbf24; }
+html[data-theme="light"] .pw-strength.medium .pw-label { color: rgb(var(--or-300)); }
 .pw-strength.strong .pw-label { color: #4ade80; }
 
 /* Hallenprofil-Karten */
@@ -1070,10 +1075,11 @@ html[data-theme="light"] .soc-seg button.on { background: #fff; color: rgb(var(-
 /* Challenges (Social Tab + Fenster „Challenges“): ruhige Zeilen mit Trennlinie, Orange (--chal) nur an Ring, Symbol und Zeit */
 .chal-card { border-bottom: 1px solid rgb(var(--s-700) / .55); }
 .chal-card:last-child { border-bottom: 0; }
-.chal-card .chal-meta svg, .chal-card [data-ch-deadline] { color: var(--chal); }
-.chal-time { color: color-mix(in srgb, var(--chal) 75%, rgb(var(--s-300))); }
-.chal-badge { color: var(--chal); background: color-mix(in srgb, var(--chal) 15%, transparent); border: 1px solid color-mix(in srgb, var(--chal) 45%, transparent); }
-.chal-count { color: var(--chal); }
+.chal-card .chal-meta svg { color: var(--chal); }
+.chal-card [data-ch-deadline] { color: var(--chal-t); }
+.chal-time { color: color-mix(in srgb, var(--chal-t) 75%, rgb(var(--s-300))); }
+.chal-badge { color: var(--chal-t); background: color-mix(in srgb, var(--chal) 15%, transparent); border: 1px solid color-mix(in srgb, var(--chal) 45%, transparent); }
+.chal-count { color: var(--chal-t); }
 .chal-track { background: rgb(var(--s-700)); }
 .chal-bar { background: var(--chal); border-radius: 9999px; box-shadow: 0 0 3px color-mix(in srgb, var(--chal) 50%, transparent); }
 .soc-chal-ico { background: var(--chal); color: #1c1c1e; box-shadow: 0 0 5px color-mix(in srgb, var(--chal) 20%, transparent); }
@@ -1204,6 +1210,7 @@ html[data-theme="light"] .feel-farbe { color: color-mix(in srgb, var(--fc) 55%, 
 .mr-linie { border-top: 1px solid rgb(var(--s-700) / .8); padding-top: .9rem; }
 .mr-l { display: block; font-size: .8125rem; line-height: 1.2; color: rgb(var(--s-400)); margin-bottom: .5rem; }
 .mr-crux-hint.voll { color: #fb923c; }
+html[data-theme="light"] .mr-crux-hint.voll { color: rgb(var(--or-300)); }
 #mr-level-reihe { display: flex; flex-wrap: wrap; gap: .25rem; margin: -3px; padding: 3px; }
 #mr-level-reihe.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr)); }
 #mr-level-reihe.raster > button { min-width: 0; font-size: .95rem; }
@@ -1848,7 +1855,7 @@ details.hp-g[open] { padding-bottom: var(--hp); }
 .rp-zeile[aria-pressed="true"] .rp-haken { border-color: var(--accent); background: var(--accent); color: #1c1c1e; }
 /* Alles rund um Challenges in ihrer Farbe: Akzent und Grün-Abstufungen auf Orange umgestellt */
 .chal-farbe { --accent: var(--chal); --ico: var(--chal); --ac-300: 255 184 112; --ac-400: 255 138 31; --ac-500: 255 138 31; --ac-600: 200 84 0; --ac-700: 160 66 0; --ac-900: 110 45 0; --ac-950: 61 25 0; }
-html[data-theme="light"] .chal-farbe { --ac-300: 184 90 20; --ac-400: 214 95 0; --ac-500: 214 95 0; --ac-600: 184 80 0; --ac-700: 150 64 0; --ac-900: 226 190 160; --ac-950: 246 230 218; }
+html[data-theme="light"] .chal-farbe { --ac-300: 184 82 0; --ac-400: 236 116 28; --ac-500: 240 126 42; --ac-600: 255 154 77; --ac-700: 200 90 8; --ac-900: 255 214 180; --ac-950: 255 236 220; }
 #challenges-modal .flt-chips > label { min-height: 2.25rem; padding: .4rem .85rem; border-radius: 9999px; background: none; font-size: 12px; }
 #challenges-modal:has(#ch-panel-create:not(.hidden)) > div > div:first-child { border-bottom-color: transparent; padding-left: 2rem; padding-right: 2rem; }
 
@@ -2136,3 +2143,7 @@ html[data-theme="light"] .gs-mini .s { fill: #8c8f92; }
 /* Hauptknöpfe im dunklen Design wie auf der Website (28.12.2026): leuchtende Akzentfarbe, dunkle Schrift. Hell bleibt wie bisher */
 html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt) { background-color: rgb(var(--ac-400)); color: rgb(var(--ac-950)); --ico: currentColor; }
 @media (hover: hover) { html[data-theme="dark"] :is([class~="bg-emerald-600"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt):hover { background-color: rgb(var(--ac-300)); } }
+/* Hell mit Orange: dunkle Schrift auf der hellen Mandarine-Fläche (Weiß wäre kaum lesbar), auch rund um Challenges */
+html[data-theme="light"][data-accent="orange"] :is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag), html[data-theme="light"] .chal-farbe :is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag), html[data-theme="light"] .chal-farbe:is([class~="bg-emerald-600"], [class~="bg-emerald-500"], .karten-knopf.an, .bau-knopf.voll, .gs-schalter.haupt, .tro-newtag) { color: #3b1c04; --ico: currentColor; }
+html[data-theme="light"][data-accent="orange"] [class~="text-emerald-400"], html[data-theme="light"] .chal-farbe [class~="text-emerald-400"] { color: rgb(var(--ac-300)); }
+@media (hover: hover) { html[data-theme="light"][data-accent="orange"] [class~="bg-emerald-600"]:hover, html[data-theme="light"] .chal-farbe [class~="bg-emerald-600"]:hover { background-color: rgb(255 168 100); } }
