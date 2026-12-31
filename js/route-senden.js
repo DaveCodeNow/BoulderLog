@@ -9,10 +9,13 @@ import './social.js'; // Ladereihenfolge: dieses Modul läuft direkt nach social
 import { DEMO_AKTIV } from './demo.js';
 import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
-import { assignPendingMapGym, currentAuthUser, mapRoutes, myCommunities, routeDisplayName } from './kern.js';
-import { initMapGymDropdown, populateFilterLevelDropdowns, switchView } from './navigation.js';
+import { assignMapHighlightRouteId, assignPendingMapGym, currentAuthUser, mapRoutes, myCommunities, routeDisplayName,
+  routeLevel } from './kern.js';
+import { currentTab, initMapGymDropdown, kartenAnsichtenBeenden, onMapGymChange, populateFilterLevelDropdowns,
+  resetMapFilters, setMapLevel, switchView } from './navigation.js';
 import { getMapGymName } from './karte-ansicht.js';
-import { escapeHtmlText, inRouteBuildMode, jsAttrArg, openMapInteractionModal } from './routen.js';
+import { renderMapPins } from './karte-bau.js';
+import { escapeHtmlText, focusMapRoute, inRouteBuildMode, jsAttrArg, openMapInteractionModal } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { homePunktHtml } from './startseite.js';
 import { APP_PUBLIC_URL, PENDING_ROUTE_KEY } from './einladungen.js';
@@ -154,13 +157,25 @@ export function rsRouteOeffnen(id) {
   if (!route) return false;
   socCloseModal();
   socCloseDrawer();
-  if (route.gymName !== getMapGymName()) {
+  const andereHalle = route.gymName !== getMapGymName();
+  if (andereHalle) {
     assignPendingMapGym(route.gymName);
     initMapGymDropdown();
     populateFilterLevelDropdowns();
   }
   switchView('map');
-  setTimeout(() => openMapInteractionModal(route.id), 250);
+  kartenAnsichtenBeenden();   // Session-, Heatmap- oder Personen-Ansicht würde die Route evtl. nicht zeigen
+  if (andereHalle) onMapGymChange();
+  setMapLevel(routeLevel(route));
+  // Wie beim Tippen in der Routenliste: Routenkarte öffnen, Punkt markieren und hinzoomen
+  setTimeout(() => {
+    if (currentTab !== 'map' || getMapGymName() !== route.gymName) return;   // inzwischen woanders
+    openMapInteractionModal(route.id);
+    assignMapHighlightRouteId(String(route.id));
+    renderMapPins(route.gymName);
+    if (![...document.querySelectorAll('#map-pins-layer [data-route-id]')].some(p => p.dataset.routeId === String(route.id))) resetMapFilters();   // weggefiltert
+    focusMapRoute(route);
+  }, 250);
   return true;
 }
 
