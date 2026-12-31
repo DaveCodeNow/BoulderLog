@@ -445,7 +445,7 @@ import { renderHomeGreeting } from './startseite.js';
     "Zählt beim Schließen": "Counts when you close", "Serie gerissen": "Streak broken", "Kein Flash mehr möglich": "Flash no longer possible", "Ohne Flash reißt die Serie": "Without a flash the streak breaks", "Nur Flash zählt": "Only flashes count", "Als Flash abhaken": "Tick as flash", "Abhaken": "Tick off", "Geschafft": "Done", "Neuer Durchstieg zählt für die Challenge. Dein erster bleibt eingetragen.": "New ascent counts for the challenge. Your first one stays logged.",
     "✓ Für die Challenge geschafft": "✓ Done for the challenge", "✓ Für Challenge abhaken": "✓ Tick off for challenge",
     "✓ Zählt für die Challenge, sobald du die Route schließt.": "✓ Counts for the challenge once you close the route.",
-    "Abhaken zurücknehmen": "Undo tick", "schon mal geschafft": "done before", "✓ Nochmal geschafft": "✓ Done again",
+    "Abhaken zurücknehmen": "Undo tick", "schon mal geschafft": "done before", "✓ Nochmal geschafft": "✓ Done again", "Nochmal geschafft": "Done again",
     "Dafür fehlt noch das Supabase-Skript supabase_challenge_ascents.sql.": "This still needs the Supabase script supabase_challenge_ascents.sql.",
     "Fähnchen bei Routen laufender Challenges": "Flag on routes of running challenges",
     "Kleines Abzeichen oben links an Routen laufender Challenges: orange, solange sie dir noch fehlen, grau, wenn du sie geschafft hast.": "Small badge at the top left of routes in running challenges: orange while you still need them, grey once you've done them.",

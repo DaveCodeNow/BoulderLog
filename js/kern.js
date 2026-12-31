@@ -757,6 +757,25 @@ export let mapRouteDrag = null;
 
 // --- Hallenkarte: gebaute Hallenpläne (Mattenbereiche + Wandsektoren), je Halle ---
 export let mapLayouts = loadStorage('boulder_map_layouts', {});
+// Hallenpläne kommen auch von anderen (Community, Partnerhalle, geteilte Halle) und können an der App vorbei gespeichert sein:
+// Punkte nur als Zahlen, Farben nur als Farbwert, in übrigen Texten (außer Namen, die werden beim Anzeigen maskiert) nichts, was HTML öffnet.
+export function layoutSaeubern(L) {
+  const zahl = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const liste = l => (Array.isArray(l) ? l : []).filter(f => f && typeof f === 'object' && Array.isArray(f.points)).map(f => {
+    f.points = f.points.filter(Array.isArray).map(p => [zahl(p[0]), zahl(p[1])]);
+    if (f.fill != null && !/^#[0-9a-f]{3,8}$/i.test(f.fill)) delete f.fill;
+    if (f.name != null && typeof f.name !== 'string') f.name = String(f.name);
+    return f;
+  }).filter(f => f.points.length > 2);
+  const texte = o => Object.keys(o).forEach(k => {
+    if (typeof o[k] === 'string') { if (k !== 'name') o[k] = o[k].replace(/[<>"'`]/g, ''); }
+    else if (o[k] && typeof o[k] === 'object') texte(o[k]);
+  });
+  [L, ...Object.values(L.levelLayouts || {})].forEach(x => { if (x && typeof x === 'object') { x.mats = liste(x.mats); x.sectors = liste(x.sectors); } });
+  texte(L);
+  ['aspect', 'pinZoom', 'labelZoom', 'pinSizeSmall', 'pinSizeLarge'].forEach(k => { if (L[k] != null && !Number.isFinite(Number(L[k]))) delete L[k]; });
+  return L;
+}
 // Älteres Format (ein einzelner "frame") -> Liste von Mattenbereichen
 export function normalizeLayout(L) {
   if (!L || typeof L !== 'object') return L;
@@ -768,7 +787,7 @@ export function normalizeLayout(L) {
   if (L.levelLayouts && typeof L.levelLayouts === 'object') {
     Object.values(L.levelLayouts).forEach(x => { if (x) { if (!Array.isArray(x.mats)) x.mats = []; if (!Array.isArray(x.sectors)) x.sectors = []; } });
   }
-  return L;
+  return layoutSaeubern(L);
 }
 Object.values(mapLayouts).forEach(normalizeLayout);
 applySectorInclines();

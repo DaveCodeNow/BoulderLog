@@ -10,9 +10,9 @@ import { BASE_LEVEL, DEFAULT_HALL_TO_FB, FB_V_TABLE, HOLD_COLOR_MAP, archivedRou
   ensureProfileExists, entries, fbToDisplay, getClimbCfg, goals, goalsDbMissing, gradArt, gradFarbe, gradNummer,
   gradOhneZusatz, gradSkala, gradSortiert, gradStufeIn, gymExtras, gymHoldColors, gymLevelLayouts, gymLevels,
   gymSharesIn, holdColorBg, holdColorLabel, homeGym, levelLayoutOf, localFriendsList, mapActiveLevels, mapLayouts,
-  mapRoutes, normFbGrade, normVGrade, onboardingState, partnerIconHtml, pendingPartnerCreate, privacySettings,
-  projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym, scales, sessions,
-  setHomeGym, splitRange, todayLocalIso, uiLocale } from './kern.js';
+  mapRoutes, normFbGrade, normVGrade, normalizeLayout, onboardingState, partnerIconHtml, pendingPartnerCreate,
+  privacySettings, projects, rememberMapGym, routeIsClimb, routeLevel, saveGymExtras, saveStorage, savedMapGym,
+  scales, sessions, setHomeGym, splitRange, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, imHintergrund, refreshInBackground, renderAllViews } from './sync.js';
 import { partnerUiRole } from './navigation.js';
 import { layoutHasShapes, mapPrefs, saveMapPrefs } from './karte-ansicht.js';
@@ -165,7 +165,7 @@ export function renderEntries() {
               </div>
               ${actionButtons}
             </div>
-            <p class="text-xs text-slate-200 whitespace-pre-line leading-relaxed bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">${item.content}</p>
+            <p class="text-xs text-slate-200 whitespace-pre-line leading-relaxed bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">${escapeHtmlText(item.content)}</p>
           </div>
         `;
   }).join('');
@@ -425,7 +425,7 @@ export async function acceptGymShare(shareId, btn) {
 
     // Lokal gespeicherte Teile mitnehmen (falls einzelne Spalten in der Datenbank fehlen)
     if (p.extras) { gymExtras[name] = p.extras; saveGymExtras(); }
-    if (layoutCopy) { mapLayouts[name] = layoutCopy; saveMapLayouts(); }
+    if (layoutCopy) { mapLayouts[name] = normalizeLayout(layoutCopy); saveMapLayouts(); }
 
     await supabaseClient.from('gym_shares').delete().eq('id', shareId);
     newGymId = null;   // erfolgreich – nicht mehr zurückrollen

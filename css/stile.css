@@ -68,6 +68,7 @@ button.chal-kachel:not(.an) > small { color: var(--chal-t); font-weight: 700; }
 html[data-theme="light"] .chal-kachel.an { background: #ffa661; }   /* Ausnahme: große Fläche, „Mandarine hell“ wie die Knöpfe (Nutzer*in 31.12.2026) */
 .chal-kachel.an > span > i, .chal-kachel.an > small { color: #1c1c1e; }
 .chal-btn { background: var(--chal); color: #1c1c1e; }
+.flash-btn { background: rgb(var(--gold)); color: #1c1c1e; }
 @media (hover: hover) { .chal-btn:hover { filter: brightness(1.08); } }
 .pin-status-mark.is-legend { position: relative; top: auto; right: auto; flex-shrink: 0; }
 .pin-status-mark i { position: absolute; display: block; box-sizing: border-box; }

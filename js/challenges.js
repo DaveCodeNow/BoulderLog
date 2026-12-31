@@ -653,12 +653,12 @@ export function chRoutesHtml(canLog, st) {
       + '<span class="text-[10px] text-slate-500 whitespace-nowrap">abgeschraubt</span>';
     else if (done) right = `<span>${done.how === 'top' && r.status === 'flashed' ? '⚡' : '🏆'}</span>`
       + (done.how === 'ascent' ? btn('unagain', '↺', 'bg-slate-700 text-slate-300') : done.how === 'top' ? btn('open', '↺', 'bg-slate-700 text-slate-300') : '');
-    else if (before) right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">schon mal geschafft</span>${btn('again', '✓ Nochmal geschafft', 'chal-btn ico-cur')}`;
-    else right = btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white') + btn('flashed', '⚡', 'bg-gold text-slate-900');
+    else if (before) right = btn('again', '✓ Nochmal geschafft', 'chal-btn ico-cur flex-shrink-0');
+    else right = btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white') + btn('flashed', '⚡', 'flash-btn ico-cur');
     return `<div class="flex items-center gap-2 py-2 text-xs${r.archived ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
-          <span class="flex-1 truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>
+          <span class="flex-1 min-w-0"><span class="block truncate text-slate-300">${escapeHtmlText(r.name || holdColorLabel(r.color) || 'Route')}${r.sector ? ` <span class="text-slate-500">· ${escapeHtmlText(r.sector)}</span>` : ''}</span>${before && !r.archived ? '<span class="block text-[10px] text-slate-500">schon mal geschafft</span>' : ''}</span>
           ${right}</div>`;
   }).join('')}</div>`;
 }
@@ -671,7 +671,7 @@ export function chStreakRoutesHtml(c, canLog) {
     let right;
     if (r.streak === 'done') right = `<span class="ico-cur" style="color: var(--chal)">${r.status === 'flashed' ? '⚡' : '✓'}</span>${btn('open', '↺', 'bg-slate-700 text-slate-300')}`;
     else if (r.streak === 'broken') right = `<span class="text-[10px] text-slate-500 whitespace-nowrap">${r.archived ? 'abgeschraubt' : 'nicht geflasht'} · gerissen</span>`;
-    else right = flash ? btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur') : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white ico-cur') + btn('flashed', '⚡', 'bg-gold text-slate-900 ico-cur');
+    else right = flash ? btn('flashed', '⚡ Flash', 'flash-btn ico-cur') : btn('topped', '✓ Durchstieg', 'bg-emerald-600 text-white ico-cur') + btn('flashed', '⚡', 'flash-btn ico-cur');
     return `<div class="flex items-center gap-2 py-2 text-xs${r.streak === 'broken' ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="text-[10px] text-slate-500 w-10 flex-shrink-0">${escapeHtmlText(r.streakAt ? new Date(r.streakAt).toLocaleDateString(window.getLang && getLang() === 'en' ? 'en-GB' : 'de-DE', { day: '2-digit', month: '2-digit' }) : '')}</span>
@@ -689,7 +689,7 @@ export function chCountFlashRoutesHtml(l, canLog, hasWindow) {
     if (s === 'done') right = `<span class="ico-cur" style="color: var(--chal)">⚡</span>${r.archived ? '' : btn('open', '↺', 'bg-slate-700 text-slate-300')}`;
     else if (r.archived) right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">abgeschraubt</span>';
     else if (s === 'gone') right = '<span class="text-[10px] text-slate-500 whitespace-nowrap">kein Flash mehr möglich</span>';
-    else right = btn('flashed', '⚡ Flash', 'bg-gold text-slate-900 ico-cur');
+    else right = btn('flashed', '⚡ Flash', 'flash-btn ico-cur');
     return `<div class="flex items-center gap-2 py-2 text-xs${s === 'gone' || r.archived ? ' opacity-50' : ''}">
           <span class="w-3 h-3 rounded-full border border-slate-600 flex-shrink-0" style="background:${dot}"></span>
           <span class="font-bold text-slate-200 w-8">${escapeHtmlText(chCleanGrade(r.grade))}</span>
