@@ -1137,7 +1137,7 @@ export async function goalsCheckJetzt() {
   saveGoalsLocal();
   const me = getActiveUserName();
   for (const g of reached.filter(x => x.first)) {
-    await postFeedEvent('goal', 'Ziel erreicht', `${me} hat das Ziel „${goalTitle(g)}“${g.gym ? ` in ${g.gym}` : ''} erreicht! 🎯`);
+    postFeedEvent('goal', 'Ziel erreicht', `${me} hat das Ziel „${goalTitle(g)}“${g.gym ? ` in ${g.gym}` : ''} erreicht! 🎯`);
   }
   renderLogbookGoals();
   return reached;

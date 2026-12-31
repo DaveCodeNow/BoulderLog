@@ -17,11 +17,13 @@ import { getMapGymName } from './karte-ansicht.js';
 import { renderMapPins } from './karte-bau.js';
 import { escapeHtmlText, focusMapRoute, inRouteBuildMode, jsAttrArg, openMapInteractionModal } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
+import { renderSocial } from './freunde.js';
+import { acceptedCommunities } from './community.js';
 import { homePunktHtml } from './startseite.js';
 import { APP_PUBLIC_URL, PENDING_ROUTE_KEY } from './einladungen.js';
 import { SOC, renderSocialDrawer, socActive, socAgo, socCloseDrawer, socCloseModal, socGroupById, socGroupMemberIds,
-  socGymCid, socIsAnon, socIsMe, socLoad, socMember, socMyGroups, socRenderPrivacy, socRoboHtml, socSaveSettings,
-  socToggle, socUpdateFab } from './social.js';
+  socGymCid, socIsAnon, socIsMe, socKarteHtml, socKnopfJa, socKnopfNein, socLoad, socMember, socMyGroups,
+  socRenderPrivacy, socRoboHtml, socSaveSettings, socToggle, socUpdateFab } from './social.js';
 import { isBlocked } from './melden.js';
 // ---------- Ende Importe ----------
 
@@ -30,7 +32,7 @@ export const RS_STANDARD = { friends: true, groups: true, community: false };
 export const RS_MAX = 10;   // Community: höchstens so viele Personen je Sendung (send_route prüft dasselbe)
 export const RS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symPfad('send')}</svg>`;
 export const RS = { route: null, cid: null, ziele: null, group: null, sel: [], q: '', token: '', busy: false,
-  inbox: [], menu: null, mutes: null, mutesUid: null };
+  inbox: [], alle: {}, menu: null, mutes: null, mutesUid: null };
 
 // ---------- Fenster ----------
 export function rsRenderBox(route) {
@@ -155,6 +157,7 @@ export function rsMitgebrachteRoute(konto = false) {
 export function rsRouteOeffnen(id) {
   const route = mapRoutes.find(r => String(r.id) === String(id));
   if (!route) return false;
+  closeModal('friend-requests-modal');
   socCloseModal();
   socCloseDrawer();
   const andereHalle = route.gymName !== getMapGymName();
@@ -182,19 +185,60 @@ export function rsRouteOeffnen(id) {
 // ---------- Empfangen (Social Tab › Aktuell) ----------
 export async function rsLadePost(cid) {
   const { data, error } = await supabaseClient.rpc('route_sends_inbox', { p_cid: cid });
-  RS.inbox = !error && Array.isArray(data) ? data : [];
+  if (error) { RS.inbox = RS.alle[cid] || []; return; }
+  RS.inbox = RS.alle[cid] = Array.isArray(data) ? data : [];
+  renderSocial();   // Zahl am Brief-Knopf
+}
+// Brief-Knopf und Postfach (Nutzer*in 31.12.2026): ungelesene gesendete Routen aus allen Communities, nach dem Laden der App.
+// RS.alle: Community → Liste; RS.inbox ist die Liste der gerade offenen Community (dieselben Objekte)
+export async function rsLadeAlle() {
+  const uid = currentAuthUser?.id;
+  if (!uid) return;
+  await Promise.all(acceptedCommunities().map(async c => {
+    const cid = String(c.id), { data, error } = await supabaseClient.rpc('route_sends_inbox', { p_cid: cid });
+    if (error || currentAuthUser?.id !== uid || !Array.isArray(data)) return;
+    RS.alle[cid] = data;
+    if (String(SOC.cid) === cid) RS.inbox = data;
+  }));
+  if (currentAuthUser?.id === uid) renderSocial();
+}
+export const rsRoute = x => mapRoutes.find(r => String(r.id) === String(x.route_id));
+export const rsUngelesen = () => Object.values(RS.alle).flat().filter(x => !x.read && !isBlocked(x.user_id) && rsRoute(x))
+  .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+export const rsFinde = id => RS.inbox.concat(...Object.values(RS.alle)).find(y => String(y.id) === String(id));
+export function rsGelesen(id) {
+  const x = rsFinde(id);
+  if (!x || x.read) return;
+  x.read = true;
+  supabaseClient.rpc('route_send_read', { p_ids: [x.id] }).then(() => {}, () => {});
+  renderSocial();
+}
+export function rsRenderPostfach() {
+  const box = document.getElementById('inbox-route-list');
+  if (!box) return;
+  box.innerHTML = rsUngelesen().map(x => socKarteHtml('anfrage', socRoboHtml(String(x.user_id), 32),
+    `<b data-i18n-skip>${escapeHtmlText(x.username || 'Jemand')}</b> <span>schickt dir eine Route</span>`,
+    `${rsRouteHtml(rsRoute(x))}${x.text ? `<p class="text-[13px] text-slate-100 leading-snug mt-1.5 break-words" data-i18n-skip>„${escapeHtmlText(x.text)}“</p>` : ''}`,
+    socKnopfNein('Gelesen', `rsGelesen(${jsAttrArg(String(x.id))})`) + socKnopfJa('Ansehen', `rsPostOeffnen(${jsAttrArg(String(x.id))})`))).join('');
 }
 // Einträge für socFeedItems; abgeschraubte Routen fallen weg
 export const rsPost = () => RS.inbox.filter(x => !isBlocked(x.user_id) && mapRoutes.some(r => String(r.id) === String(x.route_id)))
   .map(x => ({ ...x, kind: 'send' }));
-export function rsZeileHtml(x, neu, punkt) {
+// Kleines Routenfenster: Punkt, Name und Wand, damit man vor dem Antippen sieht, was kommt (Nutzer*in 31.12.2026)
+export function rsRouteHtml(route) {
+  // Wort für Wort in eigene spans, damit die Übersetzung die Farbe erkennt („Level 7 Gelb“ → „Level 7 Yellow“)
+  const name = route.name ? `<span data-i18n-skip>${escapeHtmlText(route.name)}</span>` : routeDisplayName(route).split(' ').map(w => `<span>${escapeHtmlText(w)}</span>`).join(' ');
+  return `<span class="rs-route">${homePunktHtml(route, true)}<span class="min-w-0"><b class="block truncate">${name}</b>${route.sectorName ? `<small class="block truncate" data-i18n-skip>${escapeHtmlText(route.sectorName)}</small>` : ''}</span></span>`;
+}
+export function rsZeileHtml(x, neu, route) {
   const id = jsAttrArg(String(x.id)), offen = RS.menu === String(x.id), name = x.username || 'Jemand';
   return `<div class="py-3"><div class="flex items-center gap-1">
-      <button type="button" data-on-click="rsPostOeffnen(${id})" class="flex-1 min-w-0 text-left flex gap-3 items-center">
+      <button type="button" data-on-click="rsPostOeffnen(${id})" class="flex-1 min-w-0 text-left flex gap-3 items-start">
         <span class="soc-bild">${socRoboHtml(String(x.user_id), 40)}${neu}</span>
         <span class="flex-1 min-w-0"><span class="flex items-baseline gap-2 text-sm leading-snug"><b class="min-w-0 truncate text-slate-100" data-i18n-skip>${escapeHtmlText(name)}</b><span class="flex-shrink-0 text-xs text-slate-400">${escapeHtmlText(socAgo(x.at))}</span></span>
           <span class="block text-sm text-slate-300 leading-snug mt-0.5">schickt dir eine Route</span>
-          ${x.text ? `<span class="block text-sm text-slate-100 leading-snug mt-0.5 break-words" data-i18n-skip>„${escapeHtmlText(x.text)}“</span>` : ''}</span>${punkt}</button>
+          ${route ? rsRouteHtml(route) : ''}
+          ${x.text ? `<span class="block text-sm text-slate-100 leading-snug mt-1.5 break-words" data-i18n-skip>„${escapeHtmlText(x.text)}“</span>` : ''}</span></button>
       <button type="button" data-on-click="rsMenue(${id})" aria-expanded="${offen}" aria-label="Mehr" class="rs-mehr">⋯</button></div>
     ${offen ? `<div class="rs-menue">
       <button type="button" data-on-click="rsStumm(${id})"><span>Keine Routen mehr von</span> <b data-i18n-skip>${escapeHtmlText(name)}</b></button>
@@ -203,9 +247,9 @@ export function rsZeileHtml(x, neu, punkt) {
 }
 export function rsMenue(id) { RS.menu = RS.menu === id ? null : id; renderSocialDrawer(); }
 export function rsPostOeffnen(id) {
-  const x = RS.inbox.find(y => String(y.id) === id);
+  const x = rsFinde(id);
   if (!x) return;
-  if (!x.read) { x.read = true; supabaseClient.rpc('route_send_read', { p_ids: [x.id] }).then(() => {}, () => {}); }
+  rsGelesen(id);
   rsRouteOeffnen(x.route_id);
 }
 
@@ -217,7 +261,9 @@ export async function rsStumm(id) {
   const { error } = await supabaseClient.from('message_mutes').insert({ user_id: currentAuthUser.id, from_user: x.user_id, kind: 'route', label: String(x.username || '').slice(0, 80) });
   if (error && error.code !== '23505') { showAppToast('Konnte nicht gespeichert werden.'); return; }   // 23505: schon abgestellt
   RS.menu = null; RS.mutes = null;
+  Object.keys(RS.alle).forEach(c => { RS.alle[c] = RS.alle[c].filter(y => String(y.user_id) !== String(x.user_id)); });
   RS.inbox = RS.inbox.filter(y => String(y.user_id) !== String(x.user_id));
+  renderSocial();
   showAppToast(`Du bekommst keine Routen mehr von ${x.username || 'dieser Person'}.`);
   renderSocialDrawer(); socUpdateFab();
 }

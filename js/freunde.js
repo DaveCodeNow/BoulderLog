@@ -23,6 +23,7 @@ import { renderInboxChallengeInvites } from './challenges.js';
 import { roboterSvg, roboterZufall } from './roboter.js';
 import { SOC, renderSocialDrawer, socFriendNowHtml, socFriendRequestsHtml, socRobotOf, socSaveSettings,
   socTriesText } from './social.js';
+import { rsRenderPostfach, rsUngelesen } from './route-senden.js';
 import { openMelden } from './melden.js';
 // ---------- Ende Importe ----------
 
@@ -490,7 +491,7 @@ export function fpStatsRoutesHtml() {
   return kpis + cards.join('') + climbNote;
 }
 
-export const inboxCount = () => pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length;
+export const inboxCount = () => pendingRequests.length + chInboxInvites.length + gymSharesIn.length + pendingCommunityInvites().length + communityCopyNotices.length + communityMergeOffers.length + rsUngelesen().length;
 
 // Eingang zum Freunde-Fenster (Liste, Suche, Einladungslink, Postfach) – im Social Tab und unter „Mein Konto“. Letzteres, weil
 // es den Social Tab nur in Community-Hallen gibt und man zum Gründen einer Community erst Freund*innen braucht (25.12.2026)
@@ -537,6 +538,7 @@ export function renderSocial() {
   renderFriendsListModal();
 
   renderFriendRequestsList();
+  rsRenderPostfach();
   renderInboxChallengeInvites();
   renderInboxCommunityInvites();
   renderInboxCommunityMerges();

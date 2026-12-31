@@ -36,6 +36,7 @@ import { endGymPauseOnActivity, routeLabel } from './statistik-basis.js';
 import { mriRenderOwnName, ownProjectName, ownRouteLabel, renderStatsAll } from './statistik.js';
 import { chMapPickTap, chRenderRouteBox, challengesOnRouteSaved } from './challenges.js';
 import { celebrateActivity, goalReachedListHtml, goalsCheckReached } from './ziele.js';
+import { trophyCheck } from './trophaeen.js';
 import { SOC_FEEL, socAnyMember, socRenderRouteBox } from './social.js';
 import { rsRenderBox } from './route-senden.js';
 import { rlRenderRouteBox } from './listen.js';
@@ -1613,6 +1614,8 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const savedRoute = mapRoutes.find(r => String(r.id) === String(routeId));
   const savedStatus = savedRoute?.interaction?.status || 'open';
   const statusDeferred = opts.auto && !opts.final;
+  // Routenkarte geschlossen (Nutzer*in 31.12.2026): lokal nachziehen, sofort feiern, erst danach in Ruhe neu laden – wie der Quick Mode
+  const sofort = !!(opts.final && opts.background && !opts.quick);
   const status = statusDeferred ? savedStatus : f.status;
   const snapStyles = f.styles, snapHolds = f.holds, snapClimb = f.climb;
   const rating = f.rating, feel = f.feel, comment = f.comment;
@@ -1734,15 +1737,16 @@ export async function saveMapRouteInteraction(e, opts = {}) {
       return false;
     }
     await logRouteActivity(route, actBefore, { status, attempts: progress.attempts, projectAt: progress.projectAt, toppedAt: progress.toppedAt, repeatedAt, repeats, backfill, toppedUnknown, quiet: !!opts.quick, herkunft: f.herkunft });
-    if (!backfill && !toppedUnknown) await postRouteFeedEvents(route, prevStatus, status);   // Nachgetragenes nicht in den Feed
-    if (opts.quick || (opts.auto && !opts.final)) {
+    if (!backfill && !toppedUnknown) { const feed = postRouteFeedEvents(route, prevStatus, status); if (!sofort) await feed; }   // Nachgetragenes nicht in den Feed
+    if (opts.quick || sofort || (opts.auto && !opts.final)) {
       // Zwischenspeichern bei offener Routenkarte (Versuche, Sterne …; Status bleibt bis zum Schließen): nur lokal
       // nachziehen. Alles neu laden + neu aufbauen blockierte am Handy jedes Mal einen Moment – wer gerade „+“ bei den
       // Versuchen tippte, merkte die Verzögerung. Nachgeladen wird einmal beim Schließen (closeMriModal).
       route.interaction = { ...route.interaction, status, rating, feel, comment, attempts: progress.attempts ?? null, projectAt: progress.projectAt || null, toppedAt: progress.toppedAt || null, repeatedAt };
       if (unhide) route.interaction.hiddenInStats = false;
       applyRouteExtras();
-      if (opts.quick) quickReloadLater();
+      if (sofort) { const g = getMapGymName(); if (g) renderMapPins(g); }
+      if (opts.quick || sofort) quickReloadLater();
       else if (document.getElementById('map-interaction-modal')?.classList.contains('hidden')) refreshInBackground();   // inzwischen geschlossen
       else mriNachladen = true;
     } else {
@@ -1768,6 +1772,7 @@ export async function saveMapRouteInteraction(e, opts = {}) {
   const goalRelevant = (status !== prevStatus && goalIsTop(status)) || (repeatedAt || null) !== prevRepeat;
   const reachedGoals = (route && goalRelevant) ? await goalsCheckReached() : [];
   celebrateActivity(celebrate, reachedGoals);
+  if (sofort && currentAuthUser) trophyCheck();   // Trophäen folgen dem Ziel, ohne auf das Neuladen zu warten
   return true;
 }
 

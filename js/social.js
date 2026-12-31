@@ -264,7 +264,7 @@ export function socReset() {
   Object.assign(SOC, { uid: null, settings: null, settingsLoaded: false, missing: false, cid: null, overview: null, feed: [], loadedAt: 0,
     error: '', sub: null, q: '', open: { all: false }, select: false, sel: [], roboChoices: null, chLoaded: false, hereKey: null, pending: {},
     reqOut: [], profile: null });
-  Object.assign(RS, { inbox: [], menu: null, mutes: null });
+  Object.assign(RS, { inbox: [], alle: {}, menu: null, mutes: null });
   clearTimeout(SOC.saveTimer);
   if (SOC.view) socEndView();
 }
@@ -279,7 +279,7 @@ export async function socLoad(cid, force = false) {
       if (SOC.missing) { SOC.cid = cid; SOC.overview = null; SOC.feed = []; return; }
       const [ov] = await Promise.all([socRpc('social_overview', { p_cid: cid }), socLoadFriendRequests()]);
       const [feed] = ov && ov.active ? await Promise.all([socRpc('social_feed', { p_cid: cid }), rsLadePost(cid)]) : [[]];
-      if (!ov?.active) RS.inbox = [];
+      if (!ov?.active) RS.inbox = RS.alle[cid] = [];
       if (SOC.cid !== cid) { SOC.open = { all: false }; SOC.sel = []; SOC.select = false; SOC.q = ''; }
       SOC.cid = cid; SOC.overview = ov || null; SOC.feed = Array.isArray(feed) ? feed : []; SOC.error = '';
       SOC.loadedAt = Date.now();
@@ -1078,7 +1078,7 @@ export function socActivityItemHtml(x) {
   const name = `<b class="text-slate-100">${escapeHtmlText(x.kind === 'routes' ? (x.username || socName(x.user_id)) : socName(x.user_id))}</b>`;
   const route = mapRoutes.find(r => String(r.id) === String(x.route_id));
   const wo = route ? `<span data-i18n-skip>${escapeHtmlText(route.sectorName || '')}</span>` : 'eine Route', punkt = route ? homePunktHtml(route, true) : '';
-  if (x.kind === 'send') return rsZeileHtml(x, x.read ? '' : neu || '<span class="soc-new-dot" title="Neu"></span>', punkt);
+  if (x.kind === 'send') return rsZeileHtml(x, x.read ? '' : neu || '<span class="soc-new-dot" title="Neu"></span>', route);
   let av = socRoboHtml(String(x.user_id), 40), text = '', extra = '', karte = '', titel = name;   // karte: Aufruf, mit dem der ganze Eintrag auf die Hallenkarte springt
   if (x.kind === 'ascent') {
     const st = SOC_ST[x.status] || SOC_ST.topped;
