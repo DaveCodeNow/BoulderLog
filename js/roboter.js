@@ -205,6 +205,15 @@ export function roboSchlaeftSvg(mass, wach = false) {
 // Nur der Kopf, für die Leiste des Statistik-Modus
 export const roboKopfSvg = px => `<svg viewBox="64 24 80 80" width="${px}" height="${px}" aria-hidden="true">${rbKoerper(0, 0, 0)}</svg>`;
 export const RB_STOFF_H = [12, 213, 42, 100, 349];   // Farbtöne der Stoffe – Mütze/Stirnband nie in der Farbe des Roboters
+// Heller Kreis im Light Mode (Nutzer*in 31.12.2026): Pastell in der Roboterfarbe, für alle Farbtöne gleich hell (OKLCH .90/.055,
+// in sRGB umgerechnet für ältere Browser). Nicht die dunkle Farbe aufhellen, das wird bei Gelb und Orange bräunlich.
+export function rbHell(h) {
+  if (h < 2) return '#dfddd8';
+  const w = (h + 20) * Math.PI / 180, a = .055 * Math.cos(w), b = .055 * Math.sin(w);
+  const l = (.9 + .3963377774 * a + .2158037573 * b) ** 3, m = (.9 - .1055613458 * a - .0638541728 * b) ** 3, s = (.9 - .0894841775 * a - 1.291485548 * b) ** 3;
+  return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+    .map(x => Math.min(1, Math.max(0, x))).map(x => Math.round((x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055) * 255).toString(16).padStart(2, '0')).join('');
+}
 export function rbTeile(r) {
   let x = (r[0] * 81 + r[1] * 27 + r[2] * 9 + r[3] * 3 + r[4] + 1) >>> 0;
   const n = k => { x = Math.imul(x ^ (x >>> 15), 2246822519) + 0x9e3779b9 >>> 0; x = Math.imul(x ^ (x >>> 13), 3266489917) >>> 0; return ((x ^ (x >>> 16)) >>> 0) % k; };
@@ -218,7 +227,7 @@ export function roboterSvg(r) {
   let s = rbSpeicher.get(key);
   if (s) return s;
   const t = rbTeile(r), c = t[0];
-  s = '<svg viewBox="20 11 161 161" aria-hidden="true"><rect width="200" height="210" fill="' + c[3] + '"/>' + rbHals
+  s = '<svg viewBox="20 11 161 161" aria-hidden="true"><rect class="robo-grund" style="--hell:' + rbHell(r[0]) + '" width="200" height="210" fill="' + c[3] + '"/>' + rbHals
     + '<path d="M48 214q-2-52 34-62 17-4 34 0 36 9 36 62z" fill="' + c[0] + '" ' + RB_O + '/><path d="M121 153q31 11 31 61h-26q4-34-5-61z" fill="' + c[1] + '"/>' + RB_LEIB[t[6]](c)
     + '<circle cx="145" cy="184" r="14" fill="' + c[1] + '" ' + RB_O + '/><circle cx="145" cy="184" r="4.500" fill="#6d7079" ' + RB_O2 + '/>' + rbKopf(t) + '</svg>';
   s = s.replace(/ class="rb-[a-z]+"/g, '');

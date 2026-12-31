@@ -4,16 +4,15 @@
 import './community.js'; // Ladereihenfolge: dieses Modul läuft direkt nach community.js
 import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
-import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, archivedRoutes,
-  assignCurrentUploadedPlan, assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew,
-  assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
-  builderDraft, builderLayout, builderOriginal, builderPanelOpen, builderShowPlan, builderTool, currentAuthUser,
-  currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
-  goals, gradMitLevel, gymLevels, haengeRang, haengtSchon, holdColorBg, holdColorIsLight, homeGym, isoLocalDate,
-  loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl,
-  onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, replaceOnboardingState, routeDisplayName,
-  routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf,
-  zyklusVorbei } from './kern.js';
+import { CH, CLIMB_GRADE_TABLE, CONSTRUCTION_ICON_SVG, activeLevelPlan, archivedRoutes, assignCurrentUploadedPlan,
+  assignExpOpen, assignGoalsOpenId, assignMapOnbOpen, assignOnbCongratsCrew, assignOnbCongratsPending,
+  assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive, builderDraft, builderLayout,
+  builderOriginal, builderPanelOpen, builderShowPlan, builderTool, currentAuthUser, currentUploadedPlan, expOpen,
+  freshAuthUser, getDaysUntilReset, goalIsTop, goalNotStarted, goalNum, goals, gradMitLevel, gymLevels, haengeRang,
+  haengtSchon, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode, mapHeatView,
+  mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen, onboardingState,
+  privacySettings, projects, replaceOnboardingState, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales,
+  sessions, todayLocalIso, uiLocale, weekStartOf, zyklusVorbei } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapChallenge, openMapFiltered,
   openMapNeue, partnerUiRole, populateFilterLevelDropdowns, routeMatchesMapGoal, startRouteEditMode,
   switchView } from './navigation.js';
@@ -34,11 +33,10 @@ import { quickOn } from './schnell.js';
 import { addLevelRowToForm, csSkalaErkennen, openCustomScaleModal, openGymShareModal,
   updatePlanPreview } from './logbuch-hallen.js';
 import { persistPrivacySettings } from './statistik-basis.js';
-import { ownProjectName } from './statistik.js';
-import { chCleanGrade, chFetchParticipations, chLiveRunning, chRouteOffen, chWindow,
-  openChallengesModal } from './challenges.js';
-import { goalColor, goalEval, goalNeon, goalSessionsBetween, goalTitle, goalTopTs, goalsActiveSorted, openGoalModal,
-  openLogbook, renderHomeStreak } from './ziele.js';
+import { climbRankOf, ownProjectName, ownRouteLabel } from './statistik.js';
+import { chCleanGrade, chLiveRunning, chRouteOffen, chWindow, openChallengesModal } from './challenges.js';
+import { goalColor, goalEval, goalNeon, goalSessionsBetween, goalTopTs, goalsActiveSorted, openGoalModal, openLogbook,
+  renderHomeStreak } from './ziele.js';
 import { openTrophies, troIcon, trophyCheck, trophyFrisch } from './trophaeen.js';
 import { renderRobo } from './robo.js';
 // ---------- Ende Importe ----------
@@ -1257,109 +1255,33 @@ export function homeSessionLine() {
   return tops.length && days < 14 ? `Letztes Mal: ${topTxt}. Bereit für mehr?` : 'Bereit, wenn du es bist.';
 }
 
-// ---------- Deine Highlights (Nutzer*in 23.12.2026): was du zuletzt geschafft hast, vor „Dein Fokus“ ----------
-// Nicht nur zeigen, was noch fehlt, sondern präsent machen, was schon geleistet ist: letzte 14 Tage
-export const HOME_HL_DAYS = 14;
-export let homeHlCh = { uid: null, loading: false, list: [] };   // abgeschlossene Challenges (einmal je Anmeldung geladen)
-export function homeHlLoadChallenges() {
-  const uid = currentAuthUser?.id || null;
-  if (!uid || homeHlCh.uid === uid || homeHlCh.loading) return;
-  homeHlCh.loading = true;
-  chFetchParticipations().then(({ data, error }) => {
-    homeHlCh.list = error ? [] : (data || []).filter(x => x.challenge && x.completed_at);
-    homeHlCh.uid = uid;
-  }).catch(() => { homeHlCh.uid = uid; }).finally(() => { homeHlCh.loading = false; renderHomeHighlights(); });
-}
-export function homeHighlightItems() {
-  const since = Date.now() - HOME_HL_DAYS * 864e5;
-  const items = [];
-  const seen = new Set();
-  const all = mapRoutes.concat(archivedRoutes).filter(r => { const k = String(r.id); if (seen.has(k)) return false; seen.add(k); return true; });
-  const sends = all.filter(r => goalIsTop(r.interaction?.status) && !r.interaction?.hiddenInStats && goalTopTs(r) >= since);
-  // Projekte geknackt: Top mit vorherigem Projektstart
-  const cracked = sends.filter(r => r.interaction.projectAt && Date.parse(r.interaction.projectAt) < goalTopTs(r));
-  cracked.forEach(r => {
-    items.push({ ts: goalTopTs(r), status: 'project', label: 'Projekt geknackt', route: r,
-      open: `openMapInteractionModal('${r.id}')` });
-  });
-  // die schwersten übrigen Durchstiege (bis zu 3), Flash in Gold
-  const rest = sends.filter(r => !cracked.includes(r))
-    .sort((a, b) => (routeGradeValue(b.gymName, b) || 0) - (routeGradeValue(a.gymName, a) || 0) || goalTopTs(b) - goalTopTs(a)).slice(0, 3);
-  rest.forEach(r => {
-    const fl = r.interaction.status === 'flashed';
-    items.push({ ts: goalTopTs(r), status: fl ? 'flashed' : 'topped', label: fl ? 'Flash' : 'Durchstiegen', route: r,
-      open: `openMapInteractionModal('${r.id}')` });
-  });
-  // erreichte Ziele
-  (goals || []).forEach(g => {
-    // Next Level: jede geschaffte Stufe (1 → 5 → 10) einzeln; Zeitpunkt = Top der 1./5./10. Route seit dem Start
-    if (g.type === 'next_level' && !goalNotStarted(g)) {
-      const ev = goalEval(g), top = g.achievedAt ? GOAL_NL_STEPS[GOAL_NL_STEPS.length - 1] : goalNlNeed(g);
-      GOAL_NL_STEPS.filter(s => s <= (ev.n || 0) && (s < top || (g.achievedAt && s === top))).forEach(s => {
-        const t = goalTopTs(ev.tops[s - 1]);
-        if (t >= since) items.push({ ts: t, color: '#22d3ee', neon: true, icon: GOAL_TYPES.next_level.icon,
-          label: s === top ? 'Ziel erreicht' : 'Ziel-Stufe geschafft', text: `Next Level ${g.grade || ''} · ${s} ${s === 1 ? 'Route' : 'Routen'}`,
-          open: `homeFocusOpen('goal', ${jsAttrArg(String(g.id))})` });
-      });
-      return;
-    }
-    const t = g.achievedAt ? Date.parse(g.achievedAt) : 0;
-    if (t >= since) items.push({ ts: t, color: goalNeon(g) ? '#22d3ee' : goalColor(g), neon: goalNeon(g), icon: GOAL_TYPES[g.type]?.icon || '🎯',
-      label: 'Ziel erreicht', text: goalTitle(g), open: `homeFocusOpen('goal', '${escapeHtmlText(String(g.id))}')` });
-  });
-  // abgeschlossene Challenges
-  homeHlCh.list.forEach(x => {
-    const t = Date.parse(x.completed_at);
-    if (t >= since) items.push({ ts: t, color: 'var(--chal)', icon: '🏅', label: 'Challenge geschafft', text: x.challenge.title || 'Challenge', open: `homeFocusOpen('challenge', ${jsAttrArg(String(x.challenge.id))})` });
-  });
-  // gesetzte Routen in geteilten Hallen (Community/Partner), je Halle eine Karte
-  const me = currentAuthUser?.id;
-  const sinceIso = isoLocalDate(new Date(since).toISOString());
-  const setByGym = new Map();
-  mapRoutes.filter(r => me && r.createdBy === me && r.setDate && String(r.setDate).slice(0, 10) >= sinceIso && (scales[r.gymName]?.isCommunity || scales[r.gymName]?.isPartner))
-    .forEach(r => { const a = setByGym.get(r.gymName) || []; a.push(r); setByGym.set(r.gymName, a); });
-  setByGym.forEach(list => {
-    const ts = Math.max(...list.map(r => Date.parse(String(r.setDate).slice(0, 10) + 'T12:00:00')));
-    items.push({ ts, color: 'var(--accent)', icon: '🔧', label: list.length === 1 ? 'Route gesetzt' : `${list.length} Routen gesetzt`, open: '' });
-  });
-  // letzte Session
-  const lastS = goalSessionsBetween(since, Date.now()).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-  if (lastS) {
-    items.push({ ts: Date.parse(String(lastS.date).slice(0, 10) + 'T' + (lastS.time || '12:00')), color: 'var(--accent)', icon: '📅', label: 'Session', open: "openLogbook('entries')" });
-  }
-  return { items: items.sort((a, b) => b.ts - a.ts), sends };
+// ---------- „Letzte 2 Wochen“ (31.12.2026): ein Kasten statt „Letzte Schritte“ + „Letzte 2 Wochen“ ----------
+// Oben Tops, Flashes und Sessions, darunter die schwersten Routen als antippbare Punkte
+export const HOME_HL_DAYS = 14, HOME_TOP_ROUTEN = 7;
+// Schwere zum Sortieren: Boulder = Hallenlevel, Klettern = UIAA mit feinem Abstand für + und - (auch bei französischen Graden)
+export function homeSchwere(r) {
+  const u = routeIsClimb(r) && CLIMB_GRADE_TABLE[climbRankOf(r) - 1]?.uiaa;
+  return u ? parseInt(u, 10) + (u.includes('/') ? .5 : u.endsWith('+') ? .3 : u.endsWith('-') ? -.3 : 0) : routeGradeValue(r.gymName, r) || 0;
 }
 export function renderHomeHighlights() {
-  const box = document.getElementById('home-highlights'), zahlen = document.getElementById('home-wochen');
-  if (!box || !zahlen) return;
-  if (!homeKachelnAn()) { [box, zahlen].forEach(b => { b.classList.add('hidden'); b.innerHTML = ''; }); return; }
-  homeHlLoadChallenges();
-  const { items, sends } = homeHighlightItems();
-  const since = Date.now() - HOME_HL_DAYS * 864e5;
+  const box = document.getElementById('home-wochen');
+  if (!box) return;
+  if (!homeKachelnAn()) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const since = Date.now() - HOME_HL_DAYS * 864e5, seen = new Set();
+  const sends = mapRoutes.concat(archivedRoutes).filter(r => { const k = String(r.id); if (seen.has(k)) return false; seen.add(k); return true; })
+    .filter(r => goalIsTop(r.interaction?.status) && !r.interaction?.hiddenInStats && goalTopTs(r) >= since);
   const sess = goalSessionsBetween(since, Date.now()).length;
-  box.classList.remove('hidden');
-  zahlen.classList.toggle('hidden', !sends.length && !sess);
-  // Eine ruhige Zeile je Schritt (28.12.2026): links ein Kreis (Routenpunkt mit Statuszeichen bzw. Symbol), ein Name, rechts die Zeit – sonst nichts
-  const rows = items.slice(0, 3).map(x => {
-    const name = x.route ? ownProjectName(x.route) || x.route.sectorName || routeDisplayName(x.route) : x.text || x.label;
-    const kreis = x.route ? homePunktHtml(x.route, true) + pinStatusMarkHtml(x.status)
-      : `<span class="home-punkt gross leer ico-cur${x.neon ? ' neon-ico' : ''}" style="color:${x.color}">${x.icon}</span>`;
-    const inner = `<span class="hl-kreis" title="${escapeHtmlText(x.label)}">${kreis}</span>
-        <span class="flex-1 min-w-0 truncate text-sm font-semibold text-slate-100">${escapeHtmlText(name)}</span>
-        <span class="home-zeit">${escapeHtmlText(formatRelativeTime(x.ts))}</span>`;
-    return x.open ? `<button type="button" data-on-click="${x.open}" class="zeile">${inner}</button>` : `<div class="zeile">${inner}</div>`;
-  }).join('');
-  box.innerHTML = `<div class="home-kopf">
-        <h3 class="home-titel">Letzte Schritte</h3>
-        <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Alle ›</button>
-      </div>${rows ? `<div class="home-schritte">${rows}</div>` : '<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>'}`;
   const fl = sends.filter(r => r.interaction.status === 'flashed').length;
+  const schwer = sends.sort((a, b) => homeSchwere(b) - homeSchwere(a) || goalTopTs(b) - goalTopTs(a)).slice(0, HOME_TOP_ROUTEN);
   const zahl = (n, l, ico) => `<span title="${l}"><b>${n}</b><i aria-hidden="true">${ico}</i><small class="sr-only">${l}</small></span>`;   // Zeichen statt Wort (Nutzer*in 31.12.2026)
-  zahlen.innerHTML = `<div class="home-kopf">
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="home-kopf">
         <h3 class="home-titel">Letzte 2 Wochen</h3>
         <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Training ›</button>
       </div>
-      <div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops', '🏆')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes', '⚡')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions', '📅')}</div>`;
+      ${sends.length || sess ? `<div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops', '🏆')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes', '⚡')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions', '📅')}</div>` : ''}
+      ${schwer.length ? `<div class="home-top"><small>${schwer.length === 1 ? 'Deine schwerste Route' : 'Deine schwersten Routen'}</small><div>${schwer.map(r => `<button type="button" data-on-click="openMapInteractionModal(${jsAttrArg(String(r.id))})" class="hl-kreis" title="${escapeHtmlText(ownRouteLabel(r))}" aria-label="${escapeHtmlText(ownRouteLabel(r))}"${ownProjectName(r) ? ' data-i18n-skip' : ''}>${homePunktHtml(r, true)}${pinStatusMarkHtml(r.interaction.status)}</button>`).join('')}</div></div>`
+        : sess ? '' : '<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>'}`;
 }
 
 // Fortschrittsring (SVG): frac 0…1 oder null (ohne Bogen), Farbe als CSS-Wert; neon = Verlauf wie Next Level
@@ -1456,7 +1378,7 @@ export function homeStehtAnKlick(kind, id) {
 export function homeFocusOpen(kind, id) {
   if (kind === 'challenge') {
     // Die Challenge-Liste zeigt nur die Halle der Hallenkarte – gehört sie zu einer anderen, erst dorthin umstellen
-    const c = [...(CH.live || []).map(l => l.c), ...homeHlCh.list.map(x => x.challenge)].find(x => String(x?.id) === String(id));
+    const c = (CH.live || []).map(l => l.c).find(x => String(x?.id) === String(id));
     const gym = c && partnerGymKeyById(c.gym_id);
     if (gym && gym !== getMapGymName()) { assignPendingMapGym(gym); initMapGymDropdown(); populateFilterLevelDropdowns(); }
     CH.openCards.add(String(id));
