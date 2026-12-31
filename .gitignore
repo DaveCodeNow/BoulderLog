@@ -17,6 +17,8 @@
 # Feste Adressen für Datenschutz und Konto löschen (Play Store), erzeugt von intern/tools/build.ps1
 !privacy.html
 !delete-account.html
+# Impressum als feste Adresse (Link in Social-Media-Profilen), ebenfalls erzeugt
+!impressum.html
 # Demo-Modus (?demo): Datensatz, erzeugt von intern/tools/demo/daten-erzeugen.cjs
 !demo/
 !demo/*.json

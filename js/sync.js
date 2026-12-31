@@ -35,6 +35,7 @@ import { goalFromRow, renderLogbookGoals, renderLogbookProjects } from './ziele.
 import { trophyAfterSync } from './trophaeen.js';
 import { socLoadSettings } from './social.js';
 import { rsLadeAlle, rsMitgebrachteRoute } from './route-senden.js';
+import { rechtHinweisZeigen } from './rechtstexte.js';
 import { loadBlocks } from './melden.js';
 // ---------- Ende Importe ----------
 
@@ -390,7 +391,7 @@ export async function fetchAllUserDataFromSupabase() {
   trophyAfterSync(!gescheitert, logoWeg);   // Ziele nachholen, dann Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
   await logoWeg;   // Hinweise (Toasts) erst zeigen, wenn die App zu sehen ist
   // per QR-Link mitgebrachter Code bzw. Einladung zuerst (Community-Link vor Freundes-Link; der kommt beim nächsten Laden)
-  if (!(await links) && !(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite())) maybeShowWelcome();
+  if (!(await links) && !(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite()) && !rechtHinweisZeigen()) maybeShowWelcome();
   maybeShowNextStepsPrompt();
   privHinweisPruefen();
 }
@@ -402,7 +403,7 @@ export function startFenster() {
   if (AUTH_SIGNUP_FROM_URL) showSignupWelcome();
   const wartet = startEinladung();
   if (wartet === 'link') return (async () => await handlePendingCommunityLink() || await handlePendingFriendInvite())().catch(() => false);
-  if (!wartet) { maybeShowWelcome(); maybeShowNextStepsPrompt(); }
+  if (!wartet && !rechtHinweisZeigen()) { maybeShowWelcome(); maybeShowNextStepsPrompt(); }
   return null;
 }
 
