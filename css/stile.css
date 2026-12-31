@@ -1370,6 +1370,7 @@ body.stat-modus #map-fab-group, body.stat-modus #map-onboarding, body.stat-modus
 #quick-pop.gewaehlt .qk-karte:not(.an) { opacity: .25; }
 #quick-pop.gewaehlt .qk-karten { animation: qk-raus .16s .46s ease-in forwards; }
 .qk-ring { --c: #fff; position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 9999px; border: 2px solid var(--c); transition: border-color .3s, box-shadow .3s; }
+.qk-zeichen { position: absolute; }   /* Zeichen des Punkts über dem Kreis (quickZeichen) */
 @keyframes qk-rein { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 @keyframes qk-raus { to { opacity: 0; transform: translateY(6px) scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .qk-karten, #quick-pop.gewaehlt .qk-karten { animation: none; } .qk-karte.an .qk-rand rect { transition: none; } }

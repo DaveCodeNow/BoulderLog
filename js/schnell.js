@@ -67,6 +67,7 @@ export function quickSave(route, patch) {
   const done = mriQueueSave(form, () => saveMapRouteInteraction(null, { auto: true, final: true, background: true, quick: true, form }));
   const gym = getMapGymName();
   if (gym) renderMapPins(gym);   // Punkt zeigt den neuen Status sofort (mriSavedStatus)
+  if (quickUi.id === String(route.id)) quickZeichen(quickPin(route.id));   // Karten noch offen (Versuche zählen)
   return done;
 }
 // Versuche und Wiederholungen am Stück (28.12.2026): die Karten bleiben offen, jedes Tippen zählt sofort hoch. Gespeichert wird
@@ -114,6 +115,18 @@ export function quickReloadLater() {
 }
 
 // ---------- Vier Karten an der Route ----------
+// Der Auswahlkreis liegt über der ganzen Karte und schnitt die Zeichen am Punkt (Status, Beta, Challenge, Liste) an. Darum stehen
+// sie als Kopie deckungsgleich noch einmal über dem Kreis; nach dem Speichern neu, weil sich das Statuszeichen ändern kann.
+export function quickZeichen(pinEl) {
+  const box = document.querySelector('#quick-pop .qk-zeichen');
+  if (!box || !pinEl?.offsetWidth) return;
+  const r = pinEl.getBoundingClientRect(), w = pinEl.offsetWidth, h = pinEl.offsetHeight;
+  box.style.cssText = `left:${r.left + r.width / 2 - w / 2}px;top:${r.top + r.height / 2 - h / 2}px;width:${w}px;height:${h}px;transform:scale(${r.width / w})`;
+  ['pin-locked', 'pin-veraltet'].forEach(k => box.classList.toggle(k, pinEl.classList.contains(k)));
+  box.replaceChildren(...[...pinEl.children].map(n => n.cloneNode(true)));
+}
+// Punkt in der echten Ebene: karte-canvas.js hält versteckte Doppel bereit
+export function quickPin(id) { return [...document.querySelectorAll('#map-pins-layer [data-route-id]')].find(n => n.dataset.routeId === String(id)); }
 export function quickOpen(routeId, pinEl) {
   const id = String(routeId), route = mapRoutes.find(r => String(r.id) === id);
   if (quickUi.finish) quickUi.finish();   // nächste Route schon während der Animation angetippt
@@ -126,7 +139,7 @@ export function quickOpen(routeId, pinEl) {
   const r = pinEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const W = 4 * 68 + 3 * 7, left = Math.max(8, Math.min(window.innerWidth - W - 8, cx - W / 2)), above = cy > 150;
   const el = document.getElementById('quick-pop');
-  el.innerHTML = `<span class="qk-ring" style="left:${cx}px;top:${cy}px"></span>
+  el.innerHTML = `<span class="qk-ring" style="left:${cx}px;top:${cy}px"></span><span class="qk-zeichen" aria-hidden="true"></span>
     <div class="qk-karten ${above ? '' : 'unten'}" role="group" aria-label="${escapeHtmlText(routeLabel(route))}" style="left:${left}px;top:${above ? cy - 26 - 78 : cy + 26}px">${cards.map(k => {
     const c = QUICK_ST[k], n = count[k];
     return `<button type="button" data-qk="${k}" ${top && k === 'project' ? 'disabled' : ''} data-on-click="quickPick('${k}')" class="qk-karte${s.status === k ? ' ist' : ''}" style="--c:${c.color}">
@@ -134,6 +147,7 @@ export function quickOpen(routeId, pinEl) {
         <span class="qk-ico">${c.icon}</span><span class="qk-txt">${escapeHtmlText(c.label)}</span><span class="qk-n" data-i18n-skip>${n || ''}</span></button>`;
   }).join('')}</div>`;
   el.classList.remove('hidden');
+  quickZeichen(pinEl);
   quickUi.id = id;
 }
 export function quickClose() {
@@ -241,8 +255,7 @@ export function quickInit() {
       quickClose();
       if (quickOn()) { openMapInteractionModal(id); return; }
       quickUi.closedId = null;
-      // Punkt frisch suchen (Karte evtl. neu gezeichnet), nur in der echten Ebene: karte-canvas.js hält versteckte Doppel bereit
-      const el = [...document.querySelectorAll('#map-pins-layer [data-route-id]')].find(n => n.dataset.routeId === id);
+      const el = quickPin(id);   // frisch suchen, Karte evtl. neu gezeichnet
       if (el) quickOpen(id, el);
       quickUi.held = { x: e.clientX, y: e.clientY };   // weiterziehen verschiebt die Karte → Karten schließen
     }, QUICK_HOLD_MS) };
