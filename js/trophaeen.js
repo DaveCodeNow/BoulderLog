@@ -409,7 +409,7 @@ export function renderTrophies() {
   const summary = `<div class="tro-sum">
       <div><div class="tro-big">${got}</div><div class="text-[11px] text-slate-400 mt-0.5">von ${max}</div></div>
       <div class="flex-1 min-w-0"><div class="tro-track"><i style="width:${pct}%"></i></div>
-        <div class="tro-tiers"><b style="color:var(--tro-bronze)">● ${tiers.Bronze} Bronze</b><b style="color:var(--tro-silver)">● ${tiers.Silber} Silber</b><b style="color:var(--tro-gold)">● ${tiers.Gold} Gold</b>${tiers.Diamant ? `<b style="color:var(--tro-diamond)">● ${tiers.Diamant} Diamant</b>` : ''}</div></div>
+        <div class="tro-tiers"><b style="--tc:var(--tro-bronze)"><i>●</i> ${tiers.Bronze} Bronze</b><b style="--tc:var(--tro-silver)"><i>●</i> ${tiers.Silber} Silber</b><b style="--tc:var(--tro-gold)"><i>●</i> ${tiers.Gold} Gold</b>${tiers.Diamant ? `<b style="--tc:var(--tro-diamond)"><i>●</i> ${tiers.Diamant} Diamant</b>` : ''}</div></div>
     </div>`;
   const secHtml = secs.map(sec => {
     let inner = '';

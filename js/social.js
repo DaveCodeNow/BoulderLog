@@ -74,7 +74,7 @@ export const SOC_FRIEND_ONLY = [
 ];
 export const SOC_FEEL = { soft: { label: 'Soft', color: '#38bdf8' }, fair: { label: 'Fair', color: '#34d399' }, hard: { label: 'Hard', color: '#f87171' } };
 export const SOC_ST = {
-  flashed: { label: 'Flash', verb: 'flashte', ico: '⚡', color: 'rgb(var(--gold))' },
+  flashed: { label: 'Flash', verb: 'flashte', ico: '⚡', color: 'rgb(var(--gold-t))' },   // Schrift; das Zeichen färbt icons.js
   topped:  { label: 'Durchstiegen', verb: 'toppte', ico: '🏆', color: '#34d399' },
   project: { label: 'Projekt', verb: 'hat ein neues Projekt', ico: '🎯', color: '#a78bfa' },
   attempted: { label: 'Versucht', verb: 'versuchte', ico: '🔼', color: '#38bdf8' }
@@ -1608,7 +1608,7 @@ export async function socRenderRouteBox(route) {
   };
   if (!acts.length) return;   // niemand (oder nicht geteilt): keine leere Zeile
   // Eine Zeile mit Köpfen (Ring = Status), Antippen zeigt Status, Versuche, Datum und Bewertung je Person
-  const kopf = a => `<span class="mri-soc-ring" style="--c:${(SOC_ST[a.status] || SOC_ST.topped).color}">${socRoboHtml(String(a.user_id), 30)}</span>`;
+  const kopf = a => `<span class="mri-soc-ring" style="--c:${a.status === 'flashed' ? 'rgb(var(--gold))' : (SOC_ST[a.status] || SOC_ST.topped).color}">${socRoboHtml(String(a.user_id), 30)}</span>`;
   box.innerHTML = `<button type="button" data-on-click="socRouteBoxToggle()" class="mri-row w-full text-left" aria-expanded="${socRouteBoxOpen}"><span class="mri-zeile"><span class="mri-soc-strip">${acts.slice(0, 3).map(kopf).join('')}</span><b>Kleingruppen</b>${acts.length > 3 ? `<span class="text-xs text-slate-400">+${acts.length - 3}</span>` : ''}</span>
       <span class="flex items-center gap-2 text-xs text-slate-400">${avg ? `<span>Ø ${avg.toLocaleString(uiLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>` : ''}<svg class="mri-soc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
       <div class="mri-soc-list space-y-2.5 pb-5">${acts.map(row).join('')}</div>`;

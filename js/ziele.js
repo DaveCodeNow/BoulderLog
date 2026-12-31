@@ -1143,7 +1143,7 @@ export async function goalsCheckJetzt() {
   return reached;
 }
 export function goalReachedListHtml(list) {
-  return list.map(g => `<div><p class="text-sm font-bold"${goalNeon(g) ? '' : ` style="color: ${goalColor(g)}"`}><span class="${goalNeon(g) ? 'neon-text' : ''}"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</span></p>
+  return list.map(g => `<div><p class="text-sm font-bold"${goalNeon(g) ? '' : ` style="color: ${goalColor(g).replace('--gold)', '--gold-t)')}"`}><span class="${goalNeon(g) ? 'neon-text' : ''}"><span>${GOAL_TYPES[g.type]?.icon || '🎯'}</span> ${escapeHtmlText(goalTitle(g))}</span></p>
         <p class="text-[11px] text-slate-500">${escapeHtmlText(goalRegularMilestone(g) ? `🔥 ${g.streak} Wochen in Folge geschafft!` : g.type === 'regular' && g.streak ? 'Wochenziel geschafft' : (g.gym || 'Alle Hallen'))}</p></div>`).join('');
 }
 // Regular: Serie erreicht eine volle Runde (4, 8, 12 … Wochen in Folge)

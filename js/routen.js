@@ -1087,7 +1087,7 @@ export let mriNachladen = false;   // Zwischenspeichern hat nur lokal nachgezoge
 
 // Routenliste -> Route auf der Karte: Fenster auf die Route zoomen, so dass sie unterhalb der Routenansicht sichtbar ist (die Karte steht oben und wächst nach unten)
 // zielY: Höhe auf dem Bildschirm, auf der die Route landen soll (sonst Mitte bzw. unter der Routenansicht)
-export function focusMapRoute(route, zielY = null) {
+export function focusMapRoute(route, zielY = null, zoom = 2.5) {   // zoom: Mindestvergrößerung
   const c = mapEl('map-container');
   const { w: Sw, h: Sh } = mapStageSize;
   if (!c || !c.offsetWidth || !Sw || !Sh) return;
@@ -1098,7 +1098,7 @@ export function focusMapRoute(route, zielY = null) {
   const panel = modal && !modal.classList.contains('hidden') ? modal.firstElementChild : null;
   const freeTop = panel ? panel.getBoundingClientRect().bottom : 0;   // Platz unter der Routenansicht
   const targetY = zielY ?? Math.min(A.h - 48, Math.max(A.h / 2, (freeTop + A.h) / 2));
-  const s2 = Math.min(Math.max(mapWin.s, getPinZoomThreshold() * 1.25, 2.5), MAP_WIN_MAX);
+  const s2 = Math.min(Math.max(mapWin.s, getPinZoomThreshold() * 1.25, zoom), MAP_WIN_MAX);
   const lcx = mapView.x + x / 100 * Sw * mapView.k + c.clientLeft;
   const lcy = mapView.y + y / 100 * Sh * mapView.k + c.clientTop;
   const base = getWinBase();

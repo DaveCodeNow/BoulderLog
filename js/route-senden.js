@@ -177,7 +177,7 @@ export function rsRouteOeffnen(id) {
     assignMapHighlightRouteId(String(route.id));
     renderMapPins(route.gymName);
     if (![...document.querySelectorAll('#map-pins-layer [data-route-id]')].some(p => p.dataset.routeId === String(route.id))) resetMapFilters();   // weggefiltert
-    focusMapRoute(route);
+    focusMapRoute(route, null, 4.5);   // näher als aus der Liste (Nutzer*in 31.12.2026)
   }, 250);
   return true;
 }

@@ -1353,12 +1353,12 @@ export function renderHomeHighlights() {
         <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Alle ›</button>
       </div>${rows ? `<div class="home-schritte">${rows}</div>` : '<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>'}`;
   const fl = sends.filter(r => r.interaction.status === 'flashed').length;
-  const zahl = (n, l) => `<span><b>${n}</b><small>${l}</small></span>`;
+  const zahl = (n, l, ico) => `<span title="${l}"><b>${n}</b><i aria-hidden="true">${ico}</i><small class="sr-only">${l}</small></span>`;   // Zeichen statt Wort (Nutzer*in 31.12.2026)
   zahlen.innerHTML = `<div class="home-kopf">
         <h3 class="home-titel">Letzte 2 Wochen</h3>
         <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Training ›</button>
       </div>
-      <div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions')}</div>`;
+      <div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops', '🏆')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes', '⚡')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions', '📅')}</div>`;
 }
 
 // Fortschrittsring (SVG): frac 0…1 oder null (ohne Bogen), Farbe als CSS-Wert; neon = Verlauf wie Next Level
@@ -1553,7 +1553,7 @@ export function renderHomeNeu() {
   if (!el) return;
   const x = homeKachelnAn() ? homeNeuStand() : { art: '' };
   if (!x.art) { el.className = 'hidden'; el.innerHTML = ''; return; }
-  if (x.art === 'trophaee') { homeKachel(el, { ico: troIcon('trophy'), farbe: 'var(--tro-gold)', titel: 'Trophäen', gross: 'Neu!', sub: 'Jetzt ansehen', subFarbe: 'var(--tro-gold)' }); return; }
+  if (x.art === 'trophaee') { homeKachel(el, { ico: troIcon('trophy'), farbe: 'var(--tro-gold)', titel: 'Trophäen', gross: 'Neu!', sub: 'Jetzt ansehen', subFarbe: 'rgb(var(--gold-t))' }); return; }
   if (x.art === 'neu') {
     homeKachel(el, { ico: '✨', farbe: 'var(--accent)', titel: x.fresh.length === 1 ? 'Neue Route' : 'Neue Routen', gross: x.fresh.length,
       sub: x.inRange.length ? `${x.inRange.length} in deinem Bereich` : x.lastVisit ? 'seit deinem Besuch' : 'diese Woche' });
