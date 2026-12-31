@@ -2096,7 +2096,7 @@ html[data-theme="light"] .umschalter > button.seg-an { background: #fff; color: 
 .gs-legende { display: flex; gap: .7rem; font-size: 12px; line-height: 1.4rem; color: rgb(var(--s-400)); }
 .gs-legende > span { display: inline-flex; align-items: center; gap: .35rem; }
 .gs-legende i { width: 10px; height: 10px; border-radius: 3px; }
-:is(.gs-legende, .gs-pyr) i.fl { background: rgb(250 214 61); }   /* hell und dunkel gleich: Gelb der Routenpunkte */
+:is(.gs-legende, .gs-pyr) i.fl { background: rgb(var(--gold)); }   /* wie die Blitz-Symbole daneben (Nutzer*in 31.12.2026; das Gelb der Routenpunkte war hell zu blass) */
 :root { --geschafft: #10b981; }   /* fest grün, auch bei anderer Akzentfarbe: Blau und Lila sind schon Versucht und Projekt */
 html[data-theme="light"] { --geschafft: var(--top); }
 :is(.gs-legende, .gs-pyr) i.top { background: var(--geschafft); }
@@ -2123,7 +2123,7 @@ html[data-theme="light"] { --geschafft: var(--top); }
 .gs-vol .st { display: flex; flex-direction: column; gap: 2px; width: 15px; }
 .gs-vol .st i { border-radius: 2px; min-height: 3px; }
 .gs-vol .st i:first-child { border-radius: 5px 5px 2px 2px; }
-.gs-vol .fl { background: rgb(250 214 61); }
+.gs-vol .fl { background: rgb(var(--gold)); }
 .gs-vol .top { background: var(--geschafft); }
 .gs-vol .leer { background: rgb(var(--s-600)); }
 .gs-vol small { height: 22px; font-size: 12px; line-height: 24px; color: rgb(var(--s-400)); }
