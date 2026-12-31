@@ -6,11 +6,12 @@ import { DEMO_AKTIV, demoBeenden } from './demo.js';
 import { AUTH_EMAIL_CHANGE_FROM_URL, AUTH_LINK_ERROR, AUTH_RECOVERY_FROM_URL, AUTH_SIGNUP_FROM_URL,
   supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
-import { assignCurrentAuthUser, currentAuthUser, loadStorage, myProfileName, onbCongratsPending, resetMapGymChoice,
-  resetToGuestData, saveStorage } from './kern.js';
+import { assignCurrentAuthUser, currentAuthUser, kartenGemerkt, kontoVomGeraet, loadStorage, mapLayouts,
+  myProfileName, onbCongratsPending, resetMapGymChoice, resetToGuestData, saveStorage, scales } from './kern.js';
 import { fetchAllUserDataFromSupabase, renderAllViews } from './sync.js';
 import { currentTab, initialView, switchView } from './navigation.js';
 import { renderMapView } from './karte-ansicht.js';
+import { persistMapLayoutToDb } from './karte-bau.js';
 import { escapeHtmlText } from './routen.js';
 import { accEmailChangeReturned, renderAccountSettings } from './konto.js';
 import { maybeShowWelcome, onbCongrats, renderHome, renderHomeGreeting } from './startseite.js';
@@ -217,7 +218,7 @@ export function passwordStrength(pw) {
   if (COMMON_PASSWORD_PARTS.some(p => lower.includes(p))) { score -= 2; issues.push('enthält ein häufiges Wort/Muster'); }
   if (/(.)\1\1/.test(pw)) { score--; issues.push('wiederholte Zeichen'); }
   if (/^\d+$/.test(pw)) { score--; issues.push('nur Ziffern'); }
-  if (pw.length < 8) issues.unshift('mindestens 8 Zeichen empfohlen');
+  if (pw.length < 8) issues.unshift('mindestens 8 Zeichen');
   else if (classes < 3) issues.push('Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen mischen');
   const level = pw.length < 8 || score <= 1 ? 'weak' : score <= 3 ? 'medium' : 'strong';
   return { level, issues };
@@ -270,7 +271,7 @@ export async function handleResetPasswordSubmit(e) {
   const pw = document.getElementById('auth-reset-password').value;
   const pw2 = document.getElementById('auth-reset-password2').value;
   const fail = text => showAuthNotice('error', text);
-  if (pw.length < 6) return fail('Das Passwort muss mindestens 6 Zeichen lang sein.');
+  if (pw.length < 8) return fail('Das Passwort muss mindestens 8 Zeichen lang sein.');
   if (pw !== pw2) return fail('Die beiden Passwörter stimmen nicht überein.');
   const btn = e.target.querySelector('button[type="submit"]');
   btn.disabled = true;
@@ -362,8 +363,8 @@ export async function handleRegisterSubmit(e) {
     document.getElementById('auth-reg-email').focus();
     return;
   }
-  if (password.length < 6) {
-    showAuthNotice('error', 'Das Passwort muss mindestens 6 Zeichen lang sein.');
+  if (password.length < 8) {
+    showAuthNotice('error', 'Das Passwort muss mindestens 8 Zeichen lang sein.');
     document.getElementById('auth-reg-password').focus();
     return;
   }
@@ -415,7 +416,7 @@ export function authErrorText(error) {
   if (/rate limit/i.test(m)) return 'Gerade wurden zu viele E-Mails verschickt. Bitte versuche es in etwa einer Stunde erneut.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail-Adresse bzw. Benutzername oder Passwort ist falsch.';
   if (/already registered|already been registered/i.test(m)) return 'Zu dieser E-Mail-Adresse gibt es bereits ein Konto. Bitte melde dich an.';
-  if (/password should be at least|weak password/i.test(m)) return 'Das Passwort ist zu kurz oder zu schwach (mindestens 6 Zeichen).';
+  if (/password should be at least|weak password/i.test(m)) return 'Das Passwort ist zu kurz oder zu schwach (mindestens 8 Zeichen).';
   if (/invalid email|unable to validate email/i.test(m)) return 'Bitte gib eine gültige E-Mail-Adresse ein.';
   if (/NetworkError|Failed to fetch|Load failed/i.test(m)) return 'Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.';
   return m;
@@ -475,10 +476,12 @@ export function showSignupWelcome() {
 export async function logoutUser() {
   if (DEMO_AKTIV) return demoBeenden();   // Demo-Modus: „Demo beenden“ führt ohne Rückfrage zurück zur Website
   if (!await uiConfirm('Wirklich abmelden?')) return;
+  // Hallenkarten nachspeichern, bei denen das vorher gescheitert ist; klappt es wieder nicht, bleiben sie auf dem Gerät
+  for (const [g, stand] of Object.entries(kartenGemerkt()[currentAuthUser?.id] || {})) if (stand === 'offen' && scales[g] && mapLayouts[g]) await persistMapLayoutToDb(g);
   resetMapGymChoice();   // nächste Anmeldung (auch eines anderen Kontos) beginnt mit der Stammhalle
   await supabaseClient.auth.signOut();
   assignCurrentAuthUser(null);
-  resetToGuestData();
+  kontoVomGeraet();
   renderAllViews();
 }
 
@@ -542,7 +545,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     authLoadedUserId = null;
     assignPartnerAccessKnown(false);
     assignCurrentAuthUser(null);
-    resetToGuestData();
+    if (event === 'SIGNED_OUT') kontoVomGeraet(); else resetToGuestData();   // auch bei abgelaufener Sitzung oder Abmelden in einem anderen Tab
     mainBtn.innerText = 'Anmelden';
     mainBtn.onclick = () => openAuthModal('login');
     mainBtn.className = 'flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition';

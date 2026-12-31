@@ -1860,6 +1860,7 @@ export function archiveRouteLocally(route, archivedAt) {
   saveRouteExtras();
   assignMapRoutes(mapRoutes.filter(r => r !== route));
   assignArchivedRoutes(archivedRoutes.filter(r => String(r.id) !== String(route.id)).concat(route));
+  if (currentAuthUser) return;   // sonst landeten Routen des Kontos im Gastmodus dieses Browsers
   saveStorage('boulder_archived_routes', archivedRoutes);
   saveStorage('boulder_map_routes', mapRoutes);
 }

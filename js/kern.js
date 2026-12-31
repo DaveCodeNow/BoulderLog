@@ -1241,6 +1241,46 @@ export function mrSetWeek(n) {
   renderMrSetWeeks();
 }
 
+// Eigenes Profil über my_profile (SQL 17zu): die Spalte privacy_settings ist nicht mehr direkt lesbar. Fehlt die Funktion noch, wie früher.
+export async function eigenesProfil() {
+  const res = await supabaseClient.rpc('my_profile');
+  if (!res.error || !/does not exist|schema cache|could not find/i.test(res.error.message || '')) return res;
+  return supabaseClient.from('profiles').select('id, username, privacy_settings').eq('id', currentAuthUser?.id).maybeSingle();
+}
+// Alle Zeilen einer Abfrage: die Datenbank liefert höchstens 1000 auf einmal. `abfrage()` baut sie jedes Mal neu.
+export async function alleZeilen(abfrage) {
+  const data = [];
+  for (let von = 0; ; von += 1000) {
+    const res = await abfrage().order('created_at').order('id').range(von, von + 999);
+    if (res.error) return { data: null, error: res.error };
+    data.push(...(res.data || []));
+    if ((res.data || []).length < 1000) return { data, error: null };
+  }
+}
+// Hallenkarten, deren Stand auf dem Gerät nicht sicher in der Datenbank ist, je Konto: 'offen' = Speichern ist gescheitert (wird beim
+// Abmelden nachgeholt), 'unklar' = beim Laden neuer als die Datenbank oder dort gar nicht vorhanden. Unklares wird nie von selbst
+// hochgeladen: Es kann auch eine gleichnamige Halle aus dem Gastmodus sein. Beides bleibt beim Abmelden auf dem Gerät.
+export const kartenGemerkt = () => loadStorage('boulder_karten_offen', {});
+export function karteMerken(gym, stand) {
+  const alle = kartenGemerkt(), uid = currentAuthUser?.id;
+  if (!uid || (alle[uid]?.[gym] || null) === stand) return;
+  alle[uid] = { ...(alle[uid] || {}) };
+  if (stand) alle[uid][gym] = stand; else delete alle[uid][gym];
+  if (!Object.keys(alle[uid]).length) delete alle[uid];
+  saveStorage('boulder_karten_offen', alle);
+}
+// Nach dem Abmelden bleiben Freigaben, Pläne und Zusatzdaten des Kontos nicht auf dem Gerät; was zum Gastmodus gehört, bleibt.
+// Ausnahme: die Sicherung des Baumodus (boulder_bau_sicherung, je Konto) – sonst ginge halbfertige Arbeit verloren.
+export function kontoVomGeraet() {
+  try { localStorage.removeItem('boulder_privacy'); } catch (e) { /* egal */ }
+  resetToGuestData();
+  const hallen = new Set([...Object.keys(scales), ...Object.values(kartenGemerkt()).flatMap(x => Object.keys(x))]), routen = new Set(mapRoutes.concat(archivedRoutes).map(r => String(r.id)));
+  const nur = (obj, erlaubt) => Object.fromEntries(Object.entries(obj || {}).filter(([k]) => erlaubt.has(k)));
+  mapLayouts = nur(mapLayouts, hallen); saveStorage('boulder_map_layouts', mapLayouts);
+  gymExtras = nur(gymExtras, hallen); saveGymExtras();
+  routeExtras = nur(routeExtras, routen); saveRouteExtras();
+}
+
 export let profileEnsuredFor = null;
 export async function ensureProfileExists(user) {
   if (!user) return;

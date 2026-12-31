@@ -234,7 +234,8 @@ export class DemoAbfrage {
   upsert(daten, opt = {}) { this.art = 'upsert'; this.daten = daten; this.optionen = opt; return this; }
   update(daten, opt = {}) { this.art = 'update'; this.daten = daten; this.optionen = opt; return this; }
   delete(opt = {}) { this.art = 'delete'; this.optionen = opt; return this; }
-  eq(s, w) { this.bed.push(z => demoPruefe(z, 'eq', s, w)); return this; }
+  eq(s, w) { if (s.includes('.')) return this;   // Filter auf eingebettete Zeilen: die App sucht ihre eigenen ohnehin selbst heraus
+    this.bed.push(z => demoPruefe(z, 'eq', s, w)); return this; }
   neq(s, w) { this.bed.push(z => demoPruefe(z, 'neq', s, w)); return this; }
   gt(s, w) { this.bed.push(z => demoPruefe(z, 'gt', s, w)); return this; }
   gte(s, w) { this.bed.push(z => demoPruefe(z, 'gte', s, w)); return this; }
@@ -471,6 +472,20 @@ Object.assign(demoRpcFunktionen, {
       .filter(x => demoVorTagen(x.at, 14)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100);
     return { profile: { bio: s.bio || null, instagram: s.instagram || null }, here, items,
       sees: { tops: true, flash: true, attempts: true, ratings: true, feel: true, here: true, profile: true } };
+  },
+  my_profile() {
+    const p = demoErste('profiles', x => x.id === demoIch());
+    return p ? { id: p.id, username: p.username, privacy_settings: p.privacy_settings || {} } : null;
+  },
+  friend_profile({ p_friend }) {
+    const p = demoErste('profiles', x => x.id === p_friend), s = p?.privacy_settings || {};
+    if (!p || !demoBefreundet(p_friend)) return null;
+    const stats = !s.allOff && s.shareStats !== false, proj = !s.allOff && s.shareProjects !== false;
+    return {
+      privacy: { allOff: !!s.allOff, shareStats: stats, shareProjects: proj, statsSince: s.statsSince || null },
+      activities: demoZeilen('map_route_interactions', i => i.user_id === p_friend && !i.hidden_in_stats && (i.status === 'project' ? proj : stats)),
+      sessions: stats ? demoZeilen('sessions', x => x.user_id === p_friend && !x.hidden_in_stats) : []
+    };
   },
   friend_search({ p_name }) {
     const n = String(p_name || '').trim().toLowerCase();

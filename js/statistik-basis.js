@@ -4,8 +4,8 @@
 import './logbuch-hallen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach logbuch-hallen.js
 import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
-import { archivedRoutes, assignPrivacySettings, currentAuthUser, gymOptionsHtml, mapRoutes, privacySettings,
-  routeDisplayName, routeIsClimb, saveStorage, scales, sessions, weekStartOf } from './kern.js';
+import { archivedRoutes, assignPrivacySettings, currentAuthUser, eigenesProfil, gymOptionsHtml, mapRoutes,
+  privacySettings, routeDisplayName, routeIsClimb, saveStorage, scales, sessions, weekStartOf } from './kern.js';
 import { MEHR_GRIFFE } from './merkmale.js';
 import { escapeHtmlText } from './routen.js';
 import { showAppToast } from './anmeldung.js';
@@ -188,8 +188,9 @@ export function persistPrivacySettings() {
 export async function privacySchreiben(uid, neu) {
   let ok = false;
   try {
-    const { data, error: leseFehler } = await supabaseClient.from('profiles').select('privacy_settings').eq('id', uid).single();
+    const { data, error: leseFehler } = await eigenesProfil();
     if (leseFehler) throw leseFehler;
+    if (data?.id !== uid) throw new Error('Profil nicht lesbar');   // sonst würden die übrigen Schalter überschrieben
     const stand = { ...(data?.privacy_settings || {}), ...neu };
     const { error } = await supabaseClient.from('profiles').update({ privacy_settings: stand }).eq('id', uid);
     if (error) throw error;

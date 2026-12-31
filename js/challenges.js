@@ -4,8 +4,9 @@
 import './statistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach statistik.js
 import { supabaseClient } from './supabase-start.js';
 import { CH, activeInteractionRouteId, assignChInboxInvites, chInboxInvites, communityGymMeta, currentAuthUser,
-  freshAuthUser, gradKurz, gradName, gradWort, holdColorBg, holdColorIsLight, holdColorLabel, localIsoOf, mapRoutes,
-  myCommunities, refreshColorPickers, routeDisplayName, routeIsClimb, scales, weekStartIso } from './kern.js';
+  freshAuthUser, gradKurz, gradName, gradWort, holdColorBg, holdColorIsLight, holdColorLabel, localFriendsList,
+  localIsoOf, mapRoutes, myCommunities, refreshColorPickers, routeDisplayName, routeIsClimb, scales,
+  weekStartIso } from './kern.js';
 import { loadFriendsAndSocialFeed } from './sync.js';
 import { switchView } from './navigation.js';
 import { getMapGymName, renderMapView } from './karte-ansicht.js';
@@ -23,7 +24,8 @@ import { logRouteActivity } from './projekte-sessions.js';
 import { renderGymScalesView, uiInfoBtnHtml } from './logbuch-hallen.js';
 import { endGymPauseOnActivity } from './statistik-basis.js';
 import { streakOrder } from './ziele.js';
-import { socKarteHtml, socKnopfJa, socKnopfNein, socKreis, socLbRoboHtml, socRoboHtml, socToggle } from './social.js';
+import { socAnyMember, socKarteHtml, socKnopfJa, socKnopfNein, socKreis, socLbRoboHtml, socRoboHtml,
+  socToggle } from './social.js';
 import { openRouteListsModal } from './listen.js';
 import { isBlocked, meldenKnopfHtml, openMeldenAuswahl } from './melden.js';
 // ---------- Ende Importe ----------
@@ -422,9 +424,8 @@ export async function chLoadPickedFor() {
     const mine = new Set((parts || []).map(x => String(x.challenge_id)));
     const open = list.filter(c => !mine.has(String(c.id)) && !CH.hidden.has(String(c.id)) && chState(c, null).key !== 'ended');
     if (!open.length) return [];
-    const ids = [...new Set(open.map(c => c.created_by))];
-    const { data: profs } = await supabaseClient.from('profiles').select('id, username').in('id', ids);
-    const nameOf = uid => (profs || []).find(p => String(p.id) === String(uid))?.username || 'Jemand';
+    // Name aus der Community (Deckname anonymer Personen), nicht aus dem Profil
+    const nameOf = uid => socAnyMember(uid)?.username || localFriendsList.find(f => String(f.id) === String(uid))?.username || 'Jemand';
     return open.map(c => ({ id: 'picked-' + c.id, challenge_id: c.id, created_at: c.created_at, picked: true, inviter_id: c.created_by,
       payload: { inviter_username: nameOf(c.created_by), challenge_title: c.title, gym_name: partnerGymKeyById(c.gym_id) || '' } }));
   } catch (e) { console.warn('Challenge-Auswahl nicht geladen:', e); return []; }

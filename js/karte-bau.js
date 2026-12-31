@@ -11,10 +11,11 @@ import { BASE_LEVEL, CH, DEFAULT_CLIMB_MAT_FILL, DEFAULT_MAT_FILL, DEFAULT_SECTO
   assignMapEditMode, assignMapGesture, assignMapGestureMoved, assignMapLastDetailed, builderActive, builderDraft,
   builderLayout, builderLevelId, builderMatType, builderOriginal, builderRenderQueued, builderRoot, builderSel,
   builderSelVertex, builderSnap, builderTool, climbGradeWithScale, currentAuthUser, goalIsTop, goals, gradKurz,
-  gradNummer, gymLevels, holdColorBg, holdColorIsLight, holdColorLabel, mapChallengeFilter, mapEditMode, mapFilters,
-  mapFocusedSectorId, mapGesture, mapGestureMoved, mapHeatView, mapHighlightRouteId, mapLayouts, mapPointers,
-  mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize, mapStatMode, mapView, mapWin, matDefaultFill, matType,
-  normalizeLayout, routeIsClimb, routeLevel, saveStorage, scales, sectorDiscipline } from './kern.js';
+  gradNummer, gymLevels, holdColorBg, holdColorIsLight, holdColorLabel, karteMerken, kartenGemerkt,
+  mapChallengeFilter, mapEditMode, mapFilters, mapFocusedSectorId, mapGesture, mapGestureMoved, mapHeatView,
+  mapHighlightRouteId, mapLayouts, mapPointers, mapRoutes, mapSelectedRoutes, mapSessionView, mapStageSize,
+  mapStatMode, mapView, mapWin, matDefaultFill, matType, normalizeLayout, routeIsClimb, routeLevel, saveStorage,
+  scales, sectorDiscipline } from './kern.js';
 import { closeMapPopovers, currentTab, hasActiveMapFilters, loadMapChallengeFilter, mapChallengeFilterItems,
   partnerUiRole, pruneMapGoalFilter, routeMatchesMapChallenge, routeMatchesMapGoal, routeOutsideLevelLock,
   setMapTopFabsVisible, updateMapEditModeUI, updateMapLevelCounts } from './navigation.js';
@@ -229,7 +230,8 @@ export async function persistMapLayoutToDb(gym) {
     if (error) message = error.message;
     else if (!data || !data.length) message = 'keine Berechtigung für dieses Hallenprofil';
   } catch (err) { message = err?.message || String(err); }
-  if (!message) return true;
+  if (!message) { karteMerken(gym, null); return true; }
+  karteMerken(gym, 'offen');
   console.warn('Hallenkarte nur lokal gespeichert:', message);
   if (!mapLayoutDbWarned) {
     mapLayoutDbWarned = true;
@@ -239,13 +241,15 @@ export async function persistMapLayoutToDb(gym) {
 }
 
 export function ingestDbMapLayout(gymName, dbLayout) {
-  if (!dbLayout || typeof dbLayout !== 'object' || !dbLayout.sectors) return;
+  const local = mapLayouts[gymName], unklar = () => { if (kartenGemerkt()[currentAuthUser?.id]?.[gymName] !== 'offen') karteMerken(gymName, 'unklar'); };
+  if (!dbLayout || typeof dbLayout !== 'object' || !dbLayout.sectors) { if (local) unklar(); return; }
   normalizeLayout(dbLayout);
-  const local = mapLayouts[gymName];
   if (!local || (dbLayout.updatedAt && (!local.updatedAt || dbLayout.updatedAt > local.updatedAt))) {
     mapLayouts[gymName] = dbLayout;
     saveMapLayouts();
-  }
+    karteMerken(gymName, null);
+  } else if (local.updatedAt && local.updatedAt === dbLayout.updatedAt) karteMerken(gymName, null);
+  else unklar();
 }
 
 export function setBuilderTool(tool) {

@@ -7,9 +7,9 @@ import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
 import { applyRouteExtras, archivedRoutes, assignArchivedRoutes, assignCurrentAuthUser, assignEntries,
   assignMapRoutes, assignMyProfileName, assignPrivacySettings, assignSessions, climbGradeIcon, currentAuthUser,
-  entries, gradKurz, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl, privacySettings,
-  routeActivities, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, socialFeed,
-  todayLocalIso, uiLocale } from './kern.js';
+  eigenesProfil, entries, gradKurz, gymOptionsHtml, holdColorBg, holdColorIsLight, mapRoutes, myAvatarUrl,
+  privacySettings, routeActivities, routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions,
+  socialFeed, todayLocalIso, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase, loadFriendsAndSocialFeed, renderAllViews } from './sync.js';
 import { switchSubView } from './navigation.js';
 import { escapeHtmlText } from './routen.js';
@@ -56,7 +56,7 @@ export async function exportMyData() {
       const q = {
         // ohne email und is_adult: per Spaltenrecht gesperrt (supabase_profiles_email_private.sql); E-Mail steht oben unter account.email
         // avatar_url nur über visible_avatars lesbar (SQL 17t) – steht oben unter account.avatarUrl
-        profile: supabaseClient.from('profiles').select('id, username, privacy_settings').eq('id', uid),
+        profile: eigenesProfil(),
         gyms: supabaseClient.from('gyms').select('*').eq('user_id', uid),
         sessions: supabaseClient.from('sessions').select('*').eq('user_id', uid),
         projects: supabaseClient.from('projects').select('*').eq('user_id', uid),
@@ -246,9 +246,9 @@ export function renderAccountSettings() {
         <form data-on-submit="accSavePassword(event)" class="space-y-2 pt-1">
           <input type="email" autocomplete="username" value="${esc(u.email || '')}" readonly tabindex="-1" aria-hidden="true" class="hidden">
           ${pwInput('acc-pw-old', 'Aktuelles Passwort', 'current-password', 'data-acc-focus')}
-          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="6" data-on-input="renderPasswordStrength(this, 'acc-pw-strength')"`)}
+          ${pwInput('acc-pw-new', 'Neues Passwort', 'new-password', `minlength="8" data-on-input="renderPasswordStrength(this, 'acc-pw-strength')"`)}
           <div id="acc-pw-strength" class="pw-strength hidden" aria-live="polite"></div>
-          ${pwInput('acc-pw-new2', 'Neues Passwort wiederholen', 'new-password', 'minlength="6"')}
+          ${pwInput('acc-pw-new2', 'Neues Passwort wiederholen', 'new-password', 'minlength="8"')}
           <button type="submit" class="${save}">Passwort ändern</button>
         </form>`;
 
@@ -323,7 +323,7 @@ export async function accSavePassword(e) {
   const pw = document.getElementById('acc-pw-new')?.value || '';
   const pw2 = document.getElementById('acc-pw-new2')?.value || '';
   if (!oldPw) return accSay('password', 'error', 'Bitte gib dein aktuelles Passwort ein.');
-  if (pw.length < 6) return accSay('password', 'error', 'Das neue Passwort muss mindestens 6 Zeichen lang sein.');
+  if (pw.length < 8) return accSay('password', 'error', 'Das neue Passwort muss mindestens 8 Zeichen lang sein.');
   if (pw !== pw2) return accSay('password', 'error', 'Die beiden neuen Passwörter stimmen nicht überein.');
   if (pw === oldPw) return accSay('password', 'error', 'Das neue Passwort muss sich vom bisherigen unterscheiden.');
   accBusy(form, true);

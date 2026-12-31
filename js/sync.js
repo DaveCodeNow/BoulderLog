@@ -4,13 +4,14 @@
 import './merkmale.js'; // Ladereihenfolge: dieses Modul läuft direkt nach merkmale.js
 import { AUTH_SIGNUP_FROM_URL, supabaseClient } from './supabase-start.js';
 import { tagArr } from './helfer.js';
-import { applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assignEntries, assignFriendsCount,
-  assignGoals, assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl, assignMyCommunities,
-  assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivateRouteNames, assignProjectEnds,
-  assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
+import { alleZeilen, applyHomeGymFromAccount, applyRouteExtras, assignCommunityGymMeta, assignEntries,
+  assignFriendsCount, assignGoals, assignGoalsDbMissing, assignLocalFriendsList, assignMyAvatarUrl,
+  assignMyCommunities, assignMyProfileName, assignPartnerGymMeta, assignPendingRequests, assignPrivateRouteNames,
+  assignProjectEnds, assignProjectEndsDbMissing, assignProjects, assignRouteActivities, assignRouteActsDbMissing,
   assignRouteNamesDbMissing, assignScales, assignSessions, assignSocialFeed, builderActive, communityGymMeta,
-  currentAuthUser, ensureProfileExists, freshAuthUser, goalsDbMissing, goalsTableMissing, gradSortiert, gymExtras,
-  localFriendsList, myCommunities, partnerGymMeta, partnerOps, routeNamesDbMissing, scales } from './kern.js';
+  currentAuthUser, eigenesProfil, ensureProfileExists, freshAuthUser, goalsDbMissing, goalsTableMissing, gradSortiert,
+  gymExtras, localFriendsList, myCommunities, partnerGymMeta, partnerOps, routeNamesDbMissing,
+  scales } from './kern.js';
 import { currentTab, initMapGymDropdown, populateFilterLevelDropdowns } from './navigation.js';
 import { applyMapPrefsFromAccount, renderMapDisplaySettings, renderMapView,
   renderMapViewSpaeter } from './karte-ansicht.js';
@@ -120,7 +121,7 @@ export async function fetchAllUserDataFromSupabase() {
 
   try {
     const eigene = (tabelle, felder = '*') => vorabStarten(supabaseClient.from(tabelle).select(felder).eq('user_id', currentAuthUser.id));
-    const profilAbfrage = () => supabaseClient.from('profiles').select('privacy_settings, username').eq('id', currentAuthUser.id).single();
+    const profilAbfrage = () => eigenesProfil();
     // Zielvorgaben-Spalte ist optional (supabase_partner_stats.sql): fehlt sie, ohne sie laden
     const loadPartnerGyms = async () => {
       const res = await supabaseClient.from('partner_gyms').select('gym_id, slug, stat_targets, gyms(*)');
@@ -142,7 +143,7 @@ export async function fetchAllUserDataFromSupabase() {
       social: vorabStarten(socLoadSettings()),   // eigener Roboter (Startseite, Freundesliste) – ohne Tabelle Standardwerte
       // Konto-Einstellungen nur beim Öffnen vorab: später könnte man sie während des Ladens ändern, dann wäre dieser Stand zu alt
       nutzer: beimOeffnen ? vorabStarten(freshAuthUser()) : null,
-      routen: vorabStarten(supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)')),
+      routen: vorabStarten(alleZeilen(() => supabaseClient.from('gym_map_routes').select('*, map_route_interactions(*)').eq('map_route_interactions.user_id', currentAuthUser.id))),
       projekte: eigene('projects'), videos: eigene('project_videos'), sessions: eigene('sessions'), aktivitaeten: eigene('route_activities'),
       projektEnden: eigene('route_project_ends'), ziele: eigene('goals'), namen: eigene('route_private_names', 'route_id, name'), log: eigene('log_entries'),
       challenges: vorabStarten(chLoadLive())   // laufende Challenges für Routenkarte und Kartenmarkierung
@@ -231,7 +232,7 @@ export async function fetchAllUserDataFromSupabase() {
         levels: Array.isArray(g.levels) ? g.levels : ((gymExtras[key] || gymExtras[g.name])?.levels || null),
         holdColors: Array.isArray(g.hold_colors) ? g.hold_colors : ((gymExtras[key] || gymExtras[g.name])?.holdColors || [])
       };
-      if (g.map_layout) ingestDbMapLayout(key, g.map_layout);
+      ingestDbMapLayout(key, g.map_layout);
     });
     await Promise.all([
       applyHomeGymFromAccount(vorab.nutzer),   // Stammhalle steht im Konto (braucht die Hallen-IDs)
@@ -430,7 +431,7 @@ export async function loadFriendsAndSocialFeed() {
     // Feed: nur eigene Einträge und die von Freunden
     const feed = vorabStarten(supabaseClient
       .from('social_feed')
-      .select('*, profiles:user_id(privacy_settings)')
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(80));
 
@@ -467,13 +468,7 @@ export async function loadFriendsAndSocialFeed() {
           if (sf.community_id) return false;   // Community-Einträge stehen im Community-Feed
           if (!allowedAuthors.has(String(sf.user_id))) return false;
           if (String(sf.user_id) === String(currentAuthUser.id)) return true; // eigene Einträge immer sichtbar
-          const authorPriv = sf.profiles?.privacy_settings || {};
-          if (authorPriv.allOff && sf.type !== 'friendship') return false;
-          if (sf.type === 'challenge' && authorPriv.shareChallenges === false) return false;
-          if ((sf.type === 'new_project' || sf.type === 'ascend') && authorPriv.shareProjects === false) return false;
-          if (sf.type === 'session' && authorPriv.shareSessions === false) return false;
-          if (sf.type === 'goal' && authorPriv.shareGoals !== true) return false;
-          return true;
+          return true;   // was Freund*innen freigeben, entscheidet die Datenbank (friend_feed_visible)
         })
         .map(sf => ({
           id: sf.id,

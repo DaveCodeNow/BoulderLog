@@ -3,7 +3,7 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './anmeldung.js'; // Ladereihenfolge: dieses Modul läuft direkt nach anmeldung.js
 import { supabaseClient } from './supabase-start.js';
-import { activeFriendData, assignActiveFriendData, assignFpStatsGym, assignFpStatsSub, assignMyAvatarUrl,
+import { activeFriendData, alleZeilen, assignActiveFriendData, assignFpStatsGym, assignFpStatsSub, assignMyAvatarUrl,
   assignPendingRequests, assignSocialFeed, chInboxInvites, communityCopyNotices, communityMergeOffers,
   currentAuthUser, ensureProfileExists, fpStatsGym, fpStatsSub, friendsCount, gradKurz, gymSharesIn, holdColorBg,
   holdColorIsLight, localFriendsList, myAvatarUrl, pendingRequests, routeIsClimb, saveStorage, socialFeed,
@@ -11,6 +11,7 @@ import { activeFriendData, assignActiveFriendData, assignFpStatsGym, assignFpSta
 import { loadFriendsAndSocialFeed } from './sync.js';
 import { parseLevelNumber } from './karte-bau.js';
 import { escapeHtmlText, safeImageUrl } from './routen.js';
+import { adChunks } from './konto.js';
 import { closeModal, getActiveUserName, openAuthModal, openModal } from './anmeldung.js';
 import { acceptedCommunities, openFriendsListModal, pendingCommunityInvites, renderFriendsListModal,
   renderInboxCommunityCopies, renderInboxCommunityInvites, renderInboxCommunityMerges,
@@ -183,14 +184,21 @@ export function fpIsHidden(key) {
 // Routen fürs Freundesprofil: alle aus den eigenen Hallen der Person + jede Route, an der sie selbst etwas eingetragen hat.
 // Letzteres holt auch gemeinsame Community- und Partnerhallen, die ihr nicht gehören – vorher fehlten die ganz und das Profil
 // zeigte 0 Durchstiege (25.12.2026). Was man davon lesen darf, entscheidet die Datenbank (friend_shares, eigene Mitgliedschaft).
-export async function fetchFriendRoutes(friendId) {
-  const [{ data: gyms }, { data: acts }] = await Promise.all([
+// `eintraege` kommt aus friend_profile (SQL 17zu, ohne Kommentar und Sterne); ohne die Funktion wird wie früher direkt gelesen.
+export async function fetchFriendRoutes(friendId, eintraege = null) {
+  const routenVon = (feld, ids, spalten) => Promise.all(adChunks(ids).map(teil =>
+    alleZeilen(() => supabaseClient.from('gym_map_routes').select(spalten).in(feld, teil)))).then(l => l.flatMap(x => x.data || []));
+  const [{ data: gyms }, acts] = await Promise.all([
     supabaseClient.from('gyms').select('id, name').eq('user_id', friendId),
-    supabaseClient.from('map_route_interactions').select('*, gym_map_routes(*, gyms(name))').eq('user_id', friendId)
+    eintraege
+      ? routenVon('id', eintraege.map(a => a.route_id), '*, gyms(name)').then(l => {
+        const r = new Map(l.map(x => [String(x.id), x]));
+        return eintraege.map(a => ({ ...a, gym_map_routes: r.get(String(a.route_id)) || null }));
+      })
+      : supabaseClient.from('map_route_interactions').select('*, gym_map_routes(*, gyms(name))').eq('user_id', friendId).then(x => x.data)
   ]);
   const gymName = new Map((gyms || []).map(g => [String(g.id), g.name]));
-  const own = gymName.size
-    ? (await supabaseClient.from('gym_map_routes').select('*').in('gym_id', gyms.map(g => g.id))).data || [] : [];
+  const own = gymName.size ? await routenVon('gym_id', gyms.map(g => g.id), '*') : [];
   const rows = new Map(own.map(r => [String(r.id), r])), mine = new Map();
   (acts || []).forEach(a => {
     const r = a.gym_map_routes;
@@ -285,14 +293,19 @@ export async function viewFriendProfile(friendId, friendUsername) {
   }
 
   try {
-    const { data: profData } = await supabaseClient.from('profiles').select('privacy_settings').eq('id', friendId).maybeSingle();
-    mine.privacy = { allOff: false, shareProjects: true, shareStats: true, ...(profData?.privacy_settings || {}) };
+    const { data: fp, error: fpFehler } = await supabaseClient.rpc('friend_profile', { p_friend: friendId });
+    const alteDb = !!fpFehler && /does not exist|schema cache|could not find/i.test(fpFehler.message || '');   // SQL 17zu fehlt noch
+    if (fpFehler && !alteDb) throw fpFehler;
+    const schalter = alteDb
+      ? (await supabaseClient.from('profiles').select('privacy_settings').eq('id', friendId).maybeSingle()).data?.privacy_settings
+      : fp?.privacy || { allOff: true };   // nicht (mehr) befreundet: nichts zeigen
+    mine.privacy = { allOff: false, shareProjects: true, shareStats: true, ...(schalter || {}) };
 
     const needProjects = !fpIsHidden('shareProjects');
     const needStats = !fpIsHidden('shareStats');
     const [routes, sess] = await Promise.all([
-      (needProjects || needStats) ? fetchFriendRoutes(friendId) : Promise.resolve([]),
-      needStats ? fetchFriendSessions(friendId) : Promise.resolve([])
+      (needProjects || needStats) ? fetchFriendRoutes(friendId, fp?.activities) : Promise.resolve([]),
+      !needStats ? Promise.resolve([]) : fp ? Promise.resolve(fp.sessions || []) : fetchFriendSessions(friendId)
     ]);
     if (activeFriendData !== mine) return; // zwischenzeitlich anderes Profil geöffnet
 
@@ -306,7 +319,8 @@ export async function viewFriendProfile(friendId, friendUsername) {
     renderFriendStats();
   } catch (err) {
     console.error("Fehler beim Laden des Freundesprofils:", err);
-    document.getElementById('fp-tab-content-projects').innerHTML = loading('Profil konnte nicht geladen werden.');
+    if (activeFriendData !== mine) return;
+    ['projects', 'stats'].forEach(t => { document.getElementById(`fp-tab-content-${t}`).innerHTML = loading('Profil konnte nicht geladen werden.'); });
   }
 }
 
