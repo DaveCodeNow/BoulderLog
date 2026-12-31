@@ -449,7 +449,7 @@ export async function declineGymShare(shareId) {
 }
 
 // --- HALLEN & EINSTELLUNGEN ---
-// Auf-/Zu-Zustand der Ausklappbereiche überlebt das Neuzeichnen (Gruppen standardmäßig offen, Karten zu)
+// Auf-/Zu-Zustand der Ausklappbereiche überlebt das Neuzeichnen (Gruppen und Karten standardmäßig zu)
 export const gymGroupOpen = {};
 // Offene ⋯-Menüs (.punkt-menue) schließen: nach einer Auswahl und beim Tippen daneben
 document.addEventListener('click', e => {
@@ -533,7 +533,7 @@ export function renderGymScalesView() {
   let gruppen = true;
   // Gruppen nur, wenn es mehrere Arten von Hallen gibt – sonst stünde eine Überschrift über der einzigen Liste
   const groupHtml = (fold, title, keys) => !gruppen ? keys.map(cardHtml).join('') : keys.length ? `
-        <details class="gym-group" data-fold="${fold}" data-on-toggle="setGymGroupOpen('${fold}', this.open)" ${gymGroupOpen[fold] !== false ? 'open' : ''}>
+        <details class="gym-group" data-fold="${fold}" data-on-toggle="setGymGroupOpen('${fold}', this.open)" ${gymGroupOpen[fold] ? 'open' : ''}>
           <summary class="gym-group-summary">
             <span class="text-sm font-bold text-slate-100">${title}</span>
             <span class="flex items-center gap-2 text-[11px] text-slate-400">${keys.length}<span class="gc-chevron" aria-hidden="true">›</span></span>
