@@ -1311,13 +1311,13 @@ export function renderHomeHighlights() {
   const gezeigt = new Set(besondere.map(x => x.r));
   const schwer = sends.filter(r => !gezeigt.has(r)).sort((a, b) => homeSchwere(b) - homeSchwere(a) || goalTopTs(b) - goalTopTs(a)).slice(0, HOME_HL_MAX - besondere.length);
   const reihe = besondere.map(x => x.html || x).concat(schwer.map(r => punkt(r, ownRouteLabel(r))));
-  const zahl = (n, l, ico) => `<span title="${l}"><b>${n}</b><i aria-hidden="true">${ico}</i><small class="sr-only">${l}</small></span>`;   // Zeichen statt Wort (Nutzer*in 31.12.2026)
+  const zahl = (n, l, ico) => `<span title="${l}"><b>${n}</b><i aria-hidden="true">${ico}</i><small class="sr-only">${l}</small></span>`;   // Zeichen statt Wort, dieselben wie am Routenpunkt: festes Grün, nie die Akzentfarbe (Nutzer*in 31.12.2026)
   box.classList.remove('hidden');
   box.innerHTML = `<div class="home-kopf">
         <h3 class="home-titel">Letzte 2 Wochen</h3>
         <button type="button" data-on-click="openLogbook('entries')" class="home-alle">Training ›</button>
       </div>
-      ${sends.length || sess ? `<div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops', '🏆')}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes', '⚡')}${zahl(sess, sess === 1 ? 'Session' : 'Sessions', '📅')}</div>` : ''}
+      ${sends.length || sess ? `<div class="home-zahlen">${zahl(sends.length, sends.length === 1 ? 'Top' : 'Tops', pinStatusMarkHtml('topped', 'is-legend'))}${zahl(fl, fl === 1 ? 'Flash' : 'Flashes', pinStatusMarkHtml('flashed', 'is-legend'))}${zahl(sess, sess === 1 ? 'Session' : 'Sessions', '📅')}</div>` : ''}
       ${reihe.length ? `<div class="home-top"><small>Highlights</small><div>${reihe.join('')}</div></div>`
         : sess ? '' : '<p class="py-2 text-sm text-slate-400">Noch nichts in den letzten 2 Wochen – der nächste Top kommt bestimmt! 💪</p>'}`;
 }

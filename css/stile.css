@@ -326,7 +326,7 @@ html[data-theme="light"][data-accent="orange"] { --ac-300: 184 82 0; --ac-400: 2
 :root, html[data-theme="dark"][data-accent="emerald"] { --ac-300: 52 211 153; --ac-400: 16 185 129; --ac-500: 5 150 105; --ac-600: 4 120 87; --ac-700: 6 95 70; --ac-900: 6 78 59; --ac-950: 2 44 34; }
 html[data-theme="light"][data-accent="emerald"] { --ac-300: 0 118 79; --ac-400: 5 173 118; --ac-500: 5 173 118; --ac-600: 85 214 159; --ac-700: 0 135 91; --ac-900: 190 234 211; --ac-950: 223 245 233; --ac-ink: #0a2e1f; }
 :root { --accent: rgb(var(--ac-400)); --top: #10b981; }   /* --top: Statusfarbe Durchstiegen, unabhängig von der Akzentfarbe */
-html[data-theme="light"] { --top: #05ad76; }
+html[data-theme="light"] { --top: #059669; }   /* dunkler als Minze, damit es nicht wie die Akzentfarbe wirkt */
 .top-farbe { color: var(--top); }
 /* Neon-Details nur im Dark Mode */
 html[data-theme="dark"] .sub-glow { box-shadow: 0 0 12px rgb(var(--ac-500) / .35); }
