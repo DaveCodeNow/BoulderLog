@@ -7,9 +7,10 @@ import { SYM, symPfad } from './symbole.js';
 import { CLIMB_GRADE_TABLE, PROJECT_COUNTDOWN_DAYS, archivedRoutes, assignCommunityStatsCache,
   assignProjectNameEditId, assignRouteNamesDbMissing, climbGradeShort, climbUses, communityIconHtml,
   communityStatsCache, currentAuthUser, formatDateDe, getDaysUntilReset, gradArt, gradKurz, gradName, gradSkala,
-  gymHoldColors, gymOptionsHtml, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, loadStorage, mapRoutes,
-  normClimb, partnerIconHtml, privateRouteNames, projectNameEditId, routeDisplayName, routeIsClimb,
-  routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale, weekStartOf } from './kern.js';
+  gymHoldColors, gymOptionsHtml, haengtSchon, holdColorBg, holdColorIsLight, holdColorLabel, homeGym, loadStorage,
+  mapRoutes, normClimb, partnerIconHtml, privateRouteNames, projectNameEditId, routeDisplayName, routeIsClimb,
+  routeNamesDbMissing, saveStorage, scales, sessions, statsDisplayMode, uiLocale, weekStartOf,
+  zyklusVorbei } from './kern.js';
 import { currentTab, partnerUiRole } from './navigation.js';
 import { PIN_STATUS_MARKS, pinStatusMarkHtml } from './karte-ansicht.js';
 import { parseLevelNumber } from './karte-bau.js';
@@ -1561,7 +1562,7 @@ export function projectTimerBadge(r) {
   const days = r && r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null;
   if (days === null) return '';
   const cls = days <= 0 ? 'text-slate-400' : days <= 3 ? 'text-red-400' : days <= PROJECT_COUNTDOWN_DAYS ? 'proj-farbe' : 'text-slate-300';
-  return `<span class="block text-xs font-bold mt-0.5 ${cls}">${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : 'läuft ab'}</span>`;
+  return `<span class="block text-xs font-bold mt-0.5 ${cls}">${days > 0 ? `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}` : zyklusVorbei(days) ? haengtSchon(r.setDate) : 'wohl diese Woche weg'}</span>`;
 }
 // Eigener Projektname (nur für dich sichtbar). Bewusst nur in eigenen Ansichten verwenden – nie in Feed, Challenges oder geteilten Daten.
 export function ownProjectName(r) { return (r && privateRouteNames[String(r.id)]) || ''; }

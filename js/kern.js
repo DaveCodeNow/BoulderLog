@@ -1159,19 +1159,17 @@ export function formatDateDe(iso) {
   const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
 }
-// In Wochen: days = Tage bis zum Beginn der Umschraubwoche
-export function describeHangTime(days) {
-  if (days === null) return '';
-  if (days <= -7) return 'Wird voraussichtlich bereits umgeschraubt';
-  if (days <= 0) return 'Wird voraussichtlich diese Woche umgeschraubt';
-  const w = Math.max(1, Math.round(days / 7));
-  return w === 1 ? 'Hängt voraussichtlich noch ca. 1 Woche' : `Hängt voraussichtlich noch ca. ${w} Wochen`;
-}
+// Der Zyklus ist nur eine Schätzung (Nutzer*in 31.12.2026): Ist er vorbei, die Route aber noch da, steht dort, wie lange sie schon
+// hängt – nie „abgelaufen“ oder „überfällig“. days = Tage bis zum Beginn der Umschraubwoche
+export const zyklusVorbei = days => days !== null && days <= -7;
+export const haengtSchon = setDate => { const w = weeksAgoOf(setDate); return w === 1 ? 'hängt schon 1 Woche' : `hängt schon ${w} Wochen`; };
+// Reihenfolge von Projekten: zuerst die mit Restzeit, dann die über den Zyklus hinaus (Termin unbekannt), zuletzt ohne Schraubdatum
+export const haengeRang = days => days === null ? 9999 : zyklusVorbei(days) ? 1000 - days : days;
 // Kurzform für die Zeile unter dem Titel der Routenkarte
-export function hangTimeShort(days) {
+export function hangTimeShort(days, setDate) {
   if (days === null) return '';
-  if (days <= -7) return 'wird wohl schon umgeschraubt';
-  if (days <= 0) return 'wird diese Woche umgeschraubt';
+  if (zyklusVorbei(days)) return haengtSchon(setDate);
+  if (days <= 0) return 'wird wohl diese Woche umgeschraubt';
   const w = Math.max(1, Math.round(days / 7));
   return w === 1 ? 'noch ca. 1 Woche' : `noch ca. ${w} Wochen`;
 }
@@ -1181,12 +1179,10 @@ export function renderRouteHangHtml(route) {
   const days = getDaysUntilReset(route.setDate, route.gymName);
   let html = '';
   const isProject = route.interaction?.status === 'project';
-  if (isProject && days !== null && days <= PROJECT_COUNTDOWN_DAYS) {
+  if (isProject && days !== null && days > 0 && days <= PROJECT_COUNTDOWN_DAYS) {
     const urgent = days <= 3;
     const cls = urgent ? 'border-red-500/50 bg-red-500/10 text-red-300' : 'proj-kasten proj-farbe';
-    html += days > 0
-      ? `<div class="mt-2 border ${cls} rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-xs font-semibold">🎯 Projekt-Restzeit</span><span class="text-lg font-bold leading-none">${days}<span class="text-[11px] font-semibold ml-1">${days === 1 ? 'Tag' : 'Tage'}</span></span></div>`
-      : `<div class="mt-2 border border-slate-600 bg-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"><span class="proj-farbe">🎯</span> Countdown abgelaufen – Route ist wohl bald weg</div>`;
+    html += `<div class="mt-2 border ${cls} rounded-xl px-3 py-2 flex items-center justify-between"><span class="text-xs font-semibold">🎯 Projekt-Restzeit</span><span class="text-lg font-bold leading-none">${days}<span class="text-[11px] font-semibold ml-1">${days === 1 ? 'Tag' : 'Tage'}</span></span></div>`;
   }
   return html;
 }
@@ -1224,20 +1220,6 @@ export function mrSetWeek(n) {
   // Liegt das bisherige Datum schon in dieser Woche, bleibt es unverändert (alte, tagesgenaue Einträge)
   if (!input.value || weeksAgoOf(input.value) !== n) input.value = weekStartIsoAgo(n);
   renderMrSetWeeks();
-}
-
-export function renderTimerBadge(setDateStr, gymName) {
-  const diffDays = getDaysUntilReset(setDateStr, gymName);
-  if (diffDays === null) return '';
-
-  if (diffDays <= 0) {
-    return `<span class="bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1" title="Der reguläre Umschraubzyklus ist abgelaufen">🕒 Voraussichtlich umgeschraubt</span>`;
-  } else if (diffDays <= 7) {
-    return `<span class="bg-slate-800 text-slate-300 border border-slate-600 text-[11px] font-medium px-2 py-0.5 rounded flex items-center gap-1" title="Voraussichtlicher Umschraubtermin rückt näher">⏳ Umschrauben in ${diffDays} ${diffDays === 1 ? 'Tag' : 'Tagen'}</span>`;
-  } else if (diffDays <= 14) {
-    return `<span class="bg-slate-800 text-slate-400 border border-slate-700/60 text-[11px] px-2 py-0.5 rounded flex items-center gap-1">⏳ ${diffDays} Tage verbleibend</span>`;
-  }
-  return '';
 }
 
 export let profileEnsuredFor = null;

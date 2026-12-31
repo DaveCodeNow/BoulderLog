@@ -9,10 +9,11 @@ import { CH, CONSTRUCTION_ICON_SVG, GOAL_NL_STEPS, GOAL_TYPES, activeLevelPlan, 
   assignOnbCongratsPending, assignOnbCrewOpen, assignPendingMapGym, assignPrivacySettings, builderActive,
   builderDraft, builderLayout, builderOriginal, builderPanelOpen, builderShowPlan, builderTool, currentAuthUser,
   currentUploadedPlan, expOpen, freshAuthUser, getDaysUntilReset, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
-  goals, gradMitLevel, gymLevels, holdColorBg, holdColorIsLight, homeGym, isoLocalDate, loadStorage, mapEditMode,
-  mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl, onbCongratsCrew, onbCrewOpen,
-  onboardingState, privacySettings, projects, replaceOnboardingState, routeDisplayName, routeExtras, routeIsClimb,
-  saveRouteExtras, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf } from './kern.js';
+  goals, gradMitLevel, gymLevels, haengeRang, haengtSchon, holdColorBg, holdColorIsLight, homeGym, isoLocalDate,
+  loadStorage, mapEditMode, mapHeatView, mapLayouts, mapOnbOpen, mapRoutes, mapSessionView, myAvatarUrl,
+  onbCongratsCrew, onbCrewOpen, onboardingState, privacySettings, projects, replaceOnboardingState, routeDisplayName,
+  routeExtras, routeIsClimb, saveRouteExtras, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartOf,
+  zyklusVorbei } from './kern.js';
 import { MAP_HELP_OFF_KEY, currentTab, initMapGymDropdown, onMapGymChange, openMapChallenge, openMapFiltered,
   openMapNeue, partnerUiRole, populateFilterLevelDropdowns, routeMatchesMapGoal, startRouteEditMode,
   switchView } from './navigation.js';
@@ -166,14 +167,14 @@ export function renderHomeActiveProjects() {
   const active = mapRoutes
     .filter(r => r.interaction?.status === 'project')
     .map(r => ({ r, ts: getRouteStatusTimestamp(r), d: r.setDate ? getDaysUntilReset(r.setDate, r.gymName) : null }))
-    .sort((a, b) => (a.d ?? 999) - (b.d ?? 999) || b.ts - a.ts);
+    .sort((a, b) => haengeRang(a.d) - haengeRang(b.d) || b.ts - a.ts);
   el.dataset.anzahl = active.length;
   if (!active.length) { homeKachel(el, { ico: '🎯', farbe: 'var(--proj)', titel: 'Projekte', gross: '–', sub: 'Route auf der Karte wählen' }); return; }
   // Die drei, die zuerst verschwinden; darunter die Restzeit der ersten
   const d = active[0].d, mehr = active.length - 3;
   homeKachel(el, { ico: '🎯', farbe: 'var(--proj)', titel: 'Projekte',
     gross: `<span class="hk-punkte">${active.slice(0, 3).map(({ r }) => homePunktHtml(r, true)).join('')}${mehr > 0 ? `<small>+${mehr}</small>` : ''}</span>`,
-    sub: d == null ? '' : d < 0 ? 'überfällig' : d === 0 ? 'heute letzter Tag' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`, subFarbe: d != null && d <= 7 ? 'var(--chal-t)' : '' });
+    sub: d == null ? '' : zyklusVorbei(d) ? haengtSchon(active[0].r.setDate) : d <= 0 ? 'wohl diese Woche weg' : d === 1 ? 'noch 1 Tag' : `noch ${d} Tage`, subFarbe: d != null && d <= 7 && !zyklusVorbei(d) ? 'var(--chal-t)' : '' });
 }
 export function homeProjekteKlick() {
   if (Number(document.getElementById('home-projekte')?.dataset.anzahl)) openLogbook('projects'); else switchView('map');
@@ -1593,7 +1594,7 @@ export function renderHomeToday() {
     const sec = r.sectorName && getSectorStatus(gym, r.sectorName);
     const days = getDaysUntilReset(r.setDate, gym);
     return { r, sec, days };
-  }).filter(x => x.sec === 'resetting' || x.sec === 'outdated' || (x.days != null && x.days <= 7));
+  }).filter(x => x.sec === 'resetting' || x.sec === 'outdated' || (x.days != null && x.days <= 7 && !zyklusVorbei(x.days)));
   const secs = Object.keys(scales[gym]?.sectorStatus || {}).map(n => ({ n, st: getSectorStatus(gym, n) })).filter(x => x.st);
 
   const rows = [];

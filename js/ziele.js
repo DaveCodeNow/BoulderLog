@@ -7,8 +7,8 @@ import { GOAL_DB_MISSING_MSG, GOAL_NL_STEPS, GOAL_PERIODS, GOAL_REGULAR_STREAK, 
   assignGoals, assignGoalsDbMissing, assignGoalsOpenId, assignGoalsPeriod, assignPendingGoalReached, currentAuthUser,
   getDaysUntilReset, goalAddDays, goalDate, goalDay, goalIsDone, goalIsTop, goalNlNeed, goalNotStarted, goalNum,
   goalStartMs, goals, goalsDbMissing, goalsOpenId, goalsPeriod, goalsTableMissing, gradMitLevel, gradStufe,
-  gymOptionsHtml, homeGym, isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached, routeActivities,
-  routeHatGrad, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartIso,
+  gymOptionsHtml, haengeRang, homeGym, isoLocalDate, levelLabel, mapFilters, mapRoutes, pendingGoalReached,
+  routeActivities, routeHatGrad, routeIsClimb, saveStorage, scales, sessions, todayLocalIso, uiLocale, weekStartIso,
   weekStartOf } from './kern.js';
 import { imHintergrund } from './sync.js';
 import { SUB_ACTIVE, SUB_INACTIVE, applyMapFilters, loadMapChallengeFilter, mapGoalFilterItems, openMapFiltered,
@@ -66,7 +66,7 @@ export function renderLogbookProjects() {
   }
   const active = records.filter(x => x.kind === 'active').sort((a, b) => {
     const da = a.r.setDate ? getDaysUntilReset(a.r.setDate, a.r.gymName) : null, db = b.r.setDate ? getDaysUntilReset(b.r.setDate, b.r.gymName) : null;
-    return (da === null ? 9999 : da) - (db === null ? 9999 : db);
+    return haengeRang(da) - haengeRang(db);
   });
   const done = records.filter(x => x.kind === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
   // Je Halle mit aktiven Projekten ein Knopf: Hallenkarte mit Filter „Projekt“ öffnen (bei einer Halle rechts neben der Überschrift)

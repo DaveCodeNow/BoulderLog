@@ -1253,7 +1253,7 @@ export function openMapInteractionModal(routeId) {
   // Routenkarte: Grad in den anderen Skalen (FB/V) und Hängezeit (unten neben „Mehr“); das Schraubdatum steht nur beim Routesetzen
   const gScale = scales[route.gymName];
   const otherScales = routeIsClimb(route) ? [] : gradUmrechnung(gScale, route.grade);
-  const hang = route.setDate ? hangTimeShort(getDaysUntilReset(route.setDate, route.gymName)) : '';
+  const hang = route.setDate ? hangTimeShort(getDaysUntilReset(route.setDate, route.gymName), route.setDate) : '';
   document.getElementById('mri-hang').textContent = hang;
   document.getElementById('mri-subtitle').innerHTML = [route.gymName !== getMapGymName() || !route.sectorName ? route.gymName : '', route.sectorName, ...otherScales]
     .filter(Boolean).map(x => `<span>${escapeHtmlText(x)}</span>`).join(', ');
