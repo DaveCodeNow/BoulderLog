@@ -488,12 +488,14 @@ export function goalCardHtml(g) {
             </div>
           </div>`;
   }
+  // Erfüllt (31.12.2026): Rahmen leuchtet in der Farbe des Zieltyps, Next Level im Neon-Verlauf (stile.css)
+  const erfuellt = !g.endedAt && !goalNotStarted(g) && (g.type === 'next_level' ? !!g.achievedAt : !!ev.met);
   const halle = new Set(goals.map(x => x.gym).filter(Boolean)).size > 1 ? g.gym || 'Alle Hallen' : '';
   const griff = goalsSortieren && !goalIsDone(g);
   const kopf = `${goalRingHtml(g, s, 'lb')}
             <span class="flex-1 min-w-0"><b class="ziel-titel">${escapeHtmlText(goalTitle(g))}</b>
-              <span class="block text-sm text-slate-400 leading-snug">${escapeHtmlText(s.text)}${halle ? ` · <span>${escapeHtmlText(halle)}</span>` : ''}</span></span>`;
-  return `<article class="goal-row kasten-flaeche${goalIsDone(g) ? ' opacity-80' : ''}" data-goal-id="${id}">
+              <span class="block text-sm text-slate-400 leading-snug"><span class="ziel-stand">${escapeHtmlText(s.text)}</span>${halle ? ` · <span>${escapeHtmlText(halle)}</span>` : ''}</span></span>`;
+  return `<article class="goal-row kasten-flaeche${erfuellt ? ` erfuellt${goalNeon(g) ? ' neon' : ''}` : goalIsDone(g) ? ' opacity-80' : ''}"${erfuellt ? ` style="--z:${goalColor(g)}"` : ''} data-goal-id="${id}">
           ${griff ? `<div data-on-pointerdown="goalDragStart(event, '${id}')" title="Ziehen zum Umsortieren" class="ziel-kopf goal-grip cursor-grab">${kopf}
             <svg class="flex-shrink-0 text-slate-400" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg></div>`
       : `<button type="button" data-on-click="toggleGoalCard('${id}')" aria-expanded="${open}" class="ziel-kopf">${kopf}
@@ -721,7 +723,8 @@ export function setGoalsPeriod(k) {
 export function goalFromRow(row) {
   const p = row.params || {};
   return { id: row.id, type: row.type, gym: row.gym || null, grade: p.grade || null, gradeTo: p.gradeTo || null, target: p.target != null ? Number(p.target) : null,
-    weekDone: p.weekDone || null,   // Regular: Montag der zuletzt gefeierten Woche
+    weekDone: p.weekDone || null,   // Regular und Prozentziele: Montag der zuletzt gefeierten Woche
+    missed: !!p.missed,             // Prozentziele: war nach dem Erfüllen wieder offen (neue Routen)
     targets: Array.isArray(p.targets) ? p.targets : null,   // Regular: Zielwert-Verlauf (frühere Wochen behalten ihren Wert)
     pauses: Array.isArray(p.pauses) ? p.pauses : [],         // Regular: Pausen der Flamme
     mode: p.mode === 'top' ? 'top' : 'flash',                // Serie: Flash oder Durchstieg
@@ -739,7 +742,8 @@ export async function goalPersist(g, silent) {
     params: { grade: g.grade || null, target: g.target ?? null, ...(g.type === 'repeat' ? { gradeTo: g.gradeTo || g.grade || null } : {}),
       ...(g.type === 'streak' ? { mode: g.mode === 'top' ? 'top' : 'flash' } : {}),
       ...(g.sort != null ? { sort: g.sort } : {}),
-      ...(g.type === 'regular' && g.weekDone ? { weekDone: g.weekDone } : {}),
+      ...((g.type === 'regular' || GOAL_PROZENT.includes(g.type)) && g.weekDone ? { weekDone: g.weekDone } : {}),
+      ...(GOAL_PROZENT.includes(g.type) && g.missed ? { missed: true } : {}),
       ...(g.type === 'regular' && g.targets && g.targets.length ? { targets: g.targets } : {}),
       ...(g.type === 'regular' && g.pauses && g.pauses.length ? { pauses: g.pauses } : {}) },
     start_date: g.startDate, achieved_at: g.achievedAt || null, ended_at: g.endedAt || null
@@ -923,7 +927,7 @@ export async function saveGoal(e) {
   }
   const changed = !prev || prev.gym !== g.gym || prev.grade !== g.grade || (prev.gradeTo || null) !== (g.gradeTo || null) || prev.target !== g.target || prev.startDate !== g.startDate;
   if (changed) {
-    g.achievedAt = null;
+    g.achievedAt = null; g.weekDone = null; g.missed = false;
     // Schon beim Anlegen erfüllt: still als erreicht vermerken – gefeiert wird nur, was eine neue Aktivität erreicht
     // Next Level: still bis zur nächsten offenen Stufe hochstufen (1 → 5 → 10)
     if (!goalNotStarted(g) && g.type === 'next_level') Object.assign(g, goalNlAdvance(g).g);
@@ -1082,7 +1086,15 @@ export function goalNlAdvance(g) {
 // ---------- Erreicht: Gratulation & Feed ----------
 // Nach einem Top bzw. einer Session: Ziele, die jetzt zum ersten Mal erfüllt sind (kontinuierliche nur einmal).
 // Regular: jede Woche, in der das Ziel erfüllt wird (weekDone), mit Serie für die Gratulation; Feed nur beim ersten Mal.
-export async function goalsCheckReached() {
+// Prüfungen laufen nacheinander: Speichern, Laden und Trophäen fragen teils gleichzeitig, gefeiert wird jedes Ziel nur einmal
+export const GOAL_PROZENT = ['any_percent', 'flash', 'repeat'];
+export let goalsCheckLauf = Promise.resolve();
+export function goalsCheckReached() {
+  const lauf = goalsCheckLauf.then(goalsCheckJetzt);
+  goalsCheckLauf = lauf.catch(() => {});
+  return lauf;
+}
+export async function goalsCheckJetzt() {
   const reached = [];
   for (const g of goals) {
     if (g.endedAt || goalNotStarted(g)) continue;
@@ -1104,7 +1116,18 @@ export async function goalsCheckReached() {
       reached.push({ ...upd, target: done, first: true, nlNext: upd.achievedAt ? null : upd.target });
       continue;
     }
-    if (g.achievedAt || !goalEval(g).met) continue;
+    const ev = goalEval(g), wk = weekStartIso(Date.now());
+    if (g.achievedAt && GOAL_PROZENT.includes(g.type)) {
+      // Wieder erfüllt (Nutzer*in 31.12.2026): neue Routen hatten das Ziel geöffnet → noch einmal jubeln, höchstens einmal je Woche
+      if (!ev.total || ev.met !== !!g.missed) continue;
+      const jubel = ev.met && g.weekDone !== wk && weekStartIso(Date.parse(g.achievedAt)) !== wk;
+      const upd = { ...g, missed: !ev.met, weekDone: jubel ? wk : g.weekDone };
+      if (!await goalPersist(upd, true)) continue;
+      goals[goals.indexOf(g)] = upd;
+      if (jubel) reached.push({ ...upd, first: false, wieder: true }); else saveGoalsLocal();
+      continue;
+    }
+    if (g.achievedAt || !ev.met) continue;
     const upd = { ...g, achievedAt: new Date().toISOString() };
     if (!await goalPersist(upd, true)) continue;
     goals[goals.indexOf(g)] = upd;
@@ -1141,6 +1164,7 @@ export function showGoalReachedModal(list) {
       + (nl.nlNext ? `\nNächste Stufe: Dein Ziel geht jetzt weiter bis ${nl.nlNext} Routen.` : '')
     : streak ? `${streak.streak} Wochen am Stück dein Wochenziel – so wird Bouldern zur Gewohnheit! 🔥`
     : list.every(g => g.first) ? 'Du hast dein Ziel zum ersten Mal erfüllt – jetzt heißt es dranbleiben! 💪'
+    : list.some(g => g.wieder) ? 'Du hast dein Ziel wieder erfüllt – weiter so! 💪'
     : 'Wochenziel erfüllt – weiter so! 💪';
   openModal('goal-reached-modal');
   celebrateWithConfetti(nl ? 'neon' : '');

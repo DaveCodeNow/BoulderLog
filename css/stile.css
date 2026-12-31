@@ -2003,6 +2003,11 @@ html[data-theme="light"] .leiste-zweit { background: var(--kasten); border: 1px 
 html[data-theme="light"] .umschalter { background: rgb(var(--s-700)); }
 html[data-theme="light"] .umschalter > button.seg-an { background: #fff; color: rgb(var(--s-100)); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 /* Ziele: Ring mit Zahl (js/ziele.js) – Zeile im Logbuch, Kacheln in der Statistik */
+/* Erfülltes Ziel: Rahmen leuchtet in der Farbe des Zieltyps (--z), Next Level im Neon-Verlauf */
+.goal-row.kasten-flaeche.erfuellt { border-color: var(--z); box-shadow: 0 0 0 1px var(--z), 0 0 18px color-mix(in srgb, var(--z) 32%, transparent); }
+.goal-row.kasten-flaeche.erfuellt.neon { border: 2px solid transparent; background: linear-gradient(var(--kasten), var(--kasten)) padding-box, var(--neon-grad) border-box; box-shadow: 0 0 18px rgb(34 211 238 / .3); }
+.goal-row.erfuellt .ziel-stand { color: var(--z); font-weight: 700; }
+.goal-row.erfuellt.neon .ziel-stand { background: var(--neon-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ziel-ring { flex-shrink: 0; display: block; }
 .ziel-ring .hf-ring { display: block; width: 4rem; height: 4rem; }
 .ziel-zahl { font-size: 1.05rem; line-height: 1; }

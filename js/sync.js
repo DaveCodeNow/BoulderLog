@@ -382,7 +382,7 @@ export async function fetchAllUserDataFromSupabase() {
   await logoWeg;   // Trophäen und Hinweise erst zeigen, wenn die App zu sehen ist
 
   renderAllViews();
-  trophyAfterSync();   // Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
+  trophyAfterSync(!gescheitert);   // Ziele nachholen, dann Trophäen: Einstellungen + Challenges laden, dann prüfen (js/trophaeen.js)
   // per QR-Link mitgebrachter Code bzw. Einladung zuerst (Community-Link vor Freundes-Link; der kommt beim nächsten Laden)
   if (!(await handlePendingPartnerCode()) && !(await handlePendingCommunityLink()) && !rsMitgebrachteRoute() && !(await handlePendingFriendInvite())) maybeShowWelcome();
   maybeShowNextStepsPrompt();

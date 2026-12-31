@@ -6,13 +6,13 @@ import { tagArr } from './helfer.js';
 import { symPfad } from './symbole.js';
 import { archivedRoutes, currentAuthUser, freshAuthUser, goalIsTop, goals, homeGym, isoLocalDate, loadStorage,
   localFriendsList, mapRoutes, routeHatGrad, saveStorage, scales, sessions } from './kern.js';
-import { celebrateWithConfetti, cssColorHex, escapeHtmlText } from './routen.js';
+import { celebrateWithConfetti, cssColorHex, escapeHtmlText, mriSaveQueue } from './routen.js';
 import { closeModal, openModal, showAppToast } from './anmeldung.js';
 import { renderHomeNeu, seenFlag, setSeenFlag } from './startseite.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { routeCountsInStats } from './statistik-basis.js';
 import { chFetchParticipations, chState } from './challenges.js';
-import { goalEval, goalRegularBest, goalRoutes, goalTopTs } from './ziele.js';
+import { celebrateActivity, goalEval, goalRegularBest, goalRoutes, goalTopTs, goalsCheckReached } from './ziele.js';
 // ---------- Ende Importe ----------
 // ---------- Ende Importe ----------
 
@@ -256,7 +256,8 @@ export async function troLoadChallenges() {
   troStoreSave(jetzt);
 }
 // Nach dem Laden der Konto-Daten (sync.js)
-export async function trophyAfterSync() {
+export async function trophyAfterSync(vollstaendig = true) {
+  if (vollstaendig && !DEMO_AKTIV) await troErstZiele();   // auch Ziele feiern, die ohne neuen Top erfüllt wurden (Routen abgeschraubt, anderes Gerät)
   await troLoadPrefs();
   await troLoadChallenges();
   troReady = true;
@@ -300,7 +301,7 @@ export function trophyCheck() {
     st.fresh = [...new Set([...st.fresh, ...zeigen.map(f => f.key)])];
     st.freshAt = Date.now();
     troStoreSave(st);
-    if (troPrefs.on && troPrefs.celebrate) troShowNew(zeigen);
+    if (troPrefs.on && troPrefs.celebrate) troFeiern(zeigen);
   } else if (umbenannt) troStoreSave(st);
   trophyAnzeigen();
 }
@@ -433,6 +434,27 @@ export function troLabel(f) {
   if (f.kind === 'walls') return L('Wand leergeräumt', it.name, 'Alle hängenden Routen dieser Wand getoppt');
   if (it.steps) return L(`${step} ${it.unit}`, String(it.unit).toLowerCase().includes(String(it.title).toLowerCase()) ? '' : it.title, '');
   return L(it.title, '', it.fixed);
+}
+// Erst das Ziel, dann die Trophäe (Nutzer*in 31.12.2026): laufendes Speichern abwarten, erreichte Ziele feiern und die
+// Trophäen erst zeigen, wenn kein anderer Glückwunsch mehr offen ist. Neue kommen solange in dieselbe Liste.
+export const TRO_VORRANG = ['goal-reached-modal', 'project-top-modal', 'trophy-new-modal', 'onb-built-modal', 'onb-congrats-modal', 'entry-modal'];
+export let troSchlange = [];
+export async function troErstZiele() {
+  try {
+    await mriSaveQueue;
+    if (currentAuthUser) celebrateActivity(null, await goalsCheckReached());
+  } catch (e) { console.warn('Ziele prüfen:', e?.message || e); }
+}
+export async function troFeiern(list) {
+  const laeuft = troSchlange.length > 0;
+  troSchlange.push(...list);
+  if (laeuft) return;
+  await troErstZiele();
+  const offen = id => { const m = document.getElementById(id); return !!m && !m.classList.contains('hidden'); };
+  while (TRO_VORRANG.some(offen)) await new Promise(r => setTimeout(r, 300));
+  const zeigen = troSchlange;
+  troSchlange = [];
+  if (currentAuthUser) troShowNew(zeigen);
 }
 export function troShowNew(list) {
   troPending = list;
