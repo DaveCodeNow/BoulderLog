@@ -1594,7 +1594,7 @@ export function renderHomeToday() {
         <span class="ht-ico ht-ico-ac">${CONSTRUCTION_ICON_SVG}</span>
         <span class="flex-1 min-w-0">
           <span class="block text-sm text-slate-100">Wandstatus</span>
-          <span class="flex flex-wrap gap-1.5 mt-1">${secs.map(x => `<span class="ht-sec ht-sec-${x.st}">${lbl[x.st]}: ${escapeHtmlText(x.n)}</span>`).join('')}</span>
+          <span class="flex flex-wrap gap-1.5 mt-1">${secs.map(x => `<span class="ht-sec ht-sec-${x.st}"><span>${lbl[x.st]}</span>: <span data-i18n-skip>${escapeHtmlText(x.n)}</span></span>`).join('')}</span>
         </span>
       </div>`);
   }
