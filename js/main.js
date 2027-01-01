@@ -5,9 +5,9 @@
         demo, supabase-start, helfer, symbole, ereignisse, kern, merkmale, sync, navigation, karte-ansicht,
         karte-canvas, karte-bau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen,
         konto, anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
-        projekte-sessions, lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele, trophaeen,
-        roboter, social, route-senden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme,
-        rechtstexte, dialoge, feedback, melden, installieren, website-daten, website, zurueck, i18n.
+        personal, projekte-sessions, lose, schnell, logbuch-hallen, statistik-basis, statistik, challenges, ziele,
+        trophaeen, roboter, social, route-senden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons,
+        auswahl, theme, rechtstexte, dialoge, feedback, melden, installieren, website-daten, website, zurueck, i18n.
    2) Alle exportierten Funktionen beim Klick-Verteiler anmelden (data-on-…, js/ereignisse.js), dann data-app="bereit". */
 import './i18n.js';
 import { uiRegisterActions } from './ereignisse.js';
@@ -40,6 +40,7 @@ import * as partnerhallen from './partnerhallen.js';
 import * as hallenplan from './hallenplan.js';
 import * as einladungen from './einladungen.js';
 import * as hallenstatistik from './hallenstatistik.js';
+import * as personal from './personal.js';
 import * as projekteSessions from './projekte-sessions.js';
 import * as lose from './lose.js';
 import * as schnell from './schnell.js';
@@ -73,7 +74,7 @@ import * as i18n from './i18n.js';
 
 uiRegisterActions(demo, supabaseStart, helfer, symbole, ereignisse, kern, merkmale, sync, navigation, karteAnsicht,
   karteCanvas, karteBau, lupe, zauberstab, schneiden, bauhilfen, planschnitt, benennen, baumenue, routen, konto,
-  anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik,
+  anmeldung, freunde, community, startseite, partnerhallen, hallenplan, einladungen, hallenstatistik, personal,
   projekteSessions, lose, schnell, logbuchHallen, statistikBasis, statistik, challenges, ziele, trophaeen, roboter,
   social, routeSenden, listen, heatmap, robo, statmodus, ruhetimer, halten, icons, auswahl, theme, rechtstexte,
   dialoge, feedback, melden, installieren, websiteDaten, website, zurueck, i18n);

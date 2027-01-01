@@ -3,22 +3,21 @@
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './startseite.js'; // Ladereihenfolge: dieses Modul läuft direkt nach startseite.js
 import { supabaseClient } from './supabase-start.js';
-import { CONSTRUCTION_ICON_SVG, OUTDATED_ICON_SVG, PARTNER_MAX_SETTERS, PARTNER_ROLE_RANK, PARTNER_VIEW_CAP,
-  assignMapEditMode, assignPartnerAdminData, assignPartnerOfficialChallenges, assignPartnerProfiles,
-  assignPendingMapGym, assignPendingPartnerCreate, currentAuthUser, fillPartnerIcons, gymLevelLayouts, loadStorage,
-  mapEditMode, partnerAdminData, partnerIconHtml, partnerOfficialChallenges, partnerProfiles, saveStorage, scales,
-  uiLocale } from './kern.js';
+import { PARTNER_ROLE_RANK, PARTNER_VIEW_CAP, assignMapEditMode, assignPartnerAdminData,
+  assignPartnerOfficialChallenges, assignPartnerProfiles, assignPendingMapGym, assignPendingPartnerCreate,
+  currentAuthUser, fillPartnerIcons, loadStorage, mapEditMode, partnerAdminData, partnerOfficialChallenges,
+  partnerProfiles, saveStorage, scales, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
 import { PARTNER_UI_ROLES, assignPartnerUiRole, currentTab, initMapGymDropdown, partnerUiRole,
   populateFilterLevelDropdowns, switchView, updateMapEditModeUI, updateMapPartnerLogo } from './navigation.js';
-import { getMapGymName, layoutHasShapes, renderMapView } from './karte-ansicht.js';
+import { getMapGymName, renderMapView } from './karte-ansicht.js';
 import { openMapBuilder } from './karte-bau.js';
-import { escapeHtmlText, jsAttrArg } from './routen.js';
+import { escapeHtmlText } from './routen.js';
 import { closeModal, openAuthModal, openModal } from './anmeldung.js';
 import { renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
   renderHomeToday } from './startseite.js';
-import { getSectorStatus, partnerOpsGymName, partnerPlanSetterColor, renderPartnerOps } from './hallenplan.js';
-import { partnerCodeUntil } from './einladungen.js';
+import { renderPartnerOps } from './hallenplan.js';
+import { renderPartnerTeam, renderPartnerZugang, renderPersonalHalle } from './personal.js';
 import { renderLoose } from './lose.js';
 import { compressImageFile, openCustomScaleModal, renderGymScalesView } from './logbuch-hallen.js';
 import { gymPauseOpen } from './statistik-basis.js';
@@ -86,7 +85,7 @@ export function openMissionModal() {
 export function renderPartnerRoleUi() {
   // Testübersicht nur für Hallenpersonal; alle anderen werden (sobald die Partnerhallen geladen sind) auf die Nutzeransicht gesetzt
   const staff = canUseTestOverview();
-  document.getElementById('partner-role-switcher')?.classList.toggle('hidden', !staff);
+  document.getElementById('home-ansicht-btn')?.classList.toggle('hidden', !staff);
   if (!staff && partnerUiRole !== 'user' && partnerAccessKnown) {
     assignPartnerUiRole('user');
     saveStorage('boulder_partner_ui_preview', 'user');
@@ -95,17 +94,7 @@ export function renderPartnerRoleUi() {
     return;
   }
 
-  document.querySelectorAll('[data-partner-role]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.partnerRole === partnerUiRole)));
-
-  const visibleHome = {
-    user: 'partner-home-user',
-    hall_admin: 'partner-home-admin',
-    routesetter: 'partner-home-setter',
-    counter_staff: 'partner-home-counter'
-  }[partnerUiRole];
-  ['partner-home-user', 'partner-home-admin', 'partner-home-setter', 'partner-home-counter'].forEach(id => {
-    document.getElementById(id)?.classList.toggle('hidden', id !== visibleHome);
-  });
+  document.getElementById('partner-home-counter')?.classList.toggle('hidden', partnerUiRole !== 'counter_staff');
   document.querySelectorAll('[data-user-home-only]').forEach(section => {
     section.classList.toggle('hidden', partnerUiRole !== 'user');
   });
@@ -120,6 +109,7 @@ export function renderPartnerRoleUi() {
   document.getElementById('personal-gym-create-btn')?.classList.toggle('hidden', partnerUiRole !== 'user');
   document.getElementById('gym-scales-container')?.classList.toggle('hidden', !['user', 'hall_admin'].includes(partnerUiRole));
   renderPartnerAdminGymOptions();
+  renderPersonalHalle();
 
   const isAdmin = partnerUiRole === 'hall_admin';
   document.getElementById('partner-admin-stats')?.classList.toggle('hidden', !isAdmin);
@@ -145,9 +135,7 @@ export function renderPartnerRoleUi() {
   document.getElementById('map-fab-gym-community')?.classList.toggle('hidden', !selectedCommunity);
 
   fillPartnerIcons();
-  renderPartnerSetterHome();
-  renderPartnerAdminHome();
-  renderPartnerOps();
+  renderPartnerOps();   // Startseite des Personals (js/personal.js)
 }
 
 export function renderPartnerAdminGymOptions() {
@@ -226,9 +214,9 @@ export function selectPartnerGym(gymName) {
   switchView('map');
 }
 
-// Rückmeldung in den Einstellungen und in der Setter-Team-Box des Hallenbetriebs
+// Rückmeldung in den Einstellungen und in den Fenstern Team und Zugangscode
 export function showPartnerAdminResult(text) {
-  ['partner-admin-code-result', 'partner-admin-team-result'].forEach(id => {
+  ['partner-admin-code-result', 'partner-admin-team-result', 'partner-zugang-result'].forEach(id => {
     const result = document.getElementById(id);
     if (!result) return;
     result.textContent = text;
@@ -372,64 +360,6 @@ export async function loadPartnerAdminData() {
 
 export function partnerInviteLink(token) {
   return `${location.origin}${location.pathname}?setter_invite=${encodeURIComponent(token)}`;
-}
-
-// Partner-Verwaltung innerhalb der Hallenprofilkarte (Hallenadmin-Ansicht): Karte, Zugangscode, Routesetter
-export function partnerAdminSectionHtml(name) {
-  const s = scales[name];
-  if (!s?.isPartner || !s.isOwner) return '';
-  const btn = 'rounded-lg border border-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition';
-    const id = escapeHtmlText(String(s.db_id));
-    const d = partnerAdminData[String(s.db_id)] || { invites: [] };
-    const hasMap = gymLevelLayouts(name).some(x => layoutHasShapes(x.layout));
-    const until = partnerCodeUntil(d.validUntil, false);
-    const invites = d.invites || [];
-    const inviteRows = invites.map(inv => `
-          <div class="flex flex-wrap items-center justify-between gap-2 py-1.5">
-            <div class="min-w-0">
-              <p class="truncate text-xs text-slate-200">${escapeHtmlText(inv.email)}</p>
-              <p class="text-[10px] ${inv.accepted_at ? 'text-emerald-400' : 'text-slate-400'}">${inv.accepted_at ? '● Aktiv im Team' : '○ Einladung offen'}</p>
-            </div>
-            <div class="flex gap-1.5">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')">Entfernen</button>
-            </div>
-          </div>`).join('');
-    const full = invites.length >= PARTNER_MAX_SETTERS;
-    return `
-          <div class="space-y-3 border-t border-slate-700/60 pt-4">
-            <div class="flex items-center justify-between gap-2">
-              <p class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">${partnerIconHtml('text-sm')} Partnerhalle verwalten</p>
-              <button type="button" class="${btn}" data-on-click="selectPartnerGym(partnerGymKeyById('${id}'))">Karte ansehen ›</button>
-            </div>
-            <button type="button" data-on-click="openPartnerGymMapBuilder('${id}')" class="w-full rounded-lg bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white">🏗️ ${hasMap ? 'Hallenkarte bearbeiten' : 'Hallenkarte bauen (Matten, Sektoren, Beschriftungen)'}</button>
-            <button type="button" data-on-click="openPartnerProfileModal('${id}')" class="${btn} w-full py-2">🖼️ Hallenprofil für Nutzer*innen (Logo, Bilder, Infos)${partnerHasProfileContent(s.db_id) ? ' ✓' : ''}</button>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-on-click="openPartnerTargetsModal('${id}')" class="${btn} py-2">🎯 Zielvorgaben${Object.keys(s.statTargets || {}).length ? ' ✓' : ''}</button>
-              <button type="button" data-on-click="openPartnerAdminStats('${id}')" class="${btn} py-2">📊 Statistik</button>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3" style="border-color: rgb(var(--ac-500) / .35); background: rgb(var(--ac-500) / .06);">
-              <div>
-                <p class="text-[11px] text-slate-400">Zugangscode für Nutzer*innen</p>
-                <p class="font-mono text-lg font-bold tracking-widest text-slate-100">${d.code ? escapeHtmlText(d.code) : '–'}</p>
-                <p class="text-[10px] text-slate-500">${until === 'forever' ? 'Gültig, bis du einen neuen Code erzeugst' : until ? `gültig bis ${until}` : 'Noch kein gültiger Code – jetzt erzeugen'}</p>
-              </div>
-              <div class="flex gap-1.5">
-                ${d.code ? `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button>` : ''}
-                ${d.code ? `<button type="button" class="${btn}" data-on-click="openPartnerQrModal('${id}')">QR-Code</button>` : ''}
-                <button type="button" class="${d.code ? btn : 'rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white'}" data-on-click="regeneratePartnerCode('${id}')">${d.code ? 'Neuer Code' : 'Code erzeugen'}</button>
-              </div>
-            </div>
-            <div class="space-y-1 border-t border-slate-700/60 pt-3">
-              <p class="text-xs font-semibold text-slate-200">Routesetter <span class="font-normal text-slate-500">(${invites.length} / ${PARTNER_MAX_SETTERS})</span></p>
-              <div class="divide-y divide-slate-700/50">${inviteRows || '<p class="py-1 text-[11px] text-slate-500">Noch niemand eingeladen.</p>'}</div>
-              ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-              <form class="flex gap-2 pt-1" data-on-submit="invitePartnerSetter(event, '${id}')">
-                <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
-                <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
-              </form>`}
-            </div>
-          </div>`;
 }
 
 // ---------- Hallenprofil für Nutzer*innen: Logo, Bildergalerie, offizielle Challenges, Infos & Events ----------
@@ -697,46 +627,11 @@ export async function savePartnerProfile() {
   updateMapPartnerLogo();
 }
 
-// Hallenkarten neu zeichnen (enthalten in der Admin-Ansicht die Partner-Verwaltung)
+// Hallenverwaltung, Startseite und offene Fenster nach Änderungen an Code oder Team neu zeichnen
 export function renderPartnerAdminGymList() {
+  renderPartnerTeam();
+  renderPartnerZugang();
   if (partnerUiRole === 'hall_admin') renderGymScalesView();
-}
-
-// Hallenbetrieb: Setter-Team mit Farbe aus dem Hallenplan, Einladen, Link kopieren und Entfernen direkt hier
-export function renderPartnerAdminHome() {
-  const cards = document.getElementById('partner-admin-setters');
-  const count = document.getElementById('partner-admin-setter-count');
-  if (!cards) return;
-  const gymName = partnerOpsGymName() || Object.keys(scales).find(n => scales[n].isPartner && scales[n].isOwner);
-  const gym = gymName ? scales[gymName] : null;
-  const invites = gym ? (partnerAdminData[String(gym.db_id)]?.invites || []) : [];
-  if (count) count.textContent = `${invites.filter(i => i.accepted_at).length} / ${PARTNER_MAX_SETTERS} aktiv`;
-  if (!gym?.db_id) { cards.innerHTML = '<p class="py-1.5 text-slate-500">Noch keine Partnerhalle.</p>'; return; }
-  const id = escapeHtmlText(String(gym.db_id));
-  const btn = 'rounded-lg border border-slate-600 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700';
-  const rows = invites.map(inv => `
-          <div class="flex items-center justify-between gap-2 py-1.5">
-            <span class="flex min-w-0 items-center gap-2">
-              ${inv.accepted_at ? `<span class="inline-block h-2.5 w-2.5 flex-shrink-0 rounded-sm" style="background:${partnerPlanSetterColor(inv.accepted_by)}" title="Farbe im Hallenplan"></span>` : '<span class="inline-block h-2.5 w-2.5 flex-shrink-0 rounded-sm border border-dashed border-slate-500"></span>'}
-              <span class="min-w-0">
-                <span class="block truncate text-slate-200">${escapeHtmlText(inv.accepted_at ? (inv.name || inv.email) : inv.email)}</span>
-                <span class="block text-[10px] ${inv.accepted_at ? 'text-emerald-400' : 'text-slate-400'}">${inv.accepted_at ? '● Aktiv' : '○ Einladung offen'}</span>
-              </span>
-            </span>
-            <span class="flex flex-shrink-0 gap-1">
-              ${inv.accepted_at ? '' : `<button type="button" class="${btn}" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">Link kopieren</button>`}
-              <button type="button" class="rounded-lg border border-red-500/40 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/10" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, '${id}')" aria-label="Aus dem Team entfernen">Entfernen</button>
-            </span>
-          </div>`).join('');
-  const full = invites.length >= PARTNER_MAX_SETTERS;
-  cards.innerHTML = `
-        <div class="divide-y divide-slate-700/50">${rows || '<p class="py-1.5 text-slate-500">Noch niemand eingeladen.</p>'}</div>
-        ${full ? '<p class="text-[11px] text-slate-500">Maximale Teamgröße erreicht.</p>' : `
-        <form class="flex gap-2 border-t border-slate-700/50 pt-2" data-on-submit="invitePartnerSetter(event, '${id}')">
-          <input type="email" name="email" required placeholder="setter@beispiel.de" autocomplete="off" aria-label="E-Mail des Routesetters" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
-          <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">Einladen</button>
-        </form>
-        <p class="text-[10px] text-slate-500">Die Einladung kommt per E-Mail; den Link kannst du auch selbst weitergeben.</p>`}`;
 }
 
 // ---------- Hallenadmin: Routesetter per E-Mail-Link einladen ----------
@@ -757,7 +652,6 @@ export async function invitePartnerSetter(e, gymId) {
     const { error: mailError } = await supabaseClient.auth.signInWithOtp({ email, options: { emailRedirectTo: link, shouldCreateUser: true } });
     await loadPartnerAdminData();
     renderPartnerAdminGymList();
-    renderPartnerAdminHome();
     showPartnerAdminResult(mailError
       ? `Einladung angelegt, aber die E-Mail konnte nicht verschickt werden (${mailError.message}). Kopiere den Link und schicke ihn selbst an ${email}.`
       : `Einladungs-E-Mail an ${email} verschickt. Alternativ kannst du den Link kopieren und selbst weitergeben.`);
@@ -774,7 +668,6 @@ export async function removePartnerSetter(inviteId, gymId) {
   const d = partnerAdminData[String(gymId)];
   if (d) d.invites = d.invites.filter(i => String(i.id) !== String(inviteId));
   renderPartnerAdminGymList();
-  renderPartnerAdminHome();
   showPartnerAdminResult('Routesetter entfernt.');
 }
 
@@ -818,32 +711,6 @@ export async function acceptPendingPartnerInvite() {
   } finally {
     partnerInviteBusy = false;
   }
-}
-
-export function renderPartnerSetterHome() {
-  const container = document.getElementById('partner-setter-gym-list');
-  if (!container) return;
-  const gyms = Object.keys(scales).filter(isPartnerSetter);
-  if (!gyms.length) {
-    container.textContent = 'Du bist noch keinem Schrauberteam zugeordnet. Öffne den Einladungslink aus der E-Mail deines Hallenadmins.';
-    return;
-  }
-  container.innerHTML = gyms.map(name => {
-    const resetting = Object.keys(scales[name].sectorStatus || {}).filter(sec => getSectorStatus(name, sec) === 'resetting');
-    const outdated = Object.keys(scales[name].sectorStatus || {}).filter(sec => getSectorStatus(name, sec) === 'outdated');
-    return `
-          <div class="flex flex-wrap items-center justify-between gap-2 py-1.5">
-            <div class="min-w-0">
-              <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-100">${escapeHtmlText(name)}${partnerIconHtml('text-base')}</p>
-              <p class="text-[11px] text-slate-400">${resetting.length ? `${CONSTRUCTION_ICON_SVG} In Umbau: ${escapeHtmlText(resetting.join(', '))}` : 'Keine Wand im Umbau'}</p>
-              ${outdated.length ? `<p class="text-[11px] text-slate-400">${OUTDATED_ICON_SVG} Routen veraltet: ${escapeHtmlText(outdated.join(', '))}</p>` : ''}
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym)">📍 Zur Karte</button>
-              <button type="button" class="rounded-lg border border-amber-500/50 px-3 py-2 text-xs text-amber-300" data-gym="${escapeHtmlText(name)}" data-on-click="selectPartnerGym(this.dataset.gym); openSectorStatusModal()">${CONSTRUCTION_ICON_SVG} Sektorstatus</button>
-            </div>
-          </div>`;
-  }).join('');
 }
 
 // ---------- Handler für data-on-…-Attribute (früher Code direkt im on…-Attribut) ----------

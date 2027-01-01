@@ -4,9 +4,8 @@
 import './einladungen.js'; // Ladereihenfolge: dieses Modul läuft direkt nach einladungen.js
 import { supabaseClient } from './supabase-start.js';
 import { hitSector } from './helfer.js';
-import { adminStatsGym, archivedRoutes, assignAdminStatsGym, currentAuthUser, gradArt, gradStufe, levelLayoutOf,
-  mapLayouts, mapRoutes, routeDisplayName, routeHatGrad, routeIsClimb, routeLevel, scales,
-  uiLocale } from './kern.js';
+import { adminStatsGym, archivedRoutes, assignAdminStatsGym, gradArt, gradKurz, gradStufe, levelLayoutOf, mapLayouts,
+  mapRoutes, routeDisplayName, routeHatGrad, routeIsClimb, routeLevel, scales, uiLocale } from './kern.js';
 import { MEHR_GRIFFE, MEHR_STILE } from './merkmale.js';
 import { currentTab, switchView } from './navigation.js';
 import { parseLevelNumber } from './karte-bau.js';
@@ -15,7 +14,6 @@ import { closeModal, openModal } from './anmeldung.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { sectorNamesForGym } from './hallenplan.js';
 import { renderGymScalesView } from './logbuch-hallen.js';
-import { gsCard } from './statistik.js';
 // ---------- Ende Importe ----------
 
 // =====================================================================
@@ -81,13 +79,6 @@ export function targetCheck(value, target, tol, mode = 'range') {
   return { ok, diff };
 }
 
-export function targetBadge(check) {
-  if (!check) return '';
-  return check.ok
-    ? '<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-px text-[10px] font-semibold text-emerald-300">✓ im Ziel</span>'
-    : '<span class="inline-flex items-center gap-1 rounded-full border border-gold/50 bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-gold">⚠️ Abweichung</span>';
-}
-
 export function computePartnerStats(gym) {
   const active = mapRoutes.filter(r => r.gymName === gym);
   const archived = archivedRoutes.filter(r => r.gymName === gym);
@@ -101,124 +92,75 @@ export function computePartnerStats(gym) {
 
 export const shareOf = (routes, pred) => routes.length ? routes.filter(pred).length / routes.length * 100 : null;
 
-// Soll-Ist-Abgleich der Live-Halle: alle Werte außerhalb der Zielvorgaben (Hallenstatistik & Hallenbetrieb)
-// hint sagt, in welche Richtung beim nächsten Schrauben korrigiert werden muss.
+// Soll-Ist-Abgleich der Live-Halle: alle Werte außerhalb der Zielvorgaben (Hallenstatistik, Startseite, Vorschlag beim Einplanen)
+// hint sagt, in welche Richtung beim nächsten Schrauben korrigiert werden muss. band/max: Zielbereich für die Anzeige,
+// key + fehlt: wie viele Routen bis zum Zielwert fehlen (Level und Stile)
+export function partnerTargetCount(gym) {
+  const T = partnerTargets(gym), n = o => Object.keys(o || {}).length;
+  return n(T.gradeDist) + n(T.sectorGrade) + n(T.styles) + (pasNum(T.age?.cycleDays) != null ? 1 : 0) + (pasNum(T.age?.maxDays) != null ? 1 : 0);
+}
+export const pasPp = v => `${pasFmt(v, v % 1 ? 1 : 0)} %`;
+export const pasZielText = (lo, hi, f) => hi == null ? `Ziel ab ${f(lo)}` : `Ziel ${f(lo)} bis ${f(hi)}`;
 export function partnerStatDeviations(gym) {
   const S = computePartnerStats(gym);
   const T = partnerTargets(gym);
   const tol = partnerTolerances(gym);
-  const gradeTargets = T.gradeDist || {}, sectorTargets = T.sectorGrade || {}, styleTargets = T.styles || {};
-  const cycleDays = pasNum(T.age?.cycleDays), maxDays = pasNum(T.age?.maxDays);
-  const targetCount = Object.keys(gradeTargets).length + Object.keys(sectorTargets).length + Object.keys(styleTargets).length + (cycleDays != null ? 1 : 0) + (maxDays != null ? 1 : 0);
-  // group ordnet jede Abweichung einer Kategorie zu (siehe PARTNER_DEVIATION_GROUPS); label ist der Name innerhalb der Kategorie
+  const targetCount = partnerTargetCount(gym);
   const deviations = [];
   if (!S.all.length) return { deviations, targetCount };
-  const add = (group, check, label, valueText, targetText, below, above) => {
-    if (check && !check.ok) deviations.push({ group, label, valueText, targetText, hint: check.diff < 0 ? below : above });
-  };
+  const levels = gymGradeLevels(gym);
+  const fehlt = (value, target, n) => value != null && value < target ? Math.max(1, Math.round((target - value) / 100 * n)) : 0;
 
-  gymGradeLevels(gym).forEach(lvl => {
-    const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl));
-    const target = pasNum(gradeTargets[lvl]);
-    add('grades', targetCheck(value, target, tol.pct), lvl, value != null ? pasPct(value) : '–', `${pasPct(target)} ± ${pasFmt(tol.pct, 1)}`, 'zu wenige', 'zu viele');
+  levels.forEach(lvl => {
+    const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl)), target = pasNum(T.gradeDist?.[lvl]);
+    const check = targetCheck(value, target, tol.pct);
+    if (!check || check.ok) return;
+    const band = [Math.max(0, target - tol.pct), target + tol.pct];
+    deviations.push({ group: 'grades', key: lvl, fehlt: fehlt(value, target, S.boulderActive.length), label: lvl, value, band, max: pasAxisMax([value, band[1]]),
+      valueText: pasPct(value), targetText: pasZielText(...band, pasPp), hint: check.diff < 0 ? 'zu wenige' : 'zu viele' });
   });
 
-  const levels = gymGradeLevels(gym);
-  Object.keys(sectorTargets).forEach(sec => {
-    const vals = S.boulderActive.filter(r => routeSectorName(gym, r) === sec).map(r => routeGradeValue(gym, r)).filter(v => v != null);
-    const value = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    const target = pasNum(sectorTargets[sec]);
-    add('sectors', targetCheck(value, target, tol.grade), `Sektor ${sec}`, value != null ? `${pasFmt(value, 1)}${levels[Math.round(value) - 1] ? ` (≈ ${levels[Math.round(value) - 1]})` : ''}` : '–', `${pasFmt(target, 1)} ± ${pasFmt(tol.grade, 1)}`, 'zu leicht', 'zu schwer');
+  Object.keys(T.sectorGrade || {}).forEach(sec => {
+    const value = pasSchnitt(gym, S.boulderActive.filter(r => routeSectorName(gym, r) === sec)), target = pasNum(T.sectorGrade[sec]);
+    const check = targetCheck(value, target, tol.grade);
+    if (!check || check.ok) return;
+    const band = [Math.max(0, target - tol.grade), target + tol.grade];
+    deviations.push({ group: 'sectors', label: sec, name: true, value, band, max: Math.max(levels.length, band[1], value),
+      valueText: `Ø ${pasFmt(value, 1)}`, targetText: pasZielText(...band, v => pasFmt(v, 1)), hint: check.diff < 0 ? 'zu leicht' : 'zu schwer' });
   });
 
   PARTNER_STAT_STYLES.forEach(st => {
-    const value = shareOf(S.active, r => (r.styles || []).includes(st));
-    const target = pasNum(styleTargets[st]);
-    add('styles', targetCheck(value, target, tol.stylePct, 'min'), styleLabel(st), value != null ? pasPct(value) : '–', `mind. ${pasPct(target)} − ${pasFmt(tol.stylePct, 1)}`, 'zu wenige', 'zu viele');
+    const value = shareOf(S.active, r => (r.styles || []).includes(st)), target = pasNum(T.styles?.[st]);
+    const check = targetCheck(value, target, tol.stylePct, 'min');
+    if (!check || check.ok) return;
+    const lo = Math.max(0, target - tol.stylePct), max = pasAxisMax([value, target + tol.stylePct]);
+    deviations.push({ group: 'styles', key: st, fehlt: fehlt(value, target, S.active.length), label: styleLabel(st), value, band: [lo, max], max,
+      valueText: pasPct(value), targetText: pasZielText(lo, null, pasPp), hint: 'zu wenige' });
   });
 
-  const now = Date.now();
-  const lifetimes = S.archived.filter(r => isFinite(routeSetTs(r)) && r.archivedAt).map(r => Math.max(0, (Date.parse(r.archivedAt) - routeSetTs(r)) / DAY_MS));
-  const avgLifetime = lifetimes.length ? lifetimes.reduce((a, b) => a + b, 0) / lifetimes.length : null;
-  add('rotation', targetCheck(avgLifetime, cycleDays, tol.days), 'Rotationszyklus (Ø Standzeit)', avgLifetime != null ? `${pasFmt(avgLifetime)} Tage` : '–', `${pasFmt(cycleDays)} ± ${pasFmt(tol.days)} Tage`, 'zu kurz', 'zu lang');
-
+  const cycleDays = pasNum(T.age?.cycleDays), maxDays = pasNum(T.age?.maxDays);
+  const avgLifetime = pasStandzeit(S);
+  const cycle = targetCheck(avgLifetime, cycleDays, tol.days);
+  if (cycle && !cycle.ok) {
+    const band = [Math.max(0, cycleDays - tol.days), cycleDays + tol.days];
+    deviations.push({ group: 'rotation', label: 'Hängezeit im Schnitt', value: avgLifetime, band, max: Math.max(avgLifetime, band[1]) * 1.2,
+      valueText: pasTage(avgLifetime), targetText: pasZielText(...band, v => pasFmt(v)), hint: cycle.diff < 0 ? 'zu kurz' : 'zu lang' });
+  }
   if (maxDays != null) {
-    const overdue = S.active.filter(r => isFinite(routeSetTs(r)) && Math.floor((now - routeSetTs(r)) / DAY_MS) > maxDays);
-    if (overdue.length) {
-      const sectors = [...new Set(overdue.map(r => routeSectorName(gym, r)).filter(Boolean))];
-      deviations.push({
-        group: 'rotation',
-        label: `Über Höchstalter${sectors.length ? ` (${sectors.join(', ')})` : ''}`,
-        valueText: `${overdue.length} ${overdue.length === 1 ? 'Route' : 'Routen'}`,
-        targetText: `keine älter als ${pasFmt(maxDays)} Tage`,
-        hint: 'umschrauben'
-      });
-    }
+    const n = S.active.filter(r => isFinite(routeSetTs(r)) && Math.floor((Date.now() - routeSetTs(r)) / DAY_MS) > maxDays).length;
+    if (n) deviations.push({ group: 'rotation', label: 'Zu alte Routen', valueText: n === 1 ? '1 Route' : `${n} Routen`, targetText: `Höchstens ${pasFmt(maxDays)} Tage`, hint: 'umschrauben' });
   }
   return { deviations, targetCount };
 }
-
-// Kategorien der Abweichungen in fester Reihenfolge – Überschrift einmal je Gruppe, darunter die einzelnen Werte
-export const PARTNER_DEVIATION_GROUPS = [
-  ['grades', 'Schwierigkeitsgrade', 'Anteil am Bestand'],
-  ['sectors', 'Ø-Grad je Sektor', 'Position auf der Hallenskala'],
-  ['styles', 'Kletterstile', 'Mindestanteil'],
-  ['rotation', 'Rotation & Alter', '']
-];
-
-// Gruppierte Liste der Abweichungen (Hallenstatistik und „Offene Zielvorgaben“ im Hallenbetrieb)
-export function partnerDeviationListHtml(deviations) {
-  return PARTNER_DEVIATION_GROUPS.map(([key, title, note]) => {
-    const items = deviations.filter(d => d.group === key);
-    if (!items.length) return '';
-    return `
-          <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 px-3 py-2">
-            <p class="flex items-baseline justify-between gap-2 border-b border-slate-700/50 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
-              <span>${title} <span class="font-normal normal-case tracking-normal text-slate-500">· ${items.length} ${items.length === 1 ? 'Abweichung' : 'Abweichungen'}</span></span>
-              ${note ? `<span class="font-normal normal-case tracking-normal text-slate-500">${note}</span>` : ''}
-            </p>
-            <div class="divide-y divide-slate-700/40">${items.map(d => `
-              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5 text-[11px]">
-                <span class="flex items-center gap-1.5 text-slate-200">${escapeHtmlText(d.label)}<span class="rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-gold">${escapeHtmlText(d.hint)}</span></span>
-                <span class="text-slate-400"><b class="text-gold">${escapeHtmlText(d.valueText)}</b> · Ziel ${escapeHtmlText(d.targetText)}</span>
-              </div>`).join('')}</div>
-          </div>`;
-  }).join('');
+export const pasTage = v => { const n = Math.round(v); return n === 1 ? '1 Tag' : `${pasFmt(n)} Tage`; };
+// Ø-Grad als Position auf der Hallenskala bzw. Ø-Hängezeit archivierter Routen in Tagen
+export function pasSchnitt(gym, routes) {
+  const vals = routes.map(r => routeGradeValue(gym, r)).filter(v => v != null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
-
-// Eine Balkenzeile: Ist-Wert als Balken, historischer Ø als Strich, Ziel ± Toleranz als Band mit Ziellinie
-export function pasBarRow({ label, sub, value, valueText, hist, histText, target, targetText, band, max, check, count }) {
-  const pos = v => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
-  const warn = check && !check.ok;
-  const bandHtml = band ? `<span class="absolute inset-y-0 rounded-sm" style="left:${pos(band[0])};width:calc(${pos(band[1])} - ${pos(band[0])});background:rgb(var(--ac-500) / .16);border:1px dashed rgb(var(--ac-400) / .55);"></span>` : '';
-  const targetLine = target != null ? `<span class="absolute -inset-y-0.5 w-0.5 rounded-full" style="left:${pos(target)};background:rgb(var(--ac-300));"></span>` : '';
-  const histLine = hist != null ? `<span class="absolute -inset-y-1 w-0.5 rounded-full bg-slate-300" style="left:${pos(hist)};"></span>` : '';
-  const fill = value != null ? `<span class="absolute inset-y-0.5 left-0 rounded-r" style="width:${pos(value)};background:${warn ? 'rgb(var(--gold))' : 'rgb(var(--ac-500))'};"></span>` : '';
-  // Unter dem Zielbereich: Fehlbetrag bis zur Untergrenze gelb zeigen – sonst sähe man bei 0 % (Balken ohne Breite) keine Warnfarbe
-  const gap = warn && band && value != null && value < band[0]
-    ? `<span class="absolute inset-y-0.5 rounded-sm" style="left:${pos(value)};width:calc(${pos(band[0])} - ${pos(value)});background:rgb(var(--gold) / .3);border:1px solid rgb(var(--gold) / .75);"></span>` : '';
-  const tip = [`${label}: ${valueText}`, count != null ? `${count} Routen` : '', histText ? `historischer Ø ${histText}` : '', targetText ? `Ziel ${targetText}` : ''].filter(Boolean).join(' · ');
-  return `
-        <div class="grid items-center gap-2 py-1" style="grid-template-columns: minmax(3.5rem, 6.5rem) 1fr minmax(4.5rem, 7.5rem);" title="${escapeHtmlText(tip)}">
-          <span class="min-w-0 leading-tight">
-            <span class="block truncate text-[11px] text-slate-300">${escapeHtmlText(label)}</span>
-            ${sub ? `<span class="block truncate text-[10px] text-slate-500">${escapeHtmlText(sub)}</span>` : ''}
-          </span>
-          <span class="relative h-3 rounded bg-slate-700/40">${bandHtml}${fill}${gap}${histLine}${targetLine}</span>
-          <span class="text-right leading-tight">
-            <span class="block text-[11px] font-semibold text-slate-100">${escapeHtmlText(valueText)} ${warn ? '<span class="text-gold" aria-label="Abweichung">⚠️</span>' : ''}</span>
-            <span class="block text-[10px] text-slate-500">${histText ? `Ø ${escapeHtmlText(histText)}` : ''}${histText && targetText ? ' · ' : ''}${targetText ? `Ziel ${escapeHtmlText(targetText)}` : ''}</span>
-          </span>
-        </div>`;
-}
-
-export function pasLegend(withTarget) {
-  return `<div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
-        <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-3 rounded-sm" style="background:rgb(var(--ac-500));"></span>Aktuell</span>
-        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-0.5 rounded bg-slate-300"></span>Historischer Ø</span>
-        ${withTarget ? `<span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-3 rounded-sm" style="background:rgb(var(--ac-500) / .16);border:1px dashed rgb(var(--ac-400) / .55);"></span>Ziel ± Toleranz</span>
-        <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-3 rounded-sm" style="background:rgb(251 191 36);"></span>außerhalb</span>` : ''}
-      </div>`;
+export function pasStandzeit(S) {
+  const t = S.archived.filter(r => isFinite(routeSetTs(r)) && r.archivedAt).map(r => Math.max(0, (Date.parse(r.archivedAt) - routeSetTs(r)) / DAY_MS));
+  return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null;
 }
 
 export const pasAxisMax = (vals, floor = 10) => {
@@ -226,10 +168,57 @@ export const pasAxisMax = (vals, floor = 10) => {
   return Math.ceil(m / 10) * 10;
 };
 
+// Eine Wertzeile: Name, Hinweis bzw. Wert, Balken mit Zielbereich und Strich für den bisherigen Schnitt, darunter Zahlen
+export function pasWertHtml({ label, name, hint, value, valueText, hist, band, max, targetText }) {
+  const pos = v => `${Math.max(0, Math.min(100, v / max * 100))}%`;
+  const bahn = value == null && !band ? '' : `<div class="ps-bahn${hint ? ' daneben' : ''}">${band ? `<i class="ziel" style="left:${pos(band[0])};right:calc(100% - ${pos(band[1])})"></i>` : ''}${hint ? `<i class="ist" style="left:${pos(value)}"></i>` : `<i class="balken" style="width:${pos(value || 0)}"></i>`}${hist != null ? `<i class="hist" style="left:${pos(hist)}"></i>` : ''}</div>`;
+  return `<div class="ps-wert"><div><b${name ? ' data-i18n-skip' : ''}>${escapeHtmlText(label)}</b>${hint ? `<span class="daneben">${hint}</span>` : `<span>${valueText}</span>`}</div>${bahn}
+      ${hint || targetText ? `<small><span>${hint ? valueText : ''}</span><span>${targetText || ''}</span></small>` : ''}</div>`;
+}
+
 export function openPartnerAdminStats(gymId) {
   const key = partnerGymKeyById(gymId);
   if (key) assignAdminStatsGym(key);
   switchView('stats');
+}
+
+// Verteilungen in einem Kasten, oben der Umschalter
+export let pasTeil = 'level';
+export const PAS_TEILE = { level: 'Level', waende: 'Wände', stile: 'Stile', griffe: 'Griffe', neigung: 'Neigung' };
+export function setPasTeil(teil) { pasTeil = teil; renderPartnerAdminStats(); }
+
+export function pasVerteilungHtml(gym, S) {
+  const T = partnerTargets(gym), tol = partnerTolerances(gym), levels = gymGradeLevels(gym);
+  if (pasTeil === 'level') {
+    const rows = levels.map(lvl => {
+      const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl)) ?? 0, target = pasNum(T.gradeDist?.[lvl]);
+      return { lvl, value, target, hist: shareOf(S.boulderAll, r => routeHatGrad(r, lvl)), check: targetCheck(value, target, tol.pct) };
+    });
+    const max = Math.max(5, ...rows.flatMap(r => [r.value, r.target || 0, r.hist || 0])) * 1.05, h = v => `${v / max * 100}%`;
+    return rows.length ? `<div class="ps-saeulen" style="grid-template-columns:repeat(${rows.length},minmax(0,1fr))" data-i18n-skip>${rows.map(r => `<span title="${escapeHtmlText(r.lvl)}"><em>${pasFmt(r.value)}</em><u><i class="${r.check && !r.check.ok ? 'daneben' : ''}" style="height:${h(r.value)}"></i>${r.hist != null ? `<s class="hist" style="bottom:${h(r.hist)}"></s>` : ''}${r.target != null ? `<s style="bottom:${h(r.target)}"></s>` : ''}</u><small>${escapeHtmlText(gradKurz(r.lvl))}</small></span>`).join('')}</div>`
+      : '<p class="ps-nichts">Noch keine Level angelegt.</p>';
+  }
+  let rows;
+  if (pasTeil === 'waende') {
+    const namen = [...new Set([...sectorNamesForGym(gym), ...S.boulderAll.map(r => routeSectorName(gym, r)).filter(Boolean)])];
+    const von = (liste, sec) => liste.filter(r => routeSectorName(gym, r) === sec);
+    rows = namen.map(sec => {
+      const live = von(S.boulderActive, sec), value = pasSchnitt(gym, live), target = pasNum(T.sectorGrade?.[sec]);
+      return { label: sec, name: true, value, valueText: value != null ? `Ø ${pasFmt(value, 1)} · ${live.length === 1 ? '1 Route' : `${live.length} Routen`}` : 'Keine Routen', hist: pasSchnitt(gym, von(S.boulderAll, sec)),
+        band: target != null ? [Math.max(0, target - tol.grade), target + tol.grade] : null, max: Math.max(levels.length, 1), targetText: target != null ? pasZielText(Math.max(0, target - tol.grade), target + tol.grade, v => pasFmt(v, 1)) : '' };
+    }).filter(r => r.value != null || r.hist != null || r.band);
+  } else {
+    const [keys, labelOf, valuesOf] = pasTeil === 'stile' ? [[...PARTNER_STAT_STYLES, ...Object.keys(MEHR_STILE)], styleLabel, r => r.styles || []]
+      : pasTeil === 'griffe' ? [[...PARTNER_STAT_HOLDS, ...Object.keys(MEHR_GRIFFE)], k => TAG_HOLD_LABELS[k] || k, r => r.holdTypes || []]
+      : [INCLINE_SORT, k => INCLINE_LABELS[k] || k, r => inclineList(r.incline)];
+    rows = keys.map(k => {
+      const value = shareOf(S.active, r => valuesOf(r).includes(k)), target = pasTeil === 'stile' ? pasNum(T.styles?.[k]) : null;
+      return { label: labelOf(k), value, valueText: value != null ? pasPct(value) : '–', hist: shareOf(S.all, r => valuesOf(r).includes(k)), target };
+    }).filter(r => r.value || r.hist || r.target != null);   // seltene Merkmale nur, wenn sie in der Halle vorkommen
+    const max = pasAxisMax(rows.flatMap(r => [r.value, r.hist, r.target]));
+    rows.forEach(r => { r.max = max; if (r.target != null) { const lo = Math.max(0, r.target - tol.stylePct); r.band = [lo, max]; r.targetText = pasZielText(lo, null, pasPp); } });
+  }
+  return rows.map(pasWertHtml).join('') || '<p class="ps-nichts">Noch keine Angaben an den Routen.</p>';
 }
 
 export function renderPartnerAdminStats() {
@@ -241,173 +230,28 @@ export function renderPartnerAdminStats() {
   select.innerHTML = gyms.map(g => `<option value="${escapeHtmlText(g)}">${escapeHtmlText(g)}</option>`).join('');
   select.value = adminStatsGym || '';
   select.classList.toggle('hidden', gyms.length < 2);
-  const targetsBtn = select.nextElementSibling;
-  if (targetsBtn) targetsBtn.classList.toggle('hidden', !adminStatsGym);
-
-  if (!adminStatsGym) {
-    body.innerHTML = `<p class="text-xs text-slate-500">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Lege sie unter Einstellungen → Hallenprofil an.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`;
-    return;
-  }
+  document.querySelector('#partner-admin-stats .ps-titel > button').classList.toggle('hidden', !adminStatsGym);
+  if (!adminStatsGym) { body.innerHTML = '<p class="ps-hinweis">Noch keine Partnerhalle angelegt.</p>'; return; }
 
   const gym = adminStatsGym;
   const S = computePartnerStats(gym);
-  const T = partnerTargets(gym);
-  const tol = partnerTolerances(gym);
-  const now = Date.now();
-  const { deviations } = partnerStatDeviations(gym);
-
-  if (!S.all.length) {
-    body.innerHTML = gsCard('Noch keine Routen', 'Sobald Routen gesetzt sind, erscheinen hier Verteilungen, Altersstruktur und der Soll-Ist-Abgleich.', '', '');
-    return;
-  }
-
-  // ---- Schwierigkeitsgrad-Verteilung (gesamt) ----
-  const levels = gymGradeLevels(gym);
-  const gradeTargets = T.gradeDist || {};
-  const gradeRows = levels.map(lvl => {
-    const value = shareOf(S.boulderActive, r => routeHatGrad(r, lvl));
-    const hist = shareOf(S.boulderAll, r => routeHatGrad(r, lvl));
-    const target = pasNum(gradeTargets[lvl]);
-    const check = targetCheck(value, target, tol.pct);
-    return { label: lvl, value, hist, target, check, count: S.boulderActive.filter(r => routeHatGrad(r, lvl)).length };
-  });
-  const gradeMax = pasAxisMax(gradeRows.flatMap(r => [r.value, r.hist, r.target != null ? r.target + tol.pct : null]));
-  const gradeHasTargets = gradeRows.some(r => r.target != null);
-  const gradeCard = gsCard('Schwierigkeitsgrad-Verteilung', `Anteil je Grad an ${S.boulderActive.length} aktiven Bouldern${S.active.length > S.boulderActive.length ? ' (Seilrouten nicht berücksichtigt)' : ''}`, '',
-    pasLegend(gradeHasTargets) + `<div>${gradeRows.map(r => pasBarRow({
-      label: r.label, value: r.value ?? 0, valueText: r.value != null ? pasPct(r.value) : '–', count: r.count,
-      hist: r.hist, histText: r.hist != null ? pasPct(r.hist) : null,
-      target: r.target, targetText: r.target != null ? `${pasPct(r.target)} ± ${pasFmt(tol.pct, 1)}` : null,
-      band: r.target != null ? [Math.max(0, r.target - tol.pct), r.target + tol.pct] : null,
-      max: gradeMax, check: r.check
-    })).join('')}</div>`);
-
-  // ---- Ø-Schwierigkeitsgrad pro Sektor ----
-  const sectorTargets = T.sectorGrade || {};
-  const sectorNames = [...new Set([...sectorNamesForGym(gym), ...S.boulderAll.map(r => routeSectorName(gym, r)).filter(Boolean)])];
-  const avgGrade = routes => {
-    const vals = routes.map(r => routeGradeValue(gym, r)).filter(v => v != null);
-    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-  };
-  const gradeName = v => {
-    const lvl = levels[Math.round(v) - 1];
-    return lvl ? ` (≈ ${lvl})` : '';
-  };
-  const sectorRows = sectorNames.map(sec => {
-    const live = S.boulderActive.filter(r => routeSectorName(gym, r) === sec);
-    const value = avgGrade(live);
-    const hist = avgGrade(S.boulderAll.filter(r => routeSectorName(gym, r) === sec));
-    const target = pasNum(sectorTargets[sec]);
-    const check = targetCheck(value, target, tol.grade);
-    return { sec, value, hist, target, check, count: live.length };
-  }).filter(r => r.value != null || r.hist != null || r.target != null);
-  const levelMax = Math.max(levels.length, ...sectorRows.flatMap(r => [r.value || 0, r.hist || 0, (r.target || 0) + tol.grade]), 1);
-  const sectorHasTargets = sectorRows.some(r => r.target != null);
-  const sectorCard = gsCard('Ø-Schwierigkeitsgrad pro Wand/Sektor', `Position auf der Hallenskala (1 = ${escapeHtmlText(levels[0] || 'leichtester Grad')} … ${levels.length || '–'} = ${escapeHtmlText(levels[levels.length - 1] || 'schwerster Grad')})`, '',
-    sectorRows.length ? pasLegend(sectorHasTargets) + `<div>${sectorRows.map(r => pasBarRow({
-      label: r.sec, sub: r.value != null ? `${r.count} Routen${gradeName(r.value)}` : null,
-      value: r.value ?? 0, valueText: r.value != null ? `Ø ${pasFmt(r.value, 1)}` : 'keine Routen', count: r.count,
-      hist: r.hist, histText: r.hist != null ? pasFmt(r.hist, 1) : null,
-      target: r.target, targetText: r.target != null ? `${pasFmt(r.target, 1)} ± ${pasFmt(tol.grade, 1)}` : null,
-      band: r.target != null ? [Math.max(0, r.target - tol.grade), r.target + tol.grade] : null,
-      max: levelMax, check: r.check
-    })).join('')}</div>`
-      : '<p class="text-xs text-slate-500">Noch keine Sektoren mit Routen.</p>');
-
-  // ---- Stil-Verteilung (Mindestanteile) ----
-  const styleTargets = T.styles || {};
-  // Seltene Merkmale (merkmale.js) nur, wenn sie in der Halle vorkommen; Zielvorgaben gibt es nur für die häufigen
-  const styleRows = [...PARTNER_STAT_STYLES, ...Object.keys(MEHR_STILE).filter(k => S.all.some(r => (r.styles || []).includes(k)))].map(st => {
-    const value = shareOf(S.active, r => (r.styles || []).includes(st));
-    const hist = shareOf(S.all, r => (r.styles || []).includes(st));
-    const target = pasNum(styleTargets[st]);
-    const check = targetCheck(value, target, tol.stylePct, 'min');
-    return { label: styleLabel(st), value, hist, target, check, count: S.active.filter(r => (r.styles || []).includes(st)).length };
-  });
-  const noStyle = shareOf(S.active, r => !(r.styles || []).length);
-  const styleMax = pasAxisMax(styleRows.flatMap(r => [r.value, r.hist, r.target]));
-  const styleHasTargets = styleRows.some(r => r.target != null);
-  const styleCard = gsCard('Stil-Verteilung', `Anteil der aktiven Routen mit diesem Stil (Mehrfachnennung möglich)${noStyle ? ` · ${pasPct(noStyle)} ohne Stil-Angabe` : ''}`, '',
-    pasLegend(styleHasTargets) + `<div>${styleRows.map(r => pasBarRow({
-      label: r.label, value: r.value ?? 0, valueText: r.value != null ? pasPct(r.value) : '–', count: r.count,
-      hist: r.hist, histText: r.hist != null ? pasPct(r.hist) : null,
-      target: r.target, targetText: r.target != null ? `mind. ${pasPct(r.target)}` : null,
-      band: r.target != null ? [Math.max(0, r.target - tol.stylePct), styleMax] : null,
-      max: styleMax, check: r.check
-    })).join('')}</div>`);
-
-  // ---- Grifftyp & Neigung (ohne Ziele, Live vs. historisch) ----
-  const plainDist = (title, keys, labelOf, valuesOf) => {
-    const rows = keys.map(k => ({
-      label: labelOf(k),
-      value: shareOf(S.active, r => valuesOf(r).includes(k)),
-      hist: shareOf(S.all, r => valuesOf(r).includes(k)),
-      count: S.active.filter(r => valuesOf(r).includes(k)).length
-    }));
-    const max = pasAxisMax(rows.flatMap(r => [r.value, r.hist]));
-    return gsCard(title, 'Anteil der aktiven Routen (Mehrfachnennung möglich)', '', pasLegend(false) + `<div>${rows.map(r => pasBarRow({
-      label: r.label, value: r.value ?? 0, valueText: r.value != null ? pasPct(r.value) : '–', count: r.count,
-      hist: r.hist, histText: r.hist != null ? pasPct(r.hist) : null, max
-    })).join('')}</div>`);
-  };
-  const holdCard = plainDist('Grifftypen', [...PARTNER_STAT_HOLDS, ...Object.keys(MEHR_GRIFFE).filter(k => S.all.some(r => (r.holdTypes || []).includes(k)))], k => TAG_HOLD_LABELS[k] || k, r => r.holdTypes || []);
-  const inclineCard = plainDist('Wandneigung', INCLINE_SORT, k => INCLINE_LABELS[k] || k, r => inclineList(r.incline));
-
-  // ---- Altersstruktur & Rotation ----
-  const ageT = T.age || {};
-  const cycleDays = pasNum(ageT.cycleDays);
-  const maxDays = pasNum(ageT.maxDays);
-  const dated = S.active.filter(r => isFinite(routeSetTs(r)));
-  const ages = dated.map(r => ({ r, days: Math.max(0, Math.floor((now - routeSetTs(r)) / DAY_MS)) })).sort((a, b) => b.days - a.days);
-  const avgAge = ages.length ? ages.reduce((a, b) => a + b.days, 0) / ages.length : null;
-  const lifetimes = S.archived
-    .filter(r => isFinite(routeSetTs(r)) && r.archivedAt)
-    .map(r => Math.max(0, (Date.parse(r.archivedAt) - routeSetTs(r)) / DAY_MS));
-  const avgLifetime = lifetimes.length ? lifetimes.reduce((a, b) => a + b, 0) / lifetimes.length : null;
-  const overdue = maxDays != null ? ages.filter(a => a.days > maxDays) : [];
-  const cycleCheck = targetCheck(avgLifetime, cycleDays, tol.days);
-  const maxCheck = maxDays != null && ages.length ? { ok: overdue.length === 0, diff: overdue.length } : null;
-  const ageThreshold = maxDays ?? cycleDays ?? null;
-  const oldest = ages.slice(0, 6);
-  const ageTile = (label, value, sub, check) => `
-        <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
-          <p class="text-[10px] uppercase tracking-wide text-slate-500">${label}</p>
-          <p class="mt-1 text-lg font-bold text-slate-100">${value}</p>
-          <p class="text-[10px] text-slate-500">${sub}</p>
-          ${check ? `<div class="mt-1">${targetBadge(check)}</div>` : ''}
-        </div>`;
-  const ageCard = gsCard('Altersstruktur & Rotation', `${dated.length} von ${S.active.length} aktiven Routen mit Schraubdatum`, '', `
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          ${ageTile('Ø Alter (aktiv)', avgAge != null ? `${pasFmt(avgAge)} Tage` : '–', 'seit dem Schraubdatum', null)}
-          ${ageTile('Ø Standzeit (historisch)', avgLifetime != null ? `${pasFmt(avgLifetime)} Tage` : '–', cycleDays != null ? `Ziel-Rotation ${pasFmt(cycleDays)} ± ${pasFmt(tol.days)} Tage` : `${lifetimes.length} archivierte Routen`, cycleCheck)}
-          ${ageTile('Über Höchstalter', maxDays != null ? `${overdue.length}` : '–', maxDays != null ? `älter als ${pasFmt(maxDays)} Tage` : 'kein Höchstalter festgelegt', maxCheck)}
-        </div>
-        ${oldest.length ? `<div>
-          <p class="mb-1 text-[11px] font-semibold text-slate-300">Älteste Boulder</p>
-          <div class="divide-y divide-slate-700/50">${oldest.map(({ r, days }) => {
-        const late = ageThreshold != null && days > ageThreshold;
-        return `<div class="flex items-center justify-between gap-2 py-1.5 text-[11px]">
-              <span class="min-w-0 truncate text-slate-200">${escapeHtmlText(routeDisplayName(r))} <span class="text-slate-500">· ${escapeHtmlText(routeSectorName(gym, r) || 'ohne Sektor')}</span></span>
-              <span class="flex-shrink-0 ${late ? 'font-semibold text-gold' : 'text-slate-400'}">${days} Tage${late ? ' ⚠️' : ''}</span>
-            </div>`;
-      }).join('')}</div>
-        </div>` : ''}`);
-
-  // ---- Kennzahlen & Abweichungen ----
-  const targetCount = Object.keys(gradeTargets).length + Object.keys(sectorTargets).length + Object.keys(styleTargets).length + (cycleDays != null ? 1 : 0) + (maxDays != null ? 1 : 0);
-  const kpi = (label, value, sub) => `<div class="rounded-xl border border-slate-700/60 bg-slate-800 p-3"><p class="text-[10px] uppercase tracking-wide text-slate-500">${label}</p><p class="mt-1 text-xl font-bold text-slate-100">${value}</p><p class="text-[10px] text-slate-500">${sub}</p></div>`;
-  const kpis = `<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        ${kpi('Aktive Routen', S.active.length, `${S.all.length} insgesamt erfasst`)}
-        ${kpi('Ø Alter', avgAge != null ? `${pasFmt(avgAge)} T.` : '–', avgLifetime != null ? `historisch Ø ${pasFmt(avgLifetime)} T. Standzeit` : 'noch keine Historie')}
-        ${kpi('Zielvorgaben', targetCount || '–', targetCount ? `Toleranz ± ${pasFmt(tol.pct, 1)} % / ± ${pasFmt(tol.grade, 1)} St.` : 'optional – über 🎯 festlegen')}
-        ${kpi('Abweichungen', targetCount ? deviations.length : '–', targetCount ? (deviations.length ? 'außerhalb der Toleranz' : 'alles im Zielbereich') : 'ohne Ziele keine Prüfung')}
-      </div>`;
-  const deviationCard = targetCount ? gsCard(
-    deviations.length ? `⚠️ ${deviations.length} ${deviations.length === 1 ? 'Wert' : 'Werte'} außerhalb des Zielbereichs` : '✓ Alle Werte im Zielbereich',
-    'Soll-Ist-Abgleich inklusive Toleranz', '',
-    deviations.length ? `<div class="space-y-2">${partnerDeviationListHtml(deviations)}</div>` : '') : '';
-
-  body.innerHTML = kpis + deviationCard + gradeCard + sectorCard + styleCard + ageCard + holdCard + inclineCard;
+  if (!S.all.length) { body.innerHTML = '<p class="ps-hinweis">Sobald Routen gesetzt sind, siehst du hier Verteilung und Alter.</p>'; return; }
+  const { deviations, targetCount } = partnerStatDeviations(gym), T = partnerTargets(gym);
+  const maxDays = pasNum(T.age?.maxDays), grenze = maxDays ?? pasNum(T.age?.cycleDays);
+  const ages = S.active.filter(r => isFinite(routeSetTs(r))).map(r => ({ r, days: Math.max(0, Math.floor((Date.now() - routeSetTs(r)) / DAY_MS)) })).sort((a, b) => b.days - a.days);
+  const avgAge = ages.length ? ages.reduce((a, b) => a + b.days, 0) / ages.length : null, standzeit = pasStandzeit(S);
+  const zahl = (wert, text) => `<span><b>${wert}</b><small>${text}</small></span>`;
+  const drei = `<section class="kasten-flaeche ps-drei">${zahl(S.active.length, S.active.length === 1 ? 'Route' : 'Routen')}${zahl(avgAge != null ? pasFmt(avgAge) : '–', 'Tage alt im Schnitt')}${maxDays != null ? zahl(ages.filter(a => a.days > maxDays).length, 'zu alt') : zahl(standzeit != null ? pasFmt(standzeit) : '–', 'Tage Hängezeit')}</section>`;
+  const ziele = targetCount ? `<section class="kasten-flaeche ps-kasten"><div class="ps-kopf"><b>${deviations.length ? 'Neben dem Ziel' : 'Alles im Ziel'}</b><small>${deviations.length ? `${deviations.length} von ${targetCount}` : '✓'}</small></div>${deviations.map(pasWertHtml).join('')}</section>`
+    : `<button type="button" class="kasten-flaeche ps-kasten ps-einladung" data-on-click="openAdminStatsTargets()"><span class="ps-ico">🎯</span><span class="ps-text"><b>Ziele festlegen</b><small>Dann siehst du hier, was der Halle fehlt</small></span><span class="ps-pfeil">›</span></button>`;
+  const mitZiel = { level: Object.keys(T.gradeDist || {}).length, waende: Object.keys(T.sectorGrade || {}).length, stile: Object.keys(T.styles || {}).length }[pasTeil];
+  const verteilung = `<section class="kasten-flaeche ps-kasten"><div class="ps-kopf"><b>Verteilung</b><small>${pasTeil === 'waende' ? 'Level im Schnitt' : 'Anteil in %'}</small></div>
+      <div class="soc-seg">${Object.entries(PAS_TEILE).map(([k, t]) => `<button type="button" class="${k === pasTeil ? 'on' : ''}" aria-pressed="${k === pasTeil}" data-on-click="setPasTeil('${k}')">${t}</button>`).join('')}</div>
+      ${pasVerteilungHtml(gym, S)}
+      <div class="ps-legende"><span><i class="jetzt"></i><span>Jetzt</span></span><span><i class="hist"></i><span>Bisher im Schnitt</span></span>${mitZiel ? `<span><i class="${pasTeil === 'level' ? 'zielstrich' : 'ziel'}"></i><span>Ziel</span></span>` : ''}</div></section>`;
+  const alt = ages.length ? `<section class="kasten"><div class="ps-kopf"><b>Älteste Routen</b>${standzeit != null && maxDays != null ? `<small>Hängezeit Ø ${pasTage(standzeit)}</small>` : ''}</div>
+      ${ages.slice(0, 5).map(({ r, days }) => `<div class="zeile"><span class="ps-text"><b data-i18n-skip>${escapeHtmlText(routeDisplayName(r))}</b><small data-i18n-skip>${escapeHtmlText(routeSectorName(gym, r) || '')}</small></span><span class="ps-tage-alt${grenze != null && days > grenze ? ' daneben' : ''}">${pasTage(days)}</span></div>`).join('')}</section>` : '';
+  body.innerHTML = drei + ziele + verteilung + alt;
 }
 
 // ---------- Zielvorgaben-Dialog ----------

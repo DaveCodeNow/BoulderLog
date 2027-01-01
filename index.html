@@ -8,7 +8,7 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZZr7VVlChr1WkOWbVAdyx46fPsGd/lVIQv1SmREP3v0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5gxGtRAVo9OUT4+JdTj5PyNpP8eP1LFBd91DTN7v1qA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Map your gym</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
@@ -16,11 +16,11 @@
   <script src="js/kopf.js?v=0b423c0fc4"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=736f33750e","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=cc6e29864e","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=f4e71f8c38","./js/navigation.js":"./js/navigation.js?v=5279c036c5","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b435d613d3","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=f780772dfd","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=70ac418011","./js/konto.js":"./js/konto.js?v=3abfabd271","./js/anmeldung.js":"./js/anmeldung.js?v=a670e4b9fb","./js/freunde.js":"./js/freunde.js?v=4d5100271e","./js/community.js":"./js/community.js?v=87aff0b910","./js/startseite.js":"./js/startseite.js?v=54352c6983","./js/partnerhallen.js":"./js/partnerhallen.js?v=358dd90693","./js/hallenplan.js":"./js/hallenplan.js?v=53dfb93942","./js/einladungen.js":"./js/einladungen.js?v=f9b190f308","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=8190b054b8","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=41dcacb89e","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=0415866197","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=105c7e7414","./js/statistik-basis.js":"./js/statistik-basis.js?v=946c77a28b","./js/statistik.js":"./js/statistik.js?v=d8e597e7e1","./js/challenges.js":"./js/challenges.js?v=63c9e4294d","./js/ziele.js":"./js/ziele.js?v=da462f9533","./js/trophaeen.js":"./js/trophaeen.js?v=c28ac0c3ec","./js/roboter.js":"./js/roboter.js?v=0bf5339d97","./js/social.js":"./js/social.js?v=71dcb7d5a9","./js/route-senden.js":"./js/route-senden.js?v=42f44e3ad5","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=3179af98f8","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=de517ae1c0","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=dac9f7596b","./js/rechtstexte.js":"./js/rechtstexte.js?v=1d1377c4d9","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=b314b0c735"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=736f33750e","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=83054af135","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=f4e71f8c38","./js/navigation.js":"./js/navigation.js?v=5279c036c5","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b435d613d3","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=f780772dfd","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=70ac418011","./js/konto.js":"./js/konto.js?v=3abfabd271","./js/anmeldung.js":"./js/anmeldung.js?v=6e949310f5","./js/freunde.js":"./js/freunde.js?v=4d5100271e","./js/community.js":"./js/community.js?v=87aff0b910","./js/startseite.js":"./js/startseite.js?v=54352c6983","./js/partnerhallen.js":"./js/partnerhallen.js?v=73add182c3","./js/hallenplan.js":"./js/hallenplan.js?v=34f8521feb","./js/einladungen.js":"./js/einladungen.js?v=f9b190f308","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=5afcdb69b4","./js/personal.js":"./js/personal.js?v=7cdf0b33b2","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=c6f02a5a83","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=0415866197","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=166515c0f7","./js/statistik-basis.js":"./js/statistik-basis.js?v=946c77a28b","./js/statistik.js":"./js/statistik.js?v=d8e597e7e1","./js/challenges.js":"./js/challenges.js?v=63c9e4294d","./js/ziele.js":"./js/ziele.js?v=da462f9533","./js/trophaeen.js":"./js/trophaeen.js?v=c28ac0c3ec","./js/roboter.js":"./js/roboter.js?v=0bf5339d97","./js/social.js":"./js/social.js?v=71dcb7d5a9","./js/route-senden.js":"./js/route-senden.js?v=42f44e3ad5","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=fa2a67b9be","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=de517ae1c0","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=dac9f7596b","./js/rechtstexte.js":"./js/rechtstexte.js?v=1d1377c4d9","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=fc9c7963ab"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=119b89b28a">
+  <link rel="stylesheet" href="css/app.css?v=cf0f73c0c7">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -163,7 +163,7 @@
 
       <!-- KOPFZEILE (27.12.2026): Profilbild, „Hey, Name“ (Tipp öffnet das Konto-Fenster), Postfach (nur wenn etwas offen ist), Logbuch.
            Schriftzug: Einstellungen › Anleitung, Sprache: Einstellungen › Design -->
-      <div class="home-leiste">
+      <div class="home-leiste" data-user-home-only>
         <button id="home-avatar-btn" data-on-click="openAvatarModal()" class="flex-shrink-0" title="Profilbild ändern" aria-label="Profilbild ändern">
           <div id="home-avatar" class="rounded-full overflow-hidden bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold text-lg flex items-center justify-center">🧗</div>
         </button>
@@ -173,52 +173,17 @@
         <button id="auth-main-btn" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition">
           Anmelden
         </button>
+        <button type="button" id="home-ansicht-btn" data-on-click="openAnsichtWahl()" class="home-rund hidden" title="Ansicht wechseln" aria-label="Ansicht wechseln"><span>🏢</span></button>
         <button type="button" id="logbook-fab" data-on-click="openLogbook()" class="home-rund" title="Training öffnen" aria-label="Training öffnen"><span>📖</span></button>
       </div>
       <p id="home-subline" class="text-sm text-slate-400 leading-snug">Melde dich an, um deine Fortschritte zu speichern.</p>
 
-      <section id="partner-home-admin" class="hidden space-y-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-100">Hallenbetrieb</h2>
-          <p class="text-xs text-slate-400">Hallenplan, Zielvorgaben und Team</p>
-        </div>
-        <div data-partner-plan-slot></div>
-        <div id="partner-admin-deviations" class="kasten-flaeche hidden space-y-2 p-4"></div>
-        <details id="partner-admin-team" class="kasten-flaeche group px-4 py-3">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm [&::-webkit-details-marker]:hidden">
-            <span class="font-semibold text-slate-200">👥 Setter-Team</span>
-            <span class="flex items-center gap-2 text-[11px] text-slate-400"><span id="partner-admin-setter-count">0 / 5 aktiv</span><span class="transition group-open:rotate-90">›</span></span>
-          </summary>
-          <!-- Team direkt hier verwalten: einladen, Einladungslink kopieren, entfernen -->
-          <div id="partner-admin-setters" class="space-y-2 pt-1 text-xs"></div>
-          <p id="partner-admin-team-result" class="mt-2 hidden break-words rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-[11px] text-slate-200" role="status"></p>
-        </details>
-      </section>
-
-      <section id="partner-home-setter" class="hidden space-y-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-100">Wochenauftrag</h2>
-          <p class="text-xs text-slate-400">Hallenplan und deine Aufträge</p>
-        </div>
-        <div data-partner-plan-slot></div>
-        <div id="partner-setter-mine" class="kasten-flaeche hidden space-y-2 p-4"></div>
-        <div class="kasten-flaeche space-y-2 p-4">
-          <div id="partner-setter-gym-list" class="text-xs text-slate-400">Du bist noch keinem Schrauberteam zugeordnet. Öffne den Einladungslink aus der E-Mail deines Hallenadmins.</div>
-          <p class="border-t border-slate-700/60 pt-2 text-[11px] text-slate-400">Auf der Hallenkarte setzt du über den Stift Routen und änderst den Sektorstatus. Wände mit dem Status „wird umgeschraubt“ zeigen Nutzer*innen keine Routen an.</p>
-        </div>
-      </section>
-
-      <!-- HALLENPLAN (Hallenadmin & Routesetter) – wird per JS in den [data-partner-plan-slot] der aktiven Ansicht gehängt -->
-      <section id="partner-ops" class="kasten-flaeche hidden space-y-3 p-4">
-        <div id="partner-ops-notice" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300"></div>
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold text-slate-200">🗓️ Hallenplan</h3>
-          <div class="flex gap-1 rounded-xl border border-slate-700 bg-slate-900/60 p-1" role="group" aria-label="Monat wählen" id="partner-plan-month-tabs"></div>
-        </div>
-        <div id="partner-plan-month-bar" class="flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
-        <div id="partner-plan-calendar"></div>
-        <div id="partner-plan-day" class="space-y-2"></div>
-      </section>
+      <!-- HALLENPERSONAL (js/personal.js): eigene Kopfzeile, Name der Ansicht antippen = wechseln; darunter Startseite von Hallenadmin bzw. Routesetter -->
+      <div id="personal-kopf" class="home-leiste hidden">
+        <span id="personal-logo" class="flex-shrink-0"></span>
+        <button type="button" data-on-click="openAnsichtWahl()" class="ps-wer" aria-label="Ansicht wechseln"><b id="personal-halle" data-i18n-skip></b><small><span id="personal-rolle"></span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small></button>
+      </div>
+      <div id="personal-home" class="hidden"></div>
 
       <section id="partner-home-counter" class="hidden space-y-3">
         <div>
@@ -277,13 +242,6 @@
         <button type="button" data-on-click="openPrivacy()" class="hover:text-slate-300 underline underline-offset-2 transition">Datenschutz</button>
         <span class="mx-1.5">·</span>
         <button type="button" data-on-click="openTerms()" class="hover:text-slate-300 underline underline-offset-2 transition">Nutzungsregeln</button>
-      </div>
-      <!-- Ansicht wechseln: nur für Hallenpersonal (Partnerhallen-Admins, Routesetter, Theke) oder mit ?testui=1 -->
-      <div id="partner-role-switcher" class="ansicht-wahl hidden" role="group" aria-label="Ansicht wechseln">
-        <button type="button" data-partner-role="user" data-on-click="setPartnerUiRole('user')">Nutzer*in</button>
-        <button type="button" data-partner-role="hall_admin" data-on-click="setPartnerUiRole('hall_admin')">Hallenadmin</button>
-        <button type="button" data-partner-role="routesetter" data-on-click="setPartnerUiRole('routesetter')">Routesetter</button>
-        <button type="button" data-partner-role="counter_staff" data-on-click="setPartnerUiRole('counter_staff')">Theke</button>
       </div>
     </div>
 
@@ -500,18 +458,11 @@
     <!-- STATISTIK (eine Seite, drei Sektionen; alle steuert das globale Filter-Panel) -->
     <div id="view-stats-overview" class="hidden space-y-5">
 
-      <section id="partner-admin-stats" class="hidden space-y-4 border-y border-slate-700/60 py-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-bold text-slate-100">Hallenstatistik</h2>
-            <p class="text-xs text-slate-400">Live-Bestand, historischer Durchschnitt und Soll-Ist-Abgleich</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="pas-gym-select" data-on-change="setAdminStatsGym(this.value)" class="max-w-[12rem] rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100" aria-label="Partnerhalle wählen"></select>
-            <button type="button" data-on-click="openAdminStatsTargets()" class="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">🎯 Zielvorgaben</button>
-          </div>
-        </div>
-        <div id="pas-body" class="space-y-4"></div>
+      <!-- Hallenstatistik (Hallenadmin, js/hallenstatistik.js) -->
+      <section id="partner-admin-stats" class="hidden ps-stat">
+        <div class="ps-titel"><h2>Hallenstatistik</h2><button type="button" data-on-click="openAdminStatsTargets()" class="gs-schalter">🎯 <span>Ziele</span></button></div>
+        <select id="pas-gym-select" data-on-change="setAdminStatsGym(this.value)" class="hp-feld w-full" aria-label="Partnerhalle wählen"></select>
+        <div id="pas-body" class="ps-stapel"></div>
       </section>
 
       <!-- GLOBALE FILTER: kleben oben und steuern alle Sektionen -->
@@ -598,41 +549,20 @@
         <button id="personal-gym-create-btn" data-on-click="openCustomScaleModal()" class="gs-schalter haupt">+ Halle</button>
       </div>
 
-      <section id="partner-settings-admin" class="hidden space-y-4 border-y border-slate-700/60 py-4">
-        <div class="flex items-start justify-between gap-3">
-          <div><h3 class="text-sm font-bold text-slate-100">Partnerhallen-Verwaltung</h3><p class="text-xs text-slate-400">Hallenprofil, Hallenkarte, Zugangscode und Routesetter-Team</p></div>
-          <button type="button" data-on-click="startPartnerGymCreation()" class="flex-shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white">+ Neue Partnerhalle</button>
-        </div>
-
-        <ol class="grid grid-cols-1 gap-1.5 text-[11px] text-slate-400 sm:grid-cols-2">
-          <li><b class="text-slate-200">1.</b> Partnerhalle anlegen (Name, Skala, Sektoren)</li>
-          <li><b class="text-slate-200">2.</b> Hallenkarte bauen: Matten, Sektoren, Beschriftungen</li>
-          <li><b class="text-slate-200">3.</b> Bis zu 5 Routesetter per E-Mail-Link einladen</li>
-          <li><b class="text-slate-200">4.</b> Zugangscode an Nutzer*innen weitergeben</li>
-        </ol>
-
-        <p class="text-[11px] text-slate-500" data-i18n-skip><span class="only-de">Mit dem Anlegen oder Umwandeln einer Partnerhalle nimmt die Halle die <button type="button" data-on-click="openPartnerTerms()" class="underline underline-offset-2 hover:text-slate-300">Partnerbedingungen</button> einschließlich Auftragsverarbeitungsvertrag an.</span><span class="only-en">By creating or converting a partner gym, the gym accepts the <button type="button" data-on-click="openPartnerTerms()" class="underline underline-offset-2 hover:text-slate-300">Partner Terms</button> including the data processing agreement.</span></p>
-
-        <p id="partner-admin-code-result" class="hidden break-words rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-xs text-slate-200" role="status"></p>
-
-        <details class="border border-slate-700/70 p-3 text-xs">
-          <summary class="cursor-pointer text-slate-300">Bestehendes privates Hallenprofil in eine Partnerhalle umwandeln</summary>
-          <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-            <select id="partner-admin-gym-select" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100"></select>
-            <button type="button" data-on-click="enablePartnerGym()" class="rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200">Umwandeln & Code erzeugen</button>
-          </div>
-        </details>
-        <p class="text-[11px] text-slate-500">Deine Partnerhallen erscheinen unten als Hallenprofilkarten – dort bearbeitest du Profil und Hallenkarte, erzeugst den Zugangscode und lädst Routesetter ein.</p>
-      </section>
-
-      <section id="partner-settings-readonly" class="hidden border-y border-slate-700/60 py-4">
-        <h3 class="text-sm font-bold text-slate-100">Partnerhallenprofil</h3>
-        <p class="mt-1 text-xs text-slate-400">Das vom Hallenadmin gepflegte Profil ist hier schreibgeschützt.</p>
-        <p class="mt-2 text-[11px] text-slate-500">Profilansicht und Hallenauswahl werden mit dem Partnerhallenzugang verbunden.</p>
-      </section>
+      <p id="partner-admin-code-result" class="ps-meldung hidden" role="status"></p>
+      <section id="partner-settings-readonly" class="hidden ps-stapel"></section>
 
       <!-- HALLEN & SKALEN VERWALTUNG -->
       <div id="gym-scales-container" class="space-y-4"></div>
+      <section id="partner-settings-admin" class="hidden ps-stapel">
+        <button type="button" data-on-click="startPartnerGymCreation()" class="leiste-zweit">+ Neue Partnerhalle</button>
+        <details class="kasten-flaeche ps-kasten ps-mehr-zeile">
+          <summary>Eigene Halle zur Partnerhalle machen</summary>
+          <select id="partner-admin-gym-select" class="hp-feld w-full" aria-label="Hallenprofil wählen"></select>
+          <button type="button" data-on-click="enablePartnerGym()" class="leiste-haupt bg-emerald-600 mt-4">Umwandeln</button>
+        </details>
+        <p class="ps-hinweis" data-i18n-skip><span class="only-de">Mit dem Anlegen oder Umwandeln einer Partnerhalle nimmt die Halle die <button type="button" data-on-click="openPartnerTerms()" class="underline underline-offset-2 hover:text-slate-300">Partnerbedingungen</button> einschließlich Auftragsverarbeitungsvertrag an.</span><span class="only-en">By creating or converting a partner gym, the gym accepts the <button type="button" data-on-click="openPartnerTerms()" class="underline underline-offset-2 hover:text-slate-300">Partner Terms</button> including the data processing agreement.</span></p>
+      </section>
       <button type="button" id="partner-settings-user" data-on-click="openPartnerGymModal()" class="leiste-zweit flex items-center justify-center gap-2">
         <span class="partner-icon text-lg" aria-hidden="true"></span><span>Partnerhalle freischalten</span>
       </button>
@@ -1365,90 +1295,80 @@
         <button type="button" data-on-click="closeModal('sector-status-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
       </div>
       <p class="text-[11px] text-slate-400 leading-snug"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;width:1.1em;height:1.1em;vertical-align:-0.18em;color:var(--accent)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.2 5L17.1 13.9Q17.59 14.39 17.21 14.97Q16.82 15.55 16.17 15.29Q16.02 15.22 15.9 15.1L15.8 15L15.8 21Q15.8 21.89 16.65 22.15Q17.5 22.41 18 21.67Q18.2 21.36 18.2 21L18.2 15L21 15Q21.68 15 22.13 14.77Q22 14.7 21.9 14.6L13.4 6.1Q12.97 5.67 13.24 5.13Q13.27 5.06 13.31 5L8.2 5ZM14.7 5L22.99 13.29Q23 13.15 23 13L23 7Q23 5 21 5L18.2 5L18.2 3Q18.2 2.11 17.35 1.85Q16.5 1.59 16 2.33Q15.8 2.64 15.8 3L15.8 5L14.7 5ZM15.8 15L6.9 6.1Q6.41 5.61 6.79 5.03Q7.18 4.45 7.83 4.71Q7.98 4.78 8.1 4.9L8.2 5L8.2 3Q8.2 2.11 7.35 1.85Q6.5 1.59 6 2.33Q5.8 2.64 5.8 3L5.8 5L3 5Q2.32 5 1.87 5.23Q2 5.3 2.1 5.4L10.6 13.9Q11.03 14.33 10.76 14.87Q10.73 14.94 10.69 15L15.8 15ZM9.3 15L1.01 6.71Q1 6.85 1 7L1 13Q1 15 3 15L5.8 15L5.8 21Q5.8 21.89 6.65 22.15Q7.5 22.41 8 21.67Q8.2 21.36 8.2 21L8.2 15L9.3 15Z"/></svg> <b class="text-amber-300">Wird umgeschraubt</b>: Nutzer*innen sehen an dieser Wand keine Routen, bis der Status entfernt wird. ✨ <b class="text-emerald-300">Diese Woche neu</b>: Markierung verschwindet nach 7 Tagen automatisch. <b class="text-slate-200">Veraltet</b>: Wand ist umgeschraubt, die neuen Routen sind aber noch nicht eingetragen – alle sehen die alten Routen blass, bis der Status entfernt wird.</p>
-      <div id="sector-status-list" class="divide-y divide-slate-700/60"></div>
+      <div id="sector-status-list"></div>
       <p id="sector-status-msg" class="hidden text-xs text-red-300" role="status"></p>
     </div>
   </div>
 
   <!-- MODAL: HALLENPLAN-EINTRAG (Hallenadmin) -->
+  <!-- FENSTER DES HALLENPERSONALS (js/personal.js): Ansicht, Monatsplan, Auftrag, Team, Zugangscode -->
+  <div id="ansicht-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('ansicht-modal')">
+    <div class="ps-fenster">
+      <div class="ps-titel"><h3>Ansicht</h3><button type="button" data-on-click="closeModal('ansicht-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle"><div id="ansicht-liste" class="kasten"></div><section id="ansicht-hallen" class="kasten mt-3 hidden"></section></div>
+    </div>
+  </div>
+
+  <div id="partner-monat-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('partner-monat-modal')">
+    <div class="ps-fenster">
+      <div class="ps-titel"><button type="button" id="pm-vor" class="rund-knopf" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h3 id="pm-monat" aria-live="polite" data-i18n-skip></h3><button type="button" id="pm-nach" class="rund-knopf" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" data-on-click="closeModal('partner-monat-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle" id="pm-rolle"><div id="pm-inhalt" class="ps-stapel"></div></div>
+      <div id="pm-fuss" class="leiste-fuss"></div>
+    </div>
+  </div>
+
+  <div id="partner-auftrag-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('partner-auftrag-modal')">
+    <div class="ps-fenster">
+      <div class="ps-titel"><h3><span id="pa-titel" data-i18n-skip></span><small id="pa-datum" data-i18n-skip></small></h3><button type="button" data-on-click="closeModal('partner-auftrag-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle"><div id="pa-inhalt" class="ps-stapel"></div></div>
+      <div class="leiste-fuss"><button type="button" class="leiste-haupt bg-emerald-600" data-on-click="closeModal('partner-auftrag-modal'); closeModal('partner-monat-modal'); psRoutenSetzen()">🗺️ <span>Routen setzen</span></button></div>
+    </div>
+  </div>
+
   <div id="partner-plan-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'partner-plan-modal')">
-    <form class="w-full max-w-md space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 shadow-2xl max-h-[85vh] overflow-y-auto" data-on-submit="savePartnerPlanEntry(event)">
-      <div class="flex items-start justify-between gap-3">
-        <h3 id="partner-plan-modal-title" class="text-lg font-bold text-slate-100">Wand einplanen</h3>
-        <button type="button" data-on-click="closeModal('partner-plan-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
-      </div>
-      <div id="partner-plan-template-row" class="hidden flex items-center gap-1.5">
-        <select id="partner-plan-template-select" data-on-change="applyPartnerPlanTemplate(this.value)" aria-label="Vorlage übernehmen" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"></select>
-        <button type="button" id="partner-plan-template-delete" data-on-click="deletePartnerPlanTemplate()" class="hidden rounded-lg border border-red-500/40 px-2.5 py-2 text-[11px] text-red-300 hover:bg-red-500/10" aria-label="Gewählte Vorlage löschen">🗑</button>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <label class="space-y-1 text-[11px] text-slate-400">Tag
-          <input type="date" id="partner-plan-day-input" required class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
-        </label>
-        <label class="space-y-1 text-[11px] text-slate-400">Sektor / Wand
-          <input type="text" id="partner-plan-sector-input" list="partner-plan-sector-options" required maxlength="80" placeholder="z. B. Sektor B" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none">
-          <datalist id="partner-plan-sector-options"></datalist>
-        </label>
-      </div>
-      <div class="space-y-1">
-        <p class="text-[11px] text-slate-400">Setter</p>
-        <div id="partner-plan-setter-options" class="flex flex-wrap gap-1.5"></div>
-      </div>
-      <div class="space-y-1">
-        <p class="text-[11px] text-slate-400">Wünsche</p>
-        <div class="space-y-2 rounded-lg border border-slate-700/60 bg-slate-900/40 p-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] text-slate-300">⭐ Deine Wunschliste <span class="text-slate-500">· antippen zum Hinzufügen</span></p>
-            <button type="button" id="partner-wish-edit-btn" data-on-click="togglePartnerWishEdit()" class="text-[10px] text-slate-400 hover:text-slate-200">Bearbeiten</button>
-          </div>
-          <div id="partner-plan-wish-suggestions" class="flex flex-wrap gap-1.5"></div>
-          <div class="flex gap-1.5">
-            <input type="text" id="partner-wish-new" maxlength="300" placeholder="Neuer Eintrag, z. B. „ein Slab“" data-on-keydown.enter.prevent="addPartnerWishTemplate()" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] text-slate-100 focus:border-emerald-500 focus:outline-none">
-            <button type="button" data-on-click="addPartnerWishTemplate()" class="rounded-lg border border-slate-600 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700">+ Zur Liste</button>
-          </div>
-        </div>
-        <p class="pt-1 text-[11px] text-slate-500">Auftragsbeschreibung für die Setter (ein Wunsch pro Zeile, frei ergänzbar)</p>
-        <textarea id="partner-plan-wishes-input" rows="4" placeholder="Blue Axis Holds verwenden&#10;Beta-Video von einer 5 machen&#10;Mindestens ein Kids-Boulder" class="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"></textarea>
-      </div>
-      <div id="partner-plan-avg" class="hidden space-y-1.5 rounded-lg border border-sky-500/30 bg-sky-500/5 p-2 text-[11px]"></div>
-      <div class="space-y-1">
-        <p class="text-[11px] text-slate-400">Vorgaben <span class="text-slate-500">(optional – leere Felder werden ignoriert)</span></p>
-        <!-- Wie die Zielvorgaben in der Statistik: je Thema eine zugeklappte Zeile mit Kurzfassung -->
-        <div id="partner-plan-targets" class="space-y-2" data-on-input="onPartnerPlanTargetsChanged()" data-on-change="onPartnerPlanTargetsChanged()">
-          <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/40 px-3 py-2 text-sm font-bold text-slate-100">Routen gesamt
-            <input type="number" id="partner-plan-total" min="0" max="200" step="1" inputmode="numeric" placeholder="–" class="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-right text-xs font-normal text-slate-100 focus:border-emerald-500 focus:outline-none">
-          </label>
-          <details class="pt-sec" data-plan-sec="grades">
-            <summary>
-              <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              <span class="min-w-0 flex-1"><span class="pt-title block">Level</span><span class="pt-sum block" data-plan-sum="grades"></span></span>
-            </summary>
-            <div class="pt-body"><div data-target-group="grades" class="grid grid-cols-3 gap-2"></div></div>
-          </details>
-          <details class="pt-sec" data-plan-sec="styles">
-            <summary>
-              <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              <span class="min-w-0 flex-1"><span class="pt-title block">Stil</span><span class="pt-sum block" data-plan-sum="styles"></span></span>
-            </summary>
-            <div class="pt-body"><div data-target-group="styles" class="grid grid-cols-3 gap-2"></div></div>
-          </details>
-          <details class="pt-sec" data-plan-sec="holds">
-            <summary>
-              <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              <span class="min-w-0 flex-1"><span class="pt-title block">Grifftyp</span><span class="pt-sum block" data-plan-sum="holds"></span></span>
-            </summary>
-            <div class="pt-body"><div data-target-group="holds" class="grid grid-cols-3 gap-2"></div></div>
-          </details>
-          <p id="partner-plan-target-hint" class="hidden text-[10px] text-red-300"></p>
-        </div>
-      </div>
-      <p id="partner-plan-modal-msg" class="hidden text-xs text-red-300" role="status"></p>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="partner-plan-delete-btn" data-on-click="deletePartnerPlanEntry()" class="rounded-lg border border-red-500/40 px-3 py-2 text-xs text-red-300 hover:bg-red-500/10">Löschen</button>
-        <button type="button" data-on-click="savePartnerPlanTemplate()" class="ml-auto rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">Als Vorlage speichern</button>
-        <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white">Speichern</button>
-      </div>
+    <form class="ps-fenster" data-on-submit="savePartnerPlanEntry(event)">
+      <div class="ps-titel"><h3 id="partner-plan-modal-title">Wand einplanen</h3><button type="button" data-on-click="closeModal('partner-plan-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle"><div class="ps-stapel">
+        <section class="kasten">
+          <label class="zeile ps-wahl" id="partner-plan-template-row"><span class="ps-ico">📋</span><span class="ps-text"><small>Vorlage</small><select id="partner-plan-template-select" data-on-change="applyPartnerPlanTemplate(this.value)"></select></span><button type="button" id="partner-plan-template-delete" data-on-click="deletePartnerPlanTemplate()" class="ps-weg hidden" title="Vorlage löschen" aria-label="Gewählte Vorlage löschen">🗑</button></label>
+          <label class="zeile ps-wahl"><span class="ps-ico">📅</span><span class="ps-text"><small>Datum</small><input type="date" id="partner-plan-day-input" required></span></label>
+          <label class="zeile ps-wahl"><span class="ps-ico">📍</span><span class="ps-text"><small>Wand</small><select id="partner-plan-sector-input" data-on-change="planWandGewaehlt(this)"></select></span></label>
+        </section>
+        <section class="kasten-flaeche ps-kasten"><div class="ps-kopf"><b>Team</b></div><div id="partner-plan-setter-options" class="ps-chips"></div></section>
+        <section class="kasten-flaeche ps-kasten" id="partner-plan-targets" data-on-input="onPartnerPlanTargetsChanged()">
+          <div class="ps-kopf"><b>Routen</b><span class="ps-stepper"><button type="button" data-on-click="planStep(this, -1)" aria-label="Weniger">−</button><input type="number" id="partner-plan-total" min="0" max="200" step="1" inputmode="numeric" placeholder="–" aria-label="Routen gesamt"><button type="button" data-on-click="planStep(this, 1)" aria-label="Mehr">+</button></span></div>
+          <button type="button" id="partner-plan-fehlt" class="ps-tipp hidden" data-on-click="planFehltUebernehmen()"></button>
+          <div id="partner-plan-avg" class="ps-schnitt hidden"></div>
+          <div data-target-group="grades" class="ps-steps zwei"></div>
+          <p id="partner-plan-target-hint" class="hidden text-xs text-red-300"></p>
+          <details class="ps-mehr-zeile" data-plan-sec="styles"><summary><span class="ps-text"><b>Stile</b><small data-plan-sum="styles"></small></span></summary><div data-target-group="styles" class="ps-steps"></div></details>
+          <details class="ps-mehr-zeile" data-plan-sec="holds"><summary><span class="ps-text"><b>Griffe</b><small data-plan-sum="holds"></small></span></summary><div data-target-group="holds" class="ps-steps"></div></details>
+        </section>
+        <section class="kasten-flaeche ps-kasten">
+          <div class="ps-kopf"><b>Wünsche</b><button type="button" id="partner-wish-edit-btn" data-on-click="togglePartnerWishEdit()" class="ps-link">Bearbeiten</button></div>
+          <div id="partner-plan-wish-suggestions" class="ps-chips"></div>
+          <div class="ps-eingabe"><input type="text" id="partner-wish-new" maxlength="300" placeholder="Neuer Wunsch" aria-label="Neuer Wunsch" data-on-keydown.enter.prevent="addPartnerWishTemplate()" class="hp-feld"><button type="button" data-on-click="addPartnerWishTemplate()" class="gs-schalter">Merken</button></div>
+          <textarea id="partner-plan-wishes-input" rows="3" aria-label="Wünsche für diesen Auftrag" placeholder="Wünsche für diesen Auftrag, einer pro Zeile" class="hp-feld w-full"></textarea>
+        </section>
+        <button type="button" data-on-click="savePartnerPlanTemplate()" class="leiste-zweit">Als Vorlage speichern</button>
+        <p id="partner-plan-modal-msg" class="hidden text-xs text-red-300" role="status"></p>
+      </div></div>
+      <div class="leiste-fuss"><button type="button" id="partner-plan-delete-btn" data-on-click="deletePartnerPlanEntry()" class="leiste-zweit" title="Auftrag löschen" aria-label="Auftrag löschen">🗑</button><button type="submit" class="leiste-haupt bg-emerald-600">Speichern</button></div>
     </form>
+  </div>
+
+  <div id="partner-team-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('partner-team-modal')">
+    <div class="ps-fenster">
+      <div class="ps-titel"><h3>Team<small id="partner-team-zahl"></small></h3><button type="button" data-on-click="closeModal('partner-team-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle"><p id="partner-admin-team-result" class="ps-meldung hidden" role="status"></p><div id="partner-team-liste" class="ps-stapel"></div></div>
+    </div>
+  </div>
+
+  <div id="partner-zugang-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('partner-zugang-modal')">
+    <div class="ps-fenster">
+      <div class="ps-titel"><h3>Zugangscode</h3><button type="button" data-on-click="closeModal('partner-zugang-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle"><p id="partner-zugang-result" class="ps-meldung hidden" role="status"></p><div id="partner-zugang-inhalt"></div></div>
+    </div>
   </div>
 
   <!-- MODAL: PARTNERHALLE FREISCHALTEN -->
@@ -3605,7 +3525,7 @@
 
   <!-- App-Code: ES-Module in js/. main.js (erzeugt von intern\tools\build.ps1) startet sie in fester Reihenfolge.
        Module laufen erst, wenn das ganze HTML da ist und alle Module geladen sind. -->
-  <script type="module" src="js/main.js?v=06fa957cd6"></script>
+  <script type="module" src="js/main.js?v=8921852375"></script>
 
 </body>
 </html>

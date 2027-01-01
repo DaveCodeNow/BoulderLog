@@ -23,9 +23,10 @@ import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarCircle, renderSocial } from './freunde.js';
 import { assignPendingCommunityGym, finishCommunityGym, pendingCommunityGym } from './community.js';
 import { csTut, csTutEnd, csTutFinished, csTutRender, renderHomeOnboarding, saveOnboarding } from './startseite.js';
-import { canEditPartnerGym, finishPartnerGymCreation, isPartnerSetter, partnerAdminSectionHtml, partnerGymTileHtml,
-  partnerProfileHtml, renderPartnerRoleUi, setCustomScalePartnerMode } from './partnerhallen.js';
+import { canEditPartnerGym, finishPartnerGymCreation, isPartnerSetter, partnerGymTileHtml, partnerProfileHtml,
+  renderPartnerRoleUi, setCustomScalePartnerMode } from './partnerhallen.js';
 import { routeHiddenBySectorStatus } from './hallenplan.js';
+import { partnerVerwaltungHtml } from './personal.js';
 import { sessionCardHtml } from './projekte-sessions.js';
 import { PAUSE_ICON_SVG, gymPauseOpen, persistPrivacySettings } from './statistik-basis.js';
 import { chStartTick } from './challenges.js';
@@ -471,11 +472,13 @@ export function renderGymScalesView() {
 
   if (gymKeys.length === 0) {
     container.innerHTML = adminView
-      ? `<p class="text-sm text-slate-400 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Starte oben mit „+ Neue Partnerhalle“.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
+      ? `<p class="text-sm text-slate-400 py-4">${currentAuthUser ? 'Noch keine Partnerhalle angelegt. Lege unten deine erste an.' : 'Melde dich mit dem Hallenadmin-Konto an.'}</p>`
       : `<p class="text-sm text-slate-400 py-4">Noch kein Hallenprofil angelegt. Lege über „+ Halle“ deine erste Halle an.</p>`;
     renderPartnerRoleUi();
     return;
   }
+
+  if (adminView) { container.innerHTML = gymKeys.map(partnerVerwaltungHtml).join(''); renderPartnerRoleUi(); return; }   // js/personal.js
 
   // Zwei Ausklappbereiche (Partnerhallen / eigene Hallenprofile), jeweils nur wenn es Hallen darin gibt.
   // Jede Halle erscheint zunächst als kompakte Zeile (Logo + Name) und klappt per Tippen zur vollen Karte auf.
@@ -515,17 +518,16 @@ export function renderGymScalesView() {
 
             <div class="flex flex-wrap items-center gap-2">
               ${isReadOnly ? '' : `<button data-on-click="openCustomScaleModal(${jsAttrArg(gymName)})" class="gs-schalter">✏️ <span>Bearbeiten</span></button>`}
-              ${isPartner && !adminView ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gs-schalter">🗺️ <span>Zur Karte</span></button>` : ''}
+              ${isPartner ? `<button data-on-click="selectPartnerGym(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))" class="gs-schalter">🗺️ <span>Zur Karte</span></button>` : ''}
               ${isHome ? '' : `<button data-on-click="toggleHomeGym(${jsAttrArg(gymName)})" class="gs-schalter" title="Diese Halle wird beim Öffnen der App automatisch ausgewählt">☆ <span>Stammhalle</span></button>`}
               <details class="punkt-menue hoch ml-auto">
                 <summary title="Mehr" aria-label="Mehr">⋯</summary>
                 <div>${isHome ? `<button type="button" data-on-click="toggleHomeGym(${jsAttrArg(gymName)})">Nicht mehr Stammhalle</button>` : ''}
                   <button type="button" data-on-click="toggleGymPause(${jsAttrArg(gymName)})">${pause ? 'Pause beenden' : 'Statistik pausieren'}</button>
-                  ${!isPartner && scale.isOwner && scale.db_id && !adminView ? `<button type="button" data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))">Als Kopie an Freund*in senden</button>` : ''}
+                  ${!isPartner && scale.isOwner && scale.db_id ? `<button type="button" data-on-click="openGymShareModal(partnerGymKeyById(${jsAttrArg(String(scale.db_id))}))">Als Kopie an Freund*in senden</button>` : ''}
                   ${isReadOnly || (scale.isCommunity && !scale.isOwner) ? '' : `<button type="button" data-on-click="deleteCustomScale(${jsAttrArg(gymName)})" class="text-red-400">Löschen</button>`}</div>
               </details>
             </div>
-            ${adminView ? partnerAdminSectionHtml(gymName) : ''}
             </div>
           </details>
         `;
@@ -544,7 +546,7 @@ export function renderGymScalesView() {
   const communityKeys = gymKeys.filter(g => scales[g].isCommunity);
   const ownKeys = gymKeys.filter(g => !scales[g].isPartner && !scales[g].isCommunity);
   gruppen = [partnerKeys, communityKeys, ownKeys].filter(k => k.length).length > 1;
-  container.innerHTML = groupHtml('partner', `${partnerIconHtml('text-base')} ${adminView ? 'Meine Partnerhallen' : 'Partnerhallen'}`, partnerKeys)
+  container.innerHTML = groupHtml('partner', `${partnerIconHtml('text-base')} Partnerhallen`, partnerKeys)
     + groupHtml('community', `<span class="inline-flex items-center gap-1.5">${communityIconHtml('text-base')} Community-Hallen</span>`, communityKeys)
     + groupHtml('own', '🏢 Meine Hallenprofile', ownKeys);
   if (container.querySelector('[data-ch-deadline]')) chStartTick();

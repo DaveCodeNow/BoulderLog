@@ -1,7 +1,7 @@
 /* Boulderlytics – Projekte, Ascend, Sessions & Timer, Routen-Aktivitäten.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
-import './hallenstatistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach hallenstatistik.js
+import './personal.js'; // Ladereihenfolge: dieses Modul läuft direkt nach personal.js
 import { supabaseClient } from './supabase-start.js';
 import { symPfad } from './symbole.js';
 import { MAP_WIN_MAX, activeMapLevel, archivedRoutes, assignMapEditMode, assignMapFocusedSectorId,

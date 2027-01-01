@@ -533,8 +533,6 @@ export let partnerWishEditMode = false;  // Wunschliste im Planungsdialog: Eintr
 export let partnerPlanMonthOffset = 1;   // Hallenplan: 0 = laufender Monat, 1 = nächster Monat … bis PLAN_MONTHS_AHEAD
 export const PLAN_MONTHS_AHEAD = 12;     // so viele Monate im Voraus lässt sich planen (Pfeil am Monatswähler)
 export let partnerPlanSelectedDay = null;
-export let partnerPlanHighlightDay = null;   // im Kalender angeklickter Tag: seine Termine werden in der Liste hervorgehoben
-export let partnerPlanListOpen = false;      // Liste „Alle Schraubtermine“ unter dem Kalender aufgeklappt
 export let partnerPlanEditingId = null;
 export let adminStatsGym = null;         // in der Hallenadmin-Statistik gewählte Partnerhalle
 export let pendingPartnerCreate = false; // "Neue Partnerhalle" läuft gerade über den Hallen-Dialog
@@ -1093,6 +1091,8 @@ export function resetToGuestData() {
     shareChallenges: true,
     disableRequests: false
   });
+  partnerAdminData = {};   // Team, Einladungen, Zugangscode, Hallenplan des vorigen Kontos
+  partnerOps = { key: null, gymId: null, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: false };
   friendsCount = 0;
   localFriendsList = [];
   myCommunities = [];
@@ -1390,8 +1390,6 @@ export function assignPartnerGymMeta(v) { partnerGymMeta = v; }
 export function assignPartnerOfficialChallenges(v) { partnerOfficialChallenges = v; }
 export function assignPartnerOps(v) { partnerOps = v; }
 export function assignPartnerPlanEditingId(v) { partnerPlanEditingId = v; }
-export function assignPartnerPlanHighlightDay(v) { partnerPlanHighlightDay = v; }
-export function assignPartnerPlanListOpen(v) { partnerPlanListOpen = v; }
 export function assignPartnerPlanMonthOffset(v) { partnerPlanMonthOffset = v; }
 export function assignPartnerPlanSelectedDay(v) { partnerPlanSelectedDay = v; }
 export function assignPartnerProfiles(v) { partnerProfiles = v; }

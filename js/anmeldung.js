@@ -17,6 +17,7 @@ import { accEmailChangeReturned, renderAccountSettings } from './konto.js';
 import { maybeShowWelcome, onbCongrats, renderHome, renderHomeGreeting } from './startseite.js';
 import { acceptPendingPartnerInvite, assignPartnerAccessKnown, getPendingPartnerInvite } from './partnerhallen.js';
 import { pendingCommunityLinkToken, pendingFriendInviteToken, pendingRouteId } from './einladungen.js';
+import { personalLeeren } from './personal.js';
 import { wsStart, wsStop } from './website.js';
 // ---------- Ende Importe ----------
 
@@ -545,7 +546,8 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     authLoadedUserId = null;
     assignPartnerAccessKnown(false);
     assignCurrentAuthUser(null);
-    if (event === 'SIGNED_OUT') kontoVomGeraet(); else resetToGuestData();   // auch bei abgelaufener Sitzung oder Abmelden in einem anderen Tab
+    if (event === 'SIGNED_OUT') kontoVomGeraet(); else resetToGuestData();
+    personalLeeren();   // auch bei abgelaufener Sitzung oder Abmelden in einem anderen Tab
     mainBtn.innerText = 'Anmelden';
     mainBtn.onclick = () => openAuthModal('login');
     mainBtn.className = 'flex-shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-lg text-xs transition';
