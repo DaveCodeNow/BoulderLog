@@ -8,8 +8,6 @@
    Safari kennt ascent-override nicht und zeigt den alten, kleinen Versatz. */
 @font-face { font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400; font-display: swap; ascent-override: 91.5%; descent-override: 21.2%; line-gap-override: 0%; src: url('../fonts/share-tech-mono-latin.woff2') format('woff2'); }
 
-/* Zielvorgaben (Hallenadmin): Bereiche aufklappbar, mit „−“ entfernbar; entfernte als unauffälliger Platzhalter unten */
-#pt-sections { display: flex; flex-direction: column; gap: .5rem; }
 /* Eigener Status am Routenpunkt (js/karte-ansicht.js, pinStatusMarkHtml), 27.12.2026: kleines Symbol je Status (Zielscheibe, Winkel,
    Doppelwinkel, Blitz) mit dunklem Umriss. Feld 18 px, die Mitte liegt auf dem Rand des Routenpunkts. Erstes <i> = Umriss, danach Farbe.
    Nur CSS-Formen (kein SVG), damit es beim Zoomen scharf bleibt. */
@@ -82,22 +80,6 @@ html[data-theme="light"] .chal-kachel.an { background: #ffa661; }   /* Ausnahme:
 .psm-topped i:nth-child(2) { clip-path: path("M5.2 9.66L9.8 5.06A1.13 1.13 0 0 0 8.2 3.45L3.59 8.06A1.13 1.13 0 0 0 5.2 9.66ZM8.2 5.06L12.8 9.66A1.13 1.13 0 0 0 14.41 8.06L9.8 3.45A1.13 1.13 0 0 0 8.2 5.06ZM5.2 14.97L9.8 10.37A1.13 1.13 0 0 0 8.2 8.77L3.59 13.37A1.13 1.13 0 0 0 5.2 14.97ZM8.2 10.37L12.8 14.97A1.13 1.13 0 0 0 14.41 13.37L9.8 8.77A1.13 1.13 0 0 0 8.2 10.37Z"); }
 .psm-flashed i:nth-child(1) { clip-path: polygon(64.9% 30.8%, 79.2% 30.8%, 84.5% 32.4%, 88.2% 36.5%, 89.1% 42%, 86.9% 47.1%, 47.3% 95.9%, 43.2% 98.9%, 38.1% 99.5%, 33.4% 97.5%, 30.3% 93.4%, 29.7% 88.3%, 32.4% 66.3%, 20.8% 66.3%, 15.5% 64.7%, 11.9% 60.7%, 10.9% 55.2%, 12.9% 50.1%, 48.3% 4.3%, 52.3% 1.2%, 57.3% 0.5%, 62% 2.3%, 65.3% 6.1%, 66.2% 11.1%); }
 .psm-flashed i:nth-child(2) { clip-path: polygon(56% 39.2%, 79.2% 39.2%, 80.1% 39.4%, 80.7% 40.1%, 80.8% 41%, 80.5% 41.9%, 40.9% 90.6%, 40.2% 91.1%, 39.3% 91.2%, 38.6% 90.9%, 38% 90.2%, 37.9% 89.4%, 41.9% 57.9%, 20.8% 57.9%, 20% 57.7%, 19.3% 57%, 19.2% 56.1%, 19.5% 55.2%, 54.9% 9.4%, 55.6% 8.9%, 56.4% 8.8%, 57.2% 9.1%, 57.8% 9.7%, 57.9% 10.5%); }
-.pt-sec { border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900) / .4); border-radius: .75rem; }
-.pt-sec > summary { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; cursor: pointer; list-style: none; border-radius: .75rem; }
-.pt-sec > summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { .pt-sec > summary:hover { background: rgb(var(--s-700) / .3); } }
-.pt-sec .pt-chev { width: 1rem; height: 1rem; flex-shrink: 0; color: rgb(var(--s-500)); transition: transform .15s; }
-.pt-sec[open] .pt-chev { transform: rotate(90deg); }
-.pt-sec .pt-title { font-size: .875rem; font-weight: 700; line-height: 1.25; color: rgb(var(--s-100)); }
-.pt-sec .pt-sum { font-size: 10px; line-height: 1.35; color: rgb(var(--s-500)); }
-.pt-sec .pt-sum.has-targets { color: var(--accent, rgb(var(--ac-400))); }
-.pt-del { width: 1.6rem; height: 1.6rem; flex-shrink: 0; border-radius: .45rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; line-height: 1; color: rgb(var(--s-500)); }
-@media (hover: hover) { .pt-del:hover { color: rgb(252 165 165); background: rgb(var(--s-700) / .6); } }
-.pt-body { padding: .75rem; padding-top: .7rem; border-top: 1px solid rgb(var(--s-700) / .7); display: flex; flex-direction: column; gap: .65rem; }
-.pt-tol { display: inline-flex; align-items: center; gap: .35rem; font-size: 11px; color: rgb(var(--s-400)); }
-.pt-tol input { width: 3.5rem; padding: .3rem .4rem; border-radius: .45rem; border: 1px solid rgb(var(--s-700)); background: rgb(var(--s-900)); color: rgb(var(--s-100)); font-weight: 700; text-align: right; }
-.pt-add { width: 100%; text-align: left; font-size: 11px; color: rgb(var(--s-500)); border: 1px dashed rgb(var(--s-700) / .8); border-radius: .6rem; padding: .4rem .75rem; transition: color .15s, border-color .15s; }
-@media (hover: hover) { .pt-add:hover { color: rgb(var(--s-300)); border-color: rgb(var(--s-600)); } }
 /* Startseite (27.12.2026): Kopfzeile, Bühne mit Robo, Woche, Kacheln */
 #view-home > * + * { margin-top: .75rem; }
 .home-leiste { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
@@ -2390,3 +2372,43 @@ html[data-theme="light"][data-accent] #bottom-nav [class~="text-emerald-400"] > 
 .ps-saeulen u > s.hist { left: 20%; right: 20%; background: rgb(var(--s-500)); }
 .ps-saeulen small { display: block; overflow: hidden; font-size: .8rem; color: rgb(var(--s-400)); }
 .ps-tage-alt { flex-shrink: 0; font-size: .85rem; color: rgb(var(--s-400)); }
+/* Zielvorgaben: je Ziel ein Regler. Gezogen wird auf der ganzen Zeile (.pt-bahn, 44 px), das input dient nur Tastatur und Vorlesen */
+.pt-kasten { padding: 0 1rem; }
+.pt-zeile { padding: .35rem 0; }
+.pt-zeile + .pt-zeile { border-top: 1px solid rgb(var(--s-700) / .55); }
+.pt-oben { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.75rem; }
+.pt-oben b { display: block; overflow-wrap: anywhere; line-height: 1.2; font-size: .95rem; font-weight: 700; color: rgb(var(--s-100)); }
+.pt-oben small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; color: rgb(var(--s-400)); }
+.pt-wert { display: flex; align-items: center; flex-shrink: 0; margin-right: 0; }
+.pt-wert output { white-space: nowrap; font-size: 1.1rem; font-weight: 700; color: rgb(var(--ac-300)); }
+.pt-zeile.ohne .pt-wert output { font-size: .85rem; font-weight: 400; color: rgb(var(--s-400)); }
+.pt-wert button { display: none; width: 2.75rem; height: 2.75rem; font-size: 1.25rem; color: rgb(var(--s-300)); }
+.pt-zeile.aktiv .pt-wert { margin-right: -.95rem; }
+.pt-zeile.aktiv .pt-wert button { display: block; }
+.pt-bahn { position: relative; height: 2.75rem; margin: 0 .8rem; border-radius: .75rem; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.pt-bahn::before { content: ''; position: absolute; top: 50%; left: -.8rem; right: -.8rem; height: .5rem; margin-top: -.25rem; border-radius: .25rem; background: rgb(var(--s-700)); }
+.pt-bahn > i { position: absolute; top: 50%; pointer-events: none; }
+.pt-bahn > .band { height: .5rem; margin-top: -.25rem; border-radius: .25rem; background: rgb(var(--ac-500) / .5); }
+.pt-bahn > .jetzt { width: 3px; height: 1.4rem; margin: -.7rem 0 0 -1.5px; border-radius: 2px; background: rgb(var(--s-100)); }
+.pt-bahn > .griff { width: 1.6rem; height: 1.6rem; margin: -.8rem 0 0 -.8rem; border-radius: 50%; background: #fff; border: 4px solid var(--accent); box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
+.pt-bahn > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.pt-bahn:has(> input:focus-visible) { outline: 2px solid var(--accent); }
+.pt-zeile.ohne .band, .pt-zeile.ohne .jetzt, .pt-bahn > [hidden] { display: none; }
+.pt-zeile.ohne .griff { background: var(--kasten); border: 2px solid rgb(var(--s-500)); box-shadow: none; }
+.pt-unten { display: flex; align-items: center; gap: .6rem; min-height: 1.75rem; font-size: .8rem; color: rgb(var(--s-400)); }
+.pt-unten .ps-weg { margin: -.5rem -1.13rem -.5rem auto; }
+.pt-zeile.ohne .ps-weg { visibility: hidden; }
+.pt-urteil { font-weight: 400; }
+#pt-rest { margin-left: .35rem; color: rgb(var(--s-400)); }
+.pt-urteil.daneben, #pt-rest.daneben { font-weight: 700; color: rgb(var(--gold-t)); }
+#pt-summe { position: sticky; top: 0; z-index: 2; padding: .25rem 0 .6rem; background: rgb(var(--s-900)); font-size: .9rem; color: rgb(var(--s-200)); }
+#pt-summe > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; padding: 0 .25rem; }
+#pt-ausgleich { margin-block: 0; color: rgb(var(--ac-300)); }
+#pt-stapel { display: flex; height: .6rem; overflow: hidden; border-radius: .3rem; background: rgb(var(--s-700)); }
+#pt-stapel i { flex-shrink: 0; background: rgb(var(--ac-500)); border-right: 2px solid rgb(var(--s-900)); }
+#pt-stapel i:nth-child(even) { background: rgb(var(--ac-500) / .6); }
+.ps-legende i.pt-strich { width: 3px; height: 1rem; background: rgb(var(--s-100)); }
+#pt-inhalt > .ps-legende { margin: 0 .25rem; }
+#pt-inhalt .ps-legende i.ziel { background: rgb(var(--ac-500) / .5); }   /* wie .band */
+#pt-inhalt .soc-seg button { min-height: 2.75rem; }
+.pt-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }

@@ -254,132 +254,219 @@ export function renderPartnerAdminStats() {
   body.innerHTML = drei + ziele + verteilung + alt;
 }
 
-// ---------- Zielvorgaben-Dialog ----------
+// ---------- Zielvorgaben-Fenster: je Ziel ein Regler, vier Reiter ----------
+// ptDaten hält den Stand bis zum Speichern. ziel = null heißt „kein Ziel“, der Griff steht dann grau auf dem heutigen Wert.
+// Ziehen stellt ganze Prozente ein (Wände: Zehntel); früher eingetragene halbe Werte bleiben, bis jemand sie anfasst.
 export let targetsModalGym = null;
+export let ptDaten = null;
+export let ptTeil = 'level';
+export let ptAktiv = '';   // zuletzt bewegte Zeile: dort stehen − und +
+export let ptZug = null;
+export const PT_TEILE = { level: 'Level', waende: 'Wände', stile: 'Stile', alter: 'Alter' };
+
+export function ptLaden(gym) {
+  const T = partnerTargets(gym), tolT = T.tolerances || {}, tol = partnerTolerances(gym), S = computePartnerStats(gym), levels = gymGradeLevels(gym), mapping = scales[gym]?.mapping || {};
+  const tage = S.active.filter(r => isFinite(routeSetTs(r))).map(r => Math.max(0, Math.floor((Date.now() - routeSetTs(r)) / DAY_MS)));
+  const prozent = v => pasPp(v), zehntel = v => pasFmt(v, 1);
+  const spielraum = (feld, wert, grund, grenze, schritt, text, name = 'Spielraum') => ({ name, ziel: wert, eigen: pasNum(tolT[feld]) != null, feld, skala: { min: 0, grund, grenze, schritt, text } });
+  return {
+    level: { min: 0, grund: Math.min(100, Math.max(40, Math.ceil(30 / Math.max(levels.length, 1)) * 10)), grenze: 100, schritt: 1, modus: 'range', text: prozent, eigenName: true, n: S.boulderActive.length,
+      info: 'Wie viel Prozent der Routen sollen in jedem Level hängen?', leer: 'Im Hallenprofil sind noch keine Level angelegt.', hinweis: ['zu wenige', 'zu viele'],
+      zeilen: levels.map(l => ({ key: l, name: l, klein: typeof mapping[l] === 'string' && mapping[l] !== l ? mapping[l] : '', jetzt: shareOf(S.boulderActive, r => routeHatGrad(r, l)), ziel: pasNum(T.gradeDist?.[l]) })),
+      tol: spielraum('pct', tol.pct, 15, 100, 1, v => `± ${pasPp(v)}`) },
+    waende: { min: 1, grund: Math.max(levels.length, 2), grenze: Math.max(levels.length, 2), schritt: 0.1, modus: 'range', text: v => `Ø ${zehntel(v)}`, eigenName: true,
+      info: `Wie schwer soll jede Wand im Schnitt sein? 1 ist das leichteste Level, ${levels.length} das schwerste.`, leer: levels.length ? 'Noch keine Sektoren angelegt.' : 'Im Hallenprofil sind noch keine Level angelegt.', hinweis: ['zu leicht', 'zu schwer'],
+      zeilen: levels.length ? sectorNamesForGym(gym).map(s => ({ key: s, name: s, jetzt: pasSchnitt(gym, S.boulderActive.filter(r => routeSectorName(gym, r) === s)), ziel: pasNum(T.sectorGrade?.[s]) })) : [],
+      tol: spielraum('grade', tol.grade, 2, 10, 0.1, v => `± ${zehntel(v)}`) },
+    stile: { min: 0, grund: 100, grenze: 100, schritt: 1, modus: 'min', text: v => `min. ${pasPp(v)}`, jetztText: v => `${pasFmt(v)} %`, hinweis: ['zu wenige', ''],
+      info: 'Wie viel Prozent der Routen sollen diesen Stil mindestens haben? Eine Route kann mehrere Stile haben.',
+      zeilen: PARTNER_STAT_STYLES.map(s => ({ key: s, name: styleLabel(s), jetzt: shareOf(S.active, r => (r.styles || []).includes(s)), ziel: pasNum(T.styles?.[s]) })),
+      tol: spielraum('stylePct', tol.stylePct, 15, 100, 1, v => `− ${pasPp(v)}`) },
+    alter: { min: 1, grund: 120, grenze: 730, schritt: 1, modus: 'range', text: pasTage, hinweis: ['zu kurz', 'zu lang'], info: 'Wie lange sollen Routen hängen bleiben?', tage,
+      zeilen: [{ key: 'cycleDays', name: 'Im Schnitt', jetzt: pasStandzeit(S), ziel: pasNum(T.age?.cycleDays) }, { key: 'maxDays', name: 'Höchstens', modus: 'max', jetzt: tage.length ? Math.max(...tage) : null, ziel: pasNum(T.age?.maxDays) }],
+      tol: spielraum('days', tol.days, 30, 365, 1, v => `± ${pasTage(v)}`, 'Spielraum beim Schnitt') }
+  };
+}
 
 export function openPartnerTargetsModal(gymId) {
   const key = partnerGymKeyById(gymId);
   if (!key || !scales[key]?.isOwner) return;
   targetsModalGym = key;
-  const T = partnerTargets(key);
-  const tolT = T.tolerances || {};
-  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  ptTeil = 'level';
   document.getElementById('pt-gym-name').textContent = key;
-  setVal('pt-tol-pct', tolT.pct); setVal('pt-tol-grade', tolT.grade); setVal('pt-tol-days', tolT.days); setVal('pt-tol-style', tolT.stylePct);
-  // Stil-Toleranz ohne eigene Angabe = Toleranz der Grad-Verteilung: als Platzhalter zeigen und beim Tippen mitführen
-  const syncStylePh = () => {
-    const v = pasNum(document.getElementById('pt-tol-pct').value) ?? PARTNER_DEFAULT_TOL.pct;
-    document.getElementById('pt-tol-style').placeholder = String(v).replace('.', ',');
-    document.getElementById('pt-tol-style-wrap').title = `Ohne Angabe wie die Grad-Verteilung (${pasFmt(v, 1)})`;
-  };
-  document.getElementById('pt-tol-pct').oninput = syncStylePh;
-  syncStylePh();
-  setVal('pt-age-cycle', T.age?.cycleDays); setVal('pt-age-max', T.age?.maxDays);
-
-  const field = (group, k, label, v, attrs) => `<label class="space-y-1 text-slate-400"><span class="block truncate">${escapeHtmlText(label)}</span>
-        <input type="number" data-group="${group}" data-key="${escapeHtmlText(k)}" value="${v ?? ''}" ${attrs} class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>`;
-  const levels = gymGradeLevels(key);
-  document.getElementById('pt-grade-dist').innerHTML = levels.length
-    ? levels.map(l => field('gradeDist', l, `${l} (%)`, T.gradeDist?.[l], 'min="0" max="100" step="0.5" placeholder="–"')).join('')
-    : '<p class="col-span-full text-slate-500">Im Hallenprofil sind noch keine Grade angelegt.</p>';
-  const sectors = sectorNamesForGym(key);
-  document.getElementById('pt-sector-hint').textContent = levels.length
-    ? `Wert auf der Hallenskala: 1 = ${levels[0]} … ${levels.length} = ${levels[levels.length - 1]}. Dezimalwerte erlaubt (z. B. 5,0).`
-    : '';
-  document.getElementById('pt-sector-grade').innerHTML = sectors.length
-    ? sectors.map(s => field('sectorGrade', s, `Sektor ${s}`, T.sectorGrade?.[s], `min="1" max="${Math.max(levels.length, 1)}" step="0.1" placeholder="–"`)).join('')
-    : '<p class="col-span-full text-slate-500">Noch keine Sektoren angelegt.</p>';
-  document.getElementById('pt-styles').innerHTML = PARTNER_STAT_STYLES
-    .map(st => field('styles', st, `${styleLabel(st)} (mind. %)`, T.styles?.[st], 'min="0" max="100" step="1" placeholder="–"')).join('');
-  document.getElementById('pt-msg').classList.add('hidden');
-  updateTargetGradeSum();
-  document.getElementById('pt-grade-dist').oninput = updateTargetGradeSum;
-  // Entfernte Bereiche (targets.off); alle zugeklappt, Kurzfassung im Kopf
-  ptOff = new Set(Array.isArray(T.off) ? T.off.filter(k => PT_SECTIONS.includes(k)) : []);
-  document.querySelectorAll('#pt-sections details.pt-sec').forEach(d => { d.open = false; });
-  document.getElementById('pt-sections').oninput = ptUpdateSummaries;
-  ptLayoutSections();
+  ptZuruecksetzen();
   openModal('partner-targets-modal');
 }
+export function ptZuruecksetzen() {
+  if (!scales[targetsModalGym]) return;
+  ptDaten = ptLaden(targetsModalGym);
+  ptAktiv = '';
+  document.getElementById('pt-msg').classList.add('hidden');
+  ptZeichnen();
+}
+export function setPtTeil(teil) { ptTeil = teil; ptAktiv = ''; ptZeichnen(); document.getElementById('pt-rolle').scrollTop = 0; }
+// Sitzungsende: nichts von der Halle stehen lassen
+export function ptLeeren() { ptDaten = targetsModalGym = ptZug = null; ['pt-inhalt', 'pt-gym-name'].forEach(id => { document.getElementById(id).innerHTML = ''; }); }
 
-// ---------- Zielvorgaben-Bereiche: aufklappbar, entfernbar ----------
-export const PT_SECTIONS = ['grades', 'sectors', 'styles', 'age'];
-export let ptOff = new Set();
-// Aktive Bereiche in fester Reihenfolge oben, entfernte als Platzhalter mit „+“ darunter
-export function ptLayoutSections() {
-  const on = PT_SECTIONS.filter(k => !ptOff.has(k)), off = PT_SECTIONS.filter(k => ptOff.has(k));
-  PT_SECTIONS.forEach(k => {
-    const sec = document.querySelector(`#pt-sections details[data-sec="${k}"]`);
-    const add = document.querySelector(`#pt-sections [data-add="${k}"]`);
-    if (!sec || !add) return;
-    sec.classList.toggle('hidden', ptOff.has(k));
-    add.classList.toggle('hidden', !ptOff.has(k));
-    sec.style.order = String(on.indexOf(k));
-    add.style.order = String(10 + off.indexOf(k));
-  });
-  ptUpdateSummaries();
+// Zeile und ihre Skala; i = 't' ist der Spielraum
+export const ptHole = i => { const c = ptDaten[ptTeil]; return i === 't' ? [c.tol.skala, c.tol] : [c, c.zeilen[i]]; };
+export const ptStand = (c, r) => r.ziel ?? Math.max(c.min, r.jetzt ?? c.min);
+// Ende der Skala: zuerst grund; steht ein Wert am Ende, wächst sie (nie während des Ziehens) und bleibt so bis zum Schließen
+export function ptSkala() {
+  const c = ptDaten[ptTeil], ende = (s, werte) => { const m = Math.max(...werte, 0); s.max = s.max || s.grund; if (m >= s.max) s.max = Math.min(Math.max(s.grenze, m), Math.max(s.max, Math.ceil(m * 0.15) * 10)); };
+  ende(c, c.zeilen.map(r => r.ziel ?? 0));
+  ende(c.tol.skala, [c.tol.ziel]);
 }
-export function ptSetSection(key, enabled) {
-  if (!PT_SECTIONS.includes(key)) return;
-  if (enabled) ptOff.delete(key); else ptOff.add(key);
-  ptLayoutSections();
-  // Wieder hinzugefügt: gleich aufklappen (eingetragene Werte bleiben bis zum Speichern erhalten)
-  if (enabled) { const d = document.querySelector(`#pt-sections details[data-sec="${key}"]`); if (d) d.open = true; }
+export const ptPos = (c, v) => Math.max(0, Math.min(100, (v - c.min) / (c.max - c.min) * 100));
+
+export function ptZeileHtml(r, i, eigenName) {
+  const name = escapeHtmlText(r.name), skip = eigenName ? ' data-i18n-skip' : '';
+  return `<div class="pt-zeile" data-i="${i}"><div class="pt-oben"><span class="ps-text"><b${skip}>${name}</b>${r.klein ? `<small data-i18n-skip>${escapeHtmlText(r.klein)}</small>` : ''}</span>
+      <span class="pt-wert"><button type="button" data-on-click="ptSchritt('${i}', -1)" aria-label="Weniger">−</button><output></output><button type="button" data-on-click="ptSchritt('${i}', 1)" aria-label="Mehr">+</button></span></div>
+    <div class="pt-bahn"><i class="band"></i><i class="jetzt"></i><i class="griff"></i><input type="range" aria-label="${name}"${skip} data-on-input="ptEingabe('${i}', this.value)"></div>
+    ${i === 't' ? '' : `<div class="pt-unten"><span class="pt-heute"></span><b class="pt-urteil"></b><button type="button" class="ps-weg" data-on-click="ptEntfernen('${i}')" aria-label="Ziel entfernen" title="Ziel entfernen">✕</button></div>`}</div>`;
 }
-// Kurzfassung im Kopf: wie viele Ziele eingetragen sind
-export function ptUpdateSummaries() {
-  const filled = sel => [...document.querySelectorAll(sel)].filter(i => pasNum(i.value) != null).length;
-  const counts = {
-    grades: filled('#pt-grade-dist input'), sectors: filled('#pt-sector-grade input'),
-    styles: filled('#pt-styles input'), age: filled('#pt-age-cycle, #pt-age-max')
-  };
-  PT_SECTIONS.forEach(k => {
-    const el = document.querySelector(`#pt-sections [data-sum="${k}"]`);
-    if (!el) return;
-    const n = counts[k];
-    el.textContent = n ? (n === 1 ? '1 Ziel festgelegt' : `${n} Ziele festgelegt`) : 'Noch keine Ziele';
-    el.classList.toggle('has-targets', n > 0);
-  });
+export function ptZeichnen() {
+  const c = ptDaten[ptTeil], da = c.zeilen.length;
+  document.getElementById('pt-inhalt').innerHTML = `<div class="soc-seg">${Object.entries(PT_TEILE).map(([k, t]) => `<button type="button" class="${k === ptTeil ? 'on' : ''}" aria-pressed="${k === ptTeil}" data-on-click="setPtTeil('${k}')">${t}</button>`).join('')}</div>
+    ${da ? `<p class="ps-hinweis">${c.info}</p>
+    ${ptTeil === 'level' ? '<div id="pt-summe"><div><span role="status"><span id="pt-zusammen"></span> <span id="pt-rest"></span></span><button type="button" id="pt-ausgleich" class="ps-link" data-on-click="ptAusgleichen()">Ausgleichen</button></div><div id="pt-stapel"></div></div>' : ''}
+    <section class="kasten-flaeche pt-kasten">${c.zeilen.map((r, i) => ptZeileHtml(r, i, c.eigenName)).join('')}</section>
+    <div class="ps-legende"><span><i class="pt-strich"></i><span>So ist es heute</span></span><span><i class="ziel"></i><span>Gilt als im Ziel</span></span></div>
+    <section class="kasten-flaeche pt-kasten">${ptZeileHtml(c.tol, 't')}</section>
+    <div class="pt-knoepfe"><button type="button" class="leiste-zweit" data-on-click="ptWieHeute()">Wie heute</button><button type="button" class="leiste-zweit" data-on-click="ptAlleEntfernen()">Alle entfernen</button></div>` : `<p class="ps-hinweis">${c.leer}</p>`}`;
+  ptAuffrischen();
+}
+export function ptAuffrischen() {
+  ptSkala();
+  document.querySelectorAll('#pt-inhalt .pt-zeile').forEach(ptMale);
+  if (ptTeil === 'level' && document.getElementById('pt-summe')) ptSummeZeigen();
+}
+// Text nur bei Änderung schreiben: die Übersetzung hat ihn sonst schon ersetzt und müsste bei jedem Bild neu ran
+export function ptText(el, text) { if (el.dataset.de !== text) { el.dataset.de = text; el.textContent = text; } }
+
+export function ptMale(el) {
+  const i = el.dataset.i, [c, r] = ptHole(i), v = ptStand(c, r), q = s => el.querySelector(s), p = ptPos(c, v), ohne = r.ziel == null;
+  el.classList.toggle('ohne', ohne);
+  el.classList.toggle('aktiv', ptAktiv === i);
+  const text = ohne ? 'Kein Ziel' : c.text(v), inp = q('input'), band = q('.band').style, jetzt = q('.jetzt');
+  ptText(q('output'), text);
+  Object.assign(inp, { min: c.min, max: c.max, step: c.schritt, value: v });
+  inp.setAttribute('aria-valuetext', text);
+  q('.griff').style.left = `${p}%`;
+  if (i === 't') { jetzt.hidden = true; band.left = '-.8rem'; band.right = `${100 - p}%`; return; }
+  const modus = r.modus || c.modus, tol = ptDaten[ptTeil].tol.ziel, lo = modus === 'max' ? c.min : v - tol, hi = modus === 'min' ? c.max : modus === 'max' ? v : v + tol;
+  band.left = `${ptPos(c, lo)}%`; band.right = `${100 - ptPos(c, hi)}%`;
+  jetzt.hidden = r.jetzt == null;
+  jetzt.style.left = `${ptPos(c, r.jetzt ?? c.min)}%`;
+  const [heute, urteil, daneben] = ptVergleich(c, r, modus, tol);
+  ptText(q('.pt-heute'), heute); ptText(q('.pt-urteil'), urteil);
+  q('.pt-urteil').classList.toggle('daneben', daneben);
+}
+// Zeile unter dem Regler: heutiger Stand und ob er zum Ziel passt (gleiche Prüfung wie in der Hallenstatistik)
+export function ptVergleich(c, r, modus, tol) {
+  const routen = n => n === 1 ? '1 Route' : `${n} Routen`;
+  if (r.jetzt == null) return [r.key === 'cycleDays' ? 'Noch nichts abgeschraubt' : 'Noch keine Routen', '', false];
+  if (r.key === 'maxDays') {
+    const alt = r.ziel == null ? 0 : c.tage.filter(t => t > r.ziel).length;
+    return [`Älteste: ${pasTage(r.jetzt)}`, r.ziel == null ? '' : alt ? `${alt} zu alt` : 'passt', alt > 0];
+  }
+  const check = targetCheck(r.jetzt, r.ziel, tol, modus), urteil = !check ? '' : check.ok ? 'passt' : c.hinweis[check.diff < 0 ? 0 : 1];
+  const heute = ptTeil === 'level' ? check ? `${routen(Math.round(r.ziel * c.n / 100))}, heute ${Math.round(r.jetzt * c.n / 100)}` : `Heute ${routen(Math.round(r.jetzt * c.n / 100))}`
+    : `${ptTeil === 'alter' ? 'Bisher' : 'Heute'} ${(c.jetztText || c.text)(r.jetzt)}`;
+  return [heute, urteil, !!check && !check.ok];
+}
+export function ptSummeZeigen() {
+  const mit = ptDaten.level.zeilen.filter(r => r.ziel), summe = mit.reduce((a, r) => a + r.ziel, 0), rest = 100 - summe, passt = Math.abs(rest) <= 0.5;
+  ptText(document.getElementById('pt-zusammen'), `Zusammen ${pasPp(+summe.toFixed(1))}`);
+  const el = document.getElementById('pt-rest'), zahl = pasPp(+Math.abs(rest).toFixed(1));
+  ptText(el, !summe ? '' : passt ? 'passt' : rest > 0 ? `${zahl} frei` : `${zahl} zu viel`);
+  el.classList.toggle('daneben', rest < -0.5);
+  // Mit nur einzelnen Zielen darf ruhig etwas frei bleiben
+  document.getElementById('pt-ausgleich').classList.toggle('hidden', passt || !summe || (rest > 0 && ptDaten.level.zeilen.some(r => r.ziel == null)));
+  document.getElementById('pt-stapel').innerHTML = mit.map(r => `<i style="width:${r.ziel / Math.max(100, summe) * 100}%"></i>`).join('');
 }
 
-export function updateTargetGradeSum() {
-  const el = document.getElementById('pt-grade-sum');
-  if (!el) return;
-  const vals = [...document.querySelectorAll('#pt-grade-dist input')].map(i => pasNum(i.value)).filter(v => v != null);
-  if (!vals.length) { el.textContent = ''; return; }
-  const sum = vals.reduce((a, b) => a + b, 0);
-  const off = Math.abs(sum - 100) > 0.5;
-  el.innerHTML = `Summe: <b class="${off ? 'text-red-300' : 'text-emerald-300'}">${pasFmt(sum, 1)} %</b>${off ? ' – die Ziel-Anteile sollten zusammen etwa 100 % ergeben' : ''}`;
+export function ptSetze(i, wert) {
+  const [c, r] = ptHole(i), v = Number(wert);
+  if (!r || !isFinite(v)) return;
+  r.ziel = +(Math.round(Math.max(c.min, Math.min(c.grenze, v)) / c.schritt) * c.schritt).toFixed(1);
+  if (i === 't') {
+    r.eigen = true;
+    if (ptTeil === 'level' && !ptDaten.stile.tol.eigen) ptDaten.stile.tol.ziel = r.ziel;   // Stile ohne eigene Angabe folgen den Leveln
+  }
+  ptAktiv = i;
+  // Beim Ziehen bleibt die Skala stehen, sonst liefe sie unter dem Finger weg
+  if (ptZug) { document.querySelectorAll(i === 't' ? '#pt-inhalt .pt-zeile' : `#pt-inhalt .pt-zeile[data-i="${i}"], #pt-inhalt .pt-zeile.aktiv`).forEach(ptMale); if (ptTeil === 'level') ptSummeZeigen(); }
+  else ptAuffrischen();
+}
+export function ptSchritt(i, richtung) { const [c, r] = ptHole(i); const n = +(ptStand(c, r) / c.schritt).toFixed(4); ptSetze(i, (richtung > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * c.schritt); }
+// Pfeiltasten: der Browser rundet einen alten Kommawert vorher, deshalb einzelne Schritte selbst rechnen
+export function ptEingabe(i, wert) { const [c, r] = ptHole(i), d = Number(wert) - ptStand(c, r); if (d && Math.abs(d) <= c.schritt * 1.6) ptSchritt(i, Math.sign(d)); else ptSetze(i, wert); }
+export function ptEntfernen(i) { ptHole(i)[1].ziel = null; ptAktiv = ''; ptAuffrischen(); }
+export function ptAlleEntfernen() { ptDaten[ptTeil].zeilen.forEach(r => { r.ziel = null; }); ptAktiv = ''; ptAuffrischen(); }
+// Anteile so auf ganze Prozente runden, dass sie zusammen genau 100 ergeben (größte Reste zuerst)
+export function ptAuf100(anteile) {
+  const summe = anteile.reduce((a, b) => a + b, 0);
+  if (!summe) return anteile;
+  const genau = anteile.map(a => a * 100 / summe), ganz = genau.map(Math.floor), rest = 100 - ganz.reduce((a, b) => a + b, 0);
+  genau.map((g, i) => [g - ganz[i], i]).sort((a, b) => b[0] - a[0]).slice(0, rest).forEach(([, i]) => { ganz[i]++; });
+  return ganz;
+}
+export function ptAusgleichen() {
+  const mit = ptDaten.level.zeilen.filter(r => r.ziel), neu = ptAuf100(mit.map(r => r.ziel));
+  mit.forEach((r, i) => { r.ziel = neu[i]; });
+  ptAktiv = '';
+  ptAuffrischen();
+}
+export function ptWieHeute() {
+  const c = ptDaten[ptTeil], mit = c.zeilen.filter(r => r.jetzt != null);
+  const neu = ptTeil === 'level' ? ptAuf100(mit.map(r => r.jetzt)) : mit.map(r => +(Math.round(Math.max(c.min, Math.min(c.grenze, r.jetzt)) / c.schritt) * c.schritt).toFixed(1));
+  mit.forEach((r, i) => { r.ziel = ptTeil === 'stile' && !neu[i] ? null : neu[i]; });   // „mindestens 0 %“ wäre kein Ziel
+  ptAktiv = '';
+  ptAuffrischen();
+}
+
+// Ziehen: erst ab 6 px seitlich, damit Scrollen nichts verstellt; der Griff springt dabei nicht zum Finger. Antippen setzt direkt.
+export function ptZugStart(e) {
+  const bahn = e.target.closest?.('.pt-bahn');
+  if (!bahn || e.button || ptZug) return;
+  const i = bahn.closest('.pt-zeile').dataset.i, [c, r] = ptHole(i);
+  ptZug = { id: e.pointerId, i, c, r, bahn: bahn.getBoundingClientRect(), x: e.clientX, y: e.clientY, von: ptStand(c, r), vorher: r.ziel, eigen: r.eigen, zieht: false };
+  bahn.setPointerCapture(e.pointerId);
+}
+export function ptZugWeiter(e) {
+  const z = ptZug;
+  if (!z || e.pointerId !== z.id) return;
+  if (!z.zieht) { if (Math.abs(e.clientX - z.x) < 6) return; z.zieht = true; z.x = e.clientX; return; }
+  ptSetze(z.i, Math.min(z.c.max, z.von + (e.clientX - z.x) / z.bahn.width * (z.c.max - z.c.min)));
+}
+export function ptZugEnde(e) {
+  const z = ptZug;
+  if (!z || e.pointerId !== z.id) return;
+  ptZug = null;
+  if (z.zieht) ptAuffrischen();
+  else if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 6) ptSetze(z.i, z.c.min + Math.max(0, Math.min(1, (e.clientX - z.bahn.left) / z.bahn.width)) * (z.c.max - z.c.min));
+}
+export function ptZugAbbruch() {
+  if (!ptZug) return;
+  Object.assign(ptZug.r, { ziel: ptZug.vorher }, 'eigen' in ptZug.r ? { eigen: ptZug.eigen } : {});
+  ptZug = null;
+  ptAuffrischen();
 }
 
 export async function savePartnerTargets(e) {
   e.preventDefault();
-  const gym = targetsModalGym;
-  const scale = scales[gym];
-  const msg = document.getElementById('pt-msg');
-  if (!scale?.db_id || !scale.isOwner) return;
-  const read = id => pasNum(document.getElementById(id)?.value);
-  const group = name => {
-    const out = {};
-    document.querySelectorAll(`#partner-targets-form input[data-group="${name}"]`).forEach(i => {
-      const v = pasNum(i.value);
-      if (v != null) out[i.dataset.key] = v;
-    });
-    return out;
-  };
-  const targets = {};
-  // Entfernte Bereiche: weder Ziele noch Toleranz speichern, nur merken, dass sie entfernt sind
-  const on = k => !ptOff.has(k);
-  const tolerances = Object.fromEntries([
-    ['pct', on('grades') ? read('pt-tol-pct') : null], ['grade', on('sectors') ? read('pt-tol-grade') : null],
-    ['days', on('age') ? read('pt-tol-days') : null], ['stylePct', on('styles') ? read('pt-tol-style') : null]
-  ].filter(([, v]) => v != null));
+  const scale = scales[targetsModalGym], msg = document.getElementById('pt-msg');
+  if (!ptDaten || !scale?.db_id || !scale.isOwner) return;
+  const targets = {}, tolerances = {};
+  Object.values(ptDaten).forEach(({ tol }) => { if (tol.eigen) tolerances[tol.feld] = tol.ziel; });
   if (Object.keys(tolerances).length) targets.tolerances = tolerances;
-  [['gradeDist', 'grades'], ['sectorGrade', 'sectors'], ['styles', 'styles']]
-    .forEach(([k, sec]) => { const v = on(sec) ? group(k) : {}; if (Object.keys(v).length) targets[k] = v; });
-  const age = on('age') ? Object.fromEntries([['cycleDays', read('pt-age-cycle')], ['maxDays', read('pt-age-max')]].filter(([, v]) => v != null)) : {};
-  if (Object.keys(age).length) targets.age = age;
-  if (ptOff.size) targets.off = PT_SECTIONS.filter(k => ptOff.has(k));
+  [['gradeDist', 'level'], ['sectorGrade', 'waende'], ['styles', 'stile'], ['age', 'alter']].forEach(([feld, teil]) => {
+    const werte = ptDaten[teil].zeilen.filter(r => r.ziel != null).map(r => [r.key, r.ziel]);
+    if (werte.length) targets[feld] = Object.fromEntries(werte);
+    else if (!ptDaten[teil].zeilen.length && scale.statTargets?.[feld]) targets[feld] = scale.statTargets[feld];   // nicht einstellbar: Gespeichertes behalten
+  });
 
   const { error } = await supabaseClient.from('partner_gyms').update({ stat_targets: targets }).eq('gym_id', scale.db_id);
   if (error) {

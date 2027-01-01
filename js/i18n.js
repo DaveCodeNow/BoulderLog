@@ -220,12 +220,20 @@ import { renderHomeGreeting } from './startseite.js';
   Object.assign(I18N_EN, {"Vorgaben": "Requirements",
     "Keine weiteren Vorgaben – Level und Stil frei wählbar.": "No further requirements – level and style are up to you."});
   I18N_PAT.push(["^\\+ (\\d+) frei wählbar$", "+ $1 free choice", false], ["^(\\d+) Routen gesamt$", "$1 routes in total", false]);
-  /* Zielvorgaben: Bereiche aufklappbar/entfernbar, Toleranz je Bereich */
-  Object.assign(I18N_EN, {"Toleranz ±": "Tolerance ±", "Toleranz −": "Tolerance −", "Toleranz Rotationszyklus ±": "Rotation cycle tolerance ±", "Prozentpunkte": "percentage points", "Stufen": "levels",
-    "Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.": "The tolerance of each section sets how far a value may deviate and still count as on target.",
-    "Ohne Angabe ± 5 Prozentpunkte": "Default ± 5 percentage points", "Ohne Angabe ± 0,5 Stufen": "Default ± 0.5 levels", "Ohne Angabe ± 7 Tage": "Default ± 7 days",
-    "Zielvorgabe entfernen": "Remove target", "Noch keine Ziele": "No targets yet", "1 Ziel festgelegt": "1 target set"});
-  I18N_PAT.push(["^(\\d+) Ziele festgelegt$", "$1 targets set", false], ["^Ohne Angabe wie die Grad-Verteilung \\((.+)\\)$", "Default as for the grade distribution ($1)", false]);
+  /* Zielvorgaben: Regler je Ziel, Spielraum je Reiter */
+  Object.assign(I18N_EN, {"Noch keine Ziele": "No targets yet", "1 Ziel festgelegt": "1 target set", "Alter": "Age", "Kein Ziel": "No target", "Ziel entfernen": "Remove target", "Alle entfernen": "Remove all", "Wie heute": "Same as today",
+    "Ausgleichen": "Balance", "Spielraum": "Tolerance", "Spielraum beim Schnitt": "Average tolerance", "So ist es heute": "Where you are today", "Gilt als im Ziel": "Counts as on target", "passt": "on target",
+    "Im Schnitt": "On average", "Höchstens": "At most", "Noch nichts abgeschraubt": "Nothing stripped yet", "Noch keine Routen": "No routes yet",
+    "Wie viel Prozent der Routen sollen in jedem Level hängen?": "What percentage of routes should be up at each level?",
+    "Wie viel Prozent der Routen sollen diesen Stil mindestens haben? Eine Route kann mehrere Stile haben.": "What percentage of routes should have this style at minimum? A route can have several styles.",
+    "Wie lange sollen Routen hängen bleiben?": "How long should routes stay up?"});
+  I18N_PAT.unshift(["^Bisher 1 Tag$", "So far 1 day", false], ["^Bisher ([\\d.,]+) Tage$", "So far $1 days", false], ["^Älteste: 1 Tag$", "Oldest: 1 day", false], ["^Älteste: ([\\d.,]+) Tage$", "Oldest: $1 days", false]);   // vor dem allgemeinen „… Tage“
+  I18N_PAT.push(["^Wie schwer soll jede Wand im Schnitt sein\\? 1 ist das leichteste Level, (\\d+) das schwerste\\.$", "How hard should each wall be on average? 1 is the easiest level, $1 the hardest.", false],
+    ["^1 Route, heute (\\d+)$", "1 route, today $1", false], ["^(\\d+) Routen, heute (\\d+)$", "$1 routes, today $2", false], ["^Heute 1 Route$", "Today 1 route", false], ["^Heute (\\d+) Routen$", "Today $1 routes", false],
+    ["^Heute (Ø [\\d.,]+|[\\d.,]+ %)$", "Today $1", false],
+    ["^(\\d+) zu alt$", "$1 too old", false], ["^± 1 Tag$", "± 1 day", false], ["^± ([\\d.,]+) Tage$", "± $1 days", false],
+    ["^Zusammen ([\\d.,]+ %)$", "Total $1", false], ["^([\\d.,]+ %) frei$", "$1 left", false], ["^([\\d.,]+ %) zu viel$", "$1 too much", false]);
+  I18N_PAT.push(["^(\\d+) Ziele festgelegt$", "$1 targets set", false]);
   /* Eigene Routennamen */
   Object.assign(I18N_EN, {"Eigenen Namen vergeben": "Give it your own name", "Eigenen Namen ändern": "Change your own name", "Offizieller Name:": "Official name:",
     "Eigenen Namen vergeben (nur für dich sichtbar)": "Give it your own name (only visible to you)", "Eigenen Namen ändern (nur für dich sichtbar)": "Change your own name (only visible to you)",

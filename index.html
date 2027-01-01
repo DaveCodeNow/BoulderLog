@@ -8,19 +8,19 @@
        Hinweis: Live Server schiebt ein Inline-Skript für das automatische Neuladen ein – das wird blockiert (harmlos,
        Fehlermeldung in der Konsole), dann einfach von Hand neu laden.
        Einzige Ausnahme: die Import-Map unten (nur Daten, kein Code) – ihre Prüfsumme 'sha256-…' trägt build.ps1 ein. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZnzqSuBPxSR0OnWl9yrsSE88XW7mWvRZ3WfDsvJFbx4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QiXsEYfv4PjSs9eV+lVrsaIDLqoJOhUu7TsoS41oGYo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bjsaavuuxdzmldtaswft.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Boulderlytics – Map your gym</title>
   <!-- Design vor dem ersten Bild setzen, Zoom sperren, Installationsangebot merken (Quelle: js/kopf.js) -->
   <meta name="zauberstab" content="js/zauberstab-rechner.js?v=e05f3881cd">
-  <script src="js/kopf.js?v=0b423c0fc4"></script>
+  <script src="js/kopf.js?v=20902d863b"></script>
   <!-- Import-Map: hängt an jedes App-Modul ?v=<Prüfsumme>, damit der Browser nach einem Update nie alte und neue
        Module mischt. Erzeugt von intern\tools\build.ps1 (eine Zeile, nicht von Hand ändern). -->
-  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=736f33750e","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=c508af14c3","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=f4e71f8c38","./js/navigation.js":"./js/navigation.js?v=5279c036c5","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b435d613d3","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=f780772dfd","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=70ac418011","./js/konto.js":"./js/konto.js?v=3abfabd271","./js/anmeldung.js":"./js/anmeldung.js?v=0a36519744","./js/freunde.js":"./js/freunde.js?v=4d5100271e","./js/community.js":"./js/community.js?v=87aff0b910","./js/startseite.js":"./js/startseite.js?v=d886964314","./js/partnerhallen.js":"./js/partnerhallen.js?v=930613ed49","./js/hallenplan.js":"./js/hallenplan.js?v=e9d83a7b4e","./js/einladungen.js":"./js/einladungen.js?v=ea3f16c24f","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=5afcdb69b4","./js/personal.js":"./js/personal.js?v=7facc3ebe0","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=c6f02a5a83","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=0415866197","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=166515c0f7","./js/statistik-basis.js":"./js/statistik-basis.js?v=946c77a28b","./js/statistik.js":"./js/statistik.js?v=d8e597e7e1","./js/challenges.js":"./js/challenges.js?v=63c9e4294d","./js/ziele.js":"./js/ziele.js?v=da462f9533","./js/trophaeen.js":"./js/trophaeen.js?v=c28ac0c3ec","./js/roboter.js":"./js/roboter.js?v=0bf5339d97","./js/social.js":"./js/social.js?v=71dcb7d5a9","./js/route-senden.js":"./js/route-senden.js?v=42f44e3ad5","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=fa2a67b9be","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=de517ae1c0","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=dac9f7596b","./js/rechtstexte.js":"./js/rechtstexte.js?v=1d1377c4d9","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=5163506a97"}}</script>
+  <script type="importmap">{"imports":{"./js/demo.js":"./js/demo.js?v=736f33750e","./js/supabase-start.js":"./js/supabase-start.js?v=a128b41301","./js/helfer.js":"./js/helfer.js?v=3560f128e1","./js/symbole.js":"./js/symbole.js?v=eeb0b05836","./js/ereignisse.js":"./js/ereignisse.js?v=9aebdfe827","./js/kern.js":"./js/kern.js?v=c508af14c3","./js/merkmale.js":"./js/merkmale.js?v=90b05abb4b","./js/sync.js":"./js/sync.js?v=f4e71f8c38","./js/navigation.js":"./js/navigation.js?v=5279c036c5","./js/karte-ansicht.js":"./js/karte-ansicht.js?v=b435d613d3","./js/karte-canvas.js":"./js/karte-canvas.js?v=010143b248","./js/karte-bau.js":"./js/karte-bau.js?v=f780772dfd","./js/lupe.js":"./js/lupe.js?v=add162dabb","./js/zauberstab.js":"./js/zauberstab.js?v=88ea5f4506","./js/schneiden.js":"./js/schneiden.js?v=6356743726","./js/bauhilfen.js":"./js/bauhilfen.js?v=50dc7398fa","./js/planschnitt.js":"./js/planschnitt.js?v=fee1998284","./js/benennen.js":"./js/benennen.js?v=4330540165","./js/baumenue.js":"./js/baumenue.js?v=6922a8f587","./js/routen.js":"./js/routen.js?v=70ac418011","./js/konto.js":"./js/konto.js?v=3abfabd271","./js/anmeldung.js":"./js/anmeldung.js?v=0a36519744","./js/freunde.js":"./js/freunde.js?v=4d5100271e","./js/community.js":"./js/community.js?v=87aff0b910","./js/startseite.js":"./js/startseite.js?v=d886964314","./js/partnerhallen.js":"./js/partnerhallen.js?v=930613ed49","./js/hallenplan.js":"./js/hallenplan.js?v=e9d83a7b4e","./js/einladungen.js":"./js/einladungen.js?v=ea3f16c24f","./js/hallenstatistik.js":"./js/hallenstatistik.js?v=bf1b3fdff5","./js/personal.js":"./js/personal.js?v=60102db783","./js/projekte-sessions.js":"./js/projekte-sessions.js?v=c6f02a5a83","./js/lose.js":"./js/lose.js?v=9c1600372b","./js/schnell.js":"./js/schnell.js?v=0415866197","./js/logbuch-hallen.js":"./js/logbuch-hallen.js?v=166515c0f7","./js/statistik-basis.js":"./js/statistik-basis.js?v=946c77a28b","./js/statistik.js":"./js/statistik.js?v=d8e597e7e1","./js/challenges.js":"./js/challenges.js?v=63c9e4294d","./js/ziele.js":"./js/ziele.js?v=da462f9533","./js/trophaeen.js":"./js/trophaeen.js?v=c28ac0c3ec","./js/roboter.js":"./js/roboter.js?v=0bf5339d97","./js/social.js":"./js/social.js?v=71dcb7d5a9","./js/route-senden.js":"./js/route-senden.js?v=42f44e3ad5","./js/listen.js":"./js/listen.js?v=2917d1c27a","./js/heatmap.js":"./js/heatmap.js?v=1e316e6de2","./js/robo.js":"./js/robo.js?v=fa2a67b9be","./js/statmodus.js":"./js/statmodus.js?v=176716e82c","./js/ruhetimer.js":"./js/ruhetimer.js?v=f5d8ae0bb3","./js/halten.js":"./js/halten.js?v=af182f8846","./js/icons.js":"./js/icons.js?v=de517ae1c0","./js/auswahl.js":"./js/auswahl.js?v=9180229535","./js/theme.js":"./js/theme.js?v=dac9f7596b","./js/rechtstexte.js":"./js/rechtstexte.js?v=1d1377c4d9","./js/dialoge.js":"./js/dialoge.js?v=350bd89296","./js/feedback.js":"./js/feedback.js?v=afddc1db4c","./js/melden.js":"./js/melden.js?v=860433feb1","./js/installieren.js":"./js/installieren.js?v=8a9479e757","./js/website-daten.js":"./js/website-daten.js?v=569c207f7d","./js/website.js":"./js/website.js?v=9e51ae461f","./js/zurueck.js":"./js/zurueck.js?v=c921320091","./js/i18n.js":"./js/i18n.js?v=5f16856d2a"}}</script>
   <!-- Schrift „Share Tech Mono“ lokal aus fonts/ (SIL Open Font License, siehe fonts/OFL.txt) – keine Anfrage an Google-Server -->
   <link rel="preload" href="fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Alle Stile in einer Datei: eigene Regeln (css/stile.css) + Tailwind, gebaut von intern\tools\build.ps1 -->
-  <link rel="stylesheet" href="css/app.css?v=cf8e62cfb7">
+  <link rel="stylesheet" href="css/app.css?v=5a4621664b">
   <!-- Chart.js für Diagramm-Darstellung (feste Version, damit Updates nichts unbemerkt verändern) -->
   <script src="vendor/chart-4.5.1.umd.min.js"></script>
   <!-- Mobile App Meta-Tags -->
@@ -1128,95 +1128,13 @@
 
   <!-- MODALE (EXISTIEREND) -->
 
-  <!-- MODAL: STATISTISCHE ZIELVORGABEN & TOLERANZEN (Hallenadmin) -->
-  <div id="partner-targets-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-click.self="closeModal('partner-targets-modal')">
-    <form id="partner-targets-form" data-on-submit="savePartnerTargets(event)" class="w-full max-w-lg space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 shadow-2xl max-h-[90vh] overflow-y-auto text-xs">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-bold text-slate-100">Zielvorgaben &amp; Toleranzen</h3>
-          <p id="pt-gym-name" class="text-xs text-slate-400"></p>
-        </div>
-        <button type="button" data-on-click="closeModal('partner-targets-modal')" class="fenster-zu" aria-label="Schließen">✕</button>
-      </div>
-      <p class="text-[11px] text-slate-400 leading-snug">Alle Felder sind optional. Leere Felder bedeuten „kein Ziel“ – die Statistik zeigt dann nur Live-Werte und den historischen Durchschnitt.</p>
-      <p class="text-[11px] text-slate-400 leading-snug">Die Toleranz je Bereich legt fest, wie weit ein Wert abweichen darf und trotzdem als im Ziel gilt.</p>
-
-      <!-- Bereiche: aufklappbar, mit „−“ entfernbar (entfernte rutschen als Platzhalter mit „+“ nach unten); Toleranz im jeweiligen Bereich -->
-      <div id="pt-sections">
-        <details class="pt-sec" data-sec="grades">
-          <summary>
-            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="min-w-0 flex-1">
-              <span class="pt-title block">Schwierigkeitsgrad-Verteilung (gesamt)</span>
-              <span class="pt-sum block" data-sum="grades"></span>
-            </span>
-            <button type="button" class="pt-del" data-on-click="event.preventDefault(); event.stopPropagation(); ptSetSection('grades', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
-          </summary>
-          <div class="pt-body">
-            <p class="text-[10px] text-slate-500">Ziel-Anteil je Grad am Gesamtbestand der Halle in %.</p>
-            <label class="pt-tol" title="Ohne Angabe ± 5 Prozentpunkte">Toleranz ± <input type="number" id="pt-tol-pct" min="0" max="100" step="0.5" placeholder="5"> Prozentpunkte</label>
-            <div id="pt-grade-dist" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-            <p id="pt-grade-sum" class="text-[11px] text-slate-400" role="status"></p>
-          </div>
-        </details>
-        <button type="button" class="pt-add hidden" data-add="grades" data-on-click="ptSetSection('grades', true)">＋ Schwierigkeitsgrad-Verteilung (gesamt)</button>
-        <details class="pt-sec" data-sec="sectors">
-          <summary>
-            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="min-w-0 flex-1">
-              <span class="pt-title block">Ø-Schwierigkeitsgrad pro Wand/Sektor</span>
-              <span class="pt-sum block" data-sum="sectors"></span>
-            </span>
-            <button type="button" class="pt-del" data-on-click="event.preventDefault(); event.stopPropagation(); ptSetSection('sectors', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
-          </summary>
-          <div class="pt-body">
-            <p id="pt-sector-hint" class="text-[10px] text-slate-500"></p>
-            <label class="pt-tol" title="Ohne Angabe ± 0,5 Stufen">Toleranz ± <input type="number" id="pt-tol-grade" min="0" max="10" step="0.1" placeholder="0,5"> Stufen</label>
-            <div id="pt-sector-grade" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-          </div>
-        </details>
-        <button type="button" class="pt-add hidden" data-add="sectors" data-on-click="ptSetSection('sectors', true)">＋ Ø-Schwierigkeitsgrad pro Wand/Sektor</button>
-        <details class="pt-sec" data-sec="styles">
-          <summary>
-            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="min-w-0 flex-1">
-              <span class="pt-title block">Stil-Verteilung</span>
-              <span class="pt-sum block" data-sum="styles"></span>
-            </span>
-            <button type="button" class="pt-del" data-on-click="event.preventDefault(); event.stopPropagation(); ptSetSection('styles', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
-          </summary>
-          <div class="pt-body">
-            <p class="text-[10px] text-slate-500">Mindestanteil der Routen mit diesem Stil in % (eine Route kann mehrere Stile haben).</p>
-            <label class="pt-tol" id="pt-tol-style-wrap">Toleranz − <input type="number" id="pt-tol-style" min="0" max="100" step="0.5" placeholder="5"> Prozentpunkte</label>
-            <div id="pt-styles" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
-          </div>
-        </details>
-        <button type="button" class="pt-add hidden" data-add="styles" data-on-click="ptSetSection('styles', true)">＋ Stil-Verteilung</button>
-        <details class="pt-sec" data-sec="age">
-          <summary>
-            <svg class="pt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="min-w-0 flex-1">
-              <span class="pt-title block">Altersstruktur / Rotationszyklus</span>
-              <span class="pt-sum block" data-sum="age"></span>
-            </span>
-            <button type="button" class="pt-del" data-on-click="event.preventDefault(); event.stopPropagation(); ptSetSection('age', false)" title="Zielvorgabe entfernen" aria-label="Zielvorgabe entfernen">−</button>
-          </summary>
-          <div class="pt-body">
-            <div class="grid grid-cols-2 gap-2">
-              <label class="space-y-1 text-slate-400">Ziel-Rotationszyklus (Tage)<input type="number" id="pt-age-cycle" min="1" max="730" step="1" placeholder="z. B. 30" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-              <label class="space-y-1 text-slate-400">Höchstalter einer Route (Tage)<input type="number" id="pt-age-max" min="1" max="730" step="1" placeholder="z. B. 60" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100"></label>
-            </div>
-            <label class="pt-tol" title="Ohne Angabe ± 7 Tage">Toleranz Rotationszyklus ± <input type="number" id="pt-tol-days" min="0" max="365" step="1" placeholder="7"> Tage</label>
-          </div>
-        </details>
-        <button type="button" class="pt-add hidden" data-add="age" data-on-click="ptSetSection('age', true)">＋ Altersstruktur / Rotationszyklus</button>
-      </div>
-
-      <p id="pt-msg" class="hidden text-xs text-red-300" role="status"></p>
-      <div class="flex justify-end gap-2 border-t border-slate-700 pt-3">
-        <button type="button" data-on-click="closeModal('partner-targets-modal')" class="rounded-lg bg-slate-700 px-4 py-2 text-slate-300">Abbrechen</button>
-        <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 font-bold text-white">Speichern</button>
-      </div>
+  <!-- MODAL: ZIELVORGABEN (Hallenadmin), Inhalt: js/hallenstatistik.js -->
+  <div id="partner-targets-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[70]" data-on-mousedown="uiNotePress(event, this)" data-on-click.self="closeModalIfPressedOnBackdrop(this, 'partner-targets-modal')">
+    <form class="ps-fenster" data-on-submit="savePartnerTargets(event)">
+      <div class="ps-titel"><h3><span>Zielvorgaben</span><small id="pt-gym-name" data-i18n-skip></small></h3><button type="button" data-on-click="closeModal('partner-targets-modal')" class="leiste-zu" aria-label="Schließen">✕</button></div>
+      <div class="ps-rolle" id="pt-rolle"><div id="pt-inhalt" class="ps-stapel" data-on-pointerdown="ptZugStart(event)" data-on-pointermove="ptZugWeiter(event)" data-on-pointerup="ptZugEnde(event)" data-on-pointercancel="ptZugAbbruch()"></div></div>
+      <p id="pt-msg" class="hidden px-4 pb-3 text-xs text-red-300" role="status"></p>
+      <div class="leiste-fuss"><button type="button" class="leiste-zweit" data-on-click="ptZuruecksetzen()">Zurücksetzen</button><button type="submit" class="leiste-haupt bg-emerald-600">Speichern</button></div>
     </form>
   </div>
 

@@ -20,7 +20,7 @@ import { assignPartnerOpsHalle, ensurePartnerPlanSetterColors, getSectorStatus, 
 import { leerePartnerQr, partnerCodeGilt, partnerCodeUntil, partnerQrAuffrischen,
   partnerQrSvg } from './einladungen.js';
 import { DAY_MS, computePartnerStats, gymGradeLevels, ownPartnerGymNames, partnerStatDeviations, partnerTargetCount,
-  partnerTargets, pasNum, routeSectorName, routeSetTs } from './hallenstatistik.js';
+  partnerTargets, pasNum, ptLeeren, routeSectorName, routeSetTs } from './hallenstatistik.js';
 import { gymPauseOpen } from './statistik-basis.js';
 import { chIsRelative } from './challenges.js';
 // ---------- Ende Importe ----------
@@ -462,10 +462,11 @@ export function partnerVerwaltungHtml(gym) {
 }
 // Abmelden oder Sitzungsende: kein Fenster mit Team, Code oder Plan des vorigen Kontos stehen lassen
 export function personalLeeren() {
-  ['ansicht-modal', 'partner-monat-modal', 'partner-auftrag-modal', 'partner-team-modal', 'partner-zugang-modal', 'partner-plan-modal', 'partner-qr-modal', 'partner-code-modal'].forEach(id => { if (!document.getElementById(id).classList.contains('hidden')) closeModal(id); });
+  ['ansicht-modal', 'partner-monat-modal', 'partner-auftrag-modal', 'partner-team-modal', 'partner-zugang-modal', 'partner-plan-modal', 'partner-targets-modal', 'partner-qr-modal', 'partner-code-modal'].forEach(id => { if (!document.getElementById(id).classList.contains('hidden')) closeModal(id); });
   ['ansicht-hallen', 'pm-inhalt', 'pm-fuss', 'pa-inhalt', 'partner-team-liste', 'partner-zugang-inhalt', 'personal-home', 'partner-plan-setter-options', 'partner-plan-wish-suggestions'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('partner-plan-wishes-input').value = '';
   psTeamGym = psZugangGym = null;
+  ptLeeren();
   thekeQr = { code: '', svg: '' };
   thekeZeigt = false;
   leerePartnerQr();
