@@ -18,7 +18,8 @@ import { renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding
   seenFlag } from './startseite.js';
 import { assignPartnerOpsHalle, renderPartnerOps } from './hallenplan.js';
 import { partnerCodeGilt } from './einladungen.js';
-import { renderPartnerTeam, renderPartnerZugang, renderPersonalHalle, renderPersonalHome } from './personal.js';
+import { psRollen, renderPartnerTeam, renderPartnerZugang, renderPersonalHalle,
+  renderPersonalHome } from './personal.js';
 import { renderLoose } from './lose.js';
 import { compressImageFile, openCustomScaleModal, renderGymScalesView } from './logbuch-hallen.js';
 import { gymPauseOpen } from './statistik-basis.js';
@@ -87,7 +88,12 @@ export function openMissionModal() {
 export function renderPartnerRoleUi() {
   // Testübersicht nur für Hallenpersonal; alle anderen werden (sobald die Partnerhallen geladen sind) auf die Nutzeransicht gesetzt
   const staff = canUseTestOverview();
-  document.getElementById('home-ansicht-btn')?.classList.toggle('hidden', !staff);
+  document.getElementById('partner-role-switcher')?.classList.toggle('hidden', !staff);
+  const rollen = psRollen();
+  document.querySelectorAll('[data-partner-role]').forEach(b => {
+    b.classList.toggle('hidden', !rollen.includes(b.dataset.partnerRole));
+    b.setAttribute('aria-pressed', String(b.dataset.partnerRole === partnerUiRole));
+  });
   if (!staff && partnerUiRole !== 'user' && partnerAccessKnown) {
     assignPartnerUiRole('user');
     saveStorage('boulder_partner_ui_preview', 'user');
