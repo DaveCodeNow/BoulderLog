@@ -25,7 +25,7 @@ import { closeModal, getActiveUserName, openModal } from './anmeldung.js';
 import { avatarInnerHtml } from './freunde.js';
 import { cmDraft, cmShow, communityEligibleGyms, openCommunitiesModal, openFriendsListModal,
   renderCommunitiesModal } from './community.js';
-import { canEditPartnerGym, partnerGymKeyById, renderPartnerRoleUi } from './partnerhallen.js';
+import { TEST_UI_KEY, canEditPartnerGym, partnerGymKeyById, renderPartnerRoleUi } from './partnerhallen.js';
 import { getSectorStatus, openPartnerGymModal, routeHiddenBySectorStatus } from './hallenplan.js';
 import { gymGradeLevels, routeGradeValue } from './hallenstatistik.js';
 import { loadActiveSession, openSessionModal, openSessionStart, routeToppedUnknown,
@@ -223,6 +223,12 @@ export async function applySeenFromAccount(nutzer = null) {
     seenAccount = { onb: loadStorage('boulder_onboarding', null) || {}, partnerTips: !!loadStorage(PT_TIPS_KEY, false),
       mapHelpOff: !!loadStorage(MAP_HELP_OFF_KEY, false) };
     saveSeenToAccount();
+  }
+  // ?testui=1 bzw. =0 auf diesem Gerät geöffnet: ins Konto übernehmen, danach zählt nur noch das Konto
+  const testUi = loadStorage(TEST_UI_KEY, null);
+  if (testUi !== null) {
+    if (!!seenAccount.testUi !== !!testUi) { seenAccount.testUi = !!testUi; saveSeenToAccount(); }
+    try { localStorage.removeItem(TEST_UI_KEY); } catch (e) { /* egal */ }
   }
   replaceOnboardingState(seenAccount.onb);
   seenAccount.onb = onboardingState;

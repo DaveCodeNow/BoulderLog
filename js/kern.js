@@ -524,7 +524,7 @@ export let communityGymMeta = {};     // gymId -> { communityId, communityName, 
 export let communityFeed = [];        // Community-Aktivitäten (Routen gesetzt, Umbau, Hallenkarte)
 export let communityStatsCache = { at: 0, data: null, error: null };   // gemeinsame Statistik (community_stats())
 export let feedMode = loadStorage('boulder_feed_mode', 'friends') === 'community' ? 'community' : 'friends';   // Feed-Umschalter
-export let partnerAdminData = {};        // Hallenadmin: gymId -> { code, validUntil, invites: [] }
+export let partnerAdminData = {};        // gymId -> { code, validUntil, geladen, fehler, invites: [] }; Theke: nur der Code
 export let partnerProfiles = {};         // Partnerhalle: gymId -> { logo, gallery: [], news: [] }
 export let partnerOfficialChallenges = {}; // Partnerhalle: gymId -> laufende/kommende offizielle Challenges
 export let partnerOps = { key: null, gymId: null, entries: [], months: {}, wishTemplates: [], planTemplates: [], wishError: null, error: null, loading: false };  // Hallenplan
@@ -537,6 +537,7 @@ export let partnerPlanEditingId = null;
 export let adminStatsGym = null;         // in der Hallenadmin-Statistik gewählte Partnerhalle
 export let pendingPartnerCreate = false; // "Neue Partnerhalle" läuft gerade über den Hallen-Dialog
 export const PARTNER_MAX_SETTERS = 5;
+export const PARTNER_MAX_COUNTER = 10;   // Theke; beide Grenzen prüft die Datenbank (partner_invite_setter)
 export const SECTOR_NEW_DAYS = 7;
 export const PARTNER_ROLE_RANK = { guest: 0, setter: 1, admin: 2 };
 export const PARTNER_VIEW_CAP = { user: 'guest', counter_staff: 'guest', routesetter: 'setter', hall_admin: 'admin' };

@@ -28,8 +28,8 @@ import { psAvatarHtml, psLevelHtml, renderPartnerPlan, renderPersonalHome } from
 export let partnerOpsHalle = '';   // bei mehreren Hallen: db_id der gewählten (Fenster „Ansicht“), sonst gilt die erste
 export function assignPartnerOpsHalle(id) { partnerOpsHalle = String(id || ''); }
 export function partnerOpsGyms() {
-  if (partnerUiRole !== 'hall_admin' && partnerUiRole !== 'routesetter') return [];
-  return Object.keys(scales).filter(n => scales[n].isPartner && scales[n].db_id && (partnerUiRole === 'hall_admin' ? scales[n].isOwner : isPartnerSetter(n)));
+  const passt = { hall_admin: n => scales[n].isOwner, routesetter: isPartnerSetter, counter_staff: n => scales[n].isOwner || scales[n].memberRole === 'counter_staff' }[partnerUiRole];
+  return passt ? Object.keys(scales).filter(n => scales[n].isPartner && scales[n].db_id && passt(n)) : [];
 }
 export function partnerOpsGymName() {
   const liste = partnerOpsGyms();
@@ -109,7 +109,7 @@ export async function loadPartnerOps(force = false) {
 
 // Startseite des Personals und offene Fenster neu zeichnen (js/personal.js)
 export function renderPartnerOps() {
-  if (currentAuthUser && partnerOpsGymName()) loadPartnerOps();
+  if (currentAuthUser && partnerUiRole !== 'counter_staff' && partnerOpsGymName()) loadPartnerOps();   // die Theke braucht keinen Plan
   renderPersonalHome();
   if (partnerUiRole === 'user' || partnerUiRole === 'counter_staff') return;
   if (!document.getElementById('partner-monat-modal').classList.contains('hidden')) renderPartnerPlan();
@@ -195,7 +195,7 @@ export function partnerPlanEntryBg(entry) {
 
 export function partnerPlanSetterChoices() {
   const invites = partnerAdminData[String(partnerOps.gymId)]?.invites || [];
-  const team = invites.filter(i => i.accepted_at && i.accepted_by).map(i => ({ id: i.accepted_by, name: i.name || i.email }));
+  const team = invites.filter(i => i.accepted_at && i.accepted_by && i.role !== 'counter_staff').map(i => ({ id: i.accepted_by, name: i.name || i.email }));
   return [{ id: currentAuthUser?.id, name: `${partnerOpsMyName()} (ich)` }, ...team].filter(s => s.id);
 }
 

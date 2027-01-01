@@ -12,6 +12,7 @@ import { communityOfferBackfill } from './community.js';
 import { maybeShowWelcome } from './startseite.js';
 import { partnerGymKeyById } from './partnerhallen.js';
 import { activatePartnerGymCode, openPartnerGymModal } from './hallenplan.js';
+import { psGueltigText } from './personal.js';
 import { socRoboHtml } from './social.js';
 import { rsMitgebrachteRoute } from './route-senden.js';
 // ---------- Ende Importe ----------
@@ -442,21 +443,36 @@ export function partnerCodeUntil(validUntil, withYear) {
   if (/infinity/i.test(String(validUntil)) || !Number.isFinite(t) || new Date(t).getFullYear() > 9000) return 'forever';
   return new Date(t).toLocaleDateString(uiLocale(), withYear ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' });
 }
+// Ein noch gültiger Code? Ein abgelaufener wird nie angezeigt, auch wenn die App offen geblieben ist
+export const partnerCodeGilt = d => !!d?.code && (partnerCodeUntil(d.validUntil) === 'forever' || Date.parse(d.validUntil) > Date.now());
 export let partnerQrPrintHtml = '';
-export async function openPartnerQrModal(gymId) {
-  const d = partnerAdminData[String(gymId)] || {};
+export async function partnerQrSvg(code) { await loadScriptOnce(QRGEN_SRC, 'qrcode'); return qrSvg(partnerQrUrl(code)); }
+export let partnerQrGym = null;   // Halle, deren Code im Fenster steht
+export async function openPartnerQrModal(gymId, drucken = false) {
+  if (!await fuellePartnerQr(gymId)) return;
+  if (drucken) printPartnerQr(); else openModal('partner-qr-modal');
+}
+// Offenes Fenster nachziehen: neuer Code erscheint, ein abgelaufener schließt es
+export function partnerQrAuffrischen() {
+  if (!partnerQrGym || document.getElementById('partner-qr-modal').classList.contains('hidden')) return;
+  const d = partnerAdminData[partnerQrGym];
+  if (!partnerCodeGilt(d)) { closeModal('partner-qr-modal'); leerePartnerQr(); }
+  else if (document.getElementById('pqr-code').textContent !== d.code) fuellePartnerQr(partnerQrGym);
+}
+export async function fuellePartnerQr(gymId) {
+  const d = partnerAdminData[String(gymId)] || {}, code = d.code;
   const gymName = partnerGymKeyById(gymId) || '';
-  if (!d.code) return;
-  try { await loadScriptOnce(QRGEN_SRC, 'qrcode'); }
-  catch (e) { alert('Der QR-Code konnte nicht erzeugt werden. Bitte versuche es erneut.'); return; }
-  const svg = qrSvg(partnerQrUrl(d.code));
+  if (!partnerCodeGilt(d)) return false;
+  let svg;
+  try { svg = await partnerQrSvg(d.code); }
+  catch (e) { alert('Der QR-Code konnte nicht erzeugt werden. Bitte versuche es erneut.'); return false; }
+  if (partnerAdminData[String(gymId)]?.code !== code || !partnerCodeGilt(d)) return false;   // inzwischen abgemeldet oder neuer Code
+  partnerQrGym = String(gymId);
   const untilRaw = partnerCodeUntil(d.validUntil, true);
   const until = untilRaw === 'forever' ? '' : (untilRaw || '');
   document.getElementById('pqr-gym').textContent = gymName;
   document.getElementById('pqr-code').textContent = d.code;
-  document.getElementById('pqr-until').textContent = until;
-  document.getElementById('pqr-until-wrap').classList.toggle('hidden', !until);
-  document.getElementById('pqr-forever').classList.toggle('hidden', untilRaw !== 'forever');
+  document.getElementById('pqr-until').textContent = psGueltigText(d);
   document.getElementById('pqr-img').innerHTML = svg;
   partnerQrPrintHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtmlText(gymName)} – Boulderlytics</title>
         <style>body{font-family:system-ui,-apple-system,sans-serif;text-align:center;color:#111;margin:40px}h1{font-size:28px;margin:0 0 6px}p{margin:6px 0;font-size:16px}
@@ -464,8 +480,9 @@ export async function openPartnerQrModal(gymId) {
         <body><h1>${escapeHtmlText(gymName)}</h1><p>${escapeHtmlText(t('Scanne den Code mit deiner Kamera, um die Halle in Boulderlytics freizuschalten.'))}</p>
         <div class="qr">${svg}</div><p class="small">${escapeHtmlText(t('Oder gib in Boulderlytics diesen Code ein:'))}</p><p class="code">${escapeHtmlText(d.code)}</p>
         ${until ? `<p class="small">${escapeHtmlText(t('Gültig bis'))} ${escapeHtmlText(until)}</p>` : ''}<\/body><\/html>`;   // „<\/“: Live Server u. Ä. halten das sonst für das Seitenende
-  openModal('partner-qr-modal');
+  return true;
 }
+export function leerePartnerQr() { partnerQrPrintHtml = ''; partnerQrGym = null; ['pqr-img', 'pqr-code', 'pqr-until', 'pqr-gym'].forEach(id => { document.getElementById(id).innerHTML = ''; }); }   // auch beim Abmelden
 // Drucken über einen unsichtbaren Rahmen (funktioniert auch in der App vom Startbildschirm)
 export function printPartnerQr() {
   if (!partnerQrPrintHtml) return;

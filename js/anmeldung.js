@@ -556,7 +556,7 @@ supabaseClient.auth.onAuthStateChange(async (event, session) => {
     if (event === 'INITIAL_SESSION' && AUTH_EMAIL_CHANGE_FROM_URL) accEmailChangeReturned(AUTH_EMAIL_CHANGE_FROM_URL);
     // Einladungslink ohne Login geöffnet: zuerst anmelden bzw. registrieren (mit der eingeladenen E-Mail)
     if (event === 'INITIAL_SESSION' && getPendingPartnerInvite()) {
-      alert('Du wurdest als Routesetter eingeladen. Bitte melde dich mit der E-Mail-Adresse an, an die die Einladung ging.');
+      alert('Du wurdest in ein Hallenteam eingeladen. Bitte melde dich mit der E-Mail-Adresse an, an die die Einladung ging.');
       openAuthModal('login');
     }
   }

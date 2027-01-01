@@ -5,8 +5,8 @@ import './startseite.js'; // Ladereihenfolge: dieses Modul läuft direkt nach st
 import { supabaseClient } from './supabase-start.js';
 import { PARTNER_ROLE_RANK, PARTNER_VIEW_CAP, assignMapEditMode, assignPartnerAdminData,
   assignPartnerOfficialChallenges, assignPartnerProfiles, assignPendingMapGym, assignPendingPartnerCreate,
-  currentAuthUser, fillPartnerIcons, loadStorage, mapEditMode, partnerAdminData, partnerOfficialChallenges,
-  partnerProfiles, saveStorage, scales, uiLocale } from './kern.js';
+  currentAuthUser, fillPartnerIcons, mapEditMode, partnerAdminData, partnerOfficialChallenges, partnerProfiles,
+  saveStorage, scales, uiLocale } from './kern.js';
 import { fetchAllUserDataFromSupabase } from './sync.js';
 import { PARTNER_UI_ROLES, assignPartnerUiRole, currentTab, initMapGymDropdown, partnerUiRole,
   populateFilterLevelDropdowns, switchView, updateMapEditModeUI, updateMapPartnerLogo } from './navigation.js';
@@ -14,10 +14,11 @@ import { getMapGymName, renderMapView } from './karte-ansicht.js';
 import { openMapBuilder } from './karte-bau.js';
 import { escapeHtmlText } from './routen.js';
 import { closeModal, openAuthModal, openModal } from './anmeldung.js';
-import { renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding,
-  renderHomeToday } from './startseite.js';
-import { renderPartnerOps } from './hallenplan.js';
-import { renderPartnerTeam, renderPartnerZugang, renderPersonalHalle } from './personal.js';
+import { renderHome, renderHomeFocus, renderHomeHighlights, renderHomeOnboarding, renderHomeToday,
+  seenFlag } from './startseite.js';
+import { assignPartnerOpsHalle, renderPartnerOps } from './hallenplan.js';
+import { partnerCodeGilt } from './einladungen.js';
+import { renderPartnerTeam, renderPartnerZugang, renderPersonalHalle, renderPersonalHome } from './personal.js';
 import { renderLoose } from './lose.js';
 import { compressImageFile, openCustomScaleModal, renderGymScalesView } from './logbuch-hallen.js';
 import { gymPauseOpen } from './statistik-basis.js';
@@ -30,7 +31,8 @@ import { chCountdown, chFmtDate, chFmtMinutes, chIsRelative, chState, chSwitchTa
 // Normale Nutzer*innen sehen nur die Nutzeransicht. Den Umschalter bekommen:
 //  - wer eine Partnerhalle besitzt (Hallenadmin),
 //  - wer in einer Partnerhalle Routesetter- oder Thekenrolle hat,
-//  - Tester*innen, die die App einmal mit ?testui=1 öffnen (zurücknehmen mit ?testui=0).
+//  - Tester*innen, die die App einmal mit ?testui=1 öffnen (zurücknehmen mit ?testui=0);
+//    gemerkt im Konto (user_metadata.seen.testUi), gilt also auf allen Geräten.
 // Das ist nur die Oberfläche – was jemand wirklich darf, prüft weiterhin die Datenbank (RLS).
 export const TEST_UI_KEY = 'boulder_test_ui';
 export let partnerAccessKnown = false;   // erst nach dem Laden der Partnerhallen wissen wir, wer Personal ist
@@ -51,7 +53,7 @@ export function partnerStaffAccess() {
     admin: gyms.some(s => s.isOwner),
     setter: gyms.some(s => !s.isOwner && s.memberRole === 'routesetter'),
     counter: gyms.some(s => !s.isOwner && s.memberRole === 'counter_staff'),
-    testUi: !!loadStorage(TEST_UI_KEY, false)
+    testUi: seenFlag('testUi', TEST_UI_KEY)
   };
 }
 export function canUseTestOverview() {
@@ -94,7 +96,6 @@ export function renderPartnerRoleUi() {
     return;
   }
 
-  document.getElementById('partner-home-counter')?.classList.toggle('hidden', partnerUiRole !== 'counter_staff');
   document.querySelectorAll('[data-user-home-only]').forEach(section => {
     section.classList.toggle('hidden', partnerUiRole !== 'user');
   });
@@ -215,8 +216,11 @@ export function selectPartnerGym(gymName) {
 }
 
 // Rückmeldung in den Einstellungen und in den Fenstern Team und Zugangscode
+export let thekeMeldungAus = 0;
 export function showPartnerAdminResult(text) {
-  ['partner-admin-code-result', 'partner-admin-team-result', 'partner-zugang-result'].forEach(id => {
+  clearTimeout(thekeMeldungAus);
+  if (text) thekeMeldungAus = setTimeout(() => document.getElementById('theke-result')?.classList.add('hidden'), 4000);   // an der Theke nur kurz
+  ['partner-admin-code-result', 'partner-admin-team-result', 'partner-zugang-result', 'theke-result'].forEach(id => {
     const result = document.getElementById(id);
     if (!result) return;
     result.textContent = text;
@@ -241,9 +245,11 @@ export async function enablePartnerGym() {
   const gymId = document.getElementById('partner-admin-gym-select')?.value;
   if (!currentAuthUser) { showPartnerAdminResult('Bitte melde dich mit dem Hallenadmin-Konto an.'); return; }
   if (!gymId) { showPartnerAdminResult('Wähle zuerst ein eigenes Hallenprofil.'); return; }
+  const ich = currentAuthUser.id;
   try {
     const row = await partnerEnableGymById(gymId);
     await fetchAllUserDataFromSupabase();
+    if (currentAuthUser?.id !== ich) return;   // Adresse oder Code nie dem nächsten Konto zeigen
     showPartnerAdminResult(`Partnerhalle eingerichtet · Zugangscode: ${row.code}`);
   } catch (error) {
     showPartnerAdminResult(`Partnerhalle konnte nicht eingerichtet werden: ${error.message || error}`);
@@ -269,7 +275,7 @@ export async function confirmPartnerCode() {
 export async function createPartnerCode(gymId, validDays) {
   try {
     const row = await partnerEnableGymById(gymId, validDays);
-    partnerAdminData[String(gymId)] = { ...(partnerAdminData[String(gymId)] || { invites: [] }), code: row.code, validUntil: row.valid_until };
+    partnerAdminData[String(gymId)] = { ...(partnerAdminData[String(gymId)] || { invites: [] }), code: row.code, validUntil: row.valid_until, geladen: Date.now(), fehler: false };
     renderPartnerAdminGymList();
   } catch (error) {
     showPartnerAdminResult(`Neuer Code konnte nicht erzeugt werden: ${error.message || error}`);
@@ -306,9 +312,11 @@ export async function finishPartnerGymCreation(gymName) {
   assignPendingPartnerCreate(false);
   const key = Object.keys(scales).find(n => scales[n].isOwner && n === gymName);
   if (!key || !scales[key].db_id) { showPartnerAdminResult('Halle gespeichert, aber nicht gefunden – bitte unten unter „Bestehendes Profil freigeben“ freigeben.'); return; }
+  const ich = currentAuthUser?.id;
   try {
     const row = await partnerEnableGymById(scales[key].db_id);
     await fetchAllUserDataFromSupabase();
+    if (currentAuthUser?.id !== ich) return;
     showPartnerAdminResult(`„${gymName}“ ist jetzt Partnerhalle · Zugangscode: ${row.code}. Nächster Schritt: Hallenkarte bauen.`);
   } catch (error) {
     showPartnerAdminResult(`Halle gespeichert, Freigabe fehlgeschlagen: ${error.message || error}`);
@@ -329,22 +337,19 @@ export function openPartnerGymMapBuilder(gymId) {
   setTimeout(() => { if (getMapGymName() === key) openMapBuilder(); }, 120);
 }
 
-// ---------- Hallenadmin: Codes & Routesetter laden und anzeigen ----------
+// ---------- Hallenadmin und Theke: Zugangscode; nur Hallenadmin: Team ----------
 export async function loadPartnerAdminData() {
   assignPartnerAdminData({});
-  const ids = Object.values(scales).filter(s => s.isPartner && s.isOwner && s.db_id).map(s => s.db_id);
-  if (!currentAuthUser || !ids.length) return;
-  ids.forEach(id => { partnerAdminData[String(id)] = { code: null, validUntil: null, invites: [] }; });
-  const [{ data: codes, error: codeErr }, { data: invites, error: inviteErr }] = await Promise.all([
-    supabaseClient.from('partner_gym_codes').select('gym_id, code, valid_until, created_at').in('gym_id', ids).gt('valid_until', new Date().toISOString()).order('created_at', { ascending: false }),
-    supabaseClient.from('partner_gym_invites').select('id, gym_id, email, token, accepted_at, accepted_by, created_at').in('gym_id', ids).order('created_at')
+  const hallen = Object.values(scales).filter(s => s.isPartner && s.db_id), ids = hallen.filter(s => s.isOwner).map(s => s.db_id);
+  const codeIds = hallen.filter(s => s.isOwner || s.memberRole === 'counter_staff').map(s => s.db_id);
+  if (!currentAuthUser || !codeIds.length) return;
+  const stand = partnerAdminData;   // wechselt beim Abmelden und beim nächsten Laden
+  codeIds.forEach(id => { stand[String(id)] = { code: null, validUntil: null, geladen: 0, fehler: false, invites: [] }; });
+  const [, { data: invites, error: inviteErr }] = await Promise.all([
+    ladePartnerCodes(codeIds),
+    ids.length ? supabaseClient.from('partner_gym_invites').select('*').in('gym_id', ids).order('created_at') : { data: [] }   // * : role gibt es erst seit supabase_partner_counter.sql
   ]);
-  if (codeErr) console.warn('Zugangscodes konnten nicht geladen werden:', codeErr.message);
   if (inviteErr) console.warn('Einladungen konnten nicht geladen werden:', inviteErr.message);
-  (codes || []).forEach(c => {
-    const d = partnerAdminData[String(c.gym_id)];
-    if (d && !d.code) { d.code = c.code; d.validUntil = c.valid_until; }
-  });
   // Anzeigename der Setter (für den Hallenplan): Benutzername, sonst der Teil der E-Mail vor dem @
   const userIds = (invites || []).map(i => i.accepted_by).filter(Boolean);
   const names = {};
@@ -352,9 +357,29 @@ export async function loadPartnerAdminData() {
     const { data: profs } = await supabaseClient.from('profiles').select('id, username').in('id', userIds);
     (profs || []).forEach(p => { if (p.username) names[p.id] = p.username; });
   }
+  if (partnerAdminData !== stand) return;
   (invites || []).forEach(i => {
     i.name = names[i.accepted_by] || String(i.email || '').split('@')[0];
-    partnerAdminData[String(i.gym_id)]?.invites.push(i);
+    stand[String(i.gym_id)]?.invites.push(i);
+  });
+}
+
+// Gültige Codes laden. Bei einem Fehler bleibt der bisherige Code stehen und `fehler` wird gesetzt (sonst hieße es „Kein gültiger Code“)
+export async function ladePartnerCodes(ids) {
+  const stand = partnerAdminData;
+  let antwort;
+  try { antwort = await supabaseClient.from('partner_gym_codes').select('gym_id, code, valid_until, created_at').in('gym_id', ids).gt('valid_until', new Date().toISOString()).order('created_at', { ascending: false }); }
+  catch (e) { antwort = { error: e }; }
+  if (antwort.error) console.warn('Zugangscodes konnten nicht geladen werden:', antwort.error.message);
+  ids.forEach(id => {
+    const d = partnerAdminData === stand && stand[String(id)];   // Abmeldung während des Ladens: verwerfen
+    if (!d) return;
+    d.geladen = Date.now();
+    d.fehler = !!antwort.error;
+    if (antwort.error) return;
+    const c = (antwort.data || []).find(x => String(x.gym_id) === String(id));
+    d.code = c?.code || null;
+    d.validUntil = c?.valid_until || null;
   });
 }
 
@@ -632,46 +657,54 @@ export function renderPartnerAdminGymList() {
   renderPartnerTeam();
   renderPartnerZugang();
   if (partnerUiRole === 'hall_admin') renderGymScalesView();
+  if (partnerUiRole === 'counter_staff') renderPersonalHome();
 }
 
-// ---------- Hallenadmin: Routesetter per E-Mail-Link einladen ----------
+// ---------- Hallenadmin: Routesetter oder Theke per E-Mail-Link einladen ----------
 export async function invitePartnerSetter(e, gymId) {
   e.preventDefault();
   const form = e.target;
   const email = form.email.value.trim().toLowerCase();
   if (!email) return;
+  const ich = currentAuthUser?.id, theke = form.rolle?.value === 'counter_staff';
   const submit = form.querySelector('button[type="submit"]');
   if (submit) submit.disabled = true;
   try {
-    const { data, error } = await supabaseClient.rpc('partner_invite_setter', { p_gym_id: gymId, p_email: email });
+    const { data, error } = await supabaseClient.rpc('partner_invite_setter', { p_gym_id: gymId, p_email: email, ...(theke ? { p_role: 'counter_staff' } : {}) });
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
     if (!row?.token) throw new Error('Die Datenbank hat keine Einladung zurückgegeben.');
     const link = partnerInviteLink(row.token);
     // Supabase verschickt einen Login-Link (Magic Link), der direkt auf den Einladungslink zurückführt
     const { error: mailError } = await supabaseClient.auth.signInWithOtp({ email, options: { emailRedirectTo: link, shouldCreateUser: true } });
+    if (currentAuthUser?.id !== ich) return;
     await loadPartnerAdminData();
+    if (currentAuthUser?.id !== ich) return;
     renderPartnerAdminGymList();
     showPartnerAdminResult(mailError
       ? `Einladung angelegt, aber die E-Mail konnte nicht verschickt werden (${mailError.message}). Kopiere den Link und schicke ihn selbst an ${email}.`
       : `Einladungs-E-Mail an ${email} verschickt. Alternativ kannst du den Link kopieren und selbst weitergeben.`);
   } catch (error) {
+    if (currentAuthUser?.id !== ich) return;
     showPartnerAdminResult(`Einladung fehlgeschlagen: ${error.message || error}`);
     if (submit) submit.disabled = false;
   }
 }
 
 export async function removePartnerSetter(inviteId, gymId) {
-  if (!await uiConfirm('Diesen Routesetter aus dem Team entfernen? Der Zugang wird sofort entzogen.')) return;
+  const d = partnerAdminData[String(gymId)], inv = d?.invites.find(i => String(i.id) === String(inviteId));
+  const dabei = !!inv?.accepted_at, theke = inv?.role === 'counter_staff';
+  if (!await uiConfirm(!dabei ? 'Diese Einladung zurückziehen? Der Link funktioniert dann nicht mehr.' : 'Diese Person aus dem Team entfernen? Der Zugang wird sofort entzogen.')) return;
   const { error } = await supabaseClient.rpc('partner_remove_setter', { p_invite_id: inviteId });
   if (error) { showPartnerAdminResult(`Entfernen fehlgeschlagen: ${error.message}`); return; }
-  const d = partnerAdminData[String(gymId)];
   if (d) d.invites = d.invites.filter(i => String(i.id) !== String(inviteId));
   renderPartnerAdminGymList();
-  showPartnerAdminResult('Routesetter entfernt.');
+  showPartnerAdminResult(dabei ? 'Aus dem Team entfernt.' : 'Einladung zurückgezogen.');
+  // Wer an der Theke war, kennt den Code: er gilt sonst weiter
+  if (dabei && theke && partnerCodeGilt(d) && await uiConfirm('Die Person kennt den aktuellen Zugangscode. Möchtest du einen neuen erzeugen? Ausgedruckte Codes gelten dann nicht mehr.', { ok: 'Neuer Code', cancel: 'Code behalten' })) regeneratePartnerCode(gymId);
 }
 
-// ---------- Routesetter: Einladung annehmen ----------
+// ---------- Hallenteam: Einladung annehmen ----------
 // Der Link enthält ?setter_invite=TOKEN. Das Token wird gemerkt, damit es Login/Registrierung übersteht.
 export const PENDING_INVITE_KEY = 'boulder_pending_setter_invite';
 (function capturePartnerInviteFromUrl() {
@@ -702,6 +735,13 @@ export async function acceptPendingPartnerInvite() {
     try { localStorage.removeItem(PENDING_INVITE_KEY); } catch (e) { /* egal */ }
     if (!row?.accepted) { alert(row?.message || 'Diese Einladung ist ungültig oder wurde zurückgezogen.'); return; }
     await fetchAllUserDataFromSupabase();
+    if (row.role === 'counter_staff') {
+      switchView('home');
+      assignPartnerOpsHalle(row.gym_id);
+      setPartnerUiRole('counter_staff');
+      alert(`Willkommen an der Theke von „${row.gym_name}“! Den Zugangscode für Gäste findest du jetzt auf der Startseite.`);
+      return;
+    }
     setPartnerUiRole('routesetter');
     alert(`Willkommen im Schrauberteam von „${row.gym_name}“! In der Hallenkarte kannst du jetzt Routen setzen und den Sektorstatus pflegen.`);
     const key = partnerGymKeyById(row.gym_id);

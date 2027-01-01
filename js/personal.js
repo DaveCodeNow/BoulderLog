@@ -1,25 +1,28 @@
-/* Boulderlytics – Ansichten für Hallenpersonal (Hallenadmin, Routesetter): Startseite, Monatsplan, Auftrag, Team, Zugangscode, Hallenverwaltung.
+/* Boulderlytics – Ansichten für Hallenpersonal (Hallenadmin, Routesetter, Theke): Startseite, Monatsplan, Auftrag, Team, Zugangscode, Hallenverwaltung.
    ES-Modul: alles auf oberster Ebene wird exportiert; den Importblock darunter erzeugt intern/tools/build.ps1. */
 // ---------- Importe: erzeugt von intern/tools/build.ps1 – nicht von Hand ändern ----------
 import './hallenstatistik.js'; // Ladereihenfolge: dieses Modul läuft direkt nach hallenstatistik.js
 import { symPfad } from './symbole.js';
-import { PARTNER_MAX_SETTERS, PLAN_MONTHS_AHEAD, assignPartnerPlanMonthOffset, assignPartnerPlanSelectedDay,
-  currentAuthUser, gradKurz, gymLevelLayouts, homeGym, mapRoutes, partnerAdminData, partnerOfficialChallenges,
-  partnerOps, partnerPlanMonthOffset, partnerPlanSelectedDay, scales, uiLocale } from './kern.js';
+import { PARTNER_MAX_COUNTER, PARTNER_MAX_SETTERS, PLAN_MONTHS_AHEAD, assignPartnerPlanMonthOffset,
+  assignPartnerPlanSelectedDay, currentAuthUser, gradKurz, gymLevelLayouts, homeGym, mapRoutes, partnerAdminData,
+  partnerOfficialChallenges, partnerOps, partnerPlanMonthOffset, partnerPlanSelectedDay, scales,
+  uiLocale } from './kern.js';
 import { partnerUiRole, startRouteEditMode } from './navigation.js';
 import { getMapGymName, layoutHasShapes } from './karte-ansicht.js';
 import { escapeHtmlText, jsAttrArg } from './routen.js';
 import { closeModal, openModal } from './anmeldung.js';
-import { partnerGymTileHtml, partnerHasProfileContent, partnerInviteLink, partnerStaffAccess, selectPartnerGym,
-  setPartnerUiRole, showPartnerAdminResult } from './partnerhallen.js';
+import { ladePartnerCodes, partnerGymTileHtml, partnerHasProfileContent, partnerInviteLink, partnerStaffAccess,
+  selectPartnerGym, setPartnerUiRole, showPartnerAdminResult } from './partnerhallen.js';
 import { assignPartnerOpsHalle, ensurePartnerPlanSetterColors, getSectorStatus, partnerOpsGymName, partnerOpsGyms,
   partnerOpsIsAdmin, partnerPlanEntryBg, partnerPlanIsMine, partnerPlanSetterColor, partnerPlanSharing,
   partnerPlanShowOthers, partnerPlanVisibleEntries, planIsoDay, planMinOffset, planMontag, planMonthKeyOf,
   planMonthOffsetOf, planMonthStart, planParseDay, planTargetLabel, sectorNamesForGym } from './hallenplan.js';
-import { partnerCodeUntil } from './einladungen.js';
+import { leerePartnerQr, partnerCodeGilt, partnerCodeUntil, partnerQrAuffrischen,
+  partnerQrSvg } from './einladungen.js';
 import { DAY_MS, computePartnerStats, gymGradeLevels, ownPartnerGymNames, partnerStatDeviations, partnerTargetCount,
   partnerTargets, pasNum, routeSectorName, routeSetTs } from './hallenstatistik.js';
 import { gymPauseOpen } from './statistik-basis.js';
+import { chIsRelative } from './challenges.js';
 // ---------- Ende Importe ----------
 
 // Neuer Aufbau 1.1.2027 (Entwurf: intern/docs/entwuerfe/personal-ansichten). Ein Gerüst für beide Rollen: Bühne „Heute“, Woche, Wände;
@@ -100,7 +103,7 @@ export function waehleAnsicht(rolle) { closeModal('ansicht-modal'); setPartnerUi
 export function renderPersonalHome() {
   const box = document.getElementById('personal-home');
   if (!box) return;
-  const personal = partnerUiRole !== 'user', admin = partnerOpsIsAdmin(), zeigen = admin || partnerUiRole === 'routesetter';
+  const personal = partnerUiRole !== 'user', admin = partnerOpsIsAdmin(), theke = partnerUiRole === 'counter_staff';
   const gym = partnerOpsGymName() || Object.keys(scales).find(n => scales[n].isPartner && (scales[n].isOwner || scales[n].memberRole)) || '';
   const kopf = document.getElementById('personal-kopf');
   kopf.classList.toggle('hidden', !personal);
@@ -109,9 +112,10 @@ export function renderPersonalHome() {
     document.getElementById('personal-halle').textContent = gym || window.t('Hallenbetrieb');
     document.getElementById('personal-rolle').textContent = PS_ROLLEN[partnerUiRole][1];
   }
-  box.classList.toggle('hidden', !zeigen);
-  if (!zeigen) { box.innerHTML = ''; return; }
+  box.classList.toggle('hidden', !personal);
+  if (!personal) { box.innerHTML = ''; return; }
   if (!currentAuthUser || !partnerOpsGymName()) { box.innerHTML = psLeerHtml(admin); return; }
+  if (theke) { renderTheke(box, gym); return; }
   const fehler = partnerOps.error ? `<p class="ps-fehler" role="status">Der Hallenplan konnte nicht geladen werden. Prüfe deine Verbindung und öffne die App neu.</p>` : '';
   box.innerHTML = fehler + (admin ? psAdminHtml(gym) : psSetterHtml(gym)) + psWaendeHtml(gym);
 }
@@ -177,7 +181,7 @@ export function psLegendeHtml(liste) {
 export function psZuTun(gym) {
   const out = [], id = jsAttrArg(String(scales[gym].db_id)), heute = psHeute(), d = partnerAdminData[String(scales[gym].db_id)];
   if (!gymLevelLayouts(gym).some(x => layoutHasShapes(x.layout))) out.push({ ico: '🗺️', titel: 'Hallenkarte', sub: 'Noch nicht gebaut', handler: `openPartnerGymMapBuilder(${id})` });
-  if (d && !d.code) out.push({ ico: '🔑', titel: 'Zugangscode', sub: 'Kein gültiger Code', handler: 'openPartnerZugang()' });
+  if (d && !d.fehler && !partnerCodeGilt(d)) out.push({ ico: '🔑', titel: 'Zugangscode', sub: 'Kein gültiger Code', handler: 'openPartnerZugang()' });
   if (!partnerOps.loading && !partnerOps.error) {
     [0, 1].forEach(o => {
       const m = planIsoDay(planMonthStart(o));
@@ -196,7 +200,7 @@ export function psZuTun(gym) {
 }
 export function psAdminHtml(gym) {
   const id = jsAttrArg(String(scales[gym].db_id)), tun = psZuTun(gym), { deviations, targetCount } = partnerStatDeviations(gym);
-  const invites = partnerAdminData[String(scales[gym].db_id)]?.invites || [], team = invites.filter(i => i.accepted_at), offen = invites.length - team.length;
+  const invites = partnerAdminData[String(scales[gym].db_id)]?.invites || [], team = invites.filter(i => i.accepted_at), offen = invites.length - team.length, theke = team.filter(i => i.role === 'counter_staff').length;
   return `${psBuehneHtml(true)}${psWocheHtml(true)}
     <div class="ps-kacheln">
       <section class="kasten-flaeche ps-tun"><div class="ps-kopf"><b>Zu tun</b></div>
@@ -204,7 +208,7 @@ export function psAdminHtml(gym) {
       <button type="button" class="kasten-flaeche" data-on-click="${targetCount ? `openPartnerAdminStats(${id})` : `openPartnerTargetsModal(${id})`}"><span class="ps-kopf"><b>Ziele</b>${PS_PFEIL}</span>
         ${targetCount ? deviations.length ? `<span class="ps-zahl daneben">${deviations.length}</span><small>${deviations.length === 1 ? 'Wert daneben' : 'Werte daneben'}</small>` : `<span class="ps-zahl">✓</span><small>Alles im Ziel</small>` : '<span class="ps-zahl">–</span><small>Ziele festlegen</small>'}</button>
       <button type="button" class="kasten-flaeche" data-on-click="openPartnerTeam()"><span class="ps-kopf"><b>Team</b>${PS_PFEIL}</span>
-        ${team.length ? `<span class="ps-avs">${team.map(i => psAvatarHtml({ id: i.accepted_by, name: i.name || i.email }, true)).join('')}</span>` : '<span class="ps-zahl">0</span>'}<small>${offen ? offen === 1 ? '1 Einladung offen' : `${offen} Einladungen offen` : `${team.length} von ${PARTNER_MAX_SETTERS} Plätzen`}</small></button>
+        ${team.length ? `<span class="ps-avs">${team.slice(0, team.length > 4 ? 3 : 4).map(i => psAvatarHtml({ id: i.accepted_by, name: i.name || i.email }, true)).join('')}${team.length > 4 ? `<span class="ps-av gross mehr" data-i18n-skip>+${team.length - 3}</span>` : ''}</span>` : '<span class="ps-zahl">0</span>'}<small>${offen ? offen === 1 ? '1 Einladung offen' : `${offen} Einladungen offen` : theke ? `${team.length - theke} Routesetter · ${theke} Theke` : `${team.length} von ${PARTNER_MAX_SETTERS} Plätzen`}</small></button>
     </div>`;
 }
 export function psSetterHtml() {
@@ -220,15 +224,78 @@ export function psTerminHtml(e, an = false) {
   return psZeileHtml({ links: psDatumHtml(e.day, an), titel: e.sector_name, sub: psTerminSub(e), name: true, cls: e.day < psHeute() ? 'vorbei' : '',
     rechts: `${psGeaendertHtml(e)}${psAvatareHtml(e)}${PS_PFEIL}`, handler: partnerOpsIsAdmin() ? `openPartnerPlanEntry(${jsAttrArg(e.id)})` : `openPartnerAuftrag(${jsAttrArg(e.id)})` });
 }
-export function psWaendeHtml(gym) {
+// Wände mit Status, Umbau zuerst
+export function psWandListe(gym) {
   const rang = { resetting: 0, new: 1, outdated: 2 }, st = scales[gym].sectorStatus || {};
-  const liste = Object.keys(st).map(n => ({ n, s: getSectorStatus(gym, n), t: st[n].updatedAt })).filter(x => x.s).sort((a, b) => rang[a.s] - rang[b.s] || a.n.localeCompare(b.n, uiLocale()));
-  const handler = `openSectorStatusModal(${jsAttrArg(gym)})`;
-  const zeile = x => psZeileHtml({ links: x.s === 'resetting' ? psIcoHtml(PS_SPERRE) : x.s === 'new' ? psIcoHtml('✨', 'var(--accent)') : psIcoHtml('🕘'), titel: x.n, name: true,
+  return Object.keys(st).map(n => ({ n, s: getSectorStatus(gym, n), t: st[n].updatedAt })).filter(x => x.s).sort((a, b) => rang[a.s] - rang[b.s] || a.n.localeCompare(b.n, uiLocale()));
+}
+export function psWandZeileHtml(x, handler) {
+  return psZeileHtml({ links: x.s === 'resetting' ? psIcoHtml(PS_SPERRE) : x.s === 'new' ? psIcoHtml('✨', 'var(--accent)') : psIcoHtml('🕘'), titel: x.n, name: true,
     sub: x.s === 'resetting' ? 'Wird umgeschraubt' : x.s === 'outdated' ? 'Routen veraltet' : x.t ? `Neu seit ${new Date(x.t).toLocaleDateString(uiLocale(), { weekday: 'long' })}` : 'Neu', handler });
+}
+export function psWaendeHtml(gym) {
+  const liste = psWandListe(gym), handler = `openSectorStatusModal(${jsAttrArg(gym)})`;
   return `<section class="kasten"><div class="ps-kopf"><b>Wände</b><button type="button" class="ps-link" data-on-click="${handler}">Status ändern ›</button></div>
-      ${liste.slice(0, 5).map(zeile).join('') || psZeileHtml({ links: psIcoHtml('✅', 'var(--accent)'), titel: 'Alle Wände normal', sub: 'Kein Umbau, nichts veraltet', handler })}
+      ${liste.slice(0, 5).map(x => psWandZeileHtml(x, handler)).join('') || psZeileHtml({ links: psIcoHtml('✅', 'var(--accent)'), titel: 'Alle Wände normal', sub: 'Kein Umbau, nichts veraltet', handler })}
       ${liste.length > 5 ? psZeileHtml({ links: psIcoHtml('⋯'), titel: `${liste.length - 5} weitere`, handler }) : ''}</section>`;
+}
+
+// ---------- Theke: Zugangscode groß, darunter, was Gäste heute fragen ----------
+export const THEKE_NEU_MS = 5 * 60000;   // so oft wird der Code nachgeladen, solange die Ansicht offen ist
+export let thekeQr = { code: '', svg: '' };
+export let thekeLaedt = false;
+export let thekeZeigt = false;   // steht gerade ein Code auf der Startseite?
+export function renderTheke(box, gym) {
+  const id = String(scales[gym].db_id), d = partnerAdminData[id] || {}, gilt = partnerCodeGilt(d), arg = jsAttrArg(id);
+  const laedt = !gilt && !d.geladen, admin = scales[gym].isOwner;
+  const kopf = gilt ? `<div id="theke-qr" class="ps-qr">${thekeQr.code === d.code ? thekeQr.svg : ''}</div><b data-i18n-skip>${escapeHtmlText(d.code)}</b><p>${psGueltigText(d)}</p>
+      <button type="button" class="leiste-haupt bg-emerald-600" data-on-click="openPartnerQrModal(${arg})">🔍 <span>Groß anzeigen</span></button>
+      <div><button type="button" class="ps-neben" data-on-click="openPartnerQrModal(${arg}, true)">Drucken</button><button type="button" class="ps-neben" data-on-click="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Code kopieren</button></div>`
+    : `<strong class="ps-gross">${laedt ? 'Lädt …' : d.fehler ? 'Code nicht geladen' : 'Kein gültiger Code'}</strong><p>${laedt ? '&nbsp;' : d.fehler ? 'Prüfe deine Verbindung und versuche es noch einmal.' : admin ? 'Erzeuge einen neuen, damit Gäste die Halle freischalten können.' : 'Bitte den Hallenadmin, einen neuen zu erzeugen.'}</p>
+      ${laedt ? '' : admin && !d.fehler ? `<button type="button" class="leiste-haupt bg-emerald-600" data-on-click="regeneratePartnerCode(${arg})">Code erzeugen</button>` : '<button type="button" class="leiste-haupt bg-emerald-600" data-on-click="thekeNeuLaden()">Neu laden</button>'}`;
+  const meldung = document.getElementById('theke-result');   // „Zugangscode kopiert.“ übersteht ein Neuzeichnen
+  const text = gilt && thekeQr.code === d.code && meldung && !meldung.classList.contains('hidden') ? meldung.textContent : '';
+  box.innerHTML = `<section class="kasten-flaeche ps-kasten ps-code ps-theke"><p class="ps-ober">Zugangscode für Gäste</p>${kopf}<p id="theke-result" class="ps-status-text${text ? '' : ' hidden'}" role="status">${escapeHtmlText(text)}</p></section>${psHeuteHtml(gym)}`;
+  thekeZeigt = gilt;
+  if (gilt && thekeQr.code !== d.code) zeichneThekeQr(d.code);
+  partnerQrAuffrischen();
+  thekeAuffrischen();
+}
+export async function zeichneThekeQr(code) {
+  let svg = '';
+  try { svg = await partnerQrSvg(code); } catch (e) { /* ohne QR-Code: der Code steht als Text darunter */ }
+  const el = document.getElementById('theke-qr'), d = partnerAdminData[String(scales[partnerOpsGymName()]?.db_id)];
+  if (!el || d?.code !== code) return;
+  if (!svg) { el.remove(); return; }
+  thekeQr = { code, svg };
+  el.innerHTML = svg;
+}
+// Das Gerät an der Theke bleibt oft tagelang offen: Erzeugt der Hallenadmin einen neuen Code, erscheint er hier von selbst
+export async function thekeAuffrischen(sofort = false) {
+  const gym = partnerOpsGymName();
+  if (partnerUiRole !== 'counter_staff' || !currentAuthUser || !gym || document.hidden || thekeLaedt) return;
+  const id = String(scales[gym].db_id), d = partnerAdminData[id];
+  if (d && thekeZeigt && !partnerCodeGilt(d)) { sofort = true; renderPersonalHome(); }   // gerade abgelaufen: sofort weg, dann nach einem neuen fragen
+  if (!d || (!sofort && Date.now() - d.geladen < THEKE_NEU_MS)) return;
+  thekeLaedt = true;
+  try { await ladePartnerCodes([id]); } finally { thekeLaedt = false; }
+  if (partnerUiRole === 'counter_staff') renderPersonalHome();
+}
+export function thekeNeuLaden() { thekeAuffrischen(true); }
+document.addEventListener('visibilitychange', () => { thekeAuffrischen(); });
+setInterval(() => { thekeAuffrischen(); }, 60000);
+
+// „Heute in der Halle“: gesperrte und neue Wände, neue Routen, laufende Challenges
+export function psHeuteHtml(gym) {
+  const karte = `selectPartnerGym(${jsAttrArg(gym)})`, jetzt = Date.now();
+  const zeilen = psWandListe(gym).filter(x => x.s !== 'outdated').map(x => psWandZeileHtml(x, karte));
+  const neu = computePartnerStats(gym).active.filter(r => { const alt = (jetzt - routeSetTs(r)) / DAY_MS; return alt >= 0 && alt < 8; }).length;
+  if (neu) zeilen.push(psZeileHtml({ links: psIcoHtml('🗺️'), titel: neu === 1 ? '1 neue Route' : `${neu} neue Routen`, sub: 'In den letzten 7 Tagen', handler: karte }));
+  (partnerOfficialChallenges[String(scales[gym].db_id)] || []).filter(c => chIsRelative(c) || (Date.parse(c.start_date) <= jetzt && Date.parse(c.end_date) > jetzt)).slice(0, 3).forEach(c => {
+    const tage = chIsRelative(c) ? 0 : Math.ceil((Date.parse(c.end_date) - jetzt) / DAY_MS);
+    zeilen.push(psZeileHtml({ links: psIcoHtml('🏅', 'var(--chal)'), titel: c.title, name: true, sub: `Challenge${tage ? tage === 1 ? ' · noch 1 Tag' : ` · noch ${tage} Tage` : ''}`, handler: `openPartnerGymChallenges(${jsAttrArg(String(scales[gym].db_id))})` }));
+  });
+  return `<section class="kasten"><div class="ps-kopf"><b>Heute in der Halle</b></div>${zeilen.join('') || psZeileHtml({ links: psIcoHtml('✅', 'var(--accent)'), titel: 'Alles wie gewohnt', sub: 'Kein Umbau, keine neuen Routen', handler: karte })}</section>`;
 }
 
 // ---------- Monatsplan (Fenster) ----------
@@ -313,6 +380,7 @@ export function openPartnerAuftrag(id) {
 }
 
 // ---------- Team (Hallenadmin) ----------
+export const PS_TEAM_SUB = { routesetter: 'Setzt Routen', counter_staff: 'Zeigt den Zugangscode' };
 export let psTeamGym = null;   // db_id der Halle, deren Team offen ist
 export function openPartnerTeam(gymId = null) {
   psTeamGym = String(gymId || scales[partnerOpsGymName()]?.db_id || '');
@@ -326,18 +394,23 @@ export function renderPartnerTeam() {
   const gym = ownPartnerGymNames().find(n => String(scales[n].db_id) === psTeamGym);
   if (!gym) { box.innerHTML = ''; return; }
   const id = jsAttrArg(String(scales[gym].db_id)), invites = partnerAdminData[String(scales[gym].db_id)]?.invites || [];
-  document.getElementById('partner-team-zahl').textContent = `${invites.length} von ${PARTNER_MAX_SETTERS} Plätzen`;
-  box.innerHTML = `${invites.length ? `<section class="kasten">${invites.map(inv => `<div class="zeile">${inv.accepted_at ? psAvatarHtml({ id: inv.accepted_by, name: inv.name || inv.email }, true) : psIcoHtml('📧')}
-        <span class="ps-text"><b data-i18n-skip>${escapeHtmlText(inv.accepted_at ? inv.name || inv.email : inv.email)}</b><small>${inv.accepted_at ? 'Routesetter' : 'Einladung offen'}</small></span>
-        ${inv.accepted_at ? '' : `<button type="button" class="gs-schalter" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">🔗 <span>Link</span></button>`}
-        <button type="button" class="ps-weg" title="Entfernen" aria-label="Aus dem Team entfernen" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, ${id})">🗑</button></div>`).join('')}</section>` : ''}
-    ${invites.length >= PARTNER_MAX_SETTERS ? '<p class="ps-hinweis">Alle Plätze sind vergeben.</p>' : `<form class="kasten-flaeche ps-kasten" data-on-submit="invitePartnerSetter(event, ${id})">
-        <div class="ps-kopf"><b>Routesetter einladen</b></div>
+  const setter = invites.filter(i => i.role !== 'counter_staff'), theke = invites.filter(i => i.role === 'counter_staff');
+  const voll = { routesetter: setter.length >= PARTNER_MAX_SETTERS, counter_staff: theke.length >= PARTNER_MAX_COUNTER };
+  const gruppe = (rolle, liste, max, leer) => `<section class="kasten"><div class="ps-kopf"><b>${PS_ROLLEN[rolle][1]}</b><small>${liste.length} von ${max} Plätzen</small></div>${liste.map(inv => `<div class="zeile">${inv.accepted_at ? psAvatarHtml({ id: inv.accepted_by, name: inv.name || inv.email }, true) : psIcoHtml('📧')}
+        <span class="ps-text"><b data-i18n-skip>${escapeHtmlText(inv.accepted_at ? inv.name || inv.email : inv.email)}</b><small>${inv.accepted_at ? PS_TEAM_SUB[rolle] : 'Einladung offen'}</small></span>
+        ${inv.accepted_at ? '' : `<button type="button" class="gs-schalter ps-kurz" aria-label="Link kopieren" data-on-click="copyPartnerText(${jsAttrArg(partnerInviteLink(inv.token))}, 'Einladungslink')">🔗 <span>Link</span></button>`}
+        <button type="button" class="ps-weg" title="Entfernen" aria-label="Aus dem Team entfernen" data-on-click="removePartnerSetter(${jsAttrArg(inv.id)}, ${id})">🗑</button></div>`).join('') || `<p class="ps-nichts">${leer}</p>`}</section>`;
+  const vorher = box.querySelector('input[name="rolle"]:checked')?.value, rolle = vorher && !voll[vorher] ? vorher : voll.routesetter ? 'counter_staff' : 'routesetter';
+  const wahl = r => `<label class="ps-chip"><input type="radio" name="rolle" value="${r}" class="sr-only"${r === rolle ? ' checked' : ''}${voll[r] ? ' disabled' : ''}>${PS_ROLLEN[r][0]} <span>${PS_ROLLEN[r][1]}</span></label>`;
+  box.innerHTML = `${gruppe('routesetter', setter, PARTNER_MAX_SETTERS, 'Setzen Routen und sehen den Plan.')}${gruppe('counter_staff', theke, PARTNER_MAX_COUNTER, 'Zeigen Gästen den Zugangscode.')}
+    ${voll.routesetter && voll.counter_staff ? '<p class="ps-hinweis">Alle Plätze sind vergeben.</p>' : `<form class="kasten-flaeche ps-kasten" data-on-submit="invitePartnerSetter(event, ${id})">
+        <div class="ps-kopf"><b>Einladen als</b></div>
+        <div class="ps-chips ps-rollenwahl">${wahl('routesetter')}${wahl('counter_staff')}</div>
         <input type="email" name="email" required placeholder="name@beispiel.de" autocomplete="off" aria-label="E-Mail-Adresse" class="hp-feld w-full">
         <button type="submit" class="leiste-haupt bg-emerald-600 mt-4">Einladung senden</button></form>`}`;
 }
 
-// ---------- Zugangscode (Hallenadmin) ----------
+// ---------- Zugangscode (Hallenadmin; Gültigkeit auch für die Theke) ----------
 export let psZugangGym = null;
 export function openPartnerZugang(gymId = null) {
   psZugangGym = gymId || String(scales[partnerOpsGymName()]?.db_id || '');
@@ -346,13 +419,17 @@ export function openPartnerZugang(gymId = null) {
   renderPartnerZugang();
   openModal('partner-zugang-modal');
 }
-export const psGueltigText = d => { const u = partnerCodeUntil(d?.validUntil, false); return !d?.code || !u ? 'Kein gültiger Code' : u === 'forever' ? 'Gilt, bis du einen neuen erzeugst' : `Gültig bis ${u}`; };
+export function psGueltigText(d) {
+  if (!partnerCodeGilt(d)) return d?.fehler ? 'Code nicht geladen' : 'Kein gültiger Code';
+  if (partnerCodeUntil(d.validUntil) === 'forever') return partnerUiRole === 'counter_staff' ? 'Gilt, bis die Halle einen neuen erzeugt' : 'Gilt, bis du einen neuen erzeugst';
+  return `Gültig bis ${new Date(d.validUntil).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}`;
+}
 export function renderPartnerZugang() {
   const box = document.getElementById('partner-zugang-inhalt'), d = partnerAdminData[psZugangGym] || {};
   if (!box || !psZugangGym) return;
-  const id = jsAttrArg(psZugangGym);
-  box.innerHTML = `<section class="kasten-flaeche ps-kasten ps-code"><b data-i18n-skip>${escapeHtmlText(d.code || '–')}</b><p>${psGueltigText(d)}</p>
-      ${d.code ? `<button type="button" class="leiste-haupt bg-emerald-600" data-on-click="openPartnerQrModal(${id})">QR-Code zeigen</button>
+  const id = jsAttrArg(psZugangGym), gilt = partnerCodeGilt(d);
+  box.innerHTML = `<section class="kasten-flaeche ps-kasten ps-code"><b data-i18n-skip>${escapeHtmlText(gilt ? d.code : '–')}</b><p>${psGueltigText(d)}</p>
+      ${gilt ? `<button type="button" class="leiste-haupt bg-emerald-600" data-on-click="openPartnerQrModal(${id})">QR-Code zeigen</button>
         <div><button type="button" class="ps-neben" data-on-click="copyPartnerText(${jsAttrArg(d.code)}, 'Zugangscode')">Kopieren</button><button type="button" class="ps-neben" data-on-click="regeneratePartnerCode(${id})">Neuer Code</button></div>`
       : `<button type="button" class="leiste-haupt bg-emerald-600" data-on-click="regeneratePartnerCode(${id})">Code erzeugen</button>`}</section>`;
 }
@@ -372,7 +449,7 @@ export function partnerVerwaltungHtml(gym) {
         <button type="button" data-on-click="toggleGymPause(${g})">${pause ? 'Pause beenden' : 'Statistik pausieren'}</button>
         <button type="button" class="text-red-400" data-on-click="deleteCustomScale(${g})">Halle löschen</button></div></details></section>
     <section class="kasten"><div class="ps-kopf"><b>Für deine Gäste</b></div>
-      ${z('🔑', 'Zugangscode', d.code ? `${d.code} · ${psGueltigText(d)}` : psGueltigText(d), `openPartnerZugang(${id})`)}
+      ${z('🔑', 'Zugangscode', partnerCodeGilt(d) ? `${d.code} · ${psGueltigText(d)}` : psGueltigText(d), `openPartnerZugang(${id})`)}
       ${z('🖼', 'Hallenprofil', partnerHasProfileContent(s.db_id) ? 'Logo, Bilder und News' : 'Noch ohne Logo und Bilder', `openPartnerProfileModal(${id})`)}
       ${z('🏅', 'Challenges', ch ? ch === 1 ? '1 läuft oder ist geplant' : `${ch} laufen oder sind geplant` : 'Noch keine', `openPartnerGymChallenges(${id})`, 'var(--chal)')}</section>
     <section class="kasten"><div class="ps-kopf"><b>Betrieb</b></div>
@@ -380,15 +457,19 @@ export function partnerVerwaltungHtml(gym) {
       ${z('🎯', 'Zielvorgaben', ziele ? ziele === 1 ? '1 Ziel festgelegt' : `${ziele} Ziele festgelegt` : 'Noch keine Ziele', `openPartnerTargetsModal(${id})`)}
       ${z('🎛️', 'Level, Farben und Wände', level === 1 ? '1 Level' : `${level} Level`, `openCustomScaleModal(${g})`)}</section>
     <section class="kasten"><div class="ps-kopf"><b>Team</b><button type="button" class="ps-link" data-on-click="openPartnerTeam(${id})">Verwalten ›</button></div>
-      ${invites.map(i => psZeileHtml({ links: i.accepted_at ? psAvatarHtml({ id: i.accepted_by, name: i.name || i.email }, true) : psIcoHtml('📧'), titel: i.accepted_at ? i.name || i.email : i.email, name: true, sub: i.accepted_at ? 'Routesetter' : 'Einladung offen', handler: `openPartnerTeam(${id})` })).join('') || psZeileHtml({ links: psIcoHtml('👋'), titel: 'Routesetter einladen', sub: `Bis zu ${PARTNER_MAX_SETTERS}`, handler: `openPartnerTeam(${id})` })}</section>
+      ${invites.map(i => psZeileHtml({ links: i.accepted_at ? psAvatarHtml({ id: i.accepted_by, name: i.name || i.email }, true) : psIcoHtml('📧'), titel: i.accepted_at ? i.name || i.email : i.email, name: true, sub: `${PS_ROLLEN[i.role === 'counter_staff' ? i.role : 'routesetter'][1]}${i.accepted_at ? '' : ' · Einladung offen'}`, handler: `openPartnerTeam(${id})` })).join('') || psZeileHtml({ links: psIcoHtml('👋'), titel: 'Team einladen', sub: 'Routesetter und Theke', handler: `openPartnerTeam(${id})` })}</section>
   </div>`;
 }
 // Abmelden oder Sitzungsende: kein Fenster mit Team, Code oder Plan des vorigen Kontos stehen lassen
 export function personalLeeren() {
-  ['ansicht-modal', 'partner-monat-modal', 'partner-auftrag-modal', 'partner-team-modal', 'partner-zugang-modal', 'partner-plan-modal'].forEach(id => { if (!document.getElementById(id).classList.contains('hidden')) closeModal(id); });
-  ['ansicht-hallen', 'pm-inhalt', 'pm-fuss', 'pa-inhalt', 'partner-team-liste', 'partner-zugang-inhalt', 'partner-plan-setter-options', 'partner-plan-wish-suggestions'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+  ['ansicht-modal', 'partner-monat-modal', 'partner-auftrag-modal', 'partner-team-modal', 'partner-zugang-modal', 'partner-plan-modal', 'partner-qr-modal', 'partner-code-modal'].forEach(id => { if (!document.getElementById(id).classList.contains('hidden')) closeModal(id); });
+  ['ansicht-hallen', 'pm-inhalt', 'pm-fuss', 'pa-inhalt', 'partner-team-liste', 'partner-zugang-inhalt', 'personal-home', 'partner-plan-setter-options', 'partner-plan-wish-suggestions'].forEach(id => { document.getElementById(id).innerHTML = ''; });
   document.getElementById('partner-plan-wishes-input').value = '';
   psTeamGym = psZugangGym = null;
+  thekeQr = { code: '', svg: '' };
+  thekeZeigt = false;
+  leerePartnerQr();
+  showPartnerAdminResult('');
 }
 
 // Routesetter und Theke: die Halle pflegt der Hallenadmin
